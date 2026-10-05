@@ -38,7 +38,7 @@ GRANT EXECUTE ON FUNCTION public.claim_club_drop(uuid) TO authenticated;
 CREATE OR REPLACE FUNCTION public.nightlife_action(_action text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE
- v_player public.players; v_loc public.locations; v_amount bigint:=0; v_caption text; v_risk int:=0; v_case uuid; v_tier text:='none'; v_bottles int:=0; v_action_id uuid; v_drop_count int:=0; v_drop_value bigint:=0; i int;
+ v_player public.players; v_loc public.locations; v_amount bigint:=0; v_caption text; v_risk int:=0; v_case uuid; v_tier text:='none'; v_bottles int:=0; v_action_id uuid; v_drop_count int:=0; v_drop_value bigint:=0; v_chain int:=0; i int;
 BEGIN
  SELECT * INTO v_player FROM public.players WHERE user_id=auth.uid() FOR UPDATE;
  SELECT * INTO v_loc FROM public.locations WHERE id=v_player.location_id;
@@ -49,7 +49,7 @@ BEGIN
  WHEN 'dance' THEN v_caption:=v_player.display_name||' is dancing. The DJ is not slowing down.';
  WHEN 'spray-10000' THEN v_amount:=10000; v_tier:='MONEY SPRAY'; v_caption:='💸 '+v_player.display_name+' just sprayed ₦10,000! Notes are flying across the club — tap fast to catch the money!'; v_drop_count:=5; v_drop_value:=100;
  WHEN 'spray-100000' THEN v_amount:=100000; v_tier:='HYPE MAN'; v_caption:='🔥 HYPE MAN: '+v_player.display_name+' is making it rain with ₦100,000! The whole clubhouse is watching!'; v_drop_count:=10; v_drop_value:=1000;
- WHEN 'spray-1000000' THEN v_amount:=1000000; v_tier:='RICH MAN'; v_caption:='👑 RICH MAN: '+v_player.display_name+' just dropped ₦1,000,000! The hype man is calling '+v_player.display_name+' the RICH MAN!'; v_drop_count:=15; v_drop_value:=5000;
+ WHEN 'spray-1000000' THEN v_amount:=1000000; SELECT count(*) INTO v_chain FROM public.nightlife_actions WHERE player_id=v_player.id AND action_type='spray-1000000' AND created_at>now()-interval '5 minutes'; IF v_chain>=2 THEN v_tier:='ODOGWU'; v_caption:='🚨 ODOGWU IS HERE! '+v_player.display_name+' has sprayed ₦1,000,000 three times or more! The hype man is shouting the name again — the clubhouse is going crazy!'; ELSE v_tier:='RICH MAN'; v_caption:='👑 RICH MAN: '+v_player.display_name+' just dropped ₦1,000,000! The hype man is calling '+v_player.display_name+' the RICH MAN!'; END IF; v_drop_count:=15; v_drop_value:=5000;
  WHEN 'spray-3000000' THEN v_amount:=3000000; v_tier:='ODOGWU'; v_caption:='🚨 ODOGWU IS HERE! '+v_player.display_name+' just sprayed ₦3,000,000! The DJ turns it up and the money rain starts again!'; v_drop_count:=25; v_drop_value:=10000;
  WHEN 'spray-10000000' THEN v_amount:=10000000; v_tier:='MEGA HYPE'; v_caption:='✨💸 '+v_player.display_name+' JUST DROPPED ₦10,000,000! Lights flash faster, shiny particles reflect across the screen and the whole clubhouse erupts!'; v_drop_count:=40; v_drop_value:=25000;
  WHEN 'drink-obule' THEN v_amount:=1000000; v_bottles:=5; v_tier:='OBULE'; v_caption:='🍾 OBULE! '+v_player.display_name+' ordered 5 bottles for ₦1,000,000. Bottles are dangling through the crowd!';
