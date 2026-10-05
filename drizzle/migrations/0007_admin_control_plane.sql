@@ -420,6 +420,20 @@ $$;
 REVOKE ALL ON FUNCTION public.admin_console_snapshot() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_console_snapshot() TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.get_public_game_settings()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT COALESCE(jsonb_object_agg(key,value),'{}'::jsonb)
+  FROM public.game_settings
+  WHERE key IN ('maintenance_mode','maintenance_message','clubhouse_enabled','clubhouse_hype_enabled','phone_features','social_reports_enabled');
+$;
+REVOKE ALL ON FUNCTION public.get_public_game_settings() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_public_game_settings() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.admin_search_players(_query text DEFAULT '')
 RETURNS jsonb
 LANGUAGE sql
