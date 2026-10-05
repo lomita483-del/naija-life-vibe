@@ -259,7 +259,7 @@ CREATE OR REPLACE FUNCTION public.update_character_style(_skin text,_hair_style 
 RETURNS public.players LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE v_player public.players;
 BEGIN
- IF _skin NOT IN ('deep','dark','brown','light_brown','fair') OR _hair_style NOT IN ('short','low_cut','fade','afro','braids','locs','long','ponytail') OR _hair_color NOT IN ('black','brown','dark_brown','blonde','red','burgundy') OR _outfit_style NOT IN ('casual','streetwear','native','smart','sport','party') THEN RAISE EXCEPTION 'Invalid character style'; END IF;
+ IF _skin NOT IN ('deep','dark','brown','light_brown','fair') OR _hair_style NOT IN ('short','low_cut','fade','afro','braids','locs','long','ponytail') OR _hair_color NOT IN ('black','brown','dark_brown','blonde','red','burgundy') OR _outfit_style NOT IN ('casual','streetwear','native','smart','sport','party','polo','hoodie','jersey','senator','agbada','kaftan','bubu','ankara','gown','two_piece') THEN RAISE EXCEPTION 'Invalid character style'; END IF;
  UPDATE public.players SET skin_tone=_skin,hair_style=_hair_style,hair_color=_hair_color,shirt_color=left(_shirt_color,20),outfit_style=_outfit_style,updated_at=now() WHERE user_id=auth.uid() RETURNING * INTO v_player;
  IF NOT FOUND THEN RAISE EXCEPTION 'Character not found'; END IF;
  RETURN v_player;
