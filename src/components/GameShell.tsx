@@ -6,7 +6,7 @@ import {
   HeartPulse, Utensils, Music2
 } from "lucide-react";
 import {
-  getLocations, getMyPlayer, isAdmin, touchPlayerPresence, travelWithTransport,
+  getLocations, getMyPlayer, getPublicGameSettings, isAdmin, touchPlayerPresence, travelWithTransport,
   formatNaira, type Location, type Player,
 } from "@/lib/game";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,16 +32,20 @@ export function GameShell({ children }: { children: ReactNode }) {
   const [speedBoost, setSpeedBoost] = useState(false);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [announcement,setAnnouncement] = useState<any>(null);
+  const [maintenance,setMaintenance] = useState(false);
+  const [maintenanceMessage,setMaintenanceMessage] = useState("Oasis City Life is under maintenance.");
   const [sessionId] = useState(() => typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
 
   useEffect(() => {
     async function load() {
       try {
-        const [playerData, locationData, adminData] = await Promise.all([getMyPlayer(), getLocations(), isAdmin()]);
+        const [playerData, locationData, adminData, publicSettings] = await Promise.all([getMyPlayer(), getLocations(), isAdmin(), getPublicGameSettings()]);
         if (!playerData) { await navigate({ to: "/login" }); return; }
         setPlayer(playerData);
         setLocations(locationData);
         setAdmin(adminData);
+        setMaintenance(publicSettings.maintenance_mode === true);
+        setMaintenanceMessage(String(publicSettings.maintenance_message ?? "Oasis City Life is under maintenance."));
         setSelected(locationData.find((item) => item.id === playerData.location_id) ?? locationData[0] ?? null);
         void touchPlayerPresence(sessionId);
       } catch {
@@ -130,6 +134,7 @@ export function GameShell({ children }: { children: ReactNode }) {
         </div>}
       </header>
 
+      {maintenance && !admin && <div className="border-b border-amber-300/20 bg-amber-300/10 px-4 py-4 text-center"><div className="font-bold text-amber-200">🔧 Maintenance mode</div><div className="mt-1 text-xs text-amber-100/60">{maintenanceMessage}</div></div>}
       {(player?.is_banned || player?.is_frozen) && (
         <div className="border-b border-red-400/20 bg-red-950/30 px-4 py-4 text-center">
           <div className="font-bold text-red-200">{player.is_banned ? "Account access suspended" : "Account temporarily frozen"}</div>
@@ -159,9 +164,9 @@ export function GameShell({ children }: { children: ReactNode }) {
               {selected && <><div className="flex items-start justify-between gap-3"><div><div className="text-sm font-bold">{selected.name}</div><p className="mt-1 text-xs leading-5 text-white/45">{selected.description}</p></div><ChevronRight size={17} className="text-white/30" /></div>
                 {selected.id !== player?.location_id && <><div className="mt-3 grid grid-cols-2 gap-2 text-[10px] sm:grid-cols-5">{([
                   ["walk","🚶 Walk","Free"],["bike","🚲 Bike","₦100+"],["keke","🛺 Keke","₦200+"],["bus","🚌 Bus","₦300+"],["car","🚗 Personal car","Free"]
-                ] as const).map(([mode,label,price]) => <button key={mode} onClick={() => setTransport(mode)} disabled={traveling || !!player?.is_frozen || !!player?.is_banned} className={`rounded-xl border p-2 text-left font-bold ${transport===mode ? "border-amber-300/50 bg-amber-300/10 text-amber-200" : "border-white/10 bg-white/[.03] text-white/45"} disabled:opacity-40`}><span className="block">{label}</span><span className="mt-1 block text-[9px] text-white/30">{price} · distance based</span></button>)}</div>
+                ] as const).map(([mode,label,price]) => <button key={mode} onClick={() => setTransport(mode)} disabled={traveling || !!player?.is_frozen || !!player?.is_banned || maintenance} className={`rounded-xl border p-2 text-left font-bold ${transport===mode ? "border-amber-300/50 bg-amber-300/10 text-amber-200" : "border-white/10 bg-white/[.03] text-white/45"} disabled:opacity-40`}><span className="block">{label}</span><span className="mt-1 block text-[9px] text-white/30">{price} · distance based</span></button>)}</div>
                   <label className="mt-2 flex cursor-pointer items-center gap-2 text-[10px] text-white/40"><input type="checkbox" checked={speedBoost} onChange={(e) => setSpeedBoost(e.target.checked)} disabled={traveling || !!player?.is_frozen || !!player?.is_banned} /> Pay extra to speed up (starts from ₦1,000)</label>
-                  <button onClick={travel} disabled={traveling || !!player?.is_frozen || !!player?.is_banned} className="mt-3 w-full rounded-xl bg-amber-300 py-2.5 text-sm font-bold text-black disabled:opacity-40">{traveling ? `🚗 Moving · ${trip ? Math.max(0,Math.ceil(trip.eta*(1-trip.progress))) : 0}s` : `Travel by ${transport}`}</button>
+                  <button onClick={travel} disabled={traveling || !!player?.is_frozen || !!player?.is_banned || maintenance} className="mt-3 w-full rounded-xl bg-amber-300 py-2.5 text-sm font-bold text-black disabled:opacity-40">{traveling ? `🚗 Moving · ${trip ? Math.max(0,Math.ceil(trip.eta*(1-trip.progress))) : 0}s` : `Travel by ${transport}`}</button>
                   {trip && <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/40 p-3"><div className="flex items-center justify-between text-[10px] text-white/40"><span>📍 {trip.distance} km</span><span>{formatNaira(trip.price)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-300 transition-[width] duration-75" style={{ width: `${trip.progress*100}%` }} /></div><div className="relative mt-2 h-5"><span className="absolute text-base transition-all duration-75" style={{ left: `${trip.progress*90}%` }}>🚗</span></div></div>}
                 </>}
               </>}
