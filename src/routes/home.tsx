@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Home as HomeIcon, ShoppingCart, Move, Sofa, BedDouble, Bath, Utensils, Gamepad2, Sparkles, PawPrint, Tv, Frame, Wallet } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
 import { buyHomeItem, formatNaira, getHomeCatalog, getHomes, getMyHome, moveHomeItem, rentHouse, type HomeCatalogItem, type HomeItem, type HomeState } from "@/lib/game";
@@ -30,7 +30,7 @@ function Home(){
  async function buy(item:HomeCatalogItem){if(!state.home){setMessage("Rent a home first.");return;}setBusy(item.id);try{await buyHomeItem(state.home.id,item.id);setMessage(item.name+" added to your home. Drag it into place.");await load();}catch(e){setMessage(e instanceof Error?e.message:"Purchase failed.");}finally{setBusy("");}}
  function moveLocal(id:string,x:number,y:number){setState(s=>({...s,items:s.items.map(i=>i.id===id?{...i,x,y}:i)}));}
  async function finishDrag(id:string){const item=state.items.find(i=>i.id===id);if(!item)return;try{await moveHomeItem(id,item.x,item.y,item.rotation);}catch(e){setMessage(e instanceof Error?e.message:"Could not save furniture position.");}}
- function pointerMove(e:React.PointerEvent){if(!dragging||!board.current)return;const r=board.current.getBoundingClientRect();moveLocal(dragging,Math.max(4,Math.min(96,((e.clientX-r.left)/r.width)*100)),Math.max(5,Math.min(95,((e.clientY-r.top)/r.height)*100)));}
+ function pointerMove(e:PointerEvent){if(!dragging||!board.current)return;const r=board.current.getBoundingClientRect();moveLocal(dragging,Math.max(4,Math.min(96,((e.clientX-r.left)/r.width)*100)),Math.max(5,Math.min(95,((e.clientY-r.top)/r.height)*100)));}
  function pointerUp(){if(dragging){void finishDrag(dragging);setDragging(null);}}
 
  return <GameShell>
