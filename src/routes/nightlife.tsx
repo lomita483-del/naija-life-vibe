@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Crown, Music2, Sparkles, Wallet, ShieldAlert, Wine, Zap, Timer } from "lucide-react";
+import { ArrowLeft, Music2, Wallet, ShieldAlert, Wine, Zap, Timer } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
 import { claimClubDrop, formatNaira, getLocations, getMyLifeStatus, getMyPlayer, nightlifeAction, travelTo, type Location } from "@/lib/game";
 import { supabase } from "@/integrations/supabase/client";
