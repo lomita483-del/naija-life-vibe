@@ -35,7 +35,7 @@ function Index() {
     <main className="grid min-h-screen place-items-center bg-[#070807] px-6 text-white">
       <div className="text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-sm font-black tracking-widest text-amber-300">VC</div>
-        <p className="mt-5 text-xs font-semibold uppercase tracking-[.35em] text-amber-300">VIVA CITY</p>
+        <p className="mt-5 text-xs font-semibold uppercase tracking-[.35em] text-amber-300">OASIS CITY</p>
         <p className="mt-2 text-sm text-white/40">Loading your city...</p>
       </div>
     </main>
