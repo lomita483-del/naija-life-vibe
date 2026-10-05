@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, Compass, MapPin, Shield, Sparkles } from "lucide-react";
+import { ArrowRight, Compass, MapPin, Shield, Sparkles, Smartphone, BriefcaseBusiness, Car, Siren, Banknote, Scale } from "lucide-react";
 
 import { GameShell } from "@/components/GameShell";
-import { getCurrentUser, getMyPlayer, getLocations, type Location, type Player } from "@/lib/game";
+import { getCurrentUser, getMyPlayer, getLocations, getMyLifeIdentity, attemptCrime, formatNaira, type Location, type Player, type LifeIdentity } from "@/lib/game";
 
 export const Route = createFileRoute("/game")({ component: Game });
 
@@ -12,15 +12,18 @@ function Game() {
   const [ready, setReady] = useState(false);
   const [player, setPlayer] = useState<Player | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [identity, setIdentity] = useState<LifeIdentity | null>(null);
+  const [crimeMessage, setCrimeMessage] = useState<string | null>(null);
 
   useEffect(() => {
     async function check() {
       const user = await getCurrentUser();
       if (!user) { await navigate({ to: "/login" }); return; }
-      const [p, places] = await Promise.all([getMyPlayer(), getLocations()]);
+      const [p, places, life] = await Promise.all([getMyPlayer(), getLocations(), getMyLifeIdentity()]);
       if (!p) { await navigate({ to: "/create-character" }); return; }
       setPlayer(p);
       setLocations(places);
+      setIdentity(life);
       setReady(true);
     }
     void check().catch(() => navigate({ to: "/login" }));
