@@ -9,11 +9,13 @@ export const Route=createFileRoute("/customize")({component:Customize});
 const skins=[["deep","Deep"],["dark","Dark"],["brown","Brown"],["light_brown","Light brown"],["fair","Fair"]];
 const hairs=[["short","Short"],["low_cut","Low cut"],["fade","Fade"],["afro","Afro"],["braids","Braids"],["locs","Locs"],["long","Long"],["ponytail","Ponytail"]];
 const hairColors=["black","brown","dark_brown","blonde","red","burgundy"];
-const maleOutfits=["casual","streetwear","polo","hoodie","jersey","native","senator","agbada","kaftan","smart","sport","party"];\nconst femaleOutfits=["casual","streetwear","gown","bubu","ankara","two_piece","native","smart","sport","party"];
+const maleOutfits=["casual","streetwear","polo","hoodie","jersey","native","senator","agbada","kaftan","smart","sport","party"];
+const femaleOutfits=["casual","streetwear","gown","bubu","ankara","two_piece","native","smart","sport","party"];
 const shirts=["white","black","red","blue","green","yellow","purple","pink"];
 
 function Customize(){
- const [player,setPlayer]=useState<any>(null); const [skin,setSkin]=useState("brown"); const [hair,setHair]=useState("short"); const [hairColor,setHairColor]=useState("black"); const [shirt,setShirt]=useState("white"); const [outfit,setOutfit]=useState("casual"); const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);\n const outfits=player?.gender==="woman"?femaleOutfits:maleOutfits;
+ const [player,setPlayer]=useState<any>(null); const [skin,setSkin]=useState("brown"); const [hair,setHair]=useState("short"); const [hairColor,setHairColor]=useState("black"); const [shirt,setShirt]=useState("white"); const [outfit,setOutfit]=useState("casual"); const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
+ const outfits=player?.gender==="woman"?femaleOutfits:maleOutfits;
  useEffect(()=>{void getMyPlayer().then(p=>{setPlayer(p);if(p){setSkin(p.skin_tone??"brown");setHair(p.hair_style??"short");setHairColor(p.hair_color??"black");setShirt(p.shirt_color??"white");setOutfit(p.outfit_style??"casual");}});},[]);
  async function save(){setBusy(true);try{const p=await updateCharacterStyle({skin,hairStyle:hair,hairColor,shirtColor:shirt,outfitStyle:outfit});setPlayer(p);setMessage("Character appearance saved.");}catch(e){setMessage(e instanceof Error?e.message:"Could not save appearance.");}finally{setBusy(false);}}
  return <GameShell><section className="rounded-[2rem] border border-amber-300/15 bg-[#0d100e] p-6 sm:p-8"><div className="flex items-start gap-4"><div className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-300/20 bg-amber-300/10 text-amber-300"><UserRound size={22}/></div><div><p className="text-[10px] uppercase tracking-[.25em] text-amber-300">Character studio</p><h1 className="mt-2 text-3xl font-black">{player?.display_name??"Your character"}</h1><p className="mt-2 text-sm text-white/45">Your in-game display name stays unique. Change your skin tone, hair, hair colour, shirt colour and outfit style.</p></div></div>
