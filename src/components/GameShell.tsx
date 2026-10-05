@@ -31,6 +31,7 @@ export function GameShell({ children }: { children: ReactNode }) {
   const [transport, setTransport] = useState<TransportMode>("walk");
   const [speedBoost, setSpeedBoost] = useState(false);
   const [trip, setTrip] = useState<Trip | null>(null);
+  const [announcement,setAnnouncement] = useState<any>(null);
   const [sessionId] = useState(() => typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
 
   useEffect(() => {
@@ -52,11 +53,16 @@ export function GameShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!player) return;
+    const announcementChannel = supabase.channel("global-announcements")
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_announcements"},payload=>{
+        const a=payload.new as any;
+        if(a.active){setAnnouncement(a);}
+      }).subscribe();
     const channel = supabase.channel(`player-${player.id}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "players", filter: `id=eq.${player.id}` }, (payload) => setPlayer(payload.new as Player))
       .subscribe();
     const timer = window.setInterval(() => { void touchPlayerPresence(sessionId); }, 30000);
-    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
+    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); void supabase.removeChannel(announcementChannel); };
   }, [player?.id, sessionId]);
 
   const current = useMemo(() => locations.find((item) => item.id === player?.location_id), [locations, player?.location_id]);
@@ -131,6 +137,7 @@ export function GameShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
+      {announcement && <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><div className="rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4"><div className="flex items-start justify-between gap-3"><div><div className="text-[10px] font-black uppercase tracking-[.2em] text-amber-300">📢 City announcement</div><div className="mt-1 font-bold">{announcement.title}</div><div className="mt-1 text-xs leading-5 text-white/55">{announcement.body}</div></div><button onClick={()=>setAnnouncement(null)} className="text-xs text-white/30">Dismiss</button></div></div></div>}
       <main className="mx-auto max-w-7xl px-4 py-6 pb-28 sm:px-6">{children}</main>
 
       {(location.pathname === "/game" || location.pathname === "/city") && (
