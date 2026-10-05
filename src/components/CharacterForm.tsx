@@ -51,7 +51,7 @@ export function CharacterForm() {
     <main className="min-h-screen bg-[#070807] px-5 py-10 text-white">
       <div className="mx-auto max-w-3xl">
         <div className="mb-10">
-          <p className="text-xs font-semibold uppercase tracking-[.3em] text-amber-300">VIVA CITY • Character creation</p>
+          <p className="text-xs font-semibold uppercase tracking-[.3em] text-amber-300">OASIS CITY • Character creation</p>
           <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Meet your new life.</h1>
           <p className="mt-3 max-w-2xl text-white/50">Choose how the city will know you. Your starting package is ₦50,000 with full health, energy and hunger.</p>
         </div>
@@ -69,7 +69,7 @@ export function CharacterForm() {
             <div className="rounded-3xl border border-white/10 bg-white/[.035] p-6"><span className="mb-3 block text-xs uppercase tracking-widest text-white/45">Avatar</span><div className="grid grid-cols-3 gap-3">{avatars.map(([value,label,initials]) => <button type="button" key={value} onClick={() => setAvatar(value)} className={"rounded-2xl border p-2 " + (avatar === value ? "border-amber-300/60 bg-amber-300/10" : "border-white/10 bg-white/[.03]")}><span className="mx-auto grid aspect-square max-w-20 place-items-center rounded-xl bg-amber-300/10 text-xs font-black text-amber-100">{initials}</span><span className="mt-2 block text-[10px] font-semibold text-white/50">{label}</span></button>)}</div></div>
             <div className="rounded-3xl border border-amber-300/15 bg-amber-300/[.04] p-6"><p className="text-xs font-semibold uppercase tracking-widest text-amber-300">Starter package</p><div className="mt-4 text-3xl font-black">₦50,000</div><div className="mt-3 grid grid-cols-3 gap-2 text-xs text-white/50"><span>Health 100</span><span>Energy 100</span><span>Hunger 100</span></div></div>
             {error && <div className="rounded-2xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200">{error}</div>}
-            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-300 px-5 py-4 font-bold text-black disabled:opacity-50">{busy ? "Creating your life..." : "Enter VIVA CITY"}<ChevronRight size={18} /></button>
+            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-300 px-5 py-4 font-bold text-black disabled:opacity-50">{busy ? "Creating your life..." : "Enter OASIS CITY"}<ChevronRight size={18} /></button>
           </div>
         </form>
       </div>
