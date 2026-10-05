@@ -238,6 +238,8 @@ VALUES
 ('job_salary_multiplier','1','Global job salary multiplier','jobs'),
 ('item_price_multiplier','1','Global item price multiplier','economy'),
 ('clubhouse_enabled','true','Whether The Clubhouse is open','clubhouse'),
+('phone_features','["messages","contacts","camera","social_feed","police_reports","emergency","banking","maps"]','Enabled Samsung phone features','phone'),
+('social_reports_enabled','true','Allow player reports through the phone/social system','phone'),
 ('maintenance_mode','false','Temporarily block normal gameplay','system'),
 ('maintenance_message','Oasis City Life is undergoing maintenance. Please check back shortly.','Message shown during maintenance','system')
 ON CONFLICT(key) DO NOTHING;
