@@ -298,7 +298,7 @@ DECLARE r text := public.admin_actor_role();
 BEGIN
   IF r IN ('owner','super_admin','admin') THEN RETURN true; END IF;
   IF r='moderator' THEN
-    RETURN _action IN ('player_moderation','reports','jail','announcements','events','npc');
+    RETURN _action IN ('player_read','player_moderation','reports','jail','announcements','events','npc');
   END IF;
   IF r='support' THEN
     RETURN _action IN ('reports','player_read');
