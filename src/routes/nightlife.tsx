@@ -75,7 +75,7 @@ function Nightlife(){
   try{const r=await claimClubDrop(id);if(r.claimed){setDrops(prev=>prev.filter(x=>x.id!==id));setMessage("💵 You grabbed "+formatNaira(r.value)+" from the money rain!");}}catch{}
  }
  const here=Boolean(place&&player?.location_id===place.id);
- const millionTitle=lastMillion>=3?"ODODGWU CHAIN ACTIVE":"RICH MAN";
+ const millionTitle=lastMillion>=3?"ODOGWU CHAIN ACTIVE":"RICH MAN";
  return <GameShell>
   <section className="relative overflow-hidden rounded-[2rem] border border-pink-300/15 bg-[radial-gradient(circle_at_50%_20%,rgba(255,40,140,.16),transparent_35%),#090b0a] p-5 sm:p-7">
    <div className="pointer-events-none absolute inset-0 opacity-30" style={{backgroundImage:"linear-gradient(90deg,transparent 49%,rgba(255,255,255,.05) 50%,transparent 51%)"}}/>
