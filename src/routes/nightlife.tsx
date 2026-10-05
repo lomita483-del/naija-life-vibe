@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Music2, Wallet, ShieldAlert, Wine, Zap, Timer } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
-import { claimClubDrop, formatNaira, getLocations, getMyLifeStatus, getMyPlayer, nightlifeAction, travelTo, type Location } from "@/lib/game";
+import { claimClubDrop, formatNaira, getLocations, getMyLifeStatus, getMyPlayer, getPublicGameSettings, nightlifeAction, travelTo, type Location } from "@/lib/game";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route=createFileRoute("/nightlife")({component:Nightlife});
@@ -30,11 +30,11 @@ const drinks=[
 function Nightlife(){
  const navigate=useNavigate();const [place,setPlace]=useState<Location|null>(null);const [player,setPlayer]=useState<any>(null);const [status,setStatus]=useState<any>(null);
  const [events,setEvents]=useState<Event[]>([]);const [drops,setDrops]=useState<Drop[]>([]);const [message,setMessage]=useState("Welcome to The Clubhouse. There is no hype cooldown — keep the energy moving.");
- const [trip,setTrip]=useState<any>(null);const [lastMillion,setLastMillion]=useState(0);const [adminEvent,setAdminEvent]=useState<any>(null);
+ const [trip,setTrip]=useState<any>(null);const [lastMillion,setLastMillion]=useState(0);const [adminEvent,setAdminEvent]=useState<any>(null);const [clubEnabled,setClubEnabled]=useState(true);
 
  async function load(){
-  const [p,l,s]=await Promise.all([getMyPlayer(),getLocations(),getMyLifeStatus()]);
-  setPlayer(p);setStatus(s);setPlace(l.find(x=>x.slug==="clubhouse")??null);
+  const [p,l,s,settings]=await Promise.all([getMyPlayer(),getLocations(),getMyLifeStatus(),getPublicGameSettings()]);
+  setPlayer(p);setStatus(s);setClubEnabled(settings.clubhouse_enabled !== false);setPlace(l.find(x=>x.slug==="clubhouse")??null);
   const club=l.find(x=>x.slug==="clubhouse");
   if(club&&p?.location_id===club.id){
     const {data}=await (supabase.from as any)("nightlife_actions").select("*").eq("location_id",club.id).order("created_at",{ascending:false}).limit(18);
@@ -84,7 +84,7 @@ function Nightlife(){
  async function collect(id:string){
   try{const r=await claimClubDrop(id);if(r.claimed){setDrops(prev=>prev.filter(x=>x.id!==id));setMessage("💵 You grabbed "+formatNaira(r.value)+" from the money rain!");}}catch{}
  }
- const here=Boolean(place&&player?.location_id===place.id);
+ const here=Boolean(clubEnabled&&place&&player?.location_id===place.id);
  const millionTitle=lastMillion>=3?"ODOGWU CHAIN ACTIVE":"RICH MAN";
  return <GameShell>
   <section className="relative overflow-hidden rounded-[2rem] border border-pink-300/15 bg-[radial-gradient(circle_at_50%_20%,rgba(255,40,140,.16),transparent_35%),#090b0a] p-5 sm:p-7">
@@ -93,7 +93,8 @@ function Nightlife(){
    <div className="relative flex flex-wrap items-start justify-between gap-4"><div><p className="text-[10px] font-black uppercase tracking-[.3em] text-pink-300">One shared clubhouse</p><h1 className="mt-2 text-4xl font-black">THE CLUBHOUSE</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-white/45">One nightlife location. Obula, Dorime and Agbga Baller are hype tiers inside the same room. Every player in the clubhouse sees the money rain, hypes, bottles and celebrations live.</p></div><Music2 className="text-pink-300" size={30}/></div>
    {adminEvent&&<div className="relative mt-5 rounded-2xl border border-amber-300/25 bg-amber-300/10 p-4"><p className="text-[10px] font-black uppercase tracking-widest text-amber-300">📢 Live city event</p><h3 className="mt-1 font-black">{adminEvent.name}</h3><p className="mt-1 text-xs text-white/55">{adminEvent.description}</p><button onClick={()=>setAdminEvent(null)} className="mt-2 text-[10px] text-white/35">Dismiss</button></div>}
    {status?.jailed&&<div className="relative mt-5 rounded-2xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200">🚔 You are in jail until {status.jail_until?new Date(status.jail_until).toLocaleTimeString():"later"}.</div>}
-   {!here&&<button onClick={()=>void enter()} disabled={Boolean(status?.jailed)||Boolean(trip)} className="relative mt-5 rounded-2xl bg-amber-300 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{trip?"🚗 "+trip.eta_seconds+"s — moving...":"Enter The Clubhouse"}</button>}
+   {!clubEnabled&&<div className="relative mt-5 rounded-2xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200">🔒 The Clubhouse is currently closed by the game administrators.</div>}
+   {!here&&clubEnabled&&<button onClick={()=>void enter()} disabled={Boolean(status?.jailed)||Boolean(trip)} className="relative mt-5 rounded-2xl bg-amber-300 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{trip?"🚗 "+trip.eta_seconds+"s — moving...":"Enter The Clubhouse"}</button>}
    {trip&&<div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-1/2 animate-pulse rounded-full bg-amber-300"/></div>}
   </section>
 
