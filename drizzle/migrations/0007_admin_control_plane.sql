@@ -471,14 +471,14 @@ DECLARE
 BEGIN
   IF actor IS NULL OR role='player' THEN RAISE EXCEPTION 'Administrator access required'; END IF;
 
-  IF _action IN ('player_add_money','player_remove_money','player_set_money','economy','item_upsert','item_toggle','house_upsert','home_item_upsert','location_upsert','setting_set','staff_set_role','job_upsert','business_upsert','system','player_inventory','player_vehicle') AND NOT public.admin_can('economy') THEN
-    RAISE EXCEPTION 'Your admin role cannot perform this action';
-  END IF;
-  IF _action IN ('player_freeze','player_unfreeze','player_ban','player_unban','player_mute','player_unmute','player_wanted','player_jail','player_release','player_stats','player_rename','player_teleport') AND NOT public.admin_can('player_moderation') THEN
-    RAISE EXCEPTION 'Your admin role cannot perform this action';
-  END IF;
-  IF _action IN ('report_update') AND NOT public.admin_can('reports') THEN
-    RAISE EXCEPTION 'Your admin role cannot update reports';
+  IF role NOT IN ('owner','super_admin','admin') THEN
+    IF role='moderator' AND _action IN ('player_read','player_freeze','player_unfreeze','player_ban','player_unban','player_mute','player_unmute','player_wanted','player_jail','player_release','player_stats','player_rename','player_teleport','report_update','announcement_upsert','event_upsert','npc_upsert') THEN
+      NULL;
+    ELSIF role='support' AND _action IN ('report_update') THEN
+      NULL;
+    ELSE
+      RAISE EXCEPTION 'Your admin role cannot perform this action';
+    END IF;
   END IF;
 
   CASE _action
