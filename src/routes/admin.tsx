@@ -5,10 +5,10 @@ import { Activity, AlertTriangle, BarChart3, Building2, Car, CheckCircle2, Coins
 import { adminConsoleSnapshot, adminMutation, adminPlayerDetail, adminSearchPlayers, getAdminRole, formatNaira } from "@/lib/game";
 
 export const Route = createFileRoute("/admin")({ component: AdminConsole });
-type Section = "dashboard"|"players"|"economy"|"housing"|"transport"|"city"|"police"|"clubhouse"|"npcs"|"jobs"|"businesses"|"items"|"events"|"announcements"|"reports"|"analytics"|"audit"|"system"|"staff";
+type Section = "dashboard"|"players"|"economy"|"housing"|"transport"|"city"|"police"|"clubhouse"|"phone"|"npcs"|"jobs"|"businesses"|"items"|"events"|"announcements"|"reports"|"analytics"|"anti_cheat"|"audit"|"system"|"staff";
 const NAV = [
   ["dashboard","Dashboard",LayoutDashboard],["players","Players",Users],["economy","Economy",Coins],["housing","Housing",Home],
-  ["transport","Transport",Car],["city","City & Locations",MapPinned],["police","Police & Crime",Siren],["clubhouse","Clubhouse",Radio],
+  ["transport","Transport",Car],["city","City & Locations",MapPinned],["police","Police & Crime",Siren],["clubhouse","Clubhouse",Radio],["phone","Phone & Social",Megaphone],
   ["npcs","NPCs",UserCog],["jobs","Jobs",Building2],["businesses","Businesses",Store],["items","Items & Inventory",Package],
   ["events","Events",Activity],["announcements","Announcements",Megaphone],["reports","Reports",AlertTriangle],
   ["analytics","Analytics",BarChart3],["audit","Audit Log",Database],["system","System Health",ShieldCheck],["staff","Admin Roles",UserCog],
@@ -50,6 +50,7 @@ function AdminConsole(){
         {section==="city"&&<City data={data} mutate={mutate}/>}
         {section==="police"&&<Police data={data} select={select}/>}
         {section==="clubhouse"&&<Club data={data} mutate={mutate}/>}
+        {section==="phone"&&<Settings data={data} mutate={mutate} category="phone" title="Phone & social controls"/>}
         {section==="npcs"&&<Npcs data={data} mutate={mutate}/>}
         {section==="jobs"&&<Jobs data={data} mutate={mutate}/>}
         {section==="businesses"&&<Businesses data={data} mutate={mutate}/>}
@@ -58,6 +59,7 @@ function AdminConsole(){
         {section==="announcements"&&<Announcements data={data} mutate={mutate}/>}
         {section==="reports"&&<Reports data={data} mutate={mutate}/>}
         {section==="analytics"&&<Analytics data={data}/>}
+        {section==="anti_cheat"&&<AntiCheat data={data}/>}
         {section==="audit"&&<Audit data={data}/>}
         {section==="system"&&<System data={data} mutate={mutate}/>}
         {section==="staff"&&<Staff data={data} mutate={mutate}/>}
@@ -128,6 +130,8 @@ function Announcements({data,mutate}:{data:any;mutate:(a:string,p?:any)=>Promise
 function Reports({data,mutate}:{data:any;mutate:(a:string,p?:any)=>Promise<void>}){return <Card><Table headers={["Reported","Category","Description","Status","Created","Action"]} rows={arr(data,"reports").map((r:any)=>[r.reported_name||"Unknown",r.category,r.description,r.status,new Date(r.created_at).toLocaleString(),<div key={r.id} className="flex gap-1"><Button onClick={()=>mutate("report_update",{id:r.id,status:"investigating"})}>Investigate</Button><Button onClick={()=>mutate("report_update",{id:r.id,status:"resolved",resolution:"Resolved by admin"})}>Resolve</Button></div>])}/></Card>}
 
 function Analytics({data}:{data:any}){const p=arr(data,"players");const loc=arr(data,"locations");const avg=p.length?p.reduce((n:number,x:any)=>n+Number(x.balance||0),0)/p.length:0;return <div className="space-y-5"><div className="grid gap-4 md:grid-cols-4"><Card><b>Average wealth</b><div className="mt-2 text-2xl font-black">{money(avg)}</div></Card><Card><b>Online</b><div className="mt-2 text-2xl font-black">{data.stats.online}</div></Card><Card><b>Active locations</b><div className="mt-2 text-2xl font-black">{loc.filter((x:any)=>x.enabled).length}</div></Card><Card><b>₦10m+ players</b><div className="mt-2 text-2xl font-black">{p.filter((x:any)=>x.balance>=10000000).length}</div></Card></div><Card><div className="font-bold mb-3">Location popularity</div><Table headers={["Location","Players","Share"]} rows={loc.map((l:any)=>[l.name,l.player_count,p.length?Math.round(l.player_count/p.length*100)+"%":"0%"])}/></Card></div>}
+
+function AntiCheat({data}:{data:any}){const tx=arr(data,"transactions");const suspicious=tx.filter((x:any)=>Math.abs(Number(x.amount||0))>=10000000);const rich=arr(data,"players").filter((x:any)=>Number(x.balance||0)>=10000000);return <div className="space-y-5"><div className="grid gap-4 md:grid-cols-3"><Card><b>Large transactions</b><div className="mt-2 text-2xl font-black">{suspicious.length}</div></Card><Card><b>₦10m+ wealth flags</b><div className="mt-2 text-2xl font-black">{rich.length}</div></Card><Card><b>Jail/wanted flags</b><div className="mt-2 text-2xl font-black">{arr(data,"players").filter((x:any)=>x.wanted_level>0||x.jail_until).length}</div></Card></div><Card><div className="mb-3 font-bold">Suspicious economy activity</div><Table headers={["Player","Amount","Before","After","Time"]} rows={suspicious.slice(0,100).map((x:any)=>[x.player_name||"Unknown",money(x.amount),money(x.balance_before),money(x.balance_after),new Date(x.created_at).toLocaleString()])}/></Card></div>}
 
 function Audit({data}:{data:any}){return <Card><Table headers={["Time","Admin","Action","Target","Details"]} rows={arr(data,"audit").map((a:any)=>[new Date(a.created_at).toLocaleString(),a.actor_role,a.action,a.target_type||"—",JSON.stringify(a.details)])}/></Card>}
 
