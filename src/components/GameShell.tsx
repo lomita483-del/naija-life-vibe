@@ -14,7 +14,14 @@ import {
 import {
   Banknote,
   Battery,
+  BusFront,
   ChevronRight,
+  House,
+  Landmark,
+  Hospital,
+  Music2,
+  ShoppingBag,
+  Waves,
   CircleUserRound,
   HeartPulse,
   Home,
@@ -38,6 +45,15 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 
 const iconMap: Record<string, typeof Home> = {
+  landmark: Landmark,
+  house: House,
+  "shopping-bag": ShoppingBag,
+  "bus-front": BusFront,
+  waves: Waves,
+  "music-2": Music2,
+  hospital: Hospital,
+  shield: ShieldCheck,
+  bank: Landmark,
   Home,
   MapPinned,
   Banknote,
@@ -175,6 +191,11 @@ export function GameShell({
       icon: Home,
     },
     {
+      to: "/city",
+      label: "City",
+      icon: MapPinned,
+    },
+    {
       to: "/inventory",
       label: "Inventory",
       icon: Package,
@@ -275,7 +296,7 @@ export function GameShell({
         {children}
       </main>
 
-      {location.pathname === "/game" && (
+      {(location.pathname === "/game" || location.pathname === "/city") && (
         <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
 
           <div className="mb-4 flex items-end justify-between">
