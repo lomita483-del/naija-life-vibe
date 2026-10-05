@@ -13,6 +13,7 @@ import { Route as HomeRouteImport } from './routes/home'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GameRouteImport } from './routes/game'
 import { Route as InventoryRouteImport } from './routes/inventory'
+import { Route as NightlifeRouteImport } from './routes/nightlife'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -27,6 +28,7 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({ id: '/forgot-pass
 const GameRoute = GameRouteImport.update({ id: '/game', path: '/game', getParentRoute: () => rootRouteImport } as any)
 const IndexRoute = IndexRouteImport.update({ id: '/', path: '/', getParentRoute: () => rootRouteImport } as any)
 const InventoryRoute = InventoryRouteImport.update({ id: '/inventory', path: '/inventory', getParentRoute: () => rootRouteImport } as any)
+const NightlifeRoute = NightlifeRouteImport.update({ id: '/nightlife', path: '/nightlife', getParentRoute: () => rootRouteImport } as any)
 const LoginRoute = LoginRouteImport.update({ id: '/login', path: '/login', getParentRoute: () => rootRouteImport } as any)
 const ProfileRoute = ProfileRouteImport.update({ id: '/profile', path: '/profile', getParentRoute: () => rootRouteImport } as any)
 const RegisterRoute = RegisterRouteImport.update({ id: '/register', path: '/register', getParentRoute: () => rootRouteImport } as any)
@@ -43,6 +45,7 @@ export interface FileRoutesByFullPath {
   '/game': typeof GameRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/nightlife': typeof NightlifeRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -60,6 +63,7 @@ export interface FileRoutesById {
   '/game': typeof GameRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/nightlife': typeof NightlifeRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -83,6 +87,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   InventoryRoute: typeof InventoryRoute
   LoginRoute: typeof LoginRoute
+  NightlifeRoute: typeof NightlifeRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -100,6 +105,7 @@ declare module '@tanstack/react-router' {
     '/game': { id: '/game'; path: '/game'; fullPath: '/game'; preLoaderRoute: typeof GameRouteImport; parentRoute: typeof rootRouteImport }
     '/inventory': { id: '/inventory'; path: '/inventory'; fullPath: '/inventory'; preLoaderRoute: typeof InventoryRouteImport; parentRoute: typeof rootRouteImport }
     '/login': { id: '/login'; path: '/login'; fullPath: '/login'; preLoaderRoute: typeof LoginRouteImport; parentRoute: typeof rootRouteImport }
+    '/nightlife': { id: '/nightlife'; path: '/nightlife'; fullPath: '/nightlife'; preLoaderRoute: typeof NightlifeRouteImport; parentRoute: typeof rootRouteImport }
     '/profile': { id: '/profile'; path: '/profile'; fullPath: '/profile'; preLoaderRoute: typeof ProfileRouteImport; parentRoute: typeof rootRouteImport }
     '/register': { id: '/register'; path: '/register'; fullPath: '/register'; preLoaderRoute: typeof RegisterRouteImport; parentRoute: typeof rootRouteImport }
     '/reset-password': { id: '/reset-password'; path: '/reset-password'; fullPath: '/reset-password'; preLoaderRoute: typeof ResetPasswordRouteImport; parentRoute: typeof rootRouteImport }
@@ -117,6 +123,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute,
   InventoryRoute,
   LoginRoute,
+  NightlifeRoute,
   ProfileRoute,
   RegisterRoute,
   ResetPasswordRoute,
