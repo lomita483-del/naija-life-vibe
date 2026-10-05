@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Home as HomeIcon, ShoppingCart, Move, Sofa, BedDouble, Bath, Utensils, Gamepad2, Sparkles, PawPrint, Tv, Frame, Wallet } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
-import { buyHomeItem, formatNaira, getHomeCatalog, getHomes, getMyHome, moveHomeItem, payWeeklyRent, rentHouse, type HomeCatalogItem, type HomeItem, type HomeState } from "@/lib/game";
+import { buyHomeItem, formatNaira, getHomeCatalog, getHomes, getMyHome, moveHomeItem, payWeeklyRent, rentHouse, type HomeCatalogItem, type HomeState } from "@/lib/game";
 
 export const Route=createFileRoute("/home")({component:Home});
 
