@@ -153,32 +153,31 @@ export function GameShell({
   }
 
   async function travel() {
-    if (
-      !selected ||
-      selected.id === player?.location_id
-    ) {
-      return;
-    }
-
+    if (!selected || selected.id === player?.location_id || traveling) return;
     setTraveling(true);
-
     try {
-      const result = await travelTo(selected.id);
-
-      const updated =
-        Array.isArray(result)
-          ? result[0]
-          : result;
-
-      if (updated) {
-        setPlayer(updated as Player);
-      }
+      const result = await travelWithTransport(selected.id, transport, speedBoost);
+      const distance = Number(result.distance_km ?? 0);
+      const eta = Number(result.eta_seconds ?? 0);
+      const duration = Math.min(5000, Math.max(1200, eta * 180));
+      const started = Date.now();
+      setTrip({ mode: transport, distance, eta, progress: 0, price: Number(result.price ?? 0) });
+      await new Promise<void>((resolve) => {
+        const timer = window.setInterval(() => {
+          const progress = Math.min(1, (Date.now() - started) / duration);
+          setTrip((t) => t ? { ...t, progress } : t);
+          if (progress >= 1) {
+            window.clearInterval(timer);
+            resolve();
+          }
+        }, 80);
+      });
+      const updated = await getMyPlayer();
+      setPlayer(updated);
+      setTrip(null);
     } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Travel failed."
-      );
+      setTrip(null);
+      alert(error instanceof Error ? error.message : "Travel failed.");
     } finally {
       setTraveling(false);
     }
@@ -393,22 +392,37 @@ export function GameShell({
                     />
                   </div>
 
-                  <button
-                    onClick={travel}
-                    disabled={
-                      traveling ||
-                      selected.id ===
-                        player?.location_id
-                    }
-                    className="mt-3 w-full rounded-xl bg-amber-300 py-2.5 text-sm font-bold text-black disabled:opacity-40"
-                  >
-                    {selected.id ===
-                    player?.location_id
-                      ? "You are here"
-                      : traveling
-                        ? "Travelling..."
-                        : "Travel here"}
-                  </button>
+                  {selected.id !== player?.location_id && (
+                    <>
+                      <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] sm:grid-cols-5">
+                        {([
+                          ["walk","🚶 Walk","Free"],
+                          ["bike","🚲 Bike","₦100+"],
+                          ["keke","🛺 Keke","₦200+"],
+                          ["bus","🚌 Bus","₦300+"],
+                          ["car","🚗 Personal car","Free"]
+                        ] as const).map(([mode,label,price]) => (
+                          <button key={mode} onClick={() => setTransport(mode)} disabled={traveling} className={`rounded-xl border p-2 text-left font-bold ${transport===mode ? "border-amber-300/50 bg-amber-300/10 text-amber-200" : "border-white/10 bg-white/[.03] text-white/45"} disabled:opacity-40`}>
+                            <span className="block">{label}</span><span className="mt-1 block text-[9px] text-white/30">{price} · distance based</span>
+                          </button>
+                        ))}
+                      </div>
+                      <label className="mt-2 flex cursor-pointer items-center gap-2 text-[10px] text-white/40">
+                        <input type="checkbox" checked={speedBoost} onChange={(e) => setSpeedBoost(e.target.checked)} disabled={traveling} />
+                        Pay extra to speed up the trip (starts from ₦1,000; distance changes the price)
+                      </label>
+                      <button onClick={travel} disabled={traveling} className="mt-3 w-full rounded-xl bg-amber-300 py-2.5 text-sm font-bold text-black disabled:opacity-40">
+                        {traveling ? `🚗 Moving · ${trip ? Math.max(0, Math.ceil(trip.eta * (1-trip.progress))) : 0}s` : `Travel by ${transport}`}
+                      </button>
+                      {trip && (
+                        <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/40 p-3">
+                          <div className="flex items-center justify-between text-[10px] text-white/40"><span>📍 {trip.distance} km</span><span>{formatNaira(trip.price)}</span></div>
+                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-300 transition-[width] duration-75" style={{width: `${trip.progress*100}%`}} /></div>
+                          <div className="relative mt-2 h-5"><span className="absolute text-base transition-all duration-75" style={{left: `${trip.progress*90}%`}}>🚗</span></div>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </>
               )}
             </div>
