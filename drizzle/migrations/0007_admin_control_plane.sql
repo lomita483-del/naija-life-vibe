@@ -745,9 +745,14 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-DECLARE p public.players;
+DECLARE p public.players; maintenance boolean := false;
 BEGIN
   SELECT * INTO p FROM public.players WHERE id=_player_id;
+  IF p IS NULL THEN RAISE EXCEPTION 'Player not found'; END IF;
+  SELECT COALESCE(((SELECT value #>> '{}' FROM public.game_settings WHERE key='maintenance_mode')::boolean),false) INTO maintenance;
+  IF maintenance AND NOT public.has_role((select auth.uid()), 'admin'::public.app_role) THEN
+    RAISE EXCEPTION 'Oasis City Life is currently under maintenance';
+  END IF;
   IF p.is_banned THEN RAISE EXCEPTION 'This account is banned'; END IF;
   IF p.is_frozen THEN RAISE EXCEPTION 'This account is frozen by an administrator'; END IF;
 END;
