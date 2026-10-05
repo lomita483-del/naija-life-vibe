@@ -36,24 +36,40 @@ export function AuthPage({ mode }: { mode: Mode }) {
             throw new Error("Use a real email address or leave the optional email field blank.");
           }
         }
-        // Supabase password auth requires an email or phone identity. When a player
-        // chooses not to provide a recovery email, use a non-reserved synthetic
-        // identity that is never shown to the player. The username remains the
-        // public login identifier because resolve_login_email maps it back here.
+        // Lovable Cloud's password authentication still requires an auth identity.
+        // The game-facing credential is the username; when no recovery email is
+        // supplied, create an internal non-reserved identity and keep it hidden.
+        // Lovable Cloud must have automatic email confirmation enabled for these
+        // username-only accounts because the internal identity cannot receive mail.
         const internalEmail = suppliedEmail || `${cleanUsername}@auth.oasiscitylife.com`;
         const { data, error } = await supabase.auth.signUp({
           email: internalEmail,
           password,
-          options: { data: { username: cleanUsername } },
+          options: {
+            data: {
+              username: cleanUsername,
+              has_recovery_email: Boolean(suppliedEmail),
+            },
+          },
         });
         if (error) throw error;
-        if (!data.session) throw new Error("Your account was created, but email confirmation is enabled. Oasis City accounts without a recovery email cannot use email confirmation. Disable email confirmation in the project Auth settings, then try again.");
+
+        if (!data.session) {
+          if (suppliedEmail) {
+            setMessage("Account created. Check your recovery email to confirm the account, then sign in with your username.");
+            return;
+          }
+          throw new Error("Username-only registration requires automatic email confirmation in Lovable Cloud. In your Lovable project, open Cloud → Users → Auth settings and enable automatic email confirmation, then try again.");
+        }
+
         await navigate({ to: "/create-character", replace: true });
         return;
       }
 
       const { data: resolved, error: resolveError } = await supabase.rpc("resolve_login_email", { _username: cleanUsername });
-      if (resolveError) throw resolveError;
+      if (resolveError) {
+        throw new Error("Username login is not configured yet. Please ask Lovable to apply the Oasis City username-login migration.");
+      }
       if (!resolved) throw new Error("Username or password is incorrect.");
       const { error } = await supabase.auth.signInWithPassword({ email: resolved, password });
       if (error) throw error;
