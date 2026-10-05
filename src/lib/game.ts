@@ -112,7 +112,7 @@ export async function talkToNpc(npcId: string, action = "talk") {
   return data as { npc: string; role: string; reply: string };
 }
 
-export async function nightlifeAction(action: "dance" | "buy-drinks" | "vip-table" | "big-spend" | "club-hop") {
+export async function nightlifeAction(action: "dance" | "spray-10000" | "spray-100000" | "spray-1000000" | "spray-3000000" | "spray-10000000" | "drink-obule" | "drink-dorime" | "drink-agbga") {
   const { data, error } = await (supabase.rpc as any)("nightlife_action", { _action: action });
   if (error) throw error;
   return data as { action: string; amount: number; caption: string; efcc_flagged: boolean; efcc_case_id: string | null };
