@@ -1,7 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
-export type Player = Tables<"players">;
+export type Player = Tables<"players"> & {
+  is_frozen?: boolean;
+  is_banned?: boolean;
+  muted_until?: string | null;
+  wanted_level?: number;
+  status_note?: string;
+};
 export type Location = Tables<"locations">;
 export type InventoryRow = Tables<"inventory">;
 
@@ -44,13 +50,13 @@ export async function getCurrentUser() {
 export async function getMyPlayer(): Promise<Player | null> {
   const user = await getCurrentUser();
   if (!user) return null;
-  const { data, error } = await supabase.from("players").select("*").eq("user_id", user.id).maybeSingle();
+  const { data, error } = await (supabase.from("players" as any).select("*").eq("user_id", user.id).maybeSingle() as any);
   if (error) throw error;
   return data;
 }
 
 export async function getLocations(): Promise<Location[]> {
-  const { data, error } = await supabase.from("locations").select("*").order("sort_order");
+  const { data, error } = await (supabase.from("locations" as any).select("*").eq("enabled", true).order("sort_order") as any);
   if (error) throw error;
   return data ?? [];
 }
@@ -78,12 +84,56 @@ export async function travelTo(locationId: string) {
   return data;
 }
 
+export async function getAdminRole(): Promise<string> {
+  const { data, error } = await (supabase.rpc as any)("admin_actor_role");
+  if (error) throw error;
+  return String(data ?? "player");
+}
+
 export async function isAdmin(): Promise<boolean> {
-  const user = await getCurrentUser();
-  if (!user) return false;
-  const { data, error } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+  const role = await getAdminRole();
+  return ["owner", "super_admin", "admin", "moderator", "support"].includes(role);
+}
+
+export async function adminConsoleSnapshot(): Promise<any> {
+  const { data, error } = await (supabase.rpc as any)("admin_console_snapshot");
+  if (error) throw error;
+  return data ?? null;
+}
+
+export async function adminSearchPlayers(query = ""): Promise<any[]> {
+  const { data, error } = await (supabase.rpc as any)("admin_search_players", { _query: query });
+  if (error) throw error;
+  return (data ?? []) as any[];
+}
+
+export async function adminPlayerDetail(playerId: string): Promise<any> {
+  const { data, error } = await (supabase.rpc as any)("admin_player_detail", { _player_id: playerId });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminMutation(action: string, payload: Record<string, unknown> = {}): Promise<any> {
+  const { data, error } = await (supabase.rpc as any)("admin_mutation", { _action: action, _payload: payload });
+  if (error) throw error;
+  return data;
+}
+
+export async function touchPlayerPresence(sessionId: string) {
+  const { data, error } = await (supabase.rpc as any)("touch_presence", { _session_id: sessionId });
   if (error) throw error;
   return Boolean(data);
+}
+
+export async function submitPlayerReport(playerId: string, category: string, description: string, evidence: Record<string, unknown> = {}) {
+  const { data, error } = await (supabase.rpc as any)("submit_player_report", {
+    _reported_player_id: playerId,
+    _category: category,
+    _description: description,
+    _evidence: evidence,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function getMyLifeIdentity(): Promise<LifeIdentity | null> {
