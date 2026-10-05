@@ -27,7 +27,7 @@ function Game() {
   }, [navigate]);
 
   if (!ready || !player) {
-    return <div className="min-h-screen bg-[#070807] text-white grid place-items-center"><div className="text-sm text-white/40">Entering VIVA CITY...</div></div>;
+    return <div className="min-h-screen bg-[#070807] text-white grid place-items-center"><div className="text-sm text-white/40">Entering OASIS CITY...</div></div>;
   }
 
   const current = locations.find((l) => l.id === player.location_id);
@@ -45,7 +45,7 @@ function Game() {
             Welcome back, {player.display_name}.
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/50">
-            VIVA CITY is waking up. Explore districts, discover new places and build your life one decision at a time.
+            OASIS CITY is waking up. Explore districts, discover new places and build your life one decision at a time.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button onClick={() => navigate({ to: "/city" })} className="inline-flex items-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-black transition hover:bg-amber-200">
@@ -61,10 +61,10 @@ function Game() {
       <section className="mt-6 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
         <div className="rounded-[2rem] border border-white/10 bg-white/[.025] p-6">
           <div className="flex items-center justify-between gap-3">
-            <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-amber-300">Current district</p><h2 className="mt-1 text-xl font-black">{current?.name ?? "VIVA CITY"}</h2></div>
+            <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-amber-300">Current district</p><h2 className="mt-1 text-xl font-black">{current?.name ?? "OASIS CITY"}</h2></div>
             <MapPin className="text-amber-300/70" size={20} />
           </div>
-          <p className="mt-3 text-sm leading-6 text-white/45">{current?.description ?? "Your current location in VIVA CITY."}</p>
+          <p className="mt-3 text-sm leading-6 text-white/45">{current?.description ?? "Your current location in OASIS CITY."}</p>
           <div className="mt-6 rounded-2xl border border-white/10 bg-black/20 p-4">
             <div className="flex items-center gap-3"><Compass className="text-amber-300" size={20}/><div><p className="text-xs font-bold">Ready to move?</p><p className="text-[11px] text-white/40">Choose another district from the city map.</p></div></div>
           </div>
