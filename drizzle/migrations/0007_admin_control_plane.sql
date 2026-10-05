@@ -441,7 +441,7 @@ AS $$
     'homes',(SELECT COALESCE(jsonb_agg(jsonb_build_object('id',ph.id,'house',h.name,'neighborhood',h.neighborhood,'primary',ph.is_primary,'rent_paid_until',ph.rent_paid_until)),'[]'::jsonb) FROM public.player_homes ph JOIN public.houses h ON h.id=ph.house_id WHERE ph.player_id=p.id),
     'legal_cases',(SELECT COALESCE(jsonb_agg(to_jsonb(lc)),'[]'::jsonb) FROM public.legal_cases lc WHERE lc.player_id=p.id),
     'efcc_cases',(SELECT COALESCE(jsonb_agg(to_jsonb(ec)),'[]'::jsonb) FROM public.efcc_cases ec WHERE ec.player_id=p.id),
-    'incidents',(SELECT COALESCE(jsonb_agg(to_jsonb(ci)),'[]'::jsonb) FROM public.crime_incidents ci WHERE ci.suspect_player_id=p.id ORDER BY ci.created_at DESC LIMIT 50),
+    'incidents',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.created_at DESC),'[]'::jsonb) FROM (SELECT ci.* FROM public.crime_incidents ci WHERE ci.suspect_player_id=p.id ORDER BY ci.created_at DESC LIMIT 50) x),
     'transactions',(SELECT COALESCE(jsonb_agg(to_jsonb(et)),'[]'::jsonb) FROM public.economy_transactions et WHERE et.player_id=p.id ORDER BY et.created_at DESC LIMIT 50)
   ) ELSE NULL END
   FROM public.players p WHERE p.id=_player_id;
