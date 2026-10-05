@@ -127,3 +127,73 @@ export async function getMyLifeStatus() {
 export function formatNaira(value: number) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 }
+
+
+export type Home = {
+  id: string; house_id: string; name: string; property_type: string; neighborhood: string;
+  zone: string; description: string; entry_rent: number; weekly_rent: number;
+  rent_paid_until: string | null; free_reason: string | null;
+};
+export type HomeItem = {
+  id: string; item_id: string; name: string; category: string; price: number;
+  tier: string; reason: string; x: number; y: number; rotation: number; description: string;
+};
+export type HomeState = { home: Home | null; items: HomeItem[] };
+export type HomeCatalogItem = {
+  id: string; category: string; name: string; description: string; price: number;
+  tier: string; value_reason: string; room: string; icon: string | null;
+};
+
+export async function getHomes() {
+  const { data, error } = await supabase.from("houses" as any).select("*").order("entry_rent").order("weekly_rent");
+  if (error) throw error;
+  return (data ?? []) as any[];
+}
+export async function getHomeCatalog(category?: string) {
+  let query = (supabase.from as any)("home_catalog").select("*").order("category").order("price");
+  if (category && category !== "all") query = query.eq("category", category);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as HomeCatalogItem[];
+}
+export async function getMyHome(): Promise<HomeState> {
+  await (supabase.rpc as any)("ensure_starter_home");
+  const { data, error } = await (supabase.rpc as any)("get_my_home");
+  if (error) throw error;
+  return (data as HomeState) ?? { home: null, items: [] };
+}
+export async function rentHouse(houseId: string) {
+  const { data, error } = await (supabase.rpc as any)("rent_house", { _house_id: houseId });
+  if (error) throw error;
+  return data as { ok: boolean; home_id?: string; entry_rent?: number; weekly_rent?: number; message: string };
+}
+export async function buyHomeItem(homeId: string, itemId: string) {
+  const { data, error } = await (supabase.rpc as any)("buy_home_item", { _home_id: homeId, _item_id: itemId });
+  if (error) throw error;
+  return data;
+}
+export async function moveHomeItem(furnitureId: string, x: number, y: number, rotation = 0) {
+  const { data, error } = await (supabase.rpc as any)("move_home_item", { _furniture_id: furnitureId, _pos_x: x, _pos_y: y, _rotation: rotation });
+  if (error) throw error;
+  return data;
+}
+export async function updateCharacterStyle(input: { skin: string; hairStyle: string; hairColor: string; shirtColor: string; outfitStyle: string }) {
+  const { data, error } = await (supabase.rpc as any)("update_character_style", {
+    _skin: input.skin, _hair_style: input.hairStyle, _hair_color: input.hairColor,
+    _shirt_color: input.shirtColor, _outfit_style: input.outfitStyle,
+  });
+  if (error) throw error;
+  return data;
+}
+export async function travelWithTransport(locationId: string, mode: "walk" | "bike" | "keke" | "bus" | "car", speedBoost = false) {
+  const { data, error } = await (supabase.rpc as any)("travel_with_transport", {
+    _location_id: locationId, _mode: mode, _speed_boost: speedBoost,
+  });
+  if (error) throw error;
+  return data as { price: number; distance_km: number; eta_seconds: number; mode: string; speed_boost?: boolean; arrived: boolean };
+}
+export async function claimClubDrop(dropId: string) {
+  const { data, error } = await (supabase.rpc as any)("claim_club_drop", { _drop_id: dropId });
+  if (error) throw error;
+  return data as { claimed: boolean; value: number };
+}
