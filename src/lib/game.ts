@@ -95,6 +95,12 @@ export async function isAdmin(): Promise<boolean> {
   return ["owner", "super_admin", "admin", "moderator", "support"].includes(role);
 }
 
+export async function getPublicGameSettings(): Promise<Record<string, unknown>> {
+  const { data, error } = await (supabase.rpc as any)("get_public_game_settings");
+  if (error) throw error;
+  return (data ?? {}) as Record<string, unknown>;
+}
+
 export async function adminConsoleSnapshot(): Promise<any> {
   const { data, error } = await (supabase.rpc as any)("admin_console_snapshot");
   if (error) throw error;
