@@ -247,7 +247,7 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
 DECLARE v_player public.players; v_home public.player_homes; v_house public.houses; v_amount bigint;
 BEGIN
  SELECT p.* INTO v_player FROM public.players p WHERE p.user_id=auth.uid() FOR UPDATE;
- SELECT ph.*,h.* INTO v_home,v_house FROM public.player_homes ph JOIN public.houses h ON h.id=ph.house_id WHERE ph.player_id=v_player.id AND ph.is_primary=true LIMIT 1;
+ SELECT ph INTO v_home FROM public.player_homes ph WHERE ph.player_id=v_player.id AND ph.is_primary=true LIMIT 1;\n SELECT h INTO v_house FROM public.houses h WHERE h.id=v_home.house_id;
  IF v_player.id IS NULL OR v_home.id IS NULL THEN RAISE EXCEPTION 'You do not have a primary home'; END IF;
  IF v_home.rent_paid_until IS NOT NULL AND v_home.rent_paid_until>now() THEN
    RETURN jsonb_build_object('paid',false,'amount',0,'paid_until',v_home.rent_paid_until,'message','Rent is already paid until '||to_char(v_home.rent_paid_until,'DD Mon YYYY HH24:MI'));
