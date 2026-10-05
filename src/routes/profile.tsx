@@ -1,7 +1,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { UserRound } from "lucide-react";
+import { UserRound, Shirt, Home as HomeIcon } from "lucide-react";\nimport { Link } from "@tanstack/react-router";
 import { GameShell } from "@/components/GameShell";
 import { getLocations, getMyPlayer, formatNaira, type Location, type Player } from "@/lib/game";
 
