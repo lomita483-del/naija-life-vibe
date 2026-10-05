@@ -14,16 +14,314 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      inventory: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          player_id: string
+          quantity: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          player_id: string
+          quantity?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          player_id?: string
+          quantity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      items: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          image: string | null
+          name: string
+          price: number
+          stackable: boolean
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string
+          id?: string
+          image?: string | null
+          name: string
+          price?: number
+          stackable?: boolean
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          image?: string | null
+          name?: string
+          price?: number
+          stackable?: boolean
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          map_x: number
+          map_y: number
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          icon: string
+          id?: string
+          map_x: number
+          map_y: number
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          map_x?: number
+          map_y?: number
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      players: {
+        Row: {
+          avatar: string
+          balance: number
+          created_at: string
+          date_of_birth: string
+          display_name: string
+          energy: number
+          gender: string
+          health: number
+          hunger: number
+          id: string
+          location_id: string
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          avatar: string
+          balance?: number
+          created_at?: string
+          date_of_birth: string
+          display_name: string
+          energy?: number
+          gender: string
+          health?: number
+          hunger?: number
+          id?: string
+          location_id: string
+          updated_at?: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          avatar?: string
+          balance?: number
+          created_at?: string
+          date_of_birth?: string
+          display_name?: string
+          energy?: number
+          gender?: string
+          health?: number
+          hunger?: number
+          id?: string
+          location_id?: string
+          updated_at?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "players_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "players_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar: string
+          created_at: string
+          date_of_birth: string
+          display_name: string
+          gender: string
+          id: string
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          avatar: string
+          created_at?: string
+          date_of_birth: string
+          display_name: string
+          gender: string
+          id?: string
+          updated_at?: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          avatar?: string
+          created_at?: string
+          date_of_birth?: string
+          display_name?: string
+          gender?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_player_character: {
+        Args: {
+          _avatar: string
+          _date_of_birth: string
+          _display_name: string
+          _gender: string
+          _username: string
+        }
+        Returns: {
+          avatar: string
+          balance: number
+          created_at: string
+          date_of_birth: string
+          display_name: string
+          energy: number
+          gender: string
+          health: number
+          hunger: number
+          id: string
+          location_id: string
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "players"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      travel_to_location: {
+        Args: { _location_id: string }
+        Returns: {
+          avatar: string
+          balance: number
+          created_at: string
+          date_of_birth: string
+          display_name: string
+          energy: number
+          gender: string
+          health: number
+          hunger: number
+          id: string
+          location_id: string
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "players"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "player"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +448,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "player"],
+    },
   },
 } as const
