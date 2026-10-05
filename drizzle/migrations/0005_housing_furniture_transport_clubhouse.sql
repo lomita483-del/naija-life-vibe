@@ -202,6 +202,11 @@ BEGIN
  SELECT * INTO v_house FROM public.houses WHERE id=_house_id;
  IF v_player.id IS NULL OR v_house.id IS NULL THEN RAISE EXCEPTION 'Player or house not found'; END IF;
  SELECT lo.slug INTO v_origin FROM public.player_life_origins plo JOIN public.life_origins lo ON lo.id=plo.origin_id WHERE plo.player_id=v_player.id;
+ IF EXISTS(SELECT 1 FROM public.player_homes WHERE player_id=v_player.id AND house_id=_house_id) THEN
+   UPDATE public.player_homes SET is_primary=false WHERE player_id=v_player.id;
+   UPDATE public.player_homes SET is_primary=true WHERE player_id=v_player.id AND house_id=_house_id RETURNING id INTO v_home;
+   RETURN jsonb_build_object('ok',true,'home_id',v_home,'entry_rent',0,'weekly_rent',CASE WHEN v_origin='napo-baby' AND v_house.napo_free THEN 0 ELSE v_house.weekly_rent END,'message','You moved back into a home you already rent.');
+ END IF;
  v_cost:=v_house.entry_rent; v_weekly:=v_house.weekly_rent;
  IF v_house.napo_free AND v_origin='napo-baby' THEN v_cost:=0; v_weekly:=0; END IF;
  IF v_house.debtor_starter AND v_origin='debtor' THEN v_cost:=0; END IF;
