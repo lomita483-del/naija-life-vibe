@@ -4,7 +4,7 @@ import { ArrowRight, Compass, MapPin, Shield, Sparkles, Siren, Music2, LockKeyho
 import { GameShell } from "@/components/GameShell";
 import { getCurrentUser, getMyPlayer, getLocations, getMyLifeIdentity, attemptCrime, getMyLifeStatus, formatNaira, type Location, type Player, type LifeIdentity } from "@/lib/game";
 
-export const Route = createFileRoute("/game")({ component: Game });
+export const Route = createFileRoute("/game")({ component: Game });\n\nfunction actionSound(kind:"success"|"caught"|"escape"|"talk"){ try { const C=window.AudioContext||(window as any).webkitAudioContext; const c=new C(); const o=c.createOscillator(); const g=c.createGain(); o.connect(g);g.connect(c.destination); const m={success:[440,620],caught:[150,80],escape:[300,520],talk:[280,360]}[kind]; o.frequency.setValueAtTime(m[0],c.currentTime);o.frequency.linearRampToValueAtTime(m[1],c.currentTime+.18);g.gain.setValueAtTime(.05,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.24);o.start();o.stop(c.currentTime+.25);}catch{} }
 
 function Game() {
   const navigate=useNavigate();
@@ -21,7 +21,7 @@ function Game() {
   const current=locations.find(l=>l.id===player.location_id);
 
   async function crime(type:"pickpocket"|"bank_robbery"|"vip_sneak"|"counterfeit_goods",label:string){
-    try{const r=await attemptCrime(type);if(r.arrested){setCaption("🚔 CAUGHT — "+label+". You are in jail for "+r.jail_minutes+" minutes. Fine: "+formatNaira(r.fine)+".");}else if(r.escaped){setCaption("🏃 ESCAPED — "+label+". You got away this time.");}else setCaption("ACTION — "+label+" completed.");setStatus(await getMyLifeStatus());}
+    try{const r=await attemptCrime(type);if(r.arrested){setCaption("🚔 CAUGHT — "+label+". You are in jail for "+r.jail_minutes+" minutes. Fine: "+formatNaira(r.fine)+".");actionSound("caught");}else if(r.escaped){setCaption("🏃 ESCAPED — "+label+". You got away this time.");actionSound("escape");}else{setCaption("ACTION — "+label+" completed.");actionSound("success");}setStatus(await getMyLifeStatus());}
     catch(e){setCaption(e instanceof Error?e.message:"Action failed.");}
   }
 
