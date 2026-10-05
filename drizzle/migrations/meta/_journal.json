@@ -5,6 +5,7 @@
     {"idx":0,"version":"7","when":1791197297311,"tag":"0000_viva_city_foundation","breakpoints":true},
     {"idx":1,"version":"7","when":1791199000000,"tag":"0001_username_login","breakpoints":true},
     {"idx":2,"version":"7","when":1791200000000,"tag":"0002_oasis_life_simulation","breakpoints":true},
-    {"idx":3,"version":"7","when":1791201000000,"tag":"0003_city_life_nightlife_efcc","breakpoints":true}
+    {"idx":3,"version":"7","when":1791201000000,"tag":"0003_city_life_nightlife_efcc","breakpoints":true},
+    {"idx":4,"version":"7","when":1791202000000,"tag":"0004_nearby_witness_detection","breakpoints":true}
   ]
 }
