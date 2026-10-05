@@ -186,8 +186,13 @@ export function GameShell({
   const navigation = [
     {
       to: "/game",
-      label: "Home",
+      label: "Life",
       icon: Home,
+    },
+    {
+      to: "/home",
+      label: "House",
+      icon: House,
     },
     {
       to: "/city",
