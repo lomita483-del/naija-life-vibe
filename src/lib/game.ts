@@ -117,3 +117,37 @@ export function formatNaira(value: number) {
     maximumFractionDigits: 0,
   }).format(value);
 }
+
+
+export type LifeIdentity = {
+  background: string;
+  state_of_origin: string;
+  neighborhood: string;
+  origin: {
+    name: string;
+    description: string;
+    starter_balance: number;
+    starter_rent_value: number;
+    starter_vehicle_value: number;
+    starter_debt: number;
+    weekly_debt_payment: number;
+    starter_job_name: string | null;
+    starter_job_hourly: number;
+  };
+  phone: { model: string; phone_number: string; battery: number; data_balance: number };
+  vehicle: { name: string; estimated_value: number; condition: number } | null;
+  debt: number;
+  next_debt_payment_at: string | null;
+};
+
+export async function getMyLifeIdentity(): Promise<LifeIdentity | null> {
+  const { data, error } = await (supabase.rpc as any)("get_my_life_identity");
+  if (error) throw error;
+  return (data as LifeIdentity | null) ?? null;
+}
+
+export async function attemptCrime(crimeType: "pickpocket" | "bank_robbery" | "vip_sneak" | "counterfeit_goods") {
+  const { data, error } = await (supabase.rpc as any)("attempt_crime", { _crime_type: crimeType });
+  if (error) throw error;
+  return data as { incident_id: string; detected: boolean; escaped: boolean; arrested: boolean; fine: number; jail_minutes: number };
+}
