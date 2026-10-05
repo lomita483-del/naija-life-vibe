@@ -242,6 +242,31 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION public.buy_home_item(uuid,uuid) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.pay_weekly_rent()
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
+DECLARE v_player public.players; v_home public.player_homes; v_house public.houses; v_amount bigint;
+BEGIN
+ SELECT p.* INTO v_player FROM public.players p WHERE p.user_id=auth.uid() FOR UPDATE;
+ SELECT ph.*,h.* INTO v_home,v_house FROM public.player_homes ph JOIN public.houses h ON h.id=ph.house_id WHERE ph.player_id=v_player.id AND ph.is_primary=true LIMIT 1;
+ IF v_player.id IS NULL OR v_home.id IS NULL THEN RAISE EXCEPTION 'You do not have a primary home'; END IF;
+ IF v_home.rent_paid_until IS NOT NULL AND v_home.rent_paid_until>now() THEN
+   RETURN jsonb_build_object('paid',false,'amount',0,'paid_until',v_home.rent_paid_until,'message','Rent is already paid until '||to_char(v_home.rent_paid_until,'DD Mon YYYY HH24:MI'));
+ END IF;
+ IF v_home.free_reason LIKE '%Napo%' THEN
+   UPDATE public.player_homes SET rent_paid_until=now()+interval '7 days' WHERE id=v_home.id;
+   RETURN jsonb_build_object('paid',true,'amount',0,'paid_until',now()+interval '7 days','message','Napo Baby housing benefit covered this week.');
+ END IF;
+ v_amount:=v_house.weekly_rent;
+ IF v_player.balance<v_amount THEN RETURN jsonb_build_object('paid',false,'amount',v_amount,'message','Insufficient funds for weekly rent.'); END IF;
+ UPDATE public.players SET balance=balance-v_amount,updated_at=now() WHERE id=v_player.id;
+ UPDATE public.player_homes SET rent_paid_until=now()+interval '7 days' WHERE id=v_home.id;
+ RETURN jsonb_build_object('paid',true,'amount',v_amount,'paid_until',now()+interval '7 days','message','Weekly rent paid.');
+END;
+$;
+GRANT EXECUTE ON FUNCTION public.pay_weekly_rent() TO authenticated;
+
+
+
 CREATE OR REPLACE FUNCTION public.move_home_item(_furniture_id uuid,_pos_x numeric,_pos_y numeric,_rotation numeric DEFAULT 0)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 BEGIN
