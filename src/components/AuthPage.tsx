@@ -36,14 +36,18 @@ export function AuthPage({ mode }: { mode: Mode }) {
             throw new Error("Use a real email address or leave the optional email field blank.");
           }
         }
-        const internalEmail = suppliedEmail || `${cleanUsername}@account.vivacity.internal`;
+        // Supabase password auth requires an email or phone identity. When a player
+        // chooses not to provide a recovery email, use a non-reserved synthetic
+        // identity that is never shown to the player. The username remains the
+        // public login identifier because resolve_login_email maps it back here.
+        const internalEmail = suppliedEmail || `${cleanUsername}@auth.oasiscitylife.com`;
         const { data, error } = await supabase.auth.signUp({
           email: internalEmail,
           password,
           options: { data: { username: cleanUsername } },
         });
         if (error) throw error;
-        if (!data.session) throw new Error("Your account was created, but the session was not started. Lovable Cloud email confirmation is still enabled; turn off email confirmation for this project's Auth settings.");
+        if (!data.session) throw new Error("Your account was created, but email confirmation is enabled. Oasis City accounts without a recovery email cannot use email confirmation. Disable email confirmation in the project Auth settings, then try again.");
         await navigate({ to: "/create-character", replace: true });
         return;
       }
@@ -70,7 +74,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     <section className="flex items-center justify-center px-5 py-10 sm:px-8"><div className="w-full max-w-md"><div className="mb-8 flex items-center gap-3 lg:hidden"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-amber-300"><Sparkles size={20}/></div><div><div className="text-sm font-bold tracking-[0.25em]">OASIS CITY</div><div className="text-xs text-white/40">Oasis City Life</div></div></div><h2 className="text-3xl font-bold">{title}</h2><p className="mt-2 text-sm text-white/50">{subtitle}</p>
     <form onSubmit={submit} className="mt-8 space-y-4">
       {mode !== "forgot" ? <label className="block"><span className="mb-2 block text-xs font-semibold uppercase tracking-widest text-white/45">Username</span><div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4 focus-within:border-amber-300/50"><UserRound size={17} className="text-white/35"/><input value={username} onChange={e=>setUsername(e.target.value)} required autoComplete="username" maxLength={20} placeholder="your_username" className="w-full bg-transparent px-3 py-4 outline-none placeholder:text-white/20"/></div></label> : <label className="block"><span className="mb-2 block text-xs font-semibold uppercase tracking-widest text-white/45">Account email</span><div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4 focus-within:border-amber-300/50"><Mail size={17} className="text-white/35"/><input value={email} onChange={e=>setEmail(e.target.value)} type="email" required placeholder="Optional account email" className="w-full bg-transparent px-3 py-4 outline-none placeholder:text-white/20"/></div></label>}
-      {mode === "register" && <label className="block"><span className="mb-2 block text-xs font-semibold uppercase tracking-widest text-white/45">Recovery email <span className="normal-case tracking-normal text-white/25">(optional)</span></span><div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4 focus-within:border-amber-300/50"><Mail size={17} className="text-white/35"/><input value={email} onChange={e=>setEmail(e.target.value)} type="email" autoComplete="email" placeholder="name@domain.com" className="w-full bg-transparent px-3 py-4 outline-none placeholder:text-white/20"/></div></label>}
+      {mode === "register" && <label className="block"><span className="mb-2 block text-xs font-semibold uppercase tracking-widest text-white/45">Recovery email <span className="normal-case tracking-normal text-white/25">(optional — used for account recovery)</span></span><div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4 focus-within:border-amber-300/50"><Mail size={17} className="text-white/35"/><input value={email} onChange={e=>setEmail(e.target.value)} type="email" autoComplete="email" placeholder="name@domain.com" className="w-full bg-transparent px-3 py-4 outline-none placeholder:text-white/20"/></div></label>}
       {mode !== "forgot" && <label className="block"><span className="mb-2 block text-xs font-semibold uppercase tracking-widest text-white/45">Password</span><div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4 focus-within:border-amber-300/50"><LockKeyhole size={17} className="text-white/35"/><input value={password} onChange={e=>setPassword(e.target.value)} type="password" minLength={6} required placeholder="At least 6 characters" className="w-full bg-transparent px-3 py-4 outline-none placeholder:text-white/20"/></div></label>}
       {message && <div className="rounded-2xl border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">{message}</div>}
       <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-300 px-5 py-4 font-bold text-black transition hover:bg-amber-200 disabled:opacity-50">{busy ? "Please wait..." : mode === "login" ? "Sign in" : mode === "register" ? "Create account" : "Send reset link"}<ArrowRight size={18}/></button>
