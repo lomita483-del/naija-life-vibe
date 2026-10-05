@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, Compass, MapPin, Shield, Sparkles, Smartphone, BriefcaseBusiness, Car, Siren, Banknote, Scale } from "lucide-react";
+import { ArrowRight, Compass, MapPin, Shield, Sparkles, Smartphone, Siren, Music2, LockKeyhole } from "lucide-react";
 
 import { GameShell } from "@/components/GameShell";
-import { getCurrentUser, getMyPlayer, getLocations, getMyLifeIdentity, attemptCrime, formatNaira, type Location, type Player, type LifeIdentity } from "@/lib/game";
+import { getCurrentUser, getMyPlayer, getLocations, getMyLifeIdentity, attemptCrime, getMyLifeStatus, formatNaira, type Location, type Player, type LifeIdentity } from "@/lib/game";
 
 export const Route = createFileRoute("/game")({ component: Game });
 
@@ -13,13 +13,13 @@ function Game() {
   const [player, setPlayer] = useState<Player | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
   const [identity, setIdentity] = useState<LifeIdentity | null>(null);
-  const [crimeMessage, setCrimeMessage] = useState<string | null>(null);
+  const [crimeMessage, setCrimeMessage] = useState<string | null>(null);\n  const [lifeStatus, setLifeStatus] = useState<any>(null);
 
   useEffect(() => {
     async function check() {
       const user = await getCurrentUser();
       if (!user) { await navigate({ to: "/login" }); return; }
-      const [p, places, life] = await Promise.all([getMyPlayer(), getLocations(), getMyLifeIdentity()]);
+      const [p, places, life, status] = await Promise.all([getMyPlayer(), getLocations(), getMyLifeIdentity(), getMyLifeStatus()]);
       if (!p) { await navigate({ to: "/create-character" }); return; }
       setPlayer(p);
       setLocations(places);
@@ -54,7 +54,7 @@ function Game() {
             <button onClick={() => navigate({ to: "/city" })} className="inline-flex items-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-black transition hover:bg-amber-200">
               Explore city <ArrowRight size={16} />
             </button>
-            <button onClick={() => navigate({ to: "/profile" })} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-5 py-3 text-sm font-bold text-white/80 hover:bg-white/[.08]">
+            <button onClick={() => navigate({ to: "/nightlife" })} className="inline-flex items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[.05] px-5 py-3 text-sm font-bold text-amber-200 hover:bg-amber-300/[.1]"><Music2 size={16}/> Nightlife</button>\n            <button onClick={() => navigate({ to: "/profile" })} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-5 py-3 text-sm font-bold text-white/80 hover:bg-white/[.08]">
               View profile
             </button>
           </div>
