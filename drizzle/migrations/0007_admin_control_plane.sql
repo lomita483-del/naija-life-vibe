@@ -377,6 +377,15 @@ BEGIN
   SELECT count(*) INTO open_reports FROM public.admin_reports WHERE status IN ('open','investigating');
   SELECT count(*) INTO club FROM public.players p JOIN public.locations l ON l.id=p.location_id WHERE l.slug='clubhouse';
 
+  IF r='support' THEN
+    RETURN jsonb_build_object(
+      'role',r,
+      'stats',jsonb_build_object('players',total_players,'online',online,'jailed',jailed,'wanted',wanted,'open_reports',open_reports),
+      'health',jsonb_build_object('database','connected','realtime','enabled','auth','enabled','checked_at',now()),
+      'reports',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.created_at DESC),'[]'::jsonb) FROM (SELECT ar.*,p.display_name reported_name FROM public.admin_reports ar LEFT JOIN public.players p ON p.id=ar.reported_player_id WHERE ar.reporter_user_id=(select auth.uid()) OR ar.status IN ('open','investigating') ORDER BY ar.created_at DESC LIMIT 100) x)
+    );
+  END IF;
+
   RETURN jsonb_build_object(
     'role',r,
     'stats',jsonb_build_object('players',total_players,'online',online,'jailed',jailed,'wanted',wanted,'money_circulating',circulation,'open_reports',open_reports,'clubhouse_players',club),
