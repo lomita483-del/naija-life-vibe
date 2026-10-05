@@ -1,87 +1,106 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Crown, Music2, MessageCircle, Mic2, Sparkles, Wallet, ShieldAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Crown, Music2, Sparkles, Wallet, ShieldAlert, Wine, Zap, Timer } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
-import { formatNaira, getLocations, getMyLifeStatus, getMyPlayer, getCityNpcs, nightlifeAction, talkToNpc, travelTo, type CityNpc, type Location } from "@/lib/game";
+import { claimClubDrop, formatNaira, getLocations, getMyLifeStatus, getMyPlayer, nightlifeAction, travelTo, type Location } from "@/lib/game";
+import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/nightlife")({ component: Nightlife });
+export const Route=createFileRoute("/nightlife")({component:Nightlife});
 
-function sound(kind: "dance" | "money" | "alert" | "jail" | "talk") {
-  try {
-    const C = window.AudioContext || (window as any).webkitAudioContext;
-    const ctx = new C();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.connect(g); g.connect(ctx.destination);
-    const map = { dance:[220,330], money:[520,700], alert:[180,110], jail:[90,70], talk:[300,380] }[kind];
-    o.frequency.setValueAtTime(map[0],ctx.currentTime);
-    o.frequency.linearRampToValueAtTime(map[1],ctx.currentTime+.16);
-    g.gain.setValueAtTime(.045,ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.22);
-    o.start(); o.stop(ctx.currentTime+.23);
-  } catch {}
+type Event={id:string;player_id?:string;action_type:string;amount:number;caption:string;created_at?:string;display_name?:string;tier?:string;bottles?:number};
+type Drop={id:string;value:number;pos_x:number;pos_y:number;claimed_by?:string|null};
+
+function sound(kind:"money"|"dance"|"drink"|"alert"){
+ try{const C=window.AudioContext||(window as any).webkitAudioContext;const c=new C();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);const m={money:[520,800],dance:[220,420],drink:[300,620],alert:[150,90]}[kind];o.frequency.setValueAtTime(m[0],c.currentTime);o.frequency.linearRampToValueAtTime(m[1],c.currentTime+.18);g.gain.setValueAtTime(.045,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.24);o.start();o.stop(c.currentTime+.25);}catch{}
 }
 
-const clubs = ["obula-clubhouse","dorime-clubhouse","agba-baller-clubhouse"];
+const spray=[
+ ["spray-10000","₦10,000","Money spray","text-[10px]"],
+ ["spray-100000","₦100,000","Hype Man","text-[10px]"],
+ ["spray-1000000","₦1,000,000","Rich Man","text-[10px]"],
+ ["spray-3000000","₦3,000,000","Odogwu","text-[10px]"],
+ ["spray-10000000","₦10,000,000","Mega Hype","text-[10px]"],
+] as const;
+const drinks=[
+ ["drink-obule","₦1M · 5 bottles","OBULE"],
+ ["drink-dorime","₦5M · 20 bottles","DORIME"],
+ ["drink-agbga","₦10M · 30 bottles","AGBGA DOLLAR ODOGWU"],
+] as const;
 
-function Nightlife() {
-  const navigate = useNavigate();
-  const [places,setPlaces]=useState<Location[]>([]);
-  const [player,setPlayer]=useState<any>(null);
-  const [npcs,setNpcs]=useState<CityNpc[]>([]);
-  const [selected,setSelected]=useState<Location|null>(null);
-  const [caption,setCaption]=useState("Pick a clubhouse. No cutscene — just quick text, action words and sound.");
-  const [busy,setBusy]=useState(false);
-  const [jail,setJail]=useState<any>(null);
+function Nightlife(){
+ const navigate=useNavigate();const [place,setPlace]=useState<Location|null>(null);const [player,setPlayer]=useState<any>(null);const [status,setStatus]=useState<any>(null);
+ const [events,setEvents]=useState<Event[]>([]);const [drops,setDrops]=useState<Drop[]>([]);const [message,setMessage]=useState("Welcome to The Clubhouse. There is no hype cooldown — keep the energy moving.");
+ const [trip,setTrip]=useState<any>(null);const [lastMillion,setLastMillion]=useState(0);
 
-  async function load() {
-    const [p,l,s]=await Promise.all([getMyPlayer(),getLocations(),getMyLifeStatus()]);
-    setPlayer(p); setPlaces(l.filter(x=>clubs.includes(x.slug))); setJail(s);
-    const current=l.find(x=>x.id===p?.location_id);
-    setSelected(current && clubs.includes(current.slug) ? current : l.find(x=>x.slug==="obula-clubhouse") ?? null);
+ async function load(){
+  const [p,l,s]=await Promise.all([getMyPlayer(),getLocations(),getMyLifeStatus()]);
+  setPlayer(p);setStatus(s);setPlace(l.find(x=>x.slug==="clubhouse")??null);
+  const club=l.find(x=>x.slug==="clubhouse");
+  if(club&&p?.location_id===club.id){
+    const {data}=await (supabase.from as any)("nightlife_actions").select("*").eq("location_id",club.id).order("created_at",{ascending:false}).limit(18);
+    if(data)setEvents(data);
+    const {data:d}=await (supabase.from as any)("club_drops").select("id,value,pos_x,pos_y,claimed_by").is("claimed_by",null).order("created_at",{ascending:false}).limit(80);
+    if(d)setDrops(d);
   }
-  useEffect(()=>{void load().catch(()=>navigate({to:"/login"}));},[navigate]);
+ }
+ useEffect(()=>{void load().catch(()=>navigate({to:"/login"}));},[navigate]);
 
-  useEffect(()=>{if(selected) void getCityNpcs(selected.id).then(setNpcs).catch(()=>setNpcs([]));},[selected]);
+ useEffect(()=>{
+  if(!place||player?.location_id!==place.id)return;
+  const ch=supabase.channel("clubhouse-live")
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"nightlife_actions"},p=>{
+     const e=p.new as Event;setEvents(prev=>[e,...prev.filter(x=>x.id!==e.id)].slice(0,18));
+     if(e.action_type.startsWith("spray-"))sound("money");else if(e.action_type.startsWith("drink-"))sound("drink");else sound("dance");
+   })
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"club_drops"},p=>setDrops(prev=>[p.new as Drop,...prev].slice(0,80)))
+   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"club_drops"},p=>{const d=p.new as Drop;setDrops(prev=>d.claimed_by?prev.filter(x=>x.id!==d.id):prev.map(x=>x.id===d.id?d:x));})
+   .subscribe();
+  return()=>{void supabase.removeChannel(ch)};
+ },[place?.id,player?.location_id]);
 
-  const here=player?.location_id===selected?.id;
-  const jailText=jail?.jailed && jail.jail_until ? new Date(jail.jail_until).toLocaleTimeString() : null;
+ async function enter(){
+  if(!place||player?.location_id===place.id)return;
+  setTrip({mode:"car",eta_seconds:8});setMessage("🚗 Your ride is moving across the map to The Clubhouse...");
+  try{await travelTo(place.id);await load();setMessage("🎉 ARRIVED — The Clubhouse is live. Dance floor open.");sound("dance");}catch(e){setMessage(e instanceof Error?e.message:"Could not enter clubhouse.");}finally{setTrip(null);}
+ }
+ async function act(action:string){
+  try{
+   const r=await nightlifeAction(action as any);setMessage(r.caption);
+   if(action==="spray-1000000"){setLastMillion(n=>n+1);} else if(!action.startsWith("spray-"))setLastMillion(0);
+   if(r.efcc_flagged)setStatus(await getMyLifeStatus());
+   // The database Realtime stream makes the event visible to every player in the clubhouse.
+  }catch(e){setMessage(e instanceof Error?e.message:"Action failed.");sound("alert");}
+ }
+ async function collect(id:string){
+  try{const r=await claimClubDrop(id);if(r.claimed){setDrops(prev=>prev.filter(x=>x.id!==id));setMessage("💵 You grabbed "+formatNaira(r.value)+" from the money rain!");}}catch{}
+ }
+ const here=Boolean(place&&player?.location_id===place.id);
+ const millionTitle=lastMillion>=3?"ODODGWU CHAIN ACTIVE":"RICH MAN";
+ return <GameShell>
+  <section className="relative overflow-hidden rounded-[2rem] border border-pink-300/15 bg-[radial-gradient(circle_at_50%_20%,rgba(255,40,140,.16),transparent_35%),#090b0a] p-5 sm:p-7">
+   <div className="pointer-events-none absolute inset-0 opacity-30" style={{backgroundImage:"linear-gradient(90deg,transparent 49%,rgba(255,255,255,.05) 50%,transparent 51%)"}}/>
+   <button onClick={()=>navigate({to:"/game"})} className="relative mb-4 inline-flex items-center gap-2 text-xs font-bold text-white/40 hover:text-amber-300"><ArrowLeft size={14}/> Back to life</button>
+   <div className="relative flex flex-wrap items-start justify-between gap-4"><div><p className="text-[10px] font-black uppercase tracking-[.3em] text-pink-300">One shared clubhouse</p><h1 className="mt-2 text-4xl font-black">THE CLUBHOUSE</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-white/45">One nightlife location. Obula, Dorime and Agbga Baller are hype tiers inside the same room. Every player in the clubhouse sees the money rain, hypes, bottles and celebrations live.</p></div><Music2 className="text-pink-300" size={30}/></div>
+   {status?.jailed&&<div className="relative mt-5 rounded-2xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200">🚔 You are in jail until {status.jail_until?new Date(status.jail_until).toLocaleTimeString():"later"}.</div>}
+   {!here&&<button onClick={()=>void enter()} disabled={Boolean(status?.jailed)||Boolean(trip)} className="relative mt-5 rounded-2xl bg-amber-300 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{trip?"🚗 "+trip.eta_seconds+"s — moving...":"Enter The Clubhouse"}</button>}
+   {trip&&<div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-1/2 animate-pulse rounded-full bg-amber-300"/></div>}
+  </section>
 
-  async function travel() {
-    if(!selected || here || busy) return;
-    setBusy(true); setCaption("ACTION: travelling to the clubhouse...");
-    try { await travelTo(selected.id); await load(); setCaption("ARRIVED: the music is already loud."); sound("dance"); }
-    catch(e){setCaption(e instanceof Error?e.message:"Travel failed.");}
-    finally{setBusy(false);}
-  }
-  async function act(action:"dance"|"buy-drinks"|"vip-table"|"big-spend"|"club-hop") {
-    setBusy(true);
-    try { const r=await nightlifeAction(action); setCaption("ACTION: "+r.caption+(r.efcc_flagged?"  ⚠ EFCC WATCHLIST: unusual spending was flagged.":"")); sound(r.efcc_flagged?"alert":action==="dance"?"dance":"money"); await load(); }
-    catch(e){setCaption("SYSTEM: "+(e instanceof Error?e.message:"Action failed.")); sound("alert");}
-    finally{setBusy(false);}
-  }
-  async function talk(npc:CityNpc) {
-    try { const r=await talkToNpc(npc.id); setCaption(r.reply); sound("talk"); } catch(e){setCaption(e instanceof Error?e.message:"Dialogue failed.");}
-  }
+  {here&&<section className="mt-5 rounded-[2rem] border border-white/10 bg-white/[.025] p-4 sm:p-6">
+   <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-widest text-amber-300">Live room</p><h2 className="text-xl font-black">Everybody sees the hype</h2></div><div className="flex gap-2 text-xs text-white/40"><span className="inline-flex items-center gap-1"><Wallet size={13}/>{formatNaira(player?.balance??0)}</span><span className="inline-flex items-center gap-1"><ShieldAlert size={13}/>EFCC {status?.efcc_risk??0}%</span></div></div>
+   <div className="relative mt-4 min-h-[420px] overflow-hidden rounded-3xl border border-pink-300/10 bg-[radial-gradient(circle_at_50%_40%,rgba(255,0,150,.18),transparent_40%),linear-gradient(135deg,#151216,#070807)]">
+    <div className="absolute inset-x-0 top-5 text-center"><div className="inline-flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-xs font-black text-pink-200 backdrop-blur">🪩 DJ BOOTH · 6+ PLAYERS · LIVE</div></div>
+    <div className="absolute inset-0 grid place-items-center"><div className="grid grid-cols-4 gap-3 text-4xl opacity-80 sm:text-5xl"><span>💃</span><span>🕺</span><span>💃</span><span>🕺</span><span>🕺</span><span>💃</span><span>🕺</span><span>💃</span></div></div>
+    {drops.map(d=><button key={d.id} onClick={()=>void collect(d.id)} className="absolute animate-bounce text-2xl drop-shadow-[0_0_12px_rgba(255,210,0,.7)]" style={{left:d.pos_x+"%",top:d.pos_y+"%"}}>💵</button>)}
+    {events.slice(0,8).map((e,i)=><div key={e.id} className="absolute left-2 right-2 rounded-2xl bg-black/70 px-4 py-2 text-center text-xs font-black text-white shadow-2xl backdrop-blur animate-pulse" style={{top:(52+i*8)+"%"}}>{e.caption}</div>)}
+    <div className="absolute bottom-3 left-3 right-3 rounded-2xl border border-white/10 bg-black/65 p-3 backdrop-blur"><p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">Club feed</p><p className="mt-1 text-xs text-white/65">{message}</p></div>
+   </div>
+   <p className="mt-2 text-[11px] text-white/30">Tap the floating 💵 before another player does. The fastest tapper wins that drop.</p>
 
-  return <GameShell>
-    <section className="rounded-[2rem] border border-amber-300/15 bg-[#0d100e] p-6 sm:p-8">
-      <button onClick={()=>navigate({to:"/game"})} className="mb-5 inline-flex items-center gap-2 text-xs font-bold text-white/40 hover:text-amber-300"><ArrowLeft size={14}/> Back to life</button>
-      <div className="flex items-start justify-between gap-4">
-        <div><p className="text-[10px] font-bold uppercase tracking-[.25em] text-amber-300">Nightlife</p><h1 className="mt-2 text-3xl font-black">Shut down the place.</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-white/45">Obula. Dorime. Agba Baller. Dance, talk, flex, spend and meet people. Everything is quick text-to-text — no forced crime scenes.</p></div>
-        <Music2 className="text-amber-300" size={28}/>
-      </div>
-      {jail?.jailed && <div className="mt-5 rounded-2xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200"><b>🚔 YOU ARE IN JAIL.</b> Release time: {jailText}. You cannot perform city actions until then.</div>}
-      <div className="mt-6 grid gap-3 md:grid-cols-3">{places.map(p=><button key={p.id} onClick={()=>setSelected(p)} className={"rounded-2xl border p-4 text-left "+(selected?.id===p.id?"border-amber-300/40 bg-amber-300/[.06]":"border-white/10 bg-white/[.025]")}><p className="text-[10px] uppercase tracking-widest text-amber-300/60">Clubhouse</p><h2 className="mt-1 font-black">{p.name}</h2><p className="mt-2 text-xs text-white/35">{p.description}</p></button>)}</div>
-      {selected && <div className="mt-5 rounded-3xl border border-white/10 bg-black/20 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-white/40">Selected</p><h2 className="text-xl font-black">{selected.name}</h2></div><button onClick={()=>void travel()} disabled={here||busy||Boolean(jail?.jailed)} className="rounded-xl bg-amber-300 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{here?"You are here":"Enter clubhouse"}</button></div>
-        <div className="mt-5 rounded-2xl border border-amber-300/10 bg-amber-300/[.035] p-4"><p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">Live caption</p><p className="mt-2 text-sm leading-6 text-white/75">{caption}</p></div>
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {[["dance","💃 Dance"],["buy-drinks","🥂 Buy drinks"],["vip-table","👑 VIP table"],["big-spend","💸 Big flex"],["club-hop","🚘 Club hop"]].map(([a,label])=><button key={a} disabled={!here||busy||Boolean(jail?.jailed)} onClick={()=>void act(a as any)} className="rounded-xl border border-white/10 bg-white/[.035] px-3 py-3 text-xs font-bold text-white/70 hover:border-amber-300/30 disabled:opacity-30">{label}</button>)}
-        </div>
-        <div className="mt-6"><p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-amber-300">People around you</p><div className="grid gap-2 sm:grid-cols-2">{npcs.map(n=><div key={n.id} className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.025] p-3"><div><p className="text-sm font-bold">{n.name}</p><p className="text-[11px] text-white/35">{n.role}</p></div><button disabled={!here||Boolean(jail?.jailed)} onClick={()=>void talk(n)} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-[11px] font-bold disabled:opacity-30"><MessageCircle size={13}/> Talk</button></div>)}</div></div>
-        <div className="mt-6 flex flex-wrap gap-2 text-[11px] text-white/35"><span className="inline-flex items-center gap-1"><Wallet size={13}/> {formatNaira(player?.balance??0)}</span><span className="inline-flex items-center gap-1"><ShieldAlert size={13}/> EFCC risk {jail?.efcc_risk??0}%</span></div>
-      </div>}
-    </section>
-  </GameShell>
+   <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{spray.map(([action,amount,title])=><button key={action} onClick={()=>void act(action)} disabled={Boolean(status?.jailed)} className="group rounded-2xl border border-pink-300/15 bg-pink-300/[.04] p-4 text-left hover:border-pink-300/45 disabled:opacity-30"><div className="flex items-center justify-between"><span className="text-xl">💸</span><Zap size={14} className="text-pink-300"/></div><p className="mt-2 text-sm font-black">{amount}</p><p className="text-[10px] uppercase tracking-widest text-pink-300/70">{action==="spray-1000000"&&lastMillion>=2?millionTitle:title}</p><p className="mt-2 text-[10px] text-white/35">{action==="spray-10000"?"Money flies":action==="spray-100000"?"Hype man calls your name":action==="spray-1000000"?"Rich Man title":action==="spray-3000000"?"Odogwu is here":"Lights fasten + shiny particles"}</p></button>)}</div>
+
+   <div className="mt-6 rounded-3xl border border-amber-300/10 bg-amber-300/[.025] p-4"><div className="flex items-center gap-2"><Wine size={17} className="text-amber-300"/><h3 className="font-black">Bottle service</h3></div><div className="mt-3 grid gap-3 md:grid-cols-3">{drinks.map(([action,label,title])=><button key={action} onClick={()=>void act(action)} disabled={Boolean(status?.jailed)} className="rounded-2xl border border-white/10 bg-black/20 p-4 text-left hover:border-amber-300/35 disabled:opacity-30"><p className="text-xs font-black text-amber-200">{title}</p><p className="mt-1 text-sm font-black">{label}</p><p className="mt-3 text-lg">{title==="OBULE"?"🍾🍾🍾🍾🍾":title==="DORIME"?"🍾🍾🍾🍾🍾🍾🍾🍾 · 💃💃💃💃💃💃💃💃":"🍾🪩💃🕺🎊✨🪩💃🕺🎊✨🍾"}</p><p className="mt-2 text-[10px] text-white/35">Name callout · animated bottle/dancer celebration · visible to the whole club</p></button>)}</div></div>
+   <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.02] p-4 text-xs text-white/35"><Timer size={14} className="mr-1 inline"/> No hype cooldown. Each tap creates a new event; multiple hypes can overlap on screen. Large spending can raise the in-game EFCC suspicion meter.</div>
+  </section>}
+ </GameShell>
 }
