@@ -22,7 +22,7 @@ function City() {
       setCurrentId(player?.location_id ?? null);
       setSelected((current) => current ?? places.find((place) => place.id === player?.location_id) ?? places[0] ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load VIVA CITY.");
+      setError(e instanceof Error ? e.message : "Unable to load OASIS CITY.");
     } finally {
       setLoading(false);
     }
@@ -54,7 +54,7 @@ function City() {
       <section className="mb-7">
         <div className="flex items-center gap-3">
           <div className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-300/20 bg-amber-300/10 text-amber-300"><MapPinned size={21} /></div>
-          <div><p className="text-[10px] font-bold uppercase tracking-[.25em] text-amber-300">VIVA CITY</p><h1 className="text-3xl font-black">The city is yours to explore.</h1></div>
+          <div><p className="text-[10px] font-bold uppercase tracking-[.25em] text-amber-300">OASIS CITY</p><h1 className="text-3xl font-black">The city is yours to explore.</h1></div>
         </div>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">Choose a district, review what is there, then travel there. Your location is saved to your character.</p>
       </section>
@@ -62,7 +62,7 @@ function City() {
       {error && <div className="mb-5 rounded-2xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200">{error}</div>}
 
       {loading ? (
-        <div className="rounded-3xl border border-white/10 bg-white/[.03] p-10 text-center text-sm text-white/40">Loading VIVA CITY...</div>
+        <div className="rounded-3xl border border-white/10 bg-white/[.03] p-10 text-center text-sm text-white/40">Loading OASIS CITY...</div>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
