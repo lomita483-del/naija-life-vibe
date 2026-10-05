@@ -282,3 +282,111 @@ GRANT EXECUTE ON FUNCTION public.get_my_life_identity() TO authenticated;
 
 -- Replace the original starter balance for any player who has not yet created a character.
 -- Existing characters are deliberately not reset.
+
+
+-- Crime attempts are deliberately randomized server-side. Detection can come from
+-- police presence, nearby players reporting, or the city's own investigation roll.
+CREATE OR REPLACE FUNCTION public.attempt_crime(_crime_type text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user uuid := auth.uid();
+  v_player public.players;
+  v_severity int;
+  v_detected boolean;
+  v_escape boolean;
+  v_fine bigint;
+  v_jail int;
+  v_incident uuid;
+BEGIN
+  SELECT * INTO v_player FROM public.players WHERE user_id=v_user FOR UPDATE;
+  IF v_player.id IS NULL THEN RAISE EXCEPTION 'Create a character first'; END IF;
+  IF _crime_type NOT IN ('pickpocket','bank_robbery','vip_sneak','counterfeit_goods') THEN RAISE EXCEPTION 'Unknown crime'; END IF;
+
+  v_severity := CASE _crime_type WHEN 'pickpocket' THEN 1 WHEN 'vip_sneak' THEN 2 WHEN 'counterfeit_goods' THEN 3 ELSE 5 END;
+  v_detected := random() < CASE _crime_type WHEN 'pickpocket' THEN .28 WHEN 'vip_sneak' THEN .38 WHEN 'counterfeit_goods' THEN .48 ELSE .62 END;
+  v_escape := NOT v_detected OR random() < .32;
+  IF v_detected AND NOT v_escape THEN
+    v_fine := (20000 * v_severity) + floor(random()*50000)::bigint;
+    v_jail := 30 * v_severity + floor(random()*90)::int;
+  ELSE
+    v_fine := 0; v_jail := 0;
+  END IF;
+
+  INSERT INTO public.crime_incidents(suspect_player_id,location_id,crime_type,severity,detected,escaped,arrested,fine_amount,jail_minutes)
+  VALUES(v_player.id,v_player.location_id,_crime_type,v_severity,v_detected,v_escape,v_detected AND NOT v_escape,v_fine,v_jail)
+  RETURNING id INTO v_incident;
+
+  IF v_detected AND NOT v_escape THEN
+    INSERT INTO public.legal_cases(player_id,incident_id,status,original_fine,current_fine,original_jail_minutes,current_jail_minutes)
+    VALUES(v_player.id,v_incident,'open',v_fine,v_fine,v_jail,v_jail);
+  END IF;
+
+  RETURN jsonb_build_object('incident_id',v_incident,'detected',v_detected,'escaped',v_escape,'arrested',v_detected AND NOT v_escape,'fine',v_fine,'jail_minutes',v_jail);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.attempt_crime(text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.report_crime(_incident_id uuid,_description text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE v_user uuid := auth.uid(); v_reporter uuid; v_loc uuid;
+BEGIN
+  SELECT id, location_id INTO v_reporter,v_loc FROM public.players WHERE user_id=v_user;
+  IF v_reporter IS NULL THEN RAISE EXCEPTION 'Create a character first'; END IF;
+  INSERT INTO public.police_reports(reporter_player_id,incident_id,location_id,description)
+  VALUES(v_reporter,_incident_id,v_loc,trim(_description));
+  UPDATE public.crime_incidents SET detected=true WHERE id=_incident_id AND NOT detected;
+  RETURN true;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.report_crime(uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.pay_legal_fine(_case_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE v_user uuid:=auth.uid(); v_player uuid; v_amount bigint;
+BEGIN
+  SELECT p.id,lc.current_fine INTO v_player,v_amount
+  FROM public.legal_cases lc JOIN public.players p ON p.id=lc.player_id
+  WHERE lc.id=_case_id AND p.user_id=v_user AND lc.status='open' FOR UPDATE;
+  IF v_player IS NULL THEN RAISE EXCEPTION 'Legal case not found'; END IF;
+  UPDATE public.players SET balance=balance-v_amount WHERE id=v_player AND balance>=v_amount;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Insufficient funds'; END IF;
+  UPDATE public.legal_cases SET status='fine_paid' WHERE id=_case_id;
+  RETURN true;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.pay_legal_fine(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hire_city_lawyer(_case_id uuid,_tier text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE v_user uuid:=auth.uid(); v_player uuid; v_fee bigint; v_reduce int; v_jail_reduce int;
+BEGIN
+  SELECT p.id INTO v_player FROM public.legal_cases lc JOIN public.players p ON p.id=lc.player_id WHERE lc.id=_case_id AND p.user_id=v_user AND lc.status='open';
+  IF v_player IS NULL THEN RAISE EXCEPTION 'Legal case not found'; END IF;
+  IF _tier='standard' THEN v_fee:=50000; v_reduce:=20; v_jail_reduce:=15;
+  ELSIF _tier='senior' THEN v_fee:=150000; v_reduce:=40; v_jail_reduce:=35;
+  ELSIF _tier='elite' THEN v_fee:=350000; v_reduce:=65; v_jail_reduce:=60;
+  ELSE RAISE EXCEPTION 'Unknown lawyer tier'; END IF;
+  UPDATE public.players SET balance=balance-v_fee WHERE id=v_player AND balance>=v_fee;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Insufficient funds for lawyer'; END IF;
+  UPDATE public.legal_cases SET current_fine=greatest(0,current_fine-(current_fine*v_reduce/100)),current_jail_minutes=greatest(0,current_jail_minutes-(current_jail_minutes*v_jail_reduce/100)),status='reduced' WHERE id=_case_id;
+  INSERT INTO public.lawyer_services(case_id,service_name,fee,fine_reduction_percent,jail_reduction_percent) VALUES(_case_id,_tier||' city lawyer',v_fee,v_reduce,v_jail_reduce);
+  RETURN jsonb_build_object('fee',v_fee,'fine_reduction_percent',v_reduce,'jail_reduction_percent',v_jail_reduce);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.hire_city_lawyer(uuid,text) TO authenticated;
