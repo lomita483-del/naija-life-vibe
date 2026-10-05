@@ -681,11 +681,11 @@ BEGIN
     WHEN 'business_upsert' THEN
       v_id:=NULLIF(_payload->>'id','')::uuid;
       IF v_id IS NULL THEN
-        INSERT INTO public.admin_businesses(name,category,owner_player_id,location_id,description,prices,employees,open)
-        VALUES(trim(_payload->>'name'),COALESCE(_payload->>'category','shop'),NULLIF(_payload->>'owner_player_id','')::uuid,NULLIF(_payload->>'location_id','')::uuid,COALESCE(_payload->>'description',''),COALESCE(_payload->'prices','{}'::jsonb),COALESCE(_payload->'employees','[]'::jsonb),COALESCE((_payload->>'open')::boolean,true))
+        INSERT INTO public.admin_businesses(name,category,owner_player_id,location_id,description,prices,employees,revenue,expenses,open)
+        VALUES(trim(_payload->>'name'),COALESCE(_payload->>'category','shop'),NULLIF(_payload->>'owner_player_id','')::uuid,NULLIF(_payload->>'location_id','')::uuid,COALESCE(_payload->>'description',''),COALESCE(_payload->'prices','{}'::jsonb),COALESCE(_payload->'employees','[]'::jsonb),GREATEST(0,COALESCE((_payload->>'revenue')::bigint,0)),GREATEST(0,COALESCE((_payload->>'expenses')::bigint,0)),COALESCE((_payload->>'open')::boolean,true))
         RETURNING id INTO v_id;
       ELSE
-        UPDATE public.admin_businesses SET name=COALESCE(NULLIF(_payload->>'name',''),name),category=COALESCE(_payload->>'category',category),owner_player_id=NULLIF(_payload->>'owner_player_id','')::uuid,location_id=NULLIF(_payload->>'location_id','')::uuid,description=COALESCE(_payload->>'description',description),prices=COALESCE(_payload->'prices',prices),employees=COALESCE(_payload->'employees',employees),open=COALESCE((_payload->>'open')::boolean,open),updated_at=now() WHERE id=v_id;
+        UPDATE public.admin_businesses SET name=COALESCE(NULLIF(_payload->>'name',''),name),category=COALESCE(_payload->>'category',category),owner_player_id=NULLIF(_payload->>'owner_player_id','')::uuid,location_id=NULLIF(_payload->>'location_id','')::uuid,description=COALESCE(_payload->>'description',description),prices=COALESCE(_payload->'prices',prices),employees=COALESCE(_payload->'employees',employees),revenue=GREATEST(0,COALESCE((_payload->>'revenue')::bigint,revenue)),expenses=GREATEST(0,COALESCE((_payload->>'expenses')::bigint,expenses)),open=COALESCE((_payload->>'open')::boolean,open),updated_at=now() WHERE id=v_id;
       END IF;
       PERFORM public.admin_log('business_upsert','business',v_id,_payload);
       RETURN jsonb_build_object('ok',true,'id',v_id);
