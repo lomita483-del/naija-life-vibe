@@ -30,7 +30,7 @@ const drinks=[
 function Nightlife(){
  const navigate=useNavigate();const [place,setPlace]=useState<Location|null>(null);const [player,setPlayer]=useState<any>(null);const [status,setStatus]=useState<any>(null);
  const [events,setEvents]=useState<Event[]>([]);const [drops,setDrops]=useState<Drop[]>([]);const [message,setMessage]=useState("Welcome to The Clubhouse. There is no hype cooldown — keep the energy moving.");
- const [trip,setTrip]=useState<any>(null);const [lastMillion,setLastMillion]=useState(0);
+ const [trip,setTrip]=useState<any>(null);const [lastMillion,setLastMillion]=useState(0);const [adminEvent,setAdminEvent]=useState<any>(null);
 
  async function load(){
   const [p,l,s]=await Promise.all([getMyPlayer(),getLocations(),getMyLifeStatus()]);
@@ -58,6 +58,16 @@ function Nightlife(){
   return()=>{void supabase.removeChannel(ch)};
  },[place?.id,player?.location_id]);
 
+ useEffect(()=>{
+  if(!place||player?.location_id!==place.id)return;
+  const ch=supabase.channel("clubhouse-admin-events")
+   .on("postgres_changes",{event:"*",schema:"public",table:"admin_events"},p=>{
+    const e=p.new as any;
+    if(e?.status==="live" || e?.status==="scheduled"){setAdminEvent(e);sound("alert");}
+   }).subscribe();
+  return()=>{void supabase.removeChannel(ch)};
+ },[place?.id,player?.location_id]);
+
  async function enter(){
   if(!place||player?.location_id===place.id)return;
   setTrip({mode:"car",eta_seconds:8});setMessage("🚗 Your ride is moving across the map to The Clubhouse...");
@@ -81,6 +91,7 @@ function Nightlife(){
    <div className="pointer-events-none absolute inset-0 opacity-30" style={{backgroundImage:"linear-gradient(90deg,transparent 49%,rgba(255,255,255,.05) 50%,transparent 51%)"}}/>
    <button onClick={()=>navigate({to:"/game"})} className="relative mb-4 inline-flex items-center gap-2 text-xs font-bold text-white/40 hover:text-amber-300"><ArrowLeft size={14}/> Back to life</button>
    <div className="relative flex flex-wrap items-start justify-between gap-4"><div><p className="text-[10px] font-black uppercase tracking-[.3em] text-pink-300">One shared clubhouse</p><h1 className="mt-2 text-4xl font-black">THE CLUBHOUSE</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-white/45">One nightlife location. Obula, Dorime and Agbga Baller are hype tiers inside the same room. Every player in the clubhouse sees the money rain, hypes, bottles and celebrations live.</p></div><Music2 className="text-pink-300" size={30}/></div>
+   {adminEvent&&<div className="relative mt-5 rounded-2xl border border-amber-300/25 bg-amber-300/10 p-4"><p className="text-[10px] font-black uppercase tracking-widest text-amber-300">📢 Live city event</p><h3 className="mt-1 font-black">{adminEvent.name}</h3><p className="mt-1 text-xs text-white/55">{adminEvent.description}</p><button onClick={()=>setAdminEvent(null)} className="mt-2 text-[10px] text-white/35">Dismiss</button></div>}
    {status?.jailed&&<div className="relative mt-5 rounded-2xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200">🚔 You are in jail until {status.jail_until?new Date(status.jail_until).toLocaleTimeString():"later"}.</div>}
    {!here&&<button onClick={()=>void enter()} disabled={Boolean(status?.jailed)||Boolean(trip)} className="relative mt-5 rounded-2xl bg-amber-300 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{trip?"🚗 "+trip.eta_seconds+"s — moving...":"Enter The Clubhouse"}</button>}
    {trip&&<div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-1/2 animate-pulse rounded-full bg-amber-300"/></div>}
