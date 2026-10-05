@@ -224,7 +224,7 @@ export function GameShell({
 
             <div className="hidden sm:block">
               <div className="text-xs font-black tracking-[.25em]">
-                VIVA CITY
+                OASIS CITY
               </div>
 
               <div className="text-[10px] uppercase tracking-[.18em] text-white/35">
@@ -307,7 +307,7 @@ export function GameShell({
               </p>
 
               <h2 className="mt-1 text-xl font-bold">
-                Explore VIVA CITY
+                Explore OASIS CITY
               </h2>
             </div>
 
