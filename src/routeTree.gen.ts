@@ -8,6 +8,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CityRouteImport } from './routes/city'
 import { Route as CreateCharacterRouteImport } from './routes/create-character'
+import { Route as CustomizeRouteImport } from './routes/customize'
+import { Route as HomeRouteImport } from './routes/home'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GameRouteImport } from './routes/game'
 import { Route as InventoryRouteImport } from './routes/inventory'
@@ -19,6 +21,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 const AdminRoute = AdminRouteImport.update({ id: '/admin', path: '/admin', getParentRoute: () => rootRouteImport } as any)
 const CityRoute = CityRouteImport.update({ id: '/city', path: '/city', getParentRoute: () => rootRouteImport } as any)
 const CreateCharacterRoute = CreateCharacterRouteImport.update({ id: '/create-character', path: '/create-character', getParentRoute: () => rootRouteImport } as any)
+const CustomizeRoute = CustomizeRouteImport.update({ id: '/customize', path: '/customize', getParentRoute: () => rootRouteImport } as any)
+const HomeRoute = HomeRouteImport.update({ id: '/home', path: '/home', getParentRoute: () => rootRouteImport } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({ id: '/forgot-password', path: '/forgot-password', getParentRoute: () => rootRouteImport } as any)
 const GameRoute = GameRouteImport.update({ id: '/game', path: '/game', getParentRoute: () => rootRouteImport } as any)
 const IndexRoute = IndexRouteImport.update({ id: '/', path: '/', getParentRoute: () => rootRouteImport } as any)
@@ -33,6 +37,8 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/city': typeof CityRoute
   '/create-character': typeof CreateCharacterRoute
+  '/customize': typeof CustomizeRoute
+  '/home': typeof HomeRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/game': typeof GameRoute
   '/inventory': typeof InventoryRoute
@@ -48,6 +54,8 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/city': typeof CityRoute
   '/create-character': typeof CreateCharacterRoute
+  '/customize': typeof CustomizeRoute
+  '/home': typeof HomeRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/game': typeof GameRoute
   '/inventory': typeof InventoryRoute
@@ -68,6 +76,8 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   CityRoute: typeof CityRoute
   CreateCharacterRoute: typeof CreateCharacterRoute
+  CustomizeRoute: typeof CustomizeRoute
+  HomeRoute: typeof HomeRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GameRoute: typeof GameRoute
   IndexRoute: typeof IndexRoute
@@ -84,6 +94,8 @@ declare module '@tanstack/react-router' {
     '/admin': { id: '/admin'; path: '/admin'; fullPath: '/admin'; preLoaderRoute: typeof AdminRouteImport; parentRoute: typeof rootRouteImport }
     '/city': { id: '/city'; path: '/city'; fullPath: '/city'; preLoaderRoute: typeof CityRouteImport; parentRoute: typeof rootRouteImport }
     '/create-character': { id: '/create-character'; path: '/create-character'; fullPath: '/create-character'; preLoaderRoute: typeof CreateCharacterRouteImport; parentRoute: typeof rootRouteImport }
+    '/customize': { id: '/customize'; path: '/customize'; fullPath: '/customize'; preLoaderRoute: typeof CustomizeRouteImport; parentRoute: typeof rootRouteImport }
+    '/home': { id: '/home'; path: '/home'; fullPath: '/home'; preLoaderRoute: typeof HomeRouteImport; parentRoute: typeof rootRouteImport }
     '/forgot-password': { id: '/forgot-password'; path: '/forgot-password'; fullPath: '/forgot-password'; preLoaderRoute: typeof ForgotPasswordRouteImport; parentRoute: typeof rootRouteImport }
     '/game': { id: '/game'; path: '/game'; fullPath: '/game'; preLoaderRoute: typeof GameRouteImport; parentRoute: typeof rootRouteImport }
     '/inventory': { id: '/inventory'; path: '/inventory'; fullPath: '/inventory'; preLoaderRoute: typeof InventoryRouteImport; parentRoute: typeof rootRouteImport }
@@ -98,6 +110,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute,
   CityRoute,
   CreateCharacterRoute,
+  CustomizeRoute,
+  HomeRoute,
   ForgotPasswordRoute,
   GameRoute,
   IndexRoute,
