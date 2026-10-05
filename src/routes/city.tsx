@@ -12,7 +12,7 @@ function City() {
   const [selected, setSelected] = useState<Location | null>(null);
   const [loading, setLoading] = useState(true);
   const [traveling, setTraveling] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [npcs, setNpcs] = useState<CityNpc[]>([]);\n  const [dialogue, setDialogue] = useState("");
 
   async function load() {
     setError("");
@@ -28,7 +28,7 @@ function City() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, []);\n\n  useEffect(() => { if (selected) void getCityNpcs(selected.id).then(setNpcs).catch(() => setNpcs([])); }, [selected]);
 
   async function travel() {
     if (!selected || selected.id === currentId || traveling) return;
