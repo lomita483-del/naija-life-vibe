@@ -196,7 +196,7 @@ GRANT EXECUTE ON FUNCTION public.ensure_starter_home() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.rent_house(_house_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE v_player public.players; v_house public.houses; v_origin text; v_cost bigint; v_weekly bigint; v_home uuid;
+DECLARE v_player public.players; v_house public.houses; v_origin text; v_cost bigint; v_weekly bigint; v_home uuid; v_old_home uuid;
 BEGIN
  SELECT * INTO v_player FROM public.players WHERE user_id=auth.uid() FOR UPDATE;
  SELECT * INTO v_house FROM public.houses WHERE id=_house_id;
@@ -206,12 +206,15 @@ BEGIN
  IF v_house.napo_free AND v_origin='napo-baby' THEN v_cost:=0; v_weekly:=0; END IF;
  IF v_house.debtor_starter AND v_origin='debtor' THEN v_cost:=0; END IF;
  IF v_player.balance<v_cost THEN RAISE EXCEPTION 'You need % to rent this home',v_cost; END IF;
- UPDATE public.player_homes SET is_primary=false WHERE player_id=v_player.id;
+ SELECT id INTO v_old_home FROM public.player_homes WHERE player_id=v_player.id AND is_primary=true LIMIT 1;\n UPDATE public.player_homes SET is_primary=false WHERE player_id=v_player.id;
  IF v_cost>0 THEN UPDATE public.players SET balance=balance-v_cost,updated_at=now() WHERE id=v_player.id; END IF;
  INSERT INTO public.player_homes(player_id,house_id,rent_paid_until,free_reason)
  VALUES(v_player.id,_house_id,now()+interval '7 days',CASE WHEN v_origin='napo-baby' AND v_house.napo_free THEN 'Napo Baby housing benefit' WHEN v_house.debtor_starter AND v_origin='debtor' THEN 'New Debtor starter home' END)
  ON CONFLICT(player_id,house_id) DO UPDATE SET is_primary=true,rent_paid_until=excluded.rent_paid_until,free_reason=excluded.free_reason
  RETURNING id INTO v_home;
+ IF v_old_home IS NOT NULL AND v_old_home<>v_home THEN
+   UPDATE public.home_furniture SET player_home_id=v_home WHERE player_home_id=v_old_home;
+ END IF;
  RETURN jsonb_build_object('ok',true,'home_id',v_home,'entry_rent',v_cost,'weekly_rent',v_weekly,'message','Home rented successfully.');
 END;
 $$;
@@ -288,6 +291,10 @@ $$;
 GRANT EXECUTE ON FUNCTION public.travel_with_transport(uuid,text,boolean) TO authenticated;
 
 -- One shared clubhouse: Obula, Dorime and Agbga Baller are hype tiers inside it.
+WITH main AS (SELECT id FROM public.locations WHERE slug='obula-clubhouse')
+UPDATE public.nightlife_actions SET location_id=(SELECT id FROM main) WHERE location_id IN (SELECT id FROM public.locations WHERE slug IN ('dorime-clubhouse','agba-baller-clubhouse'));
+WITH main AS (SELECT id FROM public.locations WHERE slug='obula-clubhouse')
+UPDATE public.city_npcs SET location_id=(SELECT id FROM main) WHERE location_id IN (SELECT id FROM public.locations WHERE slug IN ('dorime-clubhouse','agba-baller-clubhouse'));
 UPDATE public.locations SET slug='clubhouse',name='The Clubhouse',description='One shared Lagos nightlife clubhouse. Obula, Dorime and Agbga Baller are money-spend hype tiers inside.',icon='music-2' WHERE slug='obula-clubhouse';
 DELETE FROM public.locations WHERE slug IN ('dorime-clubhouse','agba-baller-clubhouse');
 
