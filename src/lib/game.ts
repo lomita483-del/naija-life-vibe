@@ -197,3 +197,9 @@ export async function claimClubDrop(dropId: string) {
   if (error) throw error;
   return data as { claimed: boolean; value: number };
 }
+
+export async function payWeeklyRent() {
+  const { data, error } = await (supabase.rpc as any)("pay_weekly_rent");
+  if (error) throw error;
+  return data as { paid: boolean; amount: number; paid_until?: string; message: string };
+}
