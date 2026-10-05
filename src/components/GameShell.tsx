@@ -331,6 +331,18 @@ export function GameShell({
               }}
             />
 
+            {trip && current && selected && (
+              <div
+                className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-2xl drop-shadow-[0_0_12px_rgba(255,210,0,.8)] transition-all duration-75"
+                style={{
+                  left: `${current.map_x + (selected.map_x - current.map_x) * trip.progress}%`,
+                  top: `${current.map_y + (selected.map_y - current.map_y) * trip.progress}%`,
+                }}
+              >
+                🚗
+              </div>
+            )}
+
             {locations.map((item) => {
               const Icon =
                 iconMap[item.icon] ??
