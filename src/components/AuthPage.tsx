@@ -66,7 +66,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         return;
       }
 
-      const { data: resolved, error: resolveError } = await supabase.rpc("resolve_login_email", { _username: cleanUsername });
+      const { data: resolved, error: resolveError } = await (supabase as any).rpc("resolve_login_email", { _username: cleanUsername });
       if (resolveError) {
         throw new Error("Username login is not configured yet. Please ask Lovable to apply the Oasis City username-login migration.");
       }
@@ -75,7 +75,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
       if (error) throw error;
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Unable to establish your session.");
-      const { data: player } = await supabase.from("players").select("id").eq("user_id", user.id).maybeSingle();
+      const { data: player } = await (supabase as any).from("players").select("id").eq("user_id", user.id).maybeSingle();
       await navigate({ to: player ? "/game" : "/create-character", replace: true });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
