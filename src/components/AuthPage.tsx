@@ -49,10 +49,11 @@ export function AuthPage({ mode }: { mode: Mode }) {
       if (mode === "forgot") {
         const cleanUsername = username.trim().toLowerCase();
         if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) throw new Error("Enter the username you registered with.");
-        const { data: recoveryEmail, error: resolveError } = await (supabase as any).rpc("resolve_recovery_email", { _username: cleanUsername });
+        if (!email.trim()) throw new Error("Enter the recovery email you added to this username.");
+        const { data: matches, error: resolveError } = await (supabase as any).rpc("verify_recovery_email", { _username: cleanUsername, _recovery_email: email.trim().toLowerCase() });
         if (resolveError) throw resolveError;
-        if (!recoveryEmail) throw new Error("No recovery email is attached to this username. The account can only be recovered with a recovery email that was added during registration.");
-        const { error } = await supabase.auth.resetPasswordForEmail(String(recoveryEmail), { redirectTo: window.location.origin + "/reset-password" });
+        if (!matches) throw new Error("Username and recovery email do not match.");
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: window.location.origin + "/reset-password" });
         if (error) throw error;
         setMessage("Password reset instructions have been sent to your recovery email.");
         return;
@@ -80,7 +81,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         // Supabase Auth's password provider currently authenticates with an email/phone
         // identity. The player never enters this implementation email when no recovery
         // email is supplied; the username is the only game-facing login identifier.
-        const authEmail = suppliedEmail || `${cleanUsername}@accounts.oasiscitylife.com`;
+        const authEmail = `${cleanUsername}@accounts.oasiscitylife.com`;
         const { data, error } = await supabase.auth.signUp({
           email: authEmail,
           password,
@@ -129,7 +130,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     ? "Sign in with your username and password."
     : mode === "register"
       ? "Create your account. A recovery email is completely optional."
-      : "Enter your username. If a recovery email is attached, we'll send the reset link there.";
+      : "Enter your username and the recovery email you added during registration.";
 
   return <main className="min-h-screen bg-[#070807] text-white">
     <div className="mx-auto grid min-h-screen max-w-6xl lg:grid-cols-2">
@@ -158,6 +159,10 @@ export function AuthPage({ mode }: { mode: Mode }) {
               {mode !== "forgot" && <p className="mt-1.5 text-[11px] text-white/30">Your @username is your login ID and must be unique.</p>}
             </label>
 
+            {mode === "forgot" && <label className="block">
+              <span className="mb-2 block text-xs font-semibold uppercase tracking-widest text-white/45">Recovery email</span>
+              <div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4 focus-within:border-amber-300/50"><Mail size={17} className="text-white/35"/><input value={email} onChange={e=>setEmail(e.target.value)} type="email" required autoComplete="email" placeholder="The email you added for recovery" className="w-full bg-transparent px-3 py-4 outline-none placeholder:text-white/20"/></div>
+            </label>}
             {mode === "register" && <>
               <label className="block">
                 <span className="mb-2 block text-xs font-semibold uppercase tracking-widest text-white/45">Preferred displayed name</span>
