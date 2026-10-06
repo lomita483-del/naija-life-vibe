@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Car, Home, MapPin, MessageCircle, ShoppingBag, Shield, TreePine, Utensils, X, DoorOpen } from "lucide-react";
-import { getCityNpcs, getLocations, getMyPlayer, talkToNpc, type CityNpc, type Location, type Player } from "@/lib/game";
+import { getCityNpcs, getLocations, getMyHome, getMyPlayer, moveHomeItem, talkToNpc, type CityNpc, type Location, type Player, type HomeState } from "@/lib/game";
 
 type Mode="street"|"house";
 type P={x:number;y:number};
@@ -43,10 +43,10 @@ function Building({b,onEnter}:{b:typeof buildings[number];onEnter:(id:string)=>v
 
 export function WorldMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Player)=>void}){
  const [mode,setMode]=useState<Mode>("street"); const [pos,setPos]=useState<P>({x:34,y:51}); const [npcs,setNpcs]=useState<(CityNpc&P)[]>([]); const [dialogue,setDialogue]=useState(""); const [near,setNear]=useState<CityNpc&P|null>(null); const [selected,setSelected]=useState<string|null>(null);
- const [locations,setLocations]=useState<Location[]>([]);
- useEffect(()=>{void getLocations().then(setLocations).catch(()=>{});void getCityNpcs(player.location_id).then(ns=>setNpcs(ns.slice(0,8).map((n,i)=>({...n,x:28+(i%4)*13,y:43+Math.floor(i/4)*13})))).catch(()=>setNpcs([]));},[player.location_id]);
+ const [locations,setLocations]=useState<Location[]>([]); const [home,setHome]=useState<HomeState|null>(null);
+ useEffect(()=>{void getLocations().then(setLocations).catch(()=>{});void getCityNpcs(player.location_id).then(ns=>setNpcs(ns.slice(0,8).map((n,i)=>({...n,x:28+(i%4)*13,y:43+Math.floor(i/4)*13})))).catch(()=>setNpcs([])); void getMyHome().then(setHome).catch(()=>{});},[player.location_id]);
 
- function move(dx:number,dy:number){if(mode!=="street")return;const next={x:Math.max(4,Math.min(96,pos.x+dx)),y:Math.max(5,Math.min(94,pos.y+dy))};if(collides(next))return;setPos(next);setNear(npcs.find(n=>Math.hypot(n.x-next.x,n.y-next.y)<8)??null)}
+ function move(dx:number,dy:number){const next={x:Math.max(4,Math.min(96,pos.x+dx)),y:Math.max(5,Math.min(94,pos.y+dy))};if(mode==="street"&&collides(next))return;setPos(next);if(mode==="street")setNear(npcs.find(n=>Math.hypot(n.x-next.x,n.y-next.y)<8)??null)}
  useEffect(()=>{const k=(e:KeyboardEvent)=>{const s=2.2;if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")move(-s,0);if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")move(s,0);if(e.key==="ArrowUp"||e.key.toLowerCase()==="w")move(0,-s);if(e.key==="ArrowDown"||e.key.toLowerCase()==="s")move(0,s)};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k)},[mode,pos,npcs]);
 
  async function talk(n:CityNpc&P){try{const r=await talkToNpc(n.id);setDialogue(r.reply)}catch(e){setDialogue(e instanceof Error?e.message:"They are busy right now.")}}
@@ -54,7 +54,7 @@ export function WorldMap({player,onPlayerChange}:{player:Player;onPlayerChange:(
 
  if(mode==="house")return <div className="relative min-h-[560px] overflow-hidden rounded-[2rem] border border-amber-300/15 bg-[#15110e]">
    <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,.035)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.035)_1px,transparent_1px)] bg-[size:42px_42px]"/>
-   <div className="absolute left-[7%] top-[9%] h-[38%] w-[86%] rounded-[2rem] border-8 border-[#5b3b29] bg-[#b99470] shadow-2xl">
+   <div className="absolute left-[7%] top-[9%] h-[38%] w-[86%] pointer-events-none rounded-[2rem] border-8 border-[#5b3b29] bg-[#b99470] shadow-2xl">
     <div className="absolute left-1/2 top-0 h-full w-px bg-[#6e4934]/40"/><div className="absolute left-0 top-1/2 h-px w-full bg-[#6e4934]/40"/>
     <div className="absolute left-[7%] top-[12%] h-[32%] w-[35%] rounded-xl border-4 border-[#76513c] bg-[#8b5e42]"><div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-4xl">🛏️</div><span className="absolute bottom-2 left-2 text-[9px] font-black text-white/70">BEDROOM</span></div>
     <div className="absolute right-[7%] top-[12%] h-[32%] w-[35%] rounded-xl border-4 border-[#76513c] bg-[#a56f4a]"><div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-4xl">🛋️</div><span className="absolute bottom-2 left-2 text-[9px] font-black text-white/70">SITTING ROOM</span></div>
@@ -62,10 +62,10 @@ export function WorldMap({player,onPlayerChange}:{player:Player;onPlayerChange:(
     <div className="absolute bottom-[10%] right-[7%] h-[30%] w-[35%] rounded-xl border-4 border-[#76513c] bg-[#8b8d83]"><div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-4xl">🚿</div><span className="absolute bottom-2 left-2 text-[9px] font-black text-white/70">BATHROOM</span></div>
     <div className="absolute left-1/2 bottom-0 h-8 w-8 -translate-x-1/2 rounded-t bg-[#3b2419]"/>
    </div>
-   <Person x={50} y={55} name={"@"+player.username} player/>
+   <div className="absolute inset-[8%] overflow-hidden rounded-[1.5rem] border-8 border-[#5b3b29] bg-[#b99470]"><div className="absolute inset-0 opacity-30" style={{backgroundImage:"linear-gradient(90deg,rgba(80,45,25,.35) 1px,transparent 1px),linear-gradient(rgba(80,45,25,.35) 1px,transparent 1px)",backgroundSize:"42px 42px"}}/>{home?.items.map(item=><button key={item.id} onClick={()=>void moveHomeItem(item.id,Math.max(5,Math.min(95,item.x+2)),Math.max(5,Math.min(95,item.y+2)),item.rotation)} className="absolute z-20 rounded-lg bg-black/20 p-2 text-xl shadow" style={{left:`${item.x}%`,top:`${item.y}%`,transform:`rotate(${item.rotation}deg)`}} title={item.name}>{item.name.includes("bed")?"🛏️":item.name.includes("TV")?"📺":item.name.includes("fridge")?"🧊":item.name.includes("sofa")?"🛋️":item.name.includes("table")?"🪑":"📦"}</button>)}</div><Person x={pos.x} y={pos.y} name={"@"+player.username} player/>
    <button onClick={()=>setMode("street")} className="absolute left-4 top-4 z-50 rounded-xl border border-white/10 bg-black/70 px-4 py-2 text-xs font-black"><X size={14} className="mr-1 inline"/> Exit house</button>
    <button onClick={()=>window.location.assign("/home")} className="absolute right-4 top-4 z-50 rounded-xl bg-amber-300 px-4 py-2 text-xs font-black text-black"><DoorOpen size={14} className="mr-1 inline"/> Furnish</button>
-   <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/10 bg-black/75 p-4 text-xs text-white/70">Walk through your actual rooms: bedroom, sitting room, kitchen and bathroom. Furniture bought in the Home shop is arranged from the Furnish screen.</div>
+   <div className="absolute bottom-20 left-4 right-4 rounded-2xl border border-white/10 bg-black/75 p-4 text-xs text-white/70">Walk through your actual rooms: bedroom, sitting room, kitchen and bathroom. Furniture bought in the Home shop is arranged from the Furnish screen.</div>
  </div>;
 
  return <div className="relative min-h-[560px] overflow-hidden rounded-[2rem] border border-emerald-300/15 bg-[#355338] shadow-2xl touch-none">
