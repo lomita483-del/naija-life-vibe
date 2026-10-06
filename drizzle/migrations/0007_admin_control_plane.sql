@@ -567,7 +567,7 @@ BEGIN
       PERFORM public.admin_log('player_release','player',pid,_payload);
       RETURN jsonb_build_object('ok',true);
     WHEN 'player_stats' THEN
-      UPDATE public.players SET health=LEAST(100,GREATEST(0,COALESCE((_payload->>'health')::int,health)),energy=LEAST(100,GREATEST(0,COALESCE((_payload->>'energy')::int,energy))),hunger=LEAST(100,GREATEST(0,COALESCE((_payload->>'hunger')::int,hunger))),updated_at=now() WHERE id=pid;
+      UPDATE public.players SET health=LEAST(100,GREATEST(0,COALESCE((_payload->>'health')::int,health))),energy=LEAST(100,GREATEST(0,COALESCE((_payload->>'energy')::int,energy))),hunger=LEAST(100,GREATEST(0,COALESCE((_payload->>'hunger')::int,hunger))),updated_at=now() WHERE id=pid;
       PERFORM public.admin_log('player_stats','player',pid,_payload);
       RETURN jsonb_build_object('ok',true);
     WHEN 'player_teleport' THEN
