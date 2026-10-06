@@ -471,7 +471,7 @@ AS $$
     'legal_cases',(SELECT COALESCE(jsonb_agg(to_jsonb(lc)),'[]'::jsonb) FROM public.legal_cases lc WHERE lc.player_id=p.id),
     'efcc_cases',(SELECT COALESCE(jsonb_agg(to_jsonb(ec)),'[]'::jsonb) FROM public.efcc_cases ec WHERE ec.player_id=p.id),
     'incidents',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.created_at DESC),'[]'::jsonb) FROM (SELECT ci.* FROM public.crime_incidents ci WHERE ci.suspect_player_id=p.id ORDER BY ci.created_at DESC LIMIT 50) x),
-    'transactions',(SELECT COALESCE(jsonb_agg(to_jsonb(et)),'[]'::jsonb) FROM public.economy_transactions et WHERE et.player_id=p.id ORDER BY et.created_at DESC LIMIT 50)
+    'transactions',(SELECT COALESCE(jsonb_agg(to_jsonb(et) ORDER BY et.created_at DESC),'[]'::jsonb) FROM (SELECT * FROM public.economy_transactions WHERE player_id=p.id ORDER BY created_at DESC LIMIT 50) et)
   ) ELSE NULL END
   FROM public.players p WHERE p.id=_player_id;
 $$;
