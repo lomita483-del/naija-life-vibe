@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight, UserRound } from "lucide-react";
 import { createCharacter } from "@/lib/game";
@@ -25,9 +25,21 @@ export function CharacterForm() {
   const [gender, setGender] = useState<(typeof genders)[number][0]>("man");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [avatar, setAvatar] = useState<(typeof avatars)[number][0]>("avatar-coral");
+  const [accountLocked, setAccountLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+  useEffect(() => {
+    void (async () => {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: { user } } = await supabase.auth.getUser();
+      const meta = user?.user_metadata as { username?: string; display_name?: string } | undefined;
+      if (meta?.username) setUsername(String(meta.username));
+      if (meta?.display_name) setDisplayName(String(meta.display_name));
+      setAccountLocked(Boolean(meta?.username && meta?.display_name));
+    })();
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -59,8 +71,8 @@ export function CharacterForm() {
           <div className="rounded-3xl border border-white/10 bg-white/[.035] p-6">
             <div className="mb-6 flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-300/10 text-amber-300"><UserRound size={20} /></div><div><h2 className="font-bold">Identity</h2><p className="text-xs text-white/40">These details define your player profile.</p></div></div>
             <div className="space-y-5">
-              <label className="block"><span className="mb-2 block text-xs uppercase tracking-widest text-white/45">Username</span><input className="w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-4 outline-none focus:border-amber-300/50" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. viva_player" maxLength={20} autoComplete="username" /></label>
-              <label className="block"><span className="mb-2 block text-xs uppercase tracking-widest text-white/45">Display name</span><input className="w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-4 outline-none focus:border-amber-300/50" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="What others will see" maxLength={30} /></label>
+              <label className="block"><span className="mb-2 block text-xs uppercase tracking-widest text-white/45">Username</span><input className="w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-4 outline-none focus:border-amber-300/50 disabled:opacity-50" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. viva_player" maxLength={20} autoComplete="username" disabled={accountLocked} /></label>
+              <label className="block"><span className="mb-2 block text-xs uppercase tracking-widest text-white/45">Display name</span><input className="w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-4 outline-none focus:border-amber-300/50 disabled:opacity-50" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="What others will see" maxLength={30} disabled={accountLocked} /></label>
               <div><span className="mb-2 block text-xs uppercase tracking-widest text-white/45">Gender</span><div className="grid grid-cols-2 gap-3">{genders.map(([value,label]) => <button type="button" key={value} onClick={() => setGender(value)} className={"rounded-2xl border p-3 text-sm font-semibold " + (gender === value ? "border-amber-300/60 bg-amber-300/10 text-amber-200" : "border-white/10 bg-white/[.03] text-white/60")}>{label}</button>)}</div></div>
               <label className="block"><span className="mb-2 block text-xs uppercase tracking-widest text-white/45">Date of birth</span><input className="w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-4 outline-none focus:border-amber-300/50" type="date" value={dateOfBirth} max={today} onChange={(e) => setDateOfBirth(e.target.value)} /></label>
             </div>
