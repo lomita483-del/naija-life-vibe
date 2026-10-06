@@ -211,7 +211,8 @@ BEGIN
  IF v_house.napo_free AND v_origin='napo-baby' THEN v_cost:=0; v_weekly:=0; END IF;
  IF v_house.debtor_starter AND v_origin='debtor' THEN v_cost:=0; END IF;
  IF v_player.balance<v_cost THEN RAISE EXCEPTION 'You need % to rent this home',v_cost; END IF;
- SELECT id INTO v_old_home FROM public.player_homes WHERE player_id=v_player.id AND is_primary=true LIMIT 1;\n UPDATE public.player_homes SET is_primary=false WHERE player_id=v_player.id;
+ SELECT id INTO v_old_home FROM public.player_homes WHERE player_id=v_player.id AND is_primary=true LIMIT 1;
+ UPDATE public.player_homes SET is_primary=false WHERE player_id=v_player.id;
  IF v_cost>0 THEN UPDATE public.players SET balance=balance-v_cost,updated_at=now() WHERE id=v_player.id; END IF;
  INSERT INTO public.player_homes(player_id,house_id,rent_paid_until,free_reason)
  VALUES(v_player.id,_house_id,now()+interval '7 days',CASE WHEN v_origin='napo-baby' AND v_house.napo_free THEN 'Napo Baby housing benefit' WHEN v_house.debtor_starter AND v_origin='debtor' THEN 'New Debtor starter home' END)
@@ -247,7 +248,8 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
 DECLARE v_player public.players; v_home public.player_homes; v_house public.houses; v_amount bigint;
 BEGIN
  SELECT p.* INTO v_player FROM public.players p WHERE p.user_id=auth.uid() FOR UPDATE;
- SELECT ph INTO v_home FROM public.player_homes ph WHERE ph.player_id=v_player.id AND ph.is_primary=true LIMIT 1;\n SELECT h INTO v_house FROM public.houses h WHERE h.id=v_home.house_id;
+ SELECT ph INTO v_home FROM public.player_homes ph WHERE ph.player_id=v_player.id AND ph.is_primary=true LIMIT 1;
+ SELECT h INTO v_house FROM public.houses h WHERE h.id=v_home.house_id;
  IF v_player.id IS NULL OR v_home.id IS NULL THEN RAISE EXCEPTION 'You do not have a primary home'; END IF;
  IF v_home.rent_paid_until IS NOT NULL AND v_home.rent_paid_until>now() THEN
    RETURN jsonb_build_object('paid',false,'amount',0,'paid_until',v_home.rent_paid_until,'message','Rent is already paid until '||to_char(v_home.rent_paid_until,'DD Mon YYYY HH24:MI'));
