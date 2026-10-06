@@ -426,7 +426,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   SELECT COALESCE(jsonb_object_agg(key,value),'{}'::jsonb)
   FROM public.game_settings
   WHERE key IN ('maintenance_mode','maintenance_message','clubhouse_enabled','clubhouse_hype_enabled','phone_features','social_reports_enabled');
