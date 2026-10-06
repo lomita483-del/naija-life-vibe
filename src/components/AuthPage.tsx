@@ -81,7 +81,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         // Supabase Auth's password provider currently authenticates with an email/phone
         // identity. The player never enters this implementation email when no recovery
         // email is supplied; the username is the only game-facing login identifier.
-        const authEmail = `${cleanUsername}@accounts.oasiscitylife.com`;
+        const authEmail = suppliedEmail || `${cleanUsername}@accounts.oasiscitylife.com`;
         const { data, error } = await supabase.auth.signUp({
           email: authEmail,
           password,
