@@ -11,7 +11,7 @@ type Event={id:string;player_id?:string;action_type:string;amount:number;caption
 type Drop={id:string;value:number;pos_x:number;pos_y:number;claimed_by?:string|null};
 
 function sound(kind:"money"|"dance"|"drink"|"alert"){
- try{const C=window.AudioContext||(window as any).webkitAudioContext;const c=new C();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);const m={money:[520,800],dance:[220,420],drink:[300,620],alert:[150,90]}[kind];o.frequency.setValueAtTime(m[0],c.currentTime);o.frequency.linearRampToValueAtTime(m[1],c.currentTime+.18);g.gain.setValueAtTime(.045,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.24);o.start();o.stop(c.currentTime+.25);}catch{}
+ try{const C=window.AudioContext||(window as any).webkitAudioContext;const c=new C();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);const m={money:[520,800],dance:[220,420],drink:[300,620],alert:[150,90]}[kind];o.frequency.setValueAtTime(m[0]!,c.currentTime);o.frequency.linearRampToValueAtTime(m[1]!,c.currentTime+.18);g.gain.setValueAtTime(.045,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.24);o.start();o.stop(c.currentTime+.25);}catch{}
 }
 
 const spray=[

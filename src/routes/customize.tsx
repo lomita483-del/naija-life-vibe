@@ -6,8 +6,8 @@ import { getMyPlayer, updateCharacterStyle } from "@/lib/game";
 
 export const Route=createFileRoute("/customize")({component:Customize});
 
-const skins=[["deep","Deep"],["dark","Dark"],["brown","Brown"],["light_brown","Light brown"],["fair","Fair"]];
-const hairs=[["short","Short"],["low_cut","Low cut"],["fade","Fade"],["afro","Afro"],["braids","Braids"],["locs","Locs"],["long","Long"],["ponytail","Ponytail"]];
+const skins:[string,string][]=[["deep","Deep"],["dark","Dark"],["brown","Brown"],["light_brown","Light brown"],["fair","Fair"]];
+const hairs:[string,string][]=[["short","Short"],["low_cut","Low cut"],["fade","Fade"],["afro","Afro"],["braids","Braids"],["locs","Locs"],["long","Long"],["ponytail","Ponytail"]];
 const hairColors=["black","brown","dark_brown","blonde","red","burgundy"];
 const maleOutfits=["casual","streetwear","polo","hoodie","jersey","native","senator","agbada","kaftan","smart","sport","party"];
 const femaleOutfits=["casual","streetwear","gown","bubu","ankara","two_piece","native","smart","sport","party"];

@@ -1,3 +1,4 @@
+import type React from "react";
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -71,7 +72,7 @@ function AdminConsole(){
 
 function Title({section}:{section:Section}){const n=NAV.find(x=>x[0]===section)!;const Icon=n[2];return <div className="mb-6 flex items-end justify-between"><div><div className="flex items-center gap-2 text-amber-300"><Icon size={17}/><span className="text-[10px] font-bold uppercase tracking-[.25em]">Admin Console</span></div><h1 className="mt-1 text-2xl font-black sm:text-3xl">{n[1]}</h1></div><span className="text-[10px] text-white/25">Live game control</span></div>}
 function Card({children}:{children:ReactNode}){return <div className="rounded-2xl border border-white/10 bg-white/[.03] p-4">{children}</div>}
-function Button({children,onClick,danger=false}:{children:ReactNode;onClick?:()=>void;danger?:boolean}){return <button onClick={onClick} className={cx("rounded-xl px-3 py-2 text-xs font-bold",danger?"border border-red-400/20 bg-red-400/10 text-red-200":"bg-amber-300 text-black")}>{children}</button>}
+function Button({children,onClick,danger=false}:{children:ReactNode;onClick?:(e:React.MouseEvent<HTMLButtonElement>)=>void;danger?:boolean}){return <button onClick={onClick} className={cx("rounded-xl px-3 py-2 text-xs font-bold",danger?"border border-red-400/20 bg-red-400/10 text-red-200":"bg-amber-300 text-black")}>{children}</button>}
 function Field({label,value,onChange,type="text"}:{label:string;value:any;onChange:(v:string)=>void;type?:string}){return <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/35">{label}<input type={type} value={value??""} onChange={e=>onChange(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm normal-case tracking-normal text-white"/></label>}
 function Empty(){return <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-white/30">Nothing here yet.</div>}
 function Table({headers,rows}:{headers:string[];rows:ReactNode[][]}){return <div className="overflow-x-auto rounded-2xl border border-white/10"><table className="w-full min-w-[720px] text-left text-xs"><thead className="bg-white/[.04] text-[10px] uppercase tracking-wider text-white/35"><tr>{headers.map(h=><th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i} className="border-t border-white/5">{r.map((c,j)=><td key={j} className="px-3 py-3 text-white/65">{c}</td>)}</tr>)}</tbody></table></div>}
