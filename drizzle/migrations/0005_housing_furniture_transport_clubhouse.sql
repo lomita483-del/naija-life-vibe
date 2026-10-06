@@ -244,7 +244,7 @@ $$;
 GRANT EXECUTE ON FUNCTION public.buy_home_item(uuid,uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.pay_weekly_rent()
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE v_player public.players; v_home public.player_homes; v_house public.houses; v_amount bigint;
 BEGIN
  SELECT p.* INTO v_player FROM public.players p WHERE p.user_id=auth.uid() FOR UPDATE;
@@ -264,7 +264,7 @@ BEGIN
  UPDATE public.player_homes SET rent_paid_until=now()+interval '7 days' WHERE id=v_home.id;
  RETURN jsonb_build_object('paid',true,'amount',v_amount,'paid_until',now()+interval '7 days','message','Weekly rent paid.');
 END;
-$;
+$$;
 GRANT EXECUTE ON FUNCTION public.pay_weekly_rent() TO authenticated;
 
 
