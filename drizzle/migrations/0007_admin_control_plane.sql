@@ -244,7 +244,7 @@ VALUES
 ('phone_features','["messages","contacts","camera","social_feed","police_reports","emergency","banking","maps"]','Enabled Samsung phone features','phone'),
 ('social_reports_enabled','true','Allow player reports through the phone/social system','phone'),
 ('maintenance_mode','false','Temporarily block normal gameplay','system'),
-('maintenance_message','Oasis City Life is undergoing maintenance. Please check back shortly.','Message shown during maintenance','system')
+('maintenance_message','"Oasis City Life is undergoing maintenance. Please check back shortly."','Message shown during maintenance','system')
 ON CONFLICT(key) DO NOTHING;
 
 INSERT INTO public.admin_jobs(name,description,category,salary,hourly,requirements)
