@@ -44,8 +44,8 @@ export function GameShell({ children }: { children: ReactNode }) {
         setPlayer(playerData);
         setLocations(locationData);
         setAdmin(adminData);
-        setMaintenance(publicSettings.maintenance_mode === true);
-        setMaintenanceMessage(String(publicSettings.maintenance_message ?? "Oasis City Life is under maintenance."));
+        setMaintenance(publicSettings["maintenance_mode"] === true);
+        setMaintenanceMessage(String(publicSettings["maintenance_message"] ?? "Oasis City Life is under maintenance."));
         setSelected(locationData.find((item) => item.id === playerData.location_id) ?? locationData[0] ?? null);
         void touchPlayerPresence(sessionId);
       } catch {

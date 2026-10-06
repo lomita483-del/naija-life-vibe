@@ -34,7 +34,7 @@ function Nightlife(){
 
  async function load(){
   const [p,l,s,settings]=await Promise.all([getMyPlayer(),getLocations(),getMyLifeStatus(),getPublicGameSettings()]);
-  setPlayer(p);setStatus(s);setClubEnabled(settings.clubhouse_enabled !== false);setPlace(l.find(x=>x.slug==="clubhouse")??null);
+  setPlayer(p);setStatus(s);setClubEnabled(settings["clubhouse_enabled"] !== false);setPlace(l.find(x=>x.slug==="clubhouse")??null);
   const club=l.find(x=>x.slug==="clubhouse");
   if(club&&p?.location_id===club.id){
     const {data}=await (supabase.from as any)("nightlife_actions").select("*").eq("location_id",club.id).order("created_at",{ascending:false}).limit(18);
