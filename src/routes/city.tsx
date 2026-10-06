@@ -11,7 +11,7 @@ function City(){
  const [selected,setSelected]=useState<Location|null>(null); const [npcs,setNpcs]=useState<CityNpc[]>([]);
  const [dialogue,setDialogue]=useState(""); const [loading,setLoading]=useState(true); const [traveling,setTraveling]=useState(false); const [error,setError]=useState("");
 
- async function load(){setError("");try{const [places,player]=await Promise.all([getLocations(),getMyPlayer()]);setLocations(places);setCurrentId(player?.location_id??null);setSelected(c=>c??places.find(p=>p.id===player?.location_id)??places[0]??null);}catch(e){setError(e instanceof Error?e.message:"Unable to load city.");}finally{setLoading(false);}}
+ async function load(){setError("");try{const [places,player]=await Promise.all([getLocations(),getMyPlayer()]);setLocations(places);setCurrentId(player?.location_id??null);setSelected((c:any)=>c??places.find(p=>p.id===player?.location_id)??places[0]??null);}catch(e){setError(e instanceof Error?e.message:"Unable to load city.");}finally{setLoading(false);}}
  useEffect(()=>{void load();},[]);
  useEffect(()=>{if(selected)void getCityNpcs(selected.id).then(setNpcs).catch(()=>setNpcs([]));},[selected]);
 
