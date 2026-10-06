@@ -430,7 +430,7 @@ AS $
   SELECT COALESCE(jsonb_object_agg(key,value),'{}'::jsonb)
   FROM public.game_settings
   WHERE key IN ('maintenance_mode','maintenance_message','clubhouse_enabled','clubhouse_hype_enabled','phone_features','social_reports_enabled');
-$;
+$$;
 REVOKE ALL ON FUNCTION public.get_public_game_settings() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_public_game_settings() TO authenticated;
 
