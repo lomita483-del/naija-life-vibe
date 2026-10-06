@@ -47,7 +47,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       if (mode === "forgot") {
-        const cleanUsername = username.trim().toLowerCase();
+        const cleanUsername = username.trim().replace(/^@/,"").toLowerCase();
         if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) throw new Error("Enter the username you registered with.");
         if (!email.trim()) throw new Error("Enter the recovery email you added to this username.");
         const { data: matches, error: resolveError } = await (supabase as any).rpc("verify_recovery_email", { _username: cleanUsername, _recovery_email: email.trim().toLowerCase() });
@@ -59,7 +59,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         return;
       }
 
-      const cleanUsername = username.trim().toLowerCase();
+      const cleanUsername = username.trim().replace(/^@/,"").toLowerCase();
       if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) throw new Error("Username must be 3–20 letters, numbers or underscores.");
       if (mode === "register") {
         const name = displayName.trim();
