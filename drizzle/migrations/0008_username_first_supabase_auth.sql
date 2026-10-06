@@ -131,3 +131,11 @@ GRANT EXECUTE ON FUNCTION public.get_my_account_identity() TO authenticated;
 
 CREATE INDEX IF NOT EXISTS idx_account_identities_username_lower
 ON public.account_identities(lower(username));
+
+INSERT INTO public.account_identities(user_id,username,display_name,recovery_email,auth_email)
+SELECT p.user_id,p.username,p.display_name,
+  CASE WHEN u.email LIKE '%@accounts.oasiscitylife.com' THEN NULL ELSE u.email END,
+  u.email
+FROM public.profiles p
+JOIN auth.users u ON u.id=p.user_id
+ON CONFLICT(user_id) DO NOTHING;
