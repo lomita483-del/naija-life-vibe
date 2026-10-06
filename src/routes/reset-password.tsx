@@ -1,6 +1,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({ component: ResetPassword });
@@ -12,6 +13,8 @@ function ResetPassword() {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -28,7 +31,7 @@ function ResetPassword() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setMessage("");
-    if (password.length < 6) { setMessage("Your new password must be at least 6 characters."); return; }
+    if (password.length < 8) { setMessage("Your new password must be at least 8 characters."); return; }
     if (password !== confirm) { setMessage("The passwords do not match."); return; }
     setBusy(true);
     try {
@@ -56,8 +59,8 @@ function ResetPassword() {
           </div>
         ) : (
           <form onSubmit={submit} className="mt-7 space-y-4">
-            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password" className="w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-4 outline-none focus:border-amber-300/50" />
-            <input type="password" required minLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm new password" className="w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-4 outline-none focus:border-amber-300/50" />
+            <div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4"><input type={showPassword ? "text" : "password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password" className="w-full bg-transparent px-0 py-4 outline-none" /><button type="button" onClick={()=>setShowPassword(!showPassword)} className="text-white/35">{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
+            <div className="flex items-center rounded-2xl border border-white/10 bg-white/[.04] px-4"><input type={showConfirm ? "text" : "password"} required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm new password" className="w-full bg-transparent px-0 py-4 outline-none" /><button type="button" onClick={()=>setShowConfirm(!showConfirm)} className="text-white/35">{showConfirm?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
             {message && <div className="rounded-2xl border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">{message}</div>}
             <button disabled={busy} className="w-full rounded-2xl bg-amber-300 px-5 py-4 font-bold text-black disabled:opacity-50">{busy ? "Updating..." : "Update password"}</button>
           </form>
