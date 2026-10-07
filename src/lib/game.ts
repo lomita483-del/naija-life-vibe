@@ -60,33 +60,52 @@ export async function getLocations(): Promise<Location[]> {
   return data ?? [];
 }
 
-export function watchOnlinePlayers(playerId: string | number, onCount: (count: number) => void) {
-  let cancelled = false;
-  let channel: ReturnType<typeof supabase.channel> | null = null;
+type OnlineCountListener = (count: number) => void;
+const onlineCountListeners = new Set<OnlineCountListener>();
+let onlinePresenceChannel: ReturnType<typeof supabase.channel> | null = null;
+let onlinePresenceRemoval: Promise<unknown> | null = null;
 
-  const connect = async () => {
-    const existing = supabase.getChannels().find((candidate: { topic: string }) => candidate.topic === "realtime:oasis-city-online");
-    if (existing) await supabase.removeChannel(existing);
-    if (cancelled) return;
+async function ensureOnlinePresence(playerId: string | number) {
+  if (onlinePresenceChannel || onlineCountListeners.size === 0) return;
+  if (onlinePresenceRemoval) await onlinePresenceRemoval;
+  if (onlinePresenceChannel || onlineCountListeners.size === 0) return;
 
-    const presenceChannel = supabase.channel("oasis-city-online", {
-      config: { presence: { key: String(playerId) } },
-    });
-    channel = presenceChannel;
-    presenceChannel.on("presence", { event: "sync" }, () => {
-      onCount(Math.max(1, Object.keys(presenceChannel.presenceState()).length));
-    });
-    presenceChannel.subscribe(async (status: string) => {
-      if (status === "SUBSCRIBED") {
-        await presenceChannel.track({ player_id: playerId, at: new Date().toISOString() });
-      }
-    });
-  };
+  const channel = supabase.channel("oasis-city-online", {
+    config: { presence: { key: String(playerId) } },
+  });
+  onlinePresenceChannel = channel;
+  channel.on("presence", { event: "sync" }, () => {
+    const count = Math.max(1, Object.keys(channel.presenceState()).length);
+    onlineCountListeners.forEach((listener) => listener(count));
+  });
+  channel.subscribe(async (status: string) => {
+    if (status === "SUBSCRIBED" && onlinePresenceChannel === channel) {
+      await channel.track({ player_id: playerId, at: new Date().toISOString() });
+    }
+  });
+}
 
-  void connect();
+export function watchOnlinePlayers(playerId: string | number, onCount: OnlineCountListener) {
+  const listener = (count: number) => onCount(count);
+  onlineCountListeners.add(listener);
+  void ensureOnlinePresence(playerId);
+
   return () => {
-    cancelled = true;
-    if (channel) void supabase.removeChannel(channel);
+    onlineCountListeners.delete(listener);
+    if (onlineCountListeners.size !== 0 || !onlinePresenceChannel) return;
+
+    const channel = onlinePresenceChannel;
+    onlinePresenceChannel = null;
+    const removal = supabase.removeChannel(channel);
+    onlinePresenceRemoval = removal;
+    const restartWaitingListeners = () => {
+      if (onlinePresenceRemoval === removal) onlinePresenceRemoval = null;
+      if (onlineCountListeners.size > 0) {
+        const firstListener = onlineCountListeners.values().next().value;
+        if (firstListener) void ensureOnlinePresence(playerId);
+      }
+    };
+    void removal.then(restartWaitingListeners, restartWaitingListeners);
   };
 }
 
