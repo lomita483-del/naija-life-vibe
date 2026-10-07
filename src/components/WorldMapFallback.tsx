@@ -43,7 +43,7 @@ function actionFor(location: Location) {
   return { label: "Visit", route: "/city" };
 }
 
-export function WorldMap({ player, onPlayerChange }: { player: Player; onPlayerChange: (p: Player) => void }) {
+export function WorldMapFallback({ player, onPlayerChange }: { player: Player; onPlayerChange: (p: Player) => void }) {
   const [locations, setLocations] = useState<Location[]>([]);
   const [selected, setSelected] = useState<Location | null>(null);
   const [scale, setScale] = useState(1);
