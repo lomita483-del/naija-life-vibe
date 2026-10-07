@@ -1,4 +1,5 @@
 import { Html, Instance, Instances, OrbitControls, RoundedBox } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { ComponentRef, RefObject } from "react";
@@ -47,7 +48,7 @@ function Avatar({start,end,moving}:{start:[number,number];end:[number,number];mo
   const snap=(v:number)=>clamp(Math.round(v/ROAD_STEP)*ROAD_STEP,-32.4,32.4);
   const path=useMemo(()=>{const[sx,sz]=start,[ex,ez]=end,rx=snap(sx),rz=snap(ez);return [new THREE.Vector3(sx,.1,sz),new THREE.Vector3(rx,.1,sz),new THREE.Vector3(rx,.1,rz),new THREE.Vector3(ex,.1,rz),new THREE.Vector3(ex,.1,ez)];},[start,end]);
   useEffect(()=>{if(moving){progress.current=0;index.current=0;}},[moving,end]);
-  useFrame((_,delta)=>{if(!group.current)return;if(!moving){group.current.position.set(end[0],.1,end[1]);return;}const a=path[index.current],b=path[Math.min(index.current+1,path.length-1)],d=Math.max(.1,a.distanceTo(b));progress.current=Math.min(1,progress.current+delta/Math.max(.18,d*.11));const t=progress.current<.5?2*progress.current*progress.current:1-Math.pow(-2*progress.current+2,2)/2;group.current.position.lerpVectors(a,b,t);group.current.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);if(progress.current>=1&&index.current<path.length-2){index.current++;progress.current=0;}});
+  useFrame((_,delta)=>{if(!group.current)return;if(!moving){group.current.position.set(end[0],.1,end[1]);return;}const a=path[index.current],b=path[Math.min(index.current+1,path.length-1)];if(!a||!b)return;const d=Math.max(.1,a.distanceTo(b));progress.current=Math.min(1,progress.current+delta/Math.max(.18,d*.11));const t=progress.current<.5?2*progress.current*progress.current:1-Math.pow(-2*progress.current+2,2)/2;group.current.position.lerpVectors(a,b,t);group.current.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);if(progress.current>=1&&index.current<path.length-2){index.current++;progress.current=0;}});
   return <group ref={group} position={[start[0],.1,start[1]]}><mesh position={[0,.7,0]}><capsuleGeometry args={[.22,.55,4,8]}/><meshStandardMaterial color="#16846b"/></mesh><mesh position={[0,1.35,0]}><sphereGeometry args={[.25,12,8]}/><meshStandardMaterial color="#7d513c"/></mesh><Html center position={[0,1.9,0]} distanceFactor={8} pointerEvents="none"><div className="rounded-full bg-white px-2 py-1 text-[9px] font-black text-[#145b4d] shadow-lg">YOU</div></Html></group>;
 }
 
