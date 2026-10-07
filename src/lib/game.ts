@@ -65,7 +65,7 @@ export function watchOnlinePlayers(playerId: string | number, onCount: (count: n
   let channel: ReturnType<typeof supabase.channel> | null = null;
 
   const connect = async () => {
-    const existing = supabase.getChannels().find((candidate) => candidate.topic === "realtime:oasis-city-online");
+    const existing = supabase.getChannels().find((candidate: { topic: string }) => candidate.topic === "realtime:oasis-city-online");
     if (existing) await supabase.removeChannel(existing);
     if (cancelled) return;
 
@@ -76,7 +76,7 @@ export function watchOnlinePlayers(playerId: string | number, onCount: (count: n
     presenceChannel.on("presence", { event: "sync" }, () => {
       onCount(Math.max(1, Object.keys(presenceChannel.presenceState()).length));
     });
-    presenceChannel.subscribe(async (status) => {
+    presenceChannel.subscribe(async (status: string) => {
       if (status === "SUBSCRIBED") {
         await presenceChannel.track({ player_id: playerId, at: new Date().toISOString() });
       }
