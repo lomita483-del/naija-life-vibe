@@ -60,6 +60,36 @@ export async function getLocations(): Promise<Location[]> {
   return data ?? [];
 }
 
+export function watchOnlinePlayers(playerId: string | number, onCount: (count: number) => void) {
+  let cancelled = false;
+  let channel: ReturnType<typeof supabase.channel> | null = null;
+
+  const connect = async () => {
+    const existing = supabase.getChannels().find((candidate) => candidate.topic === "realtime:oasis-city-online");
+    if (existing) await supabase.removeChannel(existing);
+    if (cancelled) return;
+
+    const presenceChannel = supabase.channel("oasis-city-online", {
+      config: { presence: { key: String(playerId) } },
+    });
+    channel = presenceChannel;
+    presenceChannel.on("presence", { event: "sync" }, () => {
+      onCount(Math.max(1, Object.keys(presenceChannel.presenceState()).length));
+    });
+    presenceChannel.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        await presenceChannel.track({ player_id: playerId, at: new Date().toISOString() });
+      }
+    });
+  };
+
+  void connect();
+  return () => {
+    cancelled = true;
+    if (channel) void supabase.removeChannel(channel);
+  };
+}
+
 export async function getMyInventory() {
   const player = await getMyPlayer();
   if (!player) return [];

@@ -2,8 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
 import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
-import { getLocations, getMyPlayer, formatNaira, travelTo, type Location, type Player } from "@/lib/game";
-import { supabase } from "@/integrations/supabase/client";
+import { getLocations, getMyPlayer, formatNaira, travelTo, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { CityScene, locationPoint, type ControlsRef } from "@/components/WorldMap3DScene";
 
@@ -17,7 +16,7 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
   const controlsRef=useRef<ControlsRef>(null);
   useEffect(()=>{void getLocations().then(rows=>{setLocations(rows);const c=rows.find(l=>l.id===player.location_id)||rows[0];if(c){setSelected(c);const p=locationPoint(c);setCameraTarget(p);setTravelTarget(p);}}).catch(()=>setLocations([]));},[player.location_id]);
   useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t)},[]);
-  useEffect(()=>{const ch=supabase.channel("oasis-city-online",{config:{presence:{key:String(player.id)}}});ch.on("presence",{event:"sync"},()=>setOnline(Math.max(1,Object.keys(ch.presenceState()).length)));ch.subscribe(async s=>{if(s==="SUBSCRIBED")await ch.track({player_id:player.id,at:new Date().toISOString()})});return()=>{void supabase.removeChannel(ch)}},[player.id]);
+  useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   const regions=useMemo(()=>["All",...Array.from(new Set(locations.map(l=>String(l.region??l.zone??l.district??"Oasis City"))))],[locations]);
   const visible=useMemo(()=>region==="All"?locations:locations.filter(l=>String(l.region??l.zone??l.district??"Oasis City")===region),[locations,region]);
   const current=locations.find(l=>l.id===player.location_id)||null;

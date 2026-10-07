@@ -3,8 +3,7 @@ import {
   Banknote, Building2, Bus, Compass, Crosshair, Home, Landmark, MapPin,
   Minus, Navigation, Plus, ShoppingBag, Sparkles, Utensils, Waves, X
 } from "lucide-react";
-import { getLocations, getMyPlayer, formatNaira, travelTo, type Location, type Player } from "@/lib/game";
-import { supabase } from "@/integrations/supabase/client";
+import { getLocations, getMyPlayer, formatNaira, travelTo, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
 
 type Point = { x: number; y: number };
 
@@ -72,17 +71,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
   }, []);
 
   useEffect(() => {
-    const channel = supabase.channel("oasis-city-online", { config: { presence: { key: String(player.id) } } });
-    channel.on("presence", { event: "sync" }, () => {
-      const state = channel.presenceState();
-      setOnline(Math.max(1, Object.keys(state).length));
-    });
-    channel.subscribe(async (status) => {
-      if (status === "SUBSCRIBED") {
-        await channel.track({ player_id: player.id, at: new Date().toISOString() });
-      }
-    });
-    return () => { void supabase.removeChannel(channel); };
+    return watchOnlinePlayers(player.id, setOnline);
   }, [player.id]);
 
   const regions = useMemo(() => {
