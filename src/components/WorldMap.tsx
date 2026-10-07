@@ -1,280 +1,42 @@
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Html, Instance, Instances, OrbitControls, RoundedBox } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, Component, type ReactNode, type ComponentRef } from "react";
-import * as THREE from "three";
-import {
-  Banknote, Building2, Compass, Crosshair, Minus, Navigation, Plus, X,
-  MapPin, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw
-} from "lucide-react";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
+import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { getLocations, getMyPlayer, formatNaira, travelTo, type Location, type Player } from "@/lib/game";
 import { supabase } from "@/integrations/supabase/client";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
+import { CityScene, locationPoint, type ControlsRef } from "@/components/WorldMap3DScene";
 
-type ControlsRef = ComponentRef<typeof OrbitControls>;
+function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
+class MapErrorBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}render(){return this.state.failed?this.props.fallback:this.props.children}}
 
-const WORLD = 76;
-const HALF = WORLD / 2;
-const ROAD_STEP = 10.8;
-const ROAD_WIDTH = 3.25;
-const toWorld = (value: number) => (Number(value ?? 50) - 50) * 0.72;
-const locationPoint = (location: Location): [number, number] => [toWorld(location.map_x), toWorld(location.map_y)];
+function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl bg-white/92 p-1.5 shadow-xl ring-1 ring-black/5"><span/><button onClick={()=>onMove(0,-3)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowUp size={17}/></button><span/><button onClick={()=>onMove(-3,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowLeft size={17}/></button><button onClick={()=>onMove(0,3)} className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-600 text-white"><Crosshair size={17}/></button><button onClick={()=>onMove(3,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowRight size={17}/></button><span/><button onClick={()=>onMove(0,3)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowDown size={17}/></button><span/></div>;}
 
-function hash(value: string) {
-  let h = 2166136261;
-  for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619);
-  return Math.abs(h >>> 0);
-}
-function heightFor(id: string) { return 2.8 + (hash(id) % 7) * 0.55; }
-function widthFor(id: string) { return 3.3 + (hash(id + "w") % 4) * 0.55; }
-function depthFor(id: string) { return 3.1 + (hash(id + "d") % 4) * 0.55; }
-function regionOf(location: Location) { return String(location.region ?? location.zone ?? location.district ?? "Oasis City"); }
-function actionFor(location: Location) {
-  const icon = String(location.icon ?? "").toLowerCase();
-  if (icon.includes("house")) return { label: "Enter", route: "/home" };
-  if (icon.includes("shopping") || icon.includes("shop")) return { label: "Shop", route: "/city" };
-  return { label: "Visit", route: "/city" };
-}
-function clamp(v: number, min: number, max: number) { return Math.max(min, Math.min(max, v)); }
-
-function webglAvailable() {
-  if (typeof window === "undefined") return true;
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
-  } catch {
-    return false;
-  }
+function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Player)=>void}){
+  const[locations,setLocations]=useState<Location[]>([]),[selected,setSelected]=useState<Location|null>(null),[region,setRegion]=useState("All"),[online,setOnline]=useState(1),[now,setNow]=useState(new Date()),[moving,setMoving]=useState(false),[cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]),[travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
+  const controlsRef=useRef<ControlsRef>(null);
+  useEffect(()=>{void getLocations().then(rows=>{setLocations(rows);const c=rows.find(l=>l.id===player.location_id)||rows[0];if(c){setSelected(c);const p=locationPoint(c);setCameraTarget(p);setTravelTarget(p);}}).catch(()=>setLocations([]));},[player.location_id]);
+  useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t)},[]);
+  useEffect(()=>{const ch=supabase.channel("oasis-city-online",{config:{presence:{key:String(player.id)}}});ch.on("presence",{event:"sync"},()=>setOnline(Math.max(1,Object.keys(ch.presenceState()).length)));ch.subscribe(async s=>{if(s==="SUBSCRIBED")await ch.track({player_id:player.id,at:new Date().toISOString()})});return()=>{void supabase.removeChannel(ch)}},[player.id]);
+  const regions=useMemo(()=>["All",...Array.from(new Set(locations.map(l=>String(l.region??l.zone??l.district??"Oasis City"))))],[locations]);
+  const visible=useMemo(()=>region==="All"?locations:locations.filter(l=>String(l.region??l.zone??l.district??"Oasis City")===region),[locations,region]);
+  const current=locations.find(l=>l.id===player.location_id)||null;
+  const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update()};
+  const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:locations.find(x=>String(x.region??x.zone??x.district??"Oasis City")===r))||locations[0];if(l){setSelected(l);panTo(l)}};
+  const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-34,Math.min(34,cameraTarget[0]+x)),Math.max(-34,Math.min(34,cameraTarget[1]+z))];setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update()};
+  const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update()};
+  const reset=()=>{if(current)panTo(current);};
+  const travel=async()=>{if(!selected||selected.id===player.location_id||moving||player.is_banned||player.is_frozen)return;const dest=locationPoint(selected);setTravelTarget(dest);setMoving(true);try{await travelTo(selected.id);await new Promise(r=>window.setTimeout(r,1750));const p=await getMyPlayer();if(p)onPlayerChange(p);panTo(selected);}catch(e){window.alert(e instanceof Error?e.message:"Travel failed.");}finally{setMoving(false)}};
+  const mood=Number(player.happiness??player.mood??92),time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"}),action=selected?(String(selected.icon??"").toLowerCase().includes("house")?["Enter","/home"]:String(selected.icon??"").toLowerCase().includes("shop")?["Shop","/city"]:["Visit","/city"]):["Visit","/city"];
+  return <div className="fixed inset-0 z-50 overflow-hidden bg-[#dfeadf] text-[#18352f]">
+    <MapErrorBoundary fallback={<WorldMapFallback player={player} onPlayerChange={onPlayerChange}/>}><Canvas camera={{fov:45,near:.1,far:120,position:[28,30,28]}} dpr={[1,1.5]} frameloop="always" gl={{antialias:false,powerPreference:"high-performance",alpha:false}} fallback={<WorldMapFallback player={player} onPlayerChange={onPlayerChange}/>}><CityScene locations={visible} player={player} selected={selected} onSelect={setSelected} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget}/></Canvas></MapErrorBoundary>
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5"><div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/70 bg-white/92 px-3 py-2 shadow-xl"><span>◷</span><b className="text-sm">{time}</b><span className="mx-1 h-5 w-px bg-black/10"/><span>😄</span><b className="text-sm">{mood>=80?"Very Happy":mood>=60?"Happy":mood>=40?"Okay":"Low"}</b></div><div className="pointer-events-auto flex gap-2"><div className="rounded-full bg-white/95 px-4 py-2 text-sm font-black shadow-xl"><Banknote size={17} className="mr-1 inline text-emerald-700"/>{formatNaira(player.balance)}</div><div className="rounded-full bg-white/95 px-3 py-2 text-sm font-black shadow-xl"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-emerald-500"/>Online: {online.toLocaleString()}</div></div></div>
+    <div className="absolute left-1/2 top-[74px] z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1">{regions.map(r=><button key={r} onClick={()=>selectRegion(r)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg ${region===r?"border-emerald-500 bg-emerald-600 text-white":"border-white bg-white/95 text-[#18352f]"}`}>{r}</button>)}</div>
+    <div className="pointer-events-none absolute bottom-5 left-4 z-50 sm:left-6"><DPad onMove={nudge}/></div>
+    <div className="absolute bottom-5 right-4 z-50 flex flex-col gap-2 sm:right-6"><button onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#145b4d] shadow-xl"><Compass size={20}/></button><div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl"><button onClick={()=>zoom(-1)} className="grid h-12 w-12 place-items-center text-[#145b4d]"><Plus size={21}/></button><div className="mx-3 border-t border-black/10"/><button onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#145b4d]"><Minus size={21}/></button></div></div>
+    {selected&&<div className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(42,70,58,.2)] sm:left-1/2 sm:right-5 sm:bottom-5 sm:max-w-md sm:-translate-x-1/2 sm:rounded-[2rem] sm:border"><div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/10 sm:hidden"/><div className="flex items-start gap-3"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700">⌂</div><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><h2 className="truncate text-base font-black">{selected.name}</h2><button onClick={()=>setSelected(null)} className="p-1 text-black/40"><X size={18}/></button></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-black/55">{selected.description||"Explore this part of Oasis City."}</p></div></div><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={()=>void travel()} disabled={moving||selected.id===player.location_id||player.is_banned||player.is_frozen} className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white disabled:opacity-40">{moving?"Moving...":selected.id===player.location_id?"You are here":"Travel"}</button><button onClick={()=>window.location.assign(action[1])} className="rounded-xl border border-black/10 bg-[#edf6f1] px-4 py-3 text-sm font-black">{action[0]}</button></div></div>}
+    <div className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-full bg-white/88 px-3 py-1.5 text-[9px] font-bold text-[#37645a] shadow-lg sm:flex"><RotateCcw size={12}/>Drag to pan · pinch/scroll to zoom</div>
+  </div>;
 }
 
-class MapErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
-
-function RoadGrid() {
-  const lines = useMemo(() => {
-    const values: number[] = [];
-    for (let p = -32.4; p <= 32.4; p += ROAD_STEP) values.push(p);
-    return values;
-  }, []);
-
-  return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.08, 0]}>
-        <planeGeometry args={[WORLD, WORLD]} />
-        <meshStandardMaterial color="#b9cfbb" roughness={1} />
-      </mesh>
-
-      <Instances limit={lines.length * 2}>
-        <boxGeometry args={[WORLD, 0.08, ROAD_WIDTH]} />
-        <meshStandardMaterial color="#707a7b" roughness={0.95} />
-        {lines.map((z) => <Instance key={`h${z}`} position={[0, 0, z]} />)}
-      </Instances>
-      <Instances limit={lines.length * 2}>
-        <boxGeometry args={[ROAD_WIDTH, 0.08, WORLD]} />
-        <meshStandardMaterial color="#707a7b" roughness={0.95} />
-        {lines.map((x) => <Instance key={`v${x}`} position={[x, 0.01, 0]} />)}
-      </Instances>
-
-      <Instances limit={lines.length * 20}>
-        <boxGeometry args={[0.85, 0.035, 0.16]} />
-        <meshStandardMaterial color="#f2f2ea" />
-        {lines.flatMap((x) => [-24, -18, -12, -6, 0, 6, 12, 18, 24].map((z, i) => (
-          <Instance key={`dash-x-${x}-${i}`} position={[x, 0.06, z]} />
-        )))}
-      </Instances>
-      <Instances limit={lines.length * 20}>
-        <boxGeometry args={[0.16, 0.035, 0.85]} />
-        <meshStandardMaterial color="#f2f2ea" />
-        {lines.flatMap((z) => [-24, -18, -12, -6, 0, 6, 12, 18, 24].map((x, i) => (
-          <Instance key={`dash-z-${z}-${i}`} position={[x, 0.07, z]} />
-        )))}
-      </Instances>
-
-      {lines.map((x) => lines.map((z) => (
-        <group key={`cross-${x}-${z}`} position={[x, 0.08, z]}>
-          {[-1.15, -0.7, -0.25, 0.25, 0.7, 1.15].map((offset) => (
-            <mesh key={offset} position={[offset, 0, 0]}>
-              <boxGeometry args={[0.22, 0.035, ROAD_WIDTH * 0.72]} />
-              <meshStandardMaterial color="#f7f7ef" />
-            </mesh>
-          ))}
-        </group>
-      )))}
-    </group>
-  );
-}
-
-function CityBlocks({ locations }: { locations: Location[] }) {
-  const generic = useMemo(() => {
-    const result: Array<{ id: string; x: number; z: number; h: number; w: number; d: number }> = [];
-    let i = 0;
-    for (let row = -3; row <= 2; row++) {
-      for (let col = -3; col <= 2; col++) {
-        const x = col * ROAD_STEP + ROAD_STEP / 2;
-        const z = row * ROAD_STEP + ROAD_STEP / 2;
-        if (Math.abs(x) < 4 && Math.abs(z) < 4) continue;
-        const id = `block-${row}-${col}`;
-        result.push({ id, x, z, h: 2.2 + (hash(id) % 8) * 0.45, w: 4.2 + (hash(id + "w") % 4) * .45, d: 4 + (hash(id + "d") % 4) * .45 });
-        i++;
-      }
-    }
-    return result;
-  }, []);
-
-  const locationBuildings = useMemo(() => locations.map((location) => {
-    const [x, z] = locationPoint(location);
-    return { location, x, z, h: heightFor(String(location.id)), w: widthFor(String(location.id)), d: depthFor(String(location.id)) };
-  }), [locations]);
-
-  const windows = useMemo(() => {
-    const list: Array<{ x: number; y: number; z: number; rot: number }> = [];
-    for (const b of [...generic, ...locationBuildings.map((v) => ({ ...v, id: String(v.location.id) }))]) {
-      const floors = Math.max(2, Math.floor(b.h / 1.2));
-      for (let floor = 0; floor < floors; floor++) {
-        const y = 0.7 + floor * 1.0;
-        list.push({ x: b.x - b.w * .23, y, z: b.z - b.d / 2 - .025, rot: 0 });
-        list.push({ x: b.x + b.w * .23, y, z: b.z - b.d / 2 - .025, rot: 0 });
-        list.push({ x: b.x - b.w * .23, y, z: b.z + b.d / 2 + .025, rot: Math.PI });
-        list.push({ x: b.x + b.w * .23, y, z: b.z + b.d / 2 + .025, rot: Math.PI });
-      }
-    }
-    return list;
-  }, [generic, locationBuildings]);
-
-  return (
-    <group>
-      <Instances limit={generic.length + locationBuildings.length}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#eeeae0" roughness={0.86} />
-        {generic.map((b) => <Instance key={b.id} position={[b.x, b.h / 2, b.z]} scale={[b.w, b.h, b.d]} />)}
-      </Instances>
-
-      {locationBuildings.map((b) => (
-        <group key={String(b.location.id)} position={[b.x, 0, b.z]}>
-          <RoundedBox args={[b.w, b.h, b.d]} radius={0.22} smoothness={2} bevelSegments={2} position={[0, b.h / 2, 0]}>
-            <meshStandardMaterial color="#f1eee6" roughness={0.8} />
-          </RoundedBox>
-          <mesh position={[0, b.h + .12, 0]}>
-            <boxGeometry args={[b.w * .65, .18, b.d * .65]} />
-            <meshStandardMaterial color="#d7d2c7" roughness={1} />
-          </mesh>
-        </group>
-      ))}
-
-      <Instances limit={windows.length}>
-        <boxGeometry args={[0.38, 0.42, 0.05]} />
-        <meshStandardMaterial color="#a7c9c5" roughness={0.55} metalness={0.08} />
-        {windows.map((w, i) => <Instance key={i} position={[w.x, w.y, w.z]} rotation={[0, w.rot, 0]} />)}
-      </Instances>
-
-      {generic.slice(0, 16).map((b, i) => (
-        <mesh key={`roof-${b.id}`} position={[b.x, b.h + .2, b.z]} rotation={[0, (i % 4) * Math.PI / 4, 0]}>
-          <boxGeometry args={[Math.min(b.w, 1.4), .18, Math.min(b.d, 1.4)]} />
-          <meshStandardMaterial color="#d0cbc0" />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function Palms() {
-  const palms = [
-    [-30, 1.8, -29], [-18, 1.8, 29], [29, 1.8, -20], [25, 1.8, 25], [-27, 1.8, 19], [15, 1.8, 15],
-  ] as const;
-  return <group>{palms.map(([x, y, z], i) => (
-    <group key={i} position={[x, 0, z]}>
-      <mesh position={[0, 1.6, 0]} rotation={[0, 0, (i % 2 ? .06 : -.06)]}>
-        <cylinderGeometry args={[.13, .2, 3.2, 7]} />
-        <meshStandardMaterial color="#9a7a55" roughness={1} />
-      </mesh>
-      <mesh position={[0, 3.2, 0]}>
-        <sphereGeometry args={[1.05, 8, 4]} />
-        <meshStandardMaterial color="#4f8c58" roughness={1} flatShading />
-      </mesh>
-    </group>
-  ))}</group>;
-}
-
-function Lagoon() {
-  return (
-    <group rotation={[0, -.16, 0]} position={[18, .015, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[12, 72]} />
-        <meshStandardMaterial color="#78b8bd" roughness={.4} metalness={.05} />
-      </mesh>
-      <mesh position={[0, .02, 0]}>
-        <boxGeometry args={[13, .08, 72]} />
-        <meshStandardMaterial color="#a8c3b3" transparent opacity={.35} />
-      </mesh>
-    </group>
-  );
-}
-
-function snapRoad(value: number) {
-  const nearest = Math.round(value / ROAD_STEP) * ROAD_STEP;
-  return clamp(nearest, -32.4, 32.4);
-}
-
-function Avatar({ start, end, moving }: { start: [number, number]; end: [number, number]; moving: boolean }) {
-  const group = useRef<THREE.Group>(null);
-  const progress = useRef(1);
-  const waypointIndex = useRef(0);
-  const path = useMemo(() => {
-    const [sx, sz] = start;
-    const [ex, ez] = end;
-    const roadX = snapRoad(sx);
-    const roadZ = snapRoad(ez);
-    return [
-      new THREE.Vector3(sx, .1, sz),
-      new THREE.Vector3(roadX, .1, sz),
-      new THREE.Vector3(roadX, .1, roadZ),
-      new THREE.Vector3(ex, .1, roadZ),
-      new THREE.Vector3(ex, .1, ez),
-    ];
-  }, [start, end]);
-
-  useEffect(() => {
-    if (moving) {
-      progress.current = 0;
-      waypointIndex.current = 0;
-    }
-  }, [moving, end]);
-
-  useFrame((_, delta) => {
-    if (!group.current) return;
-    if (!moving || path.length < 2) {
-      if (!moving) group.current.position.set(end[0], .1, end[1]);
-      return;
-    }
-    const from = path[waypointIndex.current];
-    const to = path[Math.min(waypointIndex.current + 1, path.length - 1)];
-    const segmentDistance = Math.max(.1, from.distanceTo(to));
-    progress.current = Math.min(1, progress.current + delta / Math.max(.18, segmentDistance * .11));
-    const t = progress.current < .5 ? 2 * progress.current * progress.current : 1 - Math.pow(-2 * progress.current + 2, 2) / 2;
-    group.current.position.lerpVectors(from, to, t);
-    group.current.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
-    if (progress.current >= 1 && waypointIndex.current < path.length - 2) {
-      waypointIndex.current += 1;
-      progress.current = 0;
-    }
-  });
-
-  return (
-    <group ref={group} position={[start[0], .1, start[1]]}>
-      <mesh position={[0, .7, 0]}>
-        <capsuleGeometry args={[.22, .55, 4, 8]} />
-        <meshStandardMaterial color="#16846b" roughness={.8} />
-      </mesh>
-      <mesh position={[0, 1.35, 0]}>
-        <sphereGeometry args={[.25, 12, 8]} />
-        <meshStandardMaterial color="#7d513c" roughness={.8} />
-      </mesh>
-      <Html center position={[0, 1.9, 0]} distanceFactor={8} pointerEvents="none">
-        <div className="rounded-full bg-white px-2 py-1 text-[9px] font-black text-[#145b4d] shadow-lg">YOU</div>
-      </Html>
-    </group>
-  );
-}
-
+export function WorldMap(props:{player:Player;onPlayerChange:(p:Player)=>void}){const[webgl,setWebgl]=useState(true);useEffect(()=>setWebgl(webglAvailable()),[]);return webgl?<ThreeMap {...props}/>:<WorldMapFallback {...props}/>;}
