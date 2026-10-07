@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+The city presence subscription is owned by one shared client-side manager in `src/lib/game.ts`, so simultaneous or StrictMode-remounted map views cannot attach handlers to an already-subscribed Realtime channel.

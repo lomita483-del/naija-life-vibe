@@ -60,6 +60,55 @@ export async function getLocations(): Promise<Location[]> {
   return data ?? [];
 }
 
+type OnlineCountListener = (count: number) => void;
+const onlineCountListeners = new Set<OnlineCountListener>();
+let onlinePresenceChannel: ReturnType<typeof supabase.channel> | null = null;
+let onlinePresenceRemoval: Promise<unknown> | null = null;
+
+async function ensureOnlinePresence(playerId: string | number) {
+  if (onlinePresenceChannel || onlineCountListeners.size === 0) return;
+  if (onlinePresenceRemoval) await onlinePresenceRemoval;
+  if (onlinePresenceChannel || onlineCountListeners.size === 0) return;
+
+  const channel = supabase.channel("oasis-city-online", {
+    config: { presence: { key: String(playerId) } },
+  });
+  onlinePresenceChannel = channel;
+  channel.on("presence", { event: "sync" }, () => {
+    const count = Math.max(1, Object.keys(channel.presenceState()).length);
+    onlineCountListeners.forEach((listener) => listener(count));
+  });
+  channel.subscribe(async (status: string) => {
+    if (status === "SUBSCRIBED" && onlinePresenceChannel === channel) {
+      await channel.track({ player_id: playerId, at: new Date().toISOString() });
+    }
+  });
+}
+
+export function watchOnlinePlayers(playerId: string | number, onCount: OnlineCountListener) {
+  const listener = (count: number) => onCount(count);
+  onlineCountListeners.add(listener);
+  void ensureOnlinePresence(playerId);
+
+  return () => {
+    onlineCountListeners.delete(listener);
+    if (onlineCountListeners.size !== 0 || !onlinePresenceChannel) return;
+
+    const channel = onlinePresenceChannel;
+    onlinePresenceChannel = null;
+    const removal = supabase.removeChannel(channel);
+    onlinePresenceRemoval = removal;
+    const restartWaitingListeners = () => {
+      if (onlinePresenceRemoval === removal) onlinePresenceRemoval = null;
+      if (onlineCountListeners.size > 0) {
+        const firstListener = onlineCountListeners.values().next().value;
+        if (firstListener) void ensureOnlinePresence(playerId);
+      }
+    };
+    void removal.then(restartWaitingListeners, restartWaitingListeners);
+  };
+}
+
 export async function getMyInventory() {
   const player = await getMyPlayer();
   if (!player) return [];
