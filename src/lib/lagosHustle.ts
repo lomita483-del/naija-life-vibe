@@ -8,7 +8,7 @@ export type HustleState = {
   auto_debit:boolean;active_event:string|null;event_expires_at:string|null;evicted?:boolean;
 };
 export type HustleChat={id:string;player_id:string;display_name:string;message:string;created_at:string;location_id?:string|null};
-export type LeaderboardRow={display_name:string;username:string;balance:number;housing_value:number;net_worth:number;background:string;location_id?:string;social_status?:number};
+export type LeaderboardRow={user_id?:string;display_name:string;username:string;balance:number;housing_value:number;net_worth:number;background:string;location_id?:string;social_status?:number;avatar?:string;title?:string;phone_model?:string;vehicle_item_id?:string;style_rating?:number};
 export type Billboard={id:string;title:string;message:string;tone:string;location_id:string|null};
 const db:any=supabase;
 
@@ -43,3 +43,12 @@ export async function getLagosTradeAccount(){const{data,error}=await db.rpc("lag
 
 export async function toggleLagosGenerator(on:boolean){const{data,error}=await db.rpc("toggle_lagos_generator",{_on:on});if(error)throw error;return data as {generator_on:boolean};}
 export async function getLagosGenerator(){const{data,error}=await db.from("user_stats").select("generator_on").single();if(error&&error.code!=="PGRST116")throw error;return Boolean(data?.generator_on);}
+
+export type NearbyPlayer={user_id:string;username:string;display_name:string;avatar:string;balance:number;housing_tier:number;title:string|null;style_rating:number;phone_model:string;vehicle_item_id:string|null;net_worth:number;online:boolean};
+export async function setLagosPresence(locationId:string,online=true){const{data,error}=await db.rpc("lagos_presence",{_location:locationId,_online:online});if(error)throw error;return data;}
+export async function getNearbyPlayers(locationId:string){const{data,error}=await db.rpc("lagos_location_roster",{_location:locationId});if(error)throw error;return(data??[]) as NearbyPlayer[];}
+export function subscribeLagosEvents(onEvent:(payload:any)=>void){const ch=db.channel("lagos-live-events");ch.on("postgres_changes",{event:"*",schema:"public",table:"active_events"},onEvent);ch.on("postgres_changes",{event:"*",schema:"public",table:"trades"},onEvent);ch.on("postgres_changes",{event:"*",schema:"public",table:"social_posts"},onEvent);void ch.subscribe();return()=>{void db.removeChannel(ch);};}
+export async function getSocialPosts(){const{data,error}=await db.from("social_posts").select("*").order("created_at",{ascending:false}).limit(50);if(error)throw error;return(data??[]) as SocialPost[];}
+export type SocialPost={id:string;user_id:string;username:string;avatar_url:string|null;content:string;likes_count:number;reposts_count:number;clout_points:number;created_at:string};
+export async function createSocialPost(content:string){const{data,error}=await db.rpc("lagos_social_post",{_content:content.trim().slice(0,500)});if(error)throw error;return data as SocialPost;}
+export async function likeSocialPost(id:string){const{data,error}=await db.rpc("lagos_like_post",{_post:id});if(error)throw error;return data;}
