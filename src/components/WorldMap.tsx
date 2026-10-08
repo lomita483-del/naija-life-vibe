@@ -2,7 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
 import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
-import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
+import { getLocations, getMyPlayer, formatNaira, travelTo, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
 import { getLagosBillboards, travelHustle, type Billboard } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { CityScene, locationPoint, type ControlsRef } from "@/components/WorldMap3DScene";
@@ -15,7 +15,7 @@ function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className
 function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Player)=>void}){
   const[locations,setLocations]=useState<Location[]>([]),[selected,setSelected]=useState<Location|null>(null),[region,setRegion]=useState("All"),[online,setOnline]=useState(1),[now,setNow]=useState(new Date()),[moving,setMoving]=useState(false),[cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]),[travelTarget,setTravelTarget]=useState<[number,number]>([0,0]),[billboards,setBillboards]=useState<Billboard[]>([]),[mode,setMode]=useState<"danfo"|"uber"|"indrive"|"suv">("danfo");
   const controlsRef=useRef<ControlsRef>(null);
-  useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards()]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);const c=rows.find(l=>l.id===player.location_id)||rows[0];if(c){setSelected(c);const p=locationPoint(c);setCameraTarget(p);setTravelTarget(p);}}).catch(()=>setLocations([]));},[player.location_id]);
+  useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);const c=rows.find(l=>l.id===player.location_id)||rows[0];if(c){setSelected(c);const p=locationPoint(c);setCameraTarget(p);setTravelTarget(p);}}).catch(()=>setLocations([]));},[player.location_id]);
   useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t)},[]);
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   const regions=useMemo(()=>["All",...Array.from(new Set(locations.map(l=>String(l.region??l.zone??l.district??"Oasis City"))))],[locations]);
