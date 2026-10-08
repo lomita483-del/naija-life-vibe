@@ -1,37 +1,42 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, Bath, BriefcaseBusiness, Building2, ChevronRight, Coins, Home, Map, MessageCircle, Moon, Send, ShieldAlert, ShoppingBag, Trophy, Utensils, WalletCards, Zap } from "lucide-react";
+import { toast } from "sonner";
 import { WorldMap } from "@/components/WorldMap";
 import { getCurrentUser, getMyPlayer, type Player } from "@/lib/game";
+import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, formatNaira, type HustleState, type LeaderboardRow, type HustleChat, HUSTLE_ACTIONS } from "@/lib/lagosHustle";
 
-export const Route = createFileRoute("/game")({ component: Game });
+export const Route=createFileRoute("/game")({component:Game});
 
-function Game() {
-  const navigate = useNavigate();
-  const [player, setPlayer] = useState<Player | null>(null);
+const stats=[["hunger","Hunger","🍲"],["energy","Energy","⚡"],["hygiene","Hygiene","🧼"],["bladder","Bladder","🚻"],["fun","Fun","🎮"],["social","Social","🤝"]] as const;
+const housing=[["Mushin Face-Me-I-Face-You",5000,1],["Yaba Self-Contain",30000,2],["Lekki Mini-Flat",150000,3],["Banana Island Mansion",1000000,4]] as const;
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const user = await getCurrentUser();
-        if (!user) {
-          await navigate({ to: "/login" });
-          return;
-        }
-        const currentPlayer = await getMyPlayer();
-        if (!currentPlayer) {
-          await navigate({ to: "/create-character" });
-          return;
-        }
-        setPlayer(currentPlayer);
-      } catch {
-        await navigate({ to: "/login" });
-      }
-    })();
-  }, [navigate]);
+function Bar({label,value,icon}:{label:string;value:number;icon:string}){const low=value<20;return <div className="rounded-2xl border border-white/10 bg-white/[.035] p-3"><div className="mb-2 flex justify-between text-xs"><span>{icon} {label}</span><b className={low?"text-red-300":"text-emerald-200"}>{Math.round(value)}%</b></div><div className="h-2 rounded-full bg-black/30"><div className={"h-full rounded-full "+(low?"bg-red-400":"bg-gradient-to-r from-emerald-500 to-amber-300")} style={{width:Math.max(0,Math.min(100,value))+"%"}}/></div></div>}
 
-  if (!player) {
-    return <div className="fixed inset-0 grid place-items-center bg-[#10200f] text-sm font-black text-white">Entering OASIS CITY...</div>;
-  }
+function Action({icon:Icon,title,sub,onClick,disabled}:{icon:any;title:string;sub:string;onClick:()=>void;disabled?:boolean}){return <button onClick={onClick} disabled={disabled} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.035] p-3 text-left active:scale-[.98] disabled:opacity-40"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-300/10 text-emerald-300"><Icon size={18}/></span><span className="min-w-0 flex-1"><b className="block text-xs">{title}</b><small className="text-[10px] text-white/35">{sub}</small></span><ChevronRight size={15} className="text-white/20"/></button>}
 
-  return <WorldMap player={player} onPlayerChange={setPlayer} />;
+function Game(){
+ const navigate=useNavigate(); const [player,setPlayer]=useState<Player|null>(null); const [state,setState]=useState<HustleState|null>(null); const [tab,setTab]=useState("dashboard"); const [busy,setBusy]=useState(""); const [leaders,setLeaders]=useState<LeaderboardRow[]>([]); const [chat,setChat]=useState<HustleChat[]>([]); const [msg,setMsg]=useState(""); const [rentSeconds,setRentSeconds]=useState(420);
+ useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);setState(await getHustleState());}catch{await navigate({to:"/login"});}})();},[navigate]);
+ useEffect(()=>{if(!player)return;void getLagosLeaderboard().then(setLeaders).catch(()=>{});void loadRecentLagosChat().then(setChat).catch(()=>{});return subscribeLagosChat(m=>setChat(c=>[...c,m].slice(-60)));},[player?.id]);
+ useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{void tickHustle().then(s=>{if(s){setState(s);if(s.evicted)toast.warning("Rent unpaid — moved to Tier 1.");if(s.hospitalized)toast.error("Hospitalized: recovery costs ₦20,000.");}}).catch(()=>{});},10000);return()=>window.clearInterval(t);},[player?.id]);
+ useEffect(()=>{if(!state)return;const t=window.setInterval(()=>setRentSeconds(Math.max(0,Math.floor((new Date(state.rent_due_at).getTime()-Date.now())/1000))),1000);return()=>window.clearInterval(t);},[state?.rent_due_at]);
+ const refresh=async()=>{const s=await getHustleState();setState(s);const p=await getMyPlayer();if(p)setPlayer(p);};
+ const act=async(action:string,label:string)=>{setBusy(action);try{const r=await hustleAction(action);toast.success(label,{description:r.message});await refresh();void getLagosLeaderboard().then(setLeaders);}catch(e){toast.error(e instanceof Error?e.message:"Action failed.");}finally{setBusy("");}};
+ const rent=[0,5000,30000,150000,1000000][state?.housing_tier??1]; const tier=["","Mushin Face-Me-I-Face-You","Yaba Self-Contain","Lekki Mini-Flat","Banana Island Mansion"][state?.housing_tier??1]; const rentClock=Math.floor(rentSeconds/60)+":"+String(rentSeconds%60).padStart(2,"0");
+ const rank=(leaders.findIndex(x=>x.username===player?.username)+1);
+ if(!player)return <div className="grid min-h-screen place-items-center bg-[#050806] text-white">Entering Lagos Hustle...</div>;
+ return <main className="min-h-screen bg-[#050806] text-white">
+  <header className="sticky top-0 z-[70] border-b border-white/10 bg-[#07100b]/90 px-3 py-3 backdrop-blur-xl"><div className="mx-auto flex max-w-6xl items-center gap-2"><div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-amber-300 font-black text-black">LH</div><div className="min-w-0 flex-1"><p className="text-[9px] font-black tracking-[.25em] text-emerald-300">LAGOS HUSTLE</p><p className="truncate text-xs font-black">{player.display_name} <span className="font-normal text-white/30">@{player.username}</span></p></div><div className="hidden rounded-full bg-amber-300/10 px-3 py-2 text-[10px] font-black text-amber-200 sm:block">Rent {rentClock} · {formatNaira(rent)}</div><div className="rounded-full bg-emerald-300/10 px-3 py-2 text-[10px] font-black text-emerald-200">{formatNaira(state?.balance??player.balance??0)}</div><button onClick={()=>setTab("social")} className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><MessageCircle size={17}/></button></div></header>
+  <div className="mx-auto max-w-6xl pb-24">
+   {tab==="dashboard"&&<section className="space-y-4 p-3 sm:p-5"><div className="rounded-[2rem] border border-emerald-300/10 bg-gradient-to-br from-[#10271c] to-[#171307] p-5"><p className="text-[9px] font-black uppercase tracking-widest text-amber-300">Online life simulator</p><h1 className="mt-2 text-3xl font-black">{state?.background==="nepo_baby"?"Island life":"Hustle mode"}.</h1><p className="mt-2 text-xs text-white/45">{tier} · Forbes Lagos {rank>0?"#"+rank:"—"}</p>{state&&<div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">{stats.map(([k,l,i])=><Bar key={k} label={l} value={Number(state[k])} icon={i}/>)}</div>}{state?.hospitalized&&<button onClick={()=>void act(HUSTLE_ACTIONS.hospital,"Hospital recovery")} className="mt-4 flex w-full items-center justify-between rounded-2xl bg-red-400/10 p-4"><span><b>🏥 Hospitalized</b><small className="block text-xs text-white/40">₦20,000 recovery</small></span><ShieldAlert className="text-red-300"/></button>}</div>
+    <div className="grid gap-4 lg:grid-cols-2"><section className="rounded-[2rem] border border-white/10 bg-white/[.025] p-4"><p className="text-[9px] font-black uppercase tracking-widest text-emerald-300">Daily life</p><h2 className="mb-3 text-xl font-black">Live your day</h2><div className="grid gap-2 sm:grid-cols-2"><Action icon={Utensils} title="Amala Shitta" sub="₦1,200 · +35 Hunger" onClick={()=>void act(HUSTLE_ACTIONS.eat_amala,"Meal complete")} disabled={!!busy}/><Action icon={Bath} title="Bath / Shower" sub="Hygiene → 100%" onClick={()=>void act(HUSTLE_ACTIONS.bath,"Freshened up")} disabled={!!busy}/><Action icon={Building2} title="Use Restroom" sub="Bladder → 100%" onClick={()=>void act(HUSTLE_ACTIONS.restroom,"Restroom used")} disabled={!!busy}/><Action icon={Moon} title="Sleep / Rest" sub="Energy → 100%, Hunger -15%" onClick={()=>void act(HUSTLE_ACTIONS.sleep,"You slept")} disabled={!!busy}/></div></section>
+     <section className="rounded-[2rem] border border-white/10 bg-white/[.025] p-4"><p className="text-[9px] font-black uppercase tracking-widest text-amber-300">Hustle board</p><h2 className="mb-3 text-xl font-black">Make money</h2><div className="grid gap-2"><Action icon={BriefcaseBusiness} title="Tech Intern · CcHub Yaba" sub="−30 Energy · +₦25,000 · +5 Tech" onClick={()=>void act(HUSTLE_ACTIONS.tech_shift,"Tech shift")} disabled={!!busy}/><Action icon={ShoppingBag} title="Market Hustler · Balogun" sub="−40 Energy · +₦15k–₦35k" onClick={()=>void act(HUSTLE_ACTIONS.market_shift,"Market hustle")} disabled={!!busy}/><Action icon={Building2} title="Corporate Exec · High-Rise" sub="−50 Energy · +₦120,000 · Skill 50+" onClick={()=>void act(HUSTLE_ACTIONS.corporate_shift,"Corporate shift")} disabled={!!busy}/></div></section></div>
+   </section>}
+   {tab==="map"&&<section className="h-[calc(100vh-132px)] min-h-[600px]"><WorldMap player={player} onPlayerChange={setPlayer}/></section>}
+   {tab==="housing"&&<section className="space-y-4 p-3 sm:p-5"><div className="rounded-[2rem] border border-amber-300/10 bg-gradient-to-br from-[#181207] to-[#0b100c] p-5"><p className="text-[9px] font-black uppercase tracking-widest text-amber-300">Housing economy</p><h1 className="mt-2 text-3xl font-black">Your roof. Your status.</h1><p className="mt-2 text-xs text-white/40">Rent countdown: {rentClock} · {formatNaira(rent)} per cycle.</p></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{housing.map(([name,price,t])=><article key={t} className={"rounded-[1.7rem] border p-5 "+(t===(state?.housing_tier??1)?"border-amber-300/50 bg-amber-300/[.06]":"border-white/10 bg-white/[.025]")}><p className="text-[9px] uppercase tracking-widest text-emerald-300">Tier {t}</p><h2 className="mt-2 font-black">{name}</h2><p className="mt-4 text-2xl font-black text-amber-200">{formatNaira(price)}</p><p className="text-[10px] text-white/30">rent / cycle</p><button onClick={()=>navigate({to:"/home"})} className="mt-4 w-full rounded-xl bg-white/10 py-2.5 text-xs font-black">Open Housing Market</button></article>)}</div></section>}
+   {tab==="social"&&<section className="grid gap-4 p-3 sm:p-5 lg:grid-cols-2"><div className="rounded-[2rem] border border-amber-300/10 bg-white/[.025] p-4"><div className="flex items-center justify-between"><div><p className="text-[9px] font-black uppercase tracking-widest text-amber-300">Forbes Lagos</p><h2 className="text-2xl font-black">Leaderboard</h2></div><Trophy className="text-amber-300"/></div><div className="mt-4 space-y-2">{leaders.slice(0,10).map((l,i)=><div key={l.username} className="flex items-center gap-3 rounded-2xl bg-black/20 p-3"><b className="w-6 text-amber-200">#{i+1}</b><div className="min-w-0 flex-1"><b className="block truncate text-xs">{l.display_name}</b><small className="text-[9px] text-white/30">@{l.username}</small></div><b className="text-xs text-emerald-200">{formatNaira(l.net_worth)}</b></div>)}</div></div><div className="rounded-[2rem] border border-white/10 bg-white/[.025] p-4"><p className="text-[9px] font-black uppercase tracking-widest text-emerald-300">Realtime chat</p><h2 className="text-2xl font-black">Lagos gist</h2><div className="mt-4 max-h-[430px] space-y-2 overflow-y-auto">{chat.map(m=><div key={m.id} className="rounded-xl bg-black/20 p-3"><b className="text-[10px] text-emerald-200">{m.display_name}</b><p className="text-xs text-white/65">{m.message}</p></div>)}</div><form onSubmit={async e=>{e.preventDefault();if(!msg.trim())return;try{await sendLagosChat(player.id,player.display_name,msg);setMsg("");}catch(err){toast.error(err instanceof Error?err.message:"Chat failed.");}}} className="mt-3 flex gap-2"><input value={msg} onChange={e=>setMsg(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs outline-none" placeholder="Share hustle gist..."/><button className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-500 text-black"><Send size={16}/></button></form></div></section>}
+  </div>
+  <nav className="fixed bottom-0 left-0 right-0 z-[80] border-t border-white/10 bg-[#07100b]/95 px-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl"><div className="mx-auto grid max-w-2xl grid-cols-4 gap-1">{[["dashboard","Dashboard",Activity],["map","Map / Jobs",Map],["housing","Housing",Home],["social","Leaderboard / Chat",Trophy]].map(([id,label,Icon]:any)=><button key={id} onClick={()=>setTab(id)} className={"flex flex-col items-center gap-1 rounded-2xl py-2 text-[9px] font-black "+(tab===id?"bg-emerald-400/10 text-emerald-300":"text-white/35")}><Icon size={18}/>{label}</button>)}</div></nav>
+ </main>;
 }
