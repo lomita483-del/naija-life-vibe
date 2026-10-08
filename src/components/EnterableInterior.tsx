@@ -41,18 +41,22 @@ function InteriorScene({player,guests,position,onPosition}:{player:Player;guests
 }
 export function EnterableInterior({player,location,onExit}:{player:Player;location:Location;onExit:()=>void}) {
  const [position,setPosition]=useState<[number,number]>([0,2]);
+ const positionRef=useRef<[number,number]>([0,2]);
+ const presenceRef=useRef<any>(null);
+ positionRef.current=position;
  const [guests,setGuests]=useState<Guest[]>([]);
  const [chat,setChat]=useState<{name:string;text:string}[]>([{name:"System",text:"Welcome inside. Walk with WASD or the arrow keys and approach people to interact."}]);
  const [draft,setDraft]=useState("");
  const roomName=location.name||"Building Interior";
  useEffect(()=>{
   const channel=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id}}});
+  presenceRef.current=channel;
   const sync=()=>{const state=channel.presenceState() as Record<string,any[]>;const next:Guest[]=[];Object.entries(state).forEach(([key,rows])=>{if(key===player.id)return;const p=rows[0]||{};next.push({key,name:String(p.name||"Visitor"),x:Number(p.x||0),z:Number(p.z||0),color:String(p.color||"#8a70cf")});});setGuests(next);};
-  channel.on("presence",{event:"sync"},sync).subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({name:player.display_name||player.username||"Player",x:position[0],z:position[1],color:"#e0a34b"});});
-  return()=>{void supabase.removeChannel(channel)};
+  channel.on("presence",{event:"sync"},sync).subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b"});});
+  return()=>{presenceRef.current=null;void supabase.removeChannel(channel)};
  },[location.id,player.id,player.display_name,player.username]);
  useEffect(()=>{const c=supabase.channel("interior-chat:"+location.id);c.on("broadcast",{event:"message"},({payload})=>setChat(old=>[...old,{name:String(payload.name||"Player"),text:String(payload.text||"")}].slice(-30));c.subscribe();return()=>{void supabase.removeChannel(c)}},[location.id]);
- useEffect(()=>{const c=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id}}});void c.track({name:player.display_name||player.username||"Player",x:position[0],z:position[1],color:"#e0a34b"});return()=>{void supabase.removeChannel(c)}},[location.id,player.id,player.display_name,player.username,position]);
+ useEffect(()=>{void presenceRef.current?.track({name:player.display_name||player.username||"Player",x:position[0],z:position[1],color:"#e0a34b"});},[position,player.display_name,player.username]);
  const send=async()=>{const text=draft.trim();if(!text)return;setDraft("");setChat(old=>[...old,{name:"You",text}].slice(-30));const c=supabase.channel("interior-chat:"+location.id);await c.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text}});};
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);
  return <div className="fixed inset-0 z-[100] bg-[#101411] text-white">
