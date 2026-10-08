@@ -111,7 +111,20 @@ begin
   if pid is null then return null; end if;
   select * into s from public.lagos_hustle_state where player_id = pid;
   if not found then
-    perform public.initialize_lagos_hustle('lapo_hustler');
+    insert into public.lagos_hustle_state(player_id, background, hunger, energy, hygiene, bladder, fun, social, housing_tier, housing_value, rent_due_at)
+    values (
+      pid,
+      case when lower(p.background) like '%nepo%' then 'nepo_baby' else 'lapo_hustler' end,
+      case when lower(p.background) like '%nepo%' then 100 else greatest(0,least(100,p.hunger)) end,
+      case when lower(p.background) like '%nepo%' then 100 else greatest(0,least(100,p.energy)) end,
+      case when lower(p.background) like '%nepo%' then 100 else 50 end,
+      case when lower(p.background) like '%nepo%' then 100 else 50 end,
+      case when lower(p.background) like '%nepo%' then 100 else 50 end,
+      case when lower(p.background) like '%nepo%' then 100 else 50 end,
+      case when lower(p.background) like '%nepo%' then 3 else 1 end,
+      case when lower(p.background) like '%nepo%' then 2500000 else 100000 end,
+      now() + interval '7 minutes'
+    );
     select * into s from public.lagos_hustle_state where player_id = pid;
   end if;
   select * into p from public.players where id = pid;
@@ -140,7 +153,10 @@ begin
   select id into pid from public.players where user_id = auth.uid();
   if pid is null then raise exception 'Player not found'; end if;
   select * into s from public.lagos_hustle_state where player_id = pid for update;
-  if not found then perform public.initialize_lagos_hustle('lapo_hustler'); select * into s from public.lagos_hustle_state where player_id = pid for update; end if;
+  if not found then
+    perform public.get_lagos_hustle_state();
+    select * into s from public.lagos_hustle_state where player_id = pid for update;
+  end if;
   select * into p from public.players where id = pid for update;
 
   new_h := greatest(0, s.hunger - 2);
@@ -244,4 +260,12 @@ grant execute on function public.tick_lagos_hustle() to authenticated;
 grant execute on function public.lagos_hustle_action(text) to authenticated;
 grant execute on function public.lagos_hustle_leaderboard() to authenticated;
 
-alter publication supabase_realtime add table public.lagos_hustle_chat;
+do $
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'lagos_hustle_chat'
+  ) then
+    alter publication supabase_realtime add table public.lagos_hustle_chat;
+  end if;
+end $;
