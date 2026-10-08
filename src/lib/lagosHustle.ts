@@ -52,3 +52,10 @@ export async function getSocialPosts(){const{data,error}=await db.from("social_p
 export type SocialPost={id:string;user_id:string;username:string;avatar_url:string|null;content:string;likes_count:number;reposts_count:number;clout_points:number;created_at:string};
 export async function createSocialPost(content:string){const{data,error}=await db.rpc("lagos_social_post",{_content:content.trim().slice(0,500)});if(error)throw error;return data as SocialPost;}
 export async function likeSocialPost(id:string){const{data,error}=await db.rpc("lagos_like_post",{_post:id});if(error)throw error;return data;}
+
+export async function simulateStorePack(pack:"handbag"|"odogwu"|"island_big_boy"){const{data,error}=await db.rpc("lagos_simulate_store",{_pack:pack});if(error)throw error;return data as {simulated:boolean;game_naira:number;title_reward:string|null};}
+export async function getActiveEvents(){const{data,error}=await db.from("active_events").select("*").gt("expires_at",new Date().toISOString()).order("expires_at");if(error)throw error;return data??[];}
+export async function getBillboards(locationId?:string){let q=db.from("billboards").select("*").gt("expires_at",new Date().toISOString()).order("expires_at");if(locationId)q=q.eq("location_id",locationId);const{data,error}=await q.limit(20);if(error)throw error;return data??[];}
+export async function offerPlayerTrade(buyerId:string,inventoryId:string,price:number){const{data,error}=await db.rpc("lagos_offer_trade",{_buyer:buyerId,_inventory:inventoryId,_price:Math.floor(price)});if(error)throw error;return data;}
+export async function resolvePlayerTrade(tradeId:string,accept:boolean){const{data,error}=await db.rpc("lagos_resolve_trade",{_trade:tradeId,_accept:accept});if(error)throw error;return data;}
+export async function getIncomingTrades(){const u=(await db.auth.getUser()).data.user; if(!u)return[];const{data,error}=await db.from("trades").select("*").eq("buyer_id",u.id).eq("status","pending").order("created_at",{ascending:false});if(error)throw error;return data??[];}
