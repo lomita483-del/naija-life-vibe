@@ -125,6 +125,7 @@ begin
  select id into pid from public.players where user_id=auth.uid();if pid is null then raise exception 'Player not found';end if;select * into s from public.lagos_hustle_state where player_id=pid for update;select * into p from public.players where id=pid for update;
  if s.hospitalized and _action<>'hospital' then raise exception 'You are hospitalized. Recover first.';end if;
  if s.active_event like 'Market price surge%' and coalesce(s.event_expires_at,now())>now() then payout_mult:=2;end if;
+ if s.hunger<20 or s.energy<20 then payout_mult:=payout_mult*.5;end if;
  if _action='eat_amala' then cost=1200;new_h=least(100,s.hunger+35);new_health=least(100,s.health+5);new_b=greatest(0,s.bladder-10);message='Amala + Ewedu + assorted restored you.';
  elsif _action='tech_shift' then energy_cost=30;reward=25000;skill_gain=5;message='CcHub Tech Intern shift complete.';
  elsif _action='frontend_dev' then if s.tech_skill<25 then raise exception 'Frontend Dev requires Tech Skill 25.';end if;energy_cost=35;reward=120000;skill_gain=7;message='Frontend Developer shift complete.';
@@ -145,7 +146,7 @@ begin
  elsif _action='sleep' then new_e=100;new_h=greatest(0,s.hunger-15);message='You slept and restored Energy.';
  elsif _action='crypto' then cost=50000;if random()<.5 then reward=75000+floor(random()*150001);else reward=0;end if;message=case when reward>0 then 'Crypto/FX win — volatile market paid.' else 'Crypto/FX loss — the market moved against you.' end;
  elsif _action='pos_setup' then cost=100000;if p.balance<cost then raise exception 'POS setup needs ₦100,000.';end if;insert into public.lagos_hustle_pos(player_id) values(pid) on conflict do nothing;message='POS stand opened.';
- elsif _action='pos_collect' then update public.lagos_hustle_pos set last_yield_at=now() where player_id=pid;reward=coalesce((select greatest(0,extract(epoch from(now()-last_yield_at))/3600)::bigint*hourly_yield from public.lagos_hustle_pos where player_id=pid and enabled),0);message='POS yield collected.';
+ elsif _action='pos_collect' then reward=coalesce((select greatest(0,extract(epoch from(now()-last_yield_at))/3600)::bigint*hourly_yield from public.lagos_hustle_pos where player_id=pid and enabled),0);update public.lagos_hustle_pos set last_yield_at=now() where player_id=pid;message='POS yield collected.';
  elsif _action='hospital' then cost=30000;if p.balance<cost then raise exception 'Hospital recovery needs ₦30,000.';end if;new_h=60;new_e=60;new_health=100;new_hy=70;new_b=70;new_f=60;new_s=60;message='Emergency recovery complete.';
  elsif _action='generator' then cost=15000;new_health=least(100,s.health+5);message='Generator fuel bought; home power restored.';
  elsif _action='airtime' then cost=1000;message='Airtime sent.';
@@ -175,9 +176,9 @@ begin
 end $$;
 
 create or replace function public.lagos_hustle_leaderboard()
-returns table(display_name text,username text,balance bigint,housing_value bigint,net_worth bigint,background text,location_id uuid,social_status numeric)
+returns table(player_id uuid,display_name text,username text,balance bigint,housing_value bigint,net_worth bigint,background text,location_id uuid,social_status numeric)
 language sql security definer set search_path=public as $$
-select p.display_name,p.username,p.balance,s.housing_value,(p.balance+s.housing_value),s.background,p.location_id,s.social_status from public.players p join public.lagos_hustle_state s on s.player_id=p.id order by (p.balance+s.housing_value) desc limit 100;
+select p.id,p.display_name,p.username,p.balance,s.housing_value,(p.balance+s.housing_value),s.background,p.location_id,s.social_status from public.players p join public.lagos_hustle_state s on s.player_id=p.id order by (p.balance+s.housing_value) desc limit 100;
 $$;
 
 create or replace function public.lagos_hustle_transfer(_receiver uuid,_amount bigint,_kind text default 'cash')
@@ -211,3 +212,15 @@ grant execute on function public.lagos_hustle_travel(uuid,text) to authenticated
 grant execute on function public.lagos_hustle_leaderboard() to authenticated;
 grant execute on function public.lagos_hustle_transfer(uuid,bigint,text) to authenticated;
 grant execute on function public.lagos_hustle_billboards() to authenticated;
+
+
+create or replace function public.set_lagos_auto_debit(_enabled boolean)
+returns json language plpgsql security definer set search_path=public as $$
+declare pid uuid;
+begin
+ select id into pid from public.players where user_id=auth.uid();
+ if pid is null then raise exception 'Player not found'; end if;
+ update public.lagos_hustle_state set auto_debit=_enabled,updated_at=now() where player_id=pid;
+ return json_build_object('auto_debit',_enabled);
+end $$;
+grant execute on function public.set_lagos_auto_debit(boolean) to authenticated;
