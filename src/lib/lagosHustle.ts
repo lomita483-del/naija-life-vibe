@@ -1,65 +1,31 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type HustleBackground = "nepo_baby" | "lapo_hustler";
+export type HustleBackground = "nepo_baby" | "lapo_hustler" | "japa_returnee";
 export type HustleState = {
-  player_id: string; background: HustleBackground; hunger: number; energy: number; hygiene: number;
-  bladder: number; fun: number; social: number; tech_skill: number; corporate_skill: number;
-  hospitalized: boolean; housing_tier: number; housing_value: number; rent_due_at: string;
-  balance: number; display_name: string; username: string; location_id: string;
-  evicted?: boolean;
+  player_id:string;background:HustleBackground;hunger:number;energy:number;hygiene:number;bladder:number;fun:number;social:number;
+  health:number;social_status:number;tech_skill:number;corporate_skill:number;street_smarts:number;haggling:number;corporate_influence:number;stamina:number;
+  hospitalized:boolean;housing_tier:number;housing_value:number;rent_due_at:string;balance:number;display_name:string;username:string;location_id:string;
+  auto_debit:boolean;active_event:string|null;event_expires_at:string|null;evicted?:boolean;
 };
-export type HustleChat = { id: string; player_id: string; display_name: string; message: string; created_at: string };
-export type LeaderboardRow = { display_name:string; username:string; balance:number; housing_value:number; net_worth:number; background:string };
+export type HustleChat={id:string;player_id:string;display_name:string;message:string;created_at:string;location_id?:string|null};
+export type LeaderboardRow={display_name:string;username:string;balance:number;housing_value:number;net_worth:number;background:string;location_id?:string;social_status?:number};
+export type Billboard={id:string;title:string;message:string;tone:string;location_id:string|null};
+const db:any=supabase;
 
-const db: any = supabase;
-
-export async function initializeLagosHustle(background: HustleBackground) {
-  const { data, error } = await db.rpc("initialize_lagos_hustle", { _background: background });
-  if (error) throw error;
-  return data;
-}
-export async function getHustleState(): Promise<HustleState | null> {
-  const { data, error } = await db.rpc("get_lagos_hustle_state");
-  if (error) throw error;
-  return data as HustleState | null;
-}
-export async function tickHustle(): Promise<HustleState | null> {
-  const { data, error } = await db.rpc("tick_lagos_hustle");
-  if (error) throw error;
-  return data as HustleState | null;
-}
-export async function hustleAction(action:string) {
-  const { data, error } = await db.rpc("lagos_hustle_action", { _action: action });
-  if (error) throw error;
-  return data as { message:string; cost:number; reward:number; balance:number };
-}
-export async function getLagosLeaderboard(): Promise<LeaderboardRow[]> {
-  const { data, error } = await db.rpc("lagos_hustle_leaderboard");
-  if (error) throw error;
-  return (data ?? []) as LeaderboardRow[];
-}
-export async function sendLagosChat(playerId:string, displayName:string, message:string) {
-  const clean=message.trim().slice(0,300);
-  if(!clean) return;
-  const { error } = await db.from("lagos_hustle_chat").insert({player_id:playerId,display_name:displayName,message:clean});
-  if(error) throw error;
-}
-export function subscribeLagosChat(onMessage:(message:HustleChat)=>void) {
-  const channel=db.channel("lagos-hustle-global-chat");
-  channel.on("postgres_changes",{event:"INSERT",schema:"public",table:"lagos_hustle_chat"},(payload:any)=>onMessage(payload.new as HustleChat));
-  void channel.subscribe();
-  return ()=>{void db.removeChannel(channel);};
-}
-export async function loadRecentLagosChat():Promise<HustleChat[]> {
-  const { data, error } = await db.from("lagos_hustle_chat").select("*").order("created_at",{ascending:false}).limit(60);
-  if(error) throw error;
-  return ((data ?? []) as HustleChat[]).reverse();
-}
-export function formatNaira(value:number) {
-  return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(value);
-}
-export const HUSTLE_ACTIONS = {
-  eat_amala:"eat_amala", tech_shift:"tech_shift", market_shift:"market_shift",
-  quilox:"quilox", beach:"beach", corporate_shift:"corporate_shift",
-  bath:"bath", restroom:"restroom", sleep:"sleep", hospital:"hospital"
+export async function initializeLagosHustle(background:HustleBackground){const{data,error}=await db.rpc("initialize_lagos_hustle",{_background:background});if(error)throw error;return data;}
+export async function getHustleState(){const{data,error}=await db.rpc("get_lagos_hustle_state");if(error)throw error;return data as HustleState|null;}
+export async function tickHustle(){const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
+export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw error;return data as {message:string;cost:number;reward:number;balance:number};}
+export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw error;return data as {message:string;cost:number;delay:number};}
+export async function getLagosLeaderboard(){const{data,error}=await db.rpc("lagos_hustle_leaderboard");if(error)throw error;return(data??[]) as LeaderboardRow[];}
+export async function getLagosBillboards(){const{data,error}=await db.rpc("lagos_hustle_billboards");if(error)throw error;return(data??[]) as Billboard[];}
+export async function sendLagosChat(playerId:string,displayName:string,message:string,locationId?:string|null){const clean=message.trim().slice(0,300);if(!clean)return;const{error}=await db.from("lagos_hustle_chat").insert({player_id:playerId,display_name:displayName,message:clean,location_id:locationId??null});if(error)throw error;}
+export function subscribeLagosChat(onMessage:(message:HustleChat)=>void){const channel=db.channel("lagos-hustle-global-chat");channel.on("postgres_changes",{event:"INSERT",schema:"public",table:"lagos_hustle_chat"},(payload:any)=>onMessage(payload.new as HustleChat));void channel.subscribe();return()=>{void db.removeChannel(channel);};}
+export async function loadRecentLagosChat(locationId?:string|null){let q=db.from("lagos_hustle_chat").select("*").order("created_at",{ascending:false}).limit(60);if(locationId)q=q.eq("location_id",locationId);const{data,error}=await q;if(error)throw error;return((data??[]) as HustleChat[]).reverse();}
+export async function transferLagosCash(receiverPlayerId:string,amount:number,kind:"cash"|"airtime"="cash"){const{data,error}=await db.rpc("lagos_hustle_transfer",{_receiver:receiverPlayerId,_amount:Math.floor(amount),_kind:kind});if(error)throw error;return data as {message:string;amount:number};}
+export function formatNaira(value:number){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(value);}
+export const HUSTLE_ACTIONS={
+ eat_amala:"eat_amala",tech_shift:"tech_shift",frontend_dev:"frontend_dev",tech_lead:"tech_lead",market_shift:"market_shift",wholesale:"wholesale",import_export:"import_export",
+ management:"management",bank_manager:"bank_manager",md:"md",creator:"creator",brand_deal:"brand_deal",quilox:"quilox",club_cubana:"club_cubana",beach:"beach",
+ bath:"bath",restroom:"restroom",sleep:"sleep",hospital:"hospital",crypto:"crypto",pos_setup:"pos_setup",pos_collect:"pos_collect",generator:"generator",airtime:"airtime"
 } as const;
