@@ -55,7 +55,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   channel.on("presence",{event:"sync"},sync).subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b"});});
   return()=>{presenceRef.current=null;void supabase.removeChannel(channel)};
  },[location.id,player.id,player.display_name,player.username]);
- useEffect(()=>{const c=supabase.channel("interior-chat:"+location.id);c.on("broadcast",{event:"message"},({payload})=>setChat(old=>[...old,{name:String(payload.name||"Player"),text:String(payload.text||"")}].slice(-30));c.subscribe();return()=>{void supabase.removeChannel(c)}},[location.id]);
+ useEffect(()=>{const c=supabase.channel("interior-chat:"+location.id);c.on("broadcast",{event:"message"},({payload})=>setChat(old=>[...old,{name:String(payload.name||"Player"),text:String(payload.text||"")}].slice(-30)));c.subscribe();return()=>{void supabase.removeChannel(c)}},[location.id]);
  useEffect(()=>{void presenceRef.current?.track({name:player.display_name||player.username||"Player",x:position[0],z:position[1],color:"#e0a34b"});},[position,player.display_name,player.username]);
  const send=async()=>{const text=draft.trim();if(!text)return;setDraft("");setChat(old=>[...old,{name:"You",text}].slice(-30));const c=supabase.channel("interior-chat:"+location.id);await c.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text}});};
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);
