@@ -17,7 +17,7 @@ function Avatar({x,z,color,name,local=false}:{x:number;z:number;color:string;nam
 }
 function InteriorScene({player,guests,position,onPosition}:{player:Player;guests:Guest[];position:[number,number];onPosition:(p:[number,number])=>void}) {
  const ref=useRef<THREE.Group>(null);
- useEffect(()=>{const key=(e:KeyboardEvent)=>{const step=.35;let [x,z]=position;if(["ArrowLeft","a","A"].includes(e.key))x-=step;else if(["ArrowRight","d","D"].includes(e.key))x+=step;else if(["ArrowUp","w","W"].includes(e.key))z-=step;else if(["ArrowDown","s","S"].includes(e.key))z+=step;else return;e.preventDefault();onPosition([Math.max(-7,Math.min(7,x)),Math.max(-5,Math.min(5,z))]);};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[position,onPosition]);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{const target=e.target as HTMLElement|null;if(target&&(["INPUT","TEXTAREA","BUTTON"].includes(target.tagName)||target.isContentEditable))return;const step=.35;let [x,z]=position;if(["ArrowLeft","a","A"].includes(e.key))x-=step;else if(["ArrowRight","d","D"].includes(e.key))x+=step;else if(["ArrowUp","w","W"].includes(e.key))z-=step;else if(["ArrowDown","s","S"].includes(e.key))z+=step;else return;e.preventDefault();onPosition([Math.max(-7,Math.min(7,x)),Math.max(-5,Math.min(5,z))]);};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[position,onPosition]);
  useFrame(()=>{if(ref.current){ref.current.position.x=position[0];ref.current.position.z=position[1];}});
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
