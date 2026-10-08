@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Bath, BriefcaseBusiness, Building2, ChevronRight, Coins, Crown, Home, Map, MessageCircle, Send, ShieldAlert, ShoppingBag, Smartphone, Sparkles, Trophy, Utensils, WalletCards, Waves, Zap, Laptop, Car, HeartPulse, TrendingUp, Package, Radio, Gamepad2, Banknote } from "lucide-react";
+import { Activity, ArrowUpRight, Bath, BriefcaseBusiness, Building2, ChevronRight, Coins, Crown, Home, Map, MessageCircle, Moon, Send, ShieldAlert, ShoppingBag, Smartphone, Sparkles, Trophy, Utensils, WalletCards, Waves, Zap, Laptop, Car, HeartPulse, TrendingUp, Package, Radio, Gamepad2, Banknote } from "lucide-react";
 import { toast } from "sonner";
 import { WorldMap } from "@/components/WorldMap";
 import { getCurrentUser, getMyPlayer, type Player } from "@/lib/game";
-import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosAutoDebit, getLagosInventory, buyLagosItem, equipLagosItem, useLagosItem, getLagosPrices, tradeLagos, getLagosTradeAccount, toggleLagosGenerator, getLagosGenerator, type HustleState, type InventoryRow, type LeaderboardRow, type HustleChat, HUSTLE_ACTIONS } from "@/lib/lagosHustle";
+import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosAutoDebit, getLagosInventory, ensureLagosSystems, buyLagosItem, equipLagosItem, useLagosItem, getLagosPrices, tradeLagos, getLagosTradeAccount, toggleLagosGenerator, getLagosGenerator, type HustleState, type InventoryRow, type LeaderboardRow, type HustleChat, HUSTLE_ACTIONS } from "@/lib/lagosHustle";
 
 export const Route=createFileRoute("/game")({component:Game});
 const stats=[["hunger","Hunger","🍲"],["energy","Energy","⚡"],["hygiene","Hygiene","🧼"],["bladder","Bladder","🚻"],["fun","Fun","🎮"],["social_status","Social Status","✨"],["health","Health","❤️"]] as const;
