@@ -13,9 +13,9 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 const toWorld = (v: number) => (Number(v ?? 50) - 50) * 0.72;
 export const locationPoint = (l: Location): [number, number] => [toWorld(l.map_x), toWorld(l.map_y)];
 const hash = (s: string) => { let h = 2166136261; for (let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619); return Math.abs(h>>>0); };
-const heightFor = (id: string) => 2.8 + (hash(id)%7)*.55;
-const widthFor = (id: string) => 3.3 + (hash(id+"w")%4)*.55;
-const depthFor = (id: string) => 3.1 + (hash(id+"d")%4)*.55;
+const heightFor = (id: string) => 1.8 + (hash(id)%7)*.28;
+const widthFor = (id: string) => 2.0 + (hash(id+"w")%4)*.28;
+const depthFor = (id: string) => 1.9 + (hash(id+"d")%4)*.28;
 
 function RoadGrid() {
   const lines = useMemo(() => Array.from({length:7},(_,i)=>(i-3)*ROAD_STEP), []);
@@ -30,12 +30,12 @@ function RoadGrid() {
 }
 
 function CityBlocks({locations}:{locations:Location[]}) {
-  const generic=useMemo(()=>{const a=[] as Array<{id:string;x:number;z:number;h:number;w:number;d:number}>;for(let r=-3;r<3;r++)for(let c=-3;c<3;c++){const x=c*ROAD_STEP+ROAD_STEP/2,z=r*ROAD_STEP+ROAD_STEP/2,id=`b-${r}-${c}`;a.push({id,x,z,h:2.2+(hash(id)%8)*.45,w:4.2+(hash(id+"w")%4)*.45,d:4+(hash(id+"d")%4)*.45});}return a;},[]);
+  const generic=useMemo(()=>{const a=[] as Array<{id:string;x:number;z:number;h:number;w:number;d:number}>;for(let r=-3;r<3;r++)for(let c=-3;c<3;c++){const x=c*ROAD_STEP+ROAD_STEP/2,z=r*ROAD_STEP+ROAD_STEP/2,id=`b-${r}-${c}`;a.push({id,x,z,h:1.8+(hash(id)%8)*.3,w:3.0+(hash(id+"w")%4)*.3,d:2.8+(hash(id+"d")%4)*.3});}return a;},[]);
   const placed=useMemo(()=>locations.map(l=>{const [x,z]=locationPoint(l);return {l,x,z,h:heightFor(String(l.id)),w:widthFor(String(l.id)),d:depthFor(String(l.id))};}),[locations]);
   const windows=useMemo(()=>[...generic.map(b=>({...b,l:null})),...placed].flatMap(b=>{const a=[];const floors=Math.max(2,Math.floor(b.h/1.2));for(let f=0;f<floors;f++){const y=.7+f;for(const side of [-1,1])for(const xside of [-1,1])a.push({x:b.x+xside*b.w*.23,y,z:b.z+side*b.d/2+.025,rot:side>0?Math.PI:0});}return a;}),[generic,placed]);
   return <group>
     <Instances limit={generic.length+placed.length}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#eeeae0" roughness={.86}/>{generic.map(b=><Instance key={b.id} position={[b.x,b.h/2,b.z]} scale={[b.w,b.h,b.d]}/>)}</Instances>
-    {placed.map(b=><group key={String(b.l.id)} position={[b.x,0,b.z]}><RoundedBox args={[b.w,b.h,b.d]} radius={.2} smoothness={2} bevelSegments={2} position={[0,b.h/2,0]}><meshStandardMaterial color="#f1eee6" roughness={.8}/></RoundedBox><mesh position={[0,b.h+.12,0]}><boxGeometry args={[b.w*.65,.18,b.d*.65]}/><meshStandardMaterial color="#d7d2c7"/></mesh></group>)}
+    {placed.map(b=>{const palette=["#d9a17b","#e6d3ae","#a9c6b1","#c7b2d8","#d7b7a0","#91b8c3","#e8c7ca"];const paint=palette[hash(String(b.l.id))%palette.length];return <group key={String(b.l.id)} position={[b.x,0,b.z]}><RoundedBox args={[b.w,b.h,b.d]} radius={.12} smoothness={2} bevelSegments={1} position={[0,b.h/2,0]}><meshStandardMaterial color={paint} roughness={.84}/></RoundedBox><mesh position={[0,b.h+.08,0]}><boxGeometry args={[b.w*.7,.12,b.d*.7]}/><meshStandardMaterial color={palette[(hash(String(b.l.id))+2)%palette.length]} roughness={.9}/></mesh></group>})}
     <Instances limit={windows.length}><boxGeometry args={[.38,.42,.05]}/><meshStandardMaterial color="#a7c9c5" roughness={.55}/>{windows.map((w,i)=><Instance key={i} position={[w.x,w.y,w.z]} rotation={[0,w.rot,0]}/>)}</Instances>
     {generic.slice(0,18).map((b,i)=><mesh key={b.id} position={[b.x,b.h+.2,b.z]} rotation={[0,(i%4)*Math.PI/4,0]}><boxGeometry args={[Math.min(b.w,1.4),.18,Math.min(b.d,1.4)]}/><meshStandardMaterial color="#d0cbc0"/></mesh>)}
   </group>;
