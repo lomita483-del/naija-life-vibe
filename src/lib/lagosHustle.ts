@@ -40,3 +40,6 @@ export async function useLagosItem(id:string){const{data,error}=await db.rpc("la
 export async function getLagosPrices(){const{data,error}=await db.rpc("lagos_current_prices");if(error)throw error;return data as {btc_ngn:number;usd_ngn:number;candle:number};}
 export async function tradeLagos(asset:"BTC"|"USD",side:"buy"|"sell",quantity:number){const{data,error}=await db.rpc("lagos_trade",{_asset:asset,_side:side,_quantity:quantity});if(error)throw error;return data as {asset:string;side:string;quantity:number;price:number;total:number};}
 export async function getLagosTradeAccount(){const{data,error}=await db.rpc("lagos_trade_account");if(error)throw error;return(data??{btc_qty:0,usd_qty:0}) as {btc_qty:number;usd_qty:number};}
+
+export async function toggleLagosGenerator(on:boolean){const{data,error}=await db.rpc("toggle_lagos_generator",{_on:on});if(error)throw error;return data as {generator_on:boolean};}
+export async function getLagosGenerator(){const{data,error}=await db.from("user_stats").select("generator_on").single();if(error&&error.code!=="PGRST116")throw error;return Boolean(data?.generator_on);}
