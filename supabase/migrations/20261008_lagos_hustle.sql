@@ -107,7 +107,8 @@ declare
   s public.lagos_hustle_state;
   p public.players;
 begin
-  select id into pid from public.players where user_id = auth.uid();
+  select * into p from public.players where user_id = auth.uid();
+  pid := p.id;
   if pid is null then return null; end if;
   select * into s from public.lagos_hustle_state where player_id = pid;
   if not found then
@@ -127,7 +128,6 @@ begin
     );
     select * into s from public.lagos_hustle_state where player_id = pid;
   end if;
-  select * into p from public.players where id = pid;
   return json_build_object(
     'player_id',s.player_id,'background',s.background,'hunger',s.hunger,'energy',s.energy,'hygiene',s.hygiene,
     'bladder',s.bladder,'fun',s.fun,'social',s.social,'tech_skill',s.tech_skill,'corporate_skill',s.corporate_skill,
