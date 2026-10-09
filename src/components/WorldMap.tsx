@@ -9,36 +9,158 @@ import { EnterableInterior } from "@/components/EnterableInterior";
 import { CityScene, locationPoint, type ControlsRef } from "@/components/WorldMap3DScene";
 
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
-class MapErrorBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{override state={failed:false};static getDerivedStateFromError(){return{failed:true}}override render(){return this.state.failed?this.props.fallback:this.props.children}}
+class MapErrorBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{override state={failed:false};static getDerivedStateFromError(){return{failed:true}}override render(){return this.state.failed?this.props.fallback:this.props.children;}}
 
-function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl bg-white/92 p-1.5 shadow-xl ring-1 ring-black/5"><span/><button onClick={()=>onMove(0,-3)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowUp size={17}/></button><span/><button onClick={()=>onMove(-3,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowLeft size={17}/></button><button onClick={()=>onMove(0,3)} className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-600 text-white"><Crosshair size={17}/></button><button onClick={()=>onMove(3,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowRight size={17}/></button><span/><button onClick={()=>onMove(0,3)} className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#145b4d]"><ArrowDown size={17}/></button><span/></div>;}
+function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl bg-white/92 p-1.5 shadow-xl ring-1 ring-black/5"><span/><button type="button" onClick={()=>onMove(0,-2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowUp size={18}/></button><span/><button type="button" onClick={()=>onMove(-2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowLeft size={18}/></button><button type="button" onClick={()=>onMove(0,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><Compass size={17}/></button><button type="button" onClick={()=>onMove(2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowRight size={18}/></button><span/><button type="button" onClick={()=>onMove(0,2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowDown size={18}/></button><span/></div>}
 
 function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Player)=>void}){
-  const[locations,setLocations]=useState<Location[]>([]),[selected,setSelected]=useState<Location|null>(null),[region,setRegion]=useState("All"),[online,setOnline]=useState(1),[now,setNow]=useState(new Date()),[moving,setMoving]=useState(false),[cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]),[travelTarget,setTravelTarget]=useState<[number,number]>([0,0]),[billboards,setBillboards]=useState<Billboard[]>([]),[mode,setMode]=useState<"danfo"|"uber"|"indrive"|"suv">("danfo"),[interiorOpen,setInteriorOpen]=useState(false),[homeLoading,setHomeLoading]=useState(false),[homeError,setHomeError]=useState(""),[myHome,setMyHome]=useState<HomeState|null>(null);
+  const [locations,setLocations]=useState<Location[]>([]);
+  const [selected,setSelected]=useState<Location|null>(null);
+  const [region,setRegion]=useState("All");
+  const [online,setOnline]=useState(1);
+  const [now,setNow]=useState(new Date());
+  const [billboards,setBillboards]=useState<Billboard[]>([]);
+  const [homeLoading,setHomeLoading]=useState(false);
+  const [homeError,setHomeError]=useState("");
+  const [cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]);
+  const [travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
+  const [moving,setMoving]=useState(false);
+  const [interiorOpen,setInteriorOpen]=useState(false);
+  const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
+  const [traveling,setTraveling]=useState(false);
   const controlsRef=useRef<ControlsRef>(null);
-  useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);const c=rows.find(l=>l.id===player.location_id)||rows[0];if(c){setSelected(c);const p=locationPoint(c);setCameraTarget(p);setTravelTarget(p);}}).catch(()=>setLocations([]));},[player.location_id]);
-  useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t)},[]);
+  const homeLoadedRef=useRef(false);
+
+  useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);const initial = rows.find((l)=>l.id===player.location_id) ?? rows[0] ?? null; setSelected(initial); if(initial){ const p = locationPoint(initial); setCameraTarget(p); setTravelTarget(p); } }).catch(()=>{ setLocations([]); setSelected(null); });},[player.location_id]);
+  useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t);},[]);
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
-  const regions=useMemo(()=>["All",...Array.from(new Set(locations.map(l=>String(l.region??l.zone??l.district??"Oasis City"))))],[locations]);
-  const visible=useMemo(()=>region==="All"?locations:locations.filter(l=>String(l.region??l.zone??l.district??"Oasis City")===region),[locations,region]);
-  const current=locations.find(l=>l.id===player.location_id)||null;
-  const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update()};
-  const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:locations.find(x=>String(x.region??x.zone??x.district??"Oasis City")===r))||locations[0];if(l){setSelected(l);panTo(l)}};
-  const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-34,Math.min(34,cameraTarget[0]+x)),Math.max(-34,Math.min(34,cameraTarget[1]+z))];setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update()};
-  const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update()};
+
+  const regions=useMemo(()=>["All",...Array.from(new Set(locations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[locations]);
+  const visible=useMemo(()=>region==="All"?locations:locations.filter((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City")===region),[locations,region]);
+  const current=locations.find((l)=>l.id===player.location_id) ?? null;
+
+  const isEnterableLocation = (location: Location | null) => {
+    if (!location) return false;
+    const icon = String(location.icon ?? "").toLowerCase();
+    const name = String(location.name ?? "").toLowerCase();
+    return /(house|home|shop|market|bank|hospital|school|music|club|building|landmark|office|apartment|studio|bar|hotel)/.test(`${icon} ${name}`);
+  };
+
+  const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
+  const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:locations.find((x)=>String(x.region ?? x.zone ?? x.district ?? "Oasis City")===r)) ?? locations[0];if(l){setSelected(l);panTo(l);}};
+
+  const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-34,Math.min(34,cameraTarget[0]+x)),Math.max(-34,Math.min(34,cameraTarget[1]+z))]; setCameraTarget(p); setTravelTarget(p); controlsRef.current?.target.set(p[0],0,p[1]); controlsRef.current?.update();};
+  const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update();};
   const reset=()=>{if(current)panTo(current);};
-  const travel=async()=>{if(!selected||selected.id===player.location_id||moving||player.is_banned||player.is_frozen)return;const dest=locationPoint(selected);setTravelTarget(dest);setMoving(true);try{try{await travelHustle(selected.id,mode);}catch(hustleError){console.warn("Paid travel unavailable; trying standard location travel.",hustleError);await travelTo(selected.id);}await new Promise(r=>window.setTimeout(r,650));const p=await getMyPlayer();if(p)onPlayerChange(p);panTo(selected);}catch(e){window.alert(e instanceof Error?`Could not travel: ${e.message}`:"Could not travel to this location. Please try again.");}finally{setMoving(false)}};
-  const mood=Number(player.happiness??player.mood??92),time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"}),action=selected?["Enter Building","interior"]:["Enter Building","interior"];
+
+  const travel=async()=>{
+    if(!selected||selected.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
+    setMoving(true); setTraveling(true);
+    try {
+      const dest=locationPoint(selected); setTravelTarget(dest);
+      await travelTo(selected.id);
+      const updated = await getMyPlayer();
+      if(updated) onPlayerChange(updated);
+      setSelected(updated ? (locations.find((l)=>l.id===updated.location_id) ?? selected) : selected);
+      if(updated){ const target = locations.find((l)=>l.id===updated.location_id); if(target) panTo(target); }
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Travel failed.");
+    } finally {
+      setMoving(false);
+      setTraveling(false);
+    }
+  };
+
+  const openInterior = (location: Location) => {
+    setSelected(location);
+    setInteriorLocation(location);
+    setInteriorOpen(true);
+  };
+
+  const handleAction = async () => {
+    if (!selected) return;
+    if (isEnterableLocation(selected) || selected.id === player.location_id) {
+      openInterior(selected);
+      return;
+    }
+    await travel();
+  };
+
+  useEffect(()=>{if(!current||homeLoadedRef.current)return;homeLoadedRef.current=true;void getMyHome().catch(()=>undefined);},[current]);
+
+  const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"}), actionLabel = selected ? (isEnterableLocation(selected) || selected.id===player.location_id ? "Enter Building" : "Travel") : "Select Place";
+
   return <div className="fixed inset-0 z-50 overflow-hidden bg-[#dfeadf] text-[#18352f]">
-    <MapErrorBoundary fallback={<WorldMapFallback player={player} onPlayerChange={onPlayerChange}/>}><Canvas camera={{fov:45,near:.1,far:120,position:[28,30,28]}} dpr={[1,1.5]} frameloop="always" gl={{antialias:false,powerPreference:"high-performance",alpha:false}} fallback={<WorldMapFallback player={player} onPlayerChange={onPlayerChange}/>}><CityScene locations={visible} player={player} selected={selected} onSelect={setSelected} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards}/></Canvas></MapErrorBoundary>
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5"><div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/70 bg-white/92 px-3 py-2 shadow-xl"><span>◷</span><b className="text-sm">{time}</b><span className="mx-1 h-5 w-px bg-black/10"/><span>😄</span><b className="text-sm">{mood>=80?"Very Happy":mood>=60?"Happy":mood>=40?"Okay":"Low"}</b></div><div className="pointer-events-auto flex gap-2"><div className="rounded-full bg-white/95 px-4 py-2 text-sm font-black shadow-xl"><Banknote size={17} className="mr-1 inline text-emerald-700"/>{formatNaira(player.balance)}</div><div className="rounded-full bg-white/95 px-3 py-2 text-sm font-black shadow-xl"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-emerald-500"/>Online: {online.toLocaleString()}</div></div></div>
-    <div className="absolute left-1/2 top-[74px] z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1"><button disabled={homeLoading} onClick={()=>{setHomeLoading(true);setHomeError("");void getMyHome().then((data)=>{setMyHome(data);if(!data.home){setHomeError("No home is assigned to this character yet. Open Market → Housing to rent a home.");return;}const home:Location={id:data.home.id,name:data.home.name||"My Home",description:data.home.description||`${data.home.property_type} · ${data.home.neighborhood}. Your personal home and furniture.`,map_x:50,map_y:50,icon:"house",region:"My Home",home_id:data.home.id};setSelected(home);setInteriorOpen(true);}).catch((e)=>setHomeError(e instanceof Error?e.message:"Could not load your home.")).finally(()=>setHomeLoading(false));}} className="shrink-0 rounded-full border border-amber-300 bg-[#f6d48d] px-5 py-2.5 text-sm font-black text-[#4b3513] shadow-lg disabled:opacity-60">{homeLoading?"Loading home…":"⌂ My Home"}</button>{regions.map(r=><button key={r} onClick={()=>selectRegion(r)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg ${region===r?"border-emerald-500 bg-emerald-600 text-white":"border-white bg-white/95 text-[#18352f]"}`}>{r}</button>)}</div>
-    <div className="pointer-events-none absolute bottom-5 left-4 z-50 sm:left-6"><DPad onMove={nudge}/></div>
-    <div className="absolute bottom-5 right-4 z-50 flex flex-col gap-2 sm:right-6"><button onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#145b4d] shadow-xl"><Compass size={20}/></button><div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl"><button onClick={()=>zoom(-1)} className="grid h-12 w-12 place-items-center text-[#145b4d]"><Plus size={21}/></button><div className="mx-3 border-t border-black/10"/><button onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#145b4d]"><Minus size={21}/></button></div></div>
-    {selected&&<div className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(42,70,58,.2)] sm:left-1/2 sm:right-5 sm:bottom-5 sm:max-w-md sm:-translate-x-1/2 sm:rounded-[2rem] sm:border"><div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/10 sm:hidden"/><div className="flex items-start gap-3"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700">⌂</div><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><h2 className="truncate text-base font-black">{selected.name}</h2><button onClick={()=>setSelected(null)} className="p-1 text-black/40"><X size={18}/></button></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-black/55">{selected.description||"Explore this part of Oasis City."}</p></div></div><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={()=>void travel()} disabled={moving||selected.id===player.location_id||player.is_banned||player.is_frozen} className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white disabled:opacity-40">{moving?"Moving...":selected.id===player.location_id?"You are here":"Travel"}</button><button onClick={()=>setInteriorOpen(true)} className="rounded-xl border border-black/10 bg-[#edf6f1] px-4 py-3 text-sm font-black">{action[0]}</button></div></div>}
-    {homeError&&<div className="absolute left-3 top-[122px] z-[60] max-w-[85%] rounded-xl bg-[#2b2117] px-3 py-2 text-xs text-amber-100 shadow-xl">{homeError}<button onClick={()=>setHomeError("")} className="ml-2 underline">Dismiss</button></div>}<div className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-full bg-white/88 px-3 py-1.5 text-[9px] font-bold text-[#37645a] shadow-lg sm:flex"><RotateCcw size={12}/>Drag to pan · pinch/scroll to zoom</div>
-    {interiorOpen&&selected&&<EnterableInterior player={player} location={selected} onExit={()=>setInteriorOpen(false)}/>}
+    <Canvas camera={{fov:45,near:.1,far:120,position:[28,30,28]}} dpr={[1,1.5]} frameloop="always">
+      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards}/>
+      <OrbitControls ref={controlsRef} enableRotate={false} enablePan enableZoom enableDamping dampingFactor={.08} minDistance={16} maxDistance={58} minPolarAngle={Math.PI/7} maxPolarAngle={Math.PI/2.1} target={[0,0,0]} />
+    </Canvas>
+
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
+      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#1d3935]/10 bg-white/85 px-3 py-2 shadow-xl backdrop-blur-xl">
+        <span className="text-lg">◷</span>
+        <span className="text-sm font-black">{time}</span>
+        <span className="mx-1 h-5 w-px bg-black/10" />
+        <span className="text-lg">😄</span>
+        <span className="text-sm font-black">{mood >= 80 ? "Very Happy" : mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Low"}</span>
+      </div>
+      <div className="pointer-events-auto flex items-center gap-2">
+        <div className="rounded-full border border-[#1d3935]/10 bg-white/85 px-4 py-2 text-sm font-black text-[#1e3b35] shadow-xl"><Banknote size={17} className="mr-1 inline text-emerald-700" />{formatNaira(Number(player.balance ?? 0))}</div>
+        <div className="rounded-full border border-[#1d3935]/10 bg-[#0d1515]/90 px-3 py-2 text-sm font-black text-white shadow-xl"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" />{online} online</div>
+      </div>
+    </div>
+
+    <div className="absolute left-1/2 top-[74px] z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1">
+      {regions.map((item)=>(
+        <button key={item} type="button" onClick={()=>selectRegion(item)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg backdrop-blur-xl ${region===item?"border-[#1d3935]/10 bg-white/90 text-[#1d3935]":"border-white/30 bg-black/20 text-white/80"}`}>
+          {item}
+        </button>
+      ))}
+    </div>
+
+    <div className="pointer-events-none absolute bottom-5 left-4 z-50 sm:left-6">
+      <div className="pointer-events-auto"><DPad onMove={nudge}/></div>
+    </div>
+
+    <div className="absolute bottom-5 right-4 z-50 flex flex-col gap-2 sm:right-6">
+      <button type="button" onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={22} /></button>
+      <div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl">
+        <button type="button" onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Plus size={21} /></button>
+        <div className="mx-3 border-t border-black/10" />
+        <button type="button" onClick={()=>zoom(-1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Minus size={21} /></button>
+      </div>
+    </div>
+
+    {selected && <div className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(42,72,63,.22)]">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-3 flex items-start gap-3">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700"><Compass size={21} /></div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="truncate text-base font-black text-[#162b29]">{selected.name}</h2>
+              <button type="button" onClick={()=>setSelected(null)} className="rounded-full p-1 text-[#1d3935]/50"><X size={18} /></button>
+            </div>
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || "Explore this area and continue your day in Oasis City."}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={async()=>{ if (isEnterableLocation(selected) || selected.id===player.location_id) openInterior(selected); else await travel(); }} disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
+            {traveling ? "Moving..." : actionLabel}
+          </button>
+          <button type="button" onClick={()=>{ if (isEnterableLocation(selected)) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
+            {isEnterableLocation(selected) ? "Open interior" : "Close"}
+          </button>
+        </div>
+      </div>
+    </div>}
+
+    {homeError && <div className="absolute left-3 top-[122px] z-[60] max-w-[85%] rounded-xl bg-[#2b2117] px-3 py-2 text-xs text-amber-100 shadow-xl">{homeError}<button onClick={()=>setHomeError("")} className="ml-2 font-bold text-white">×</button></div>}
+
+    {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
   </div>;
 }
 
 export function WorldMap(props:{player:Player;onPlayerChange:(p:Player)=>void}){const[webgl,setWebgl]=useState(true);useEffect(()=>setWebgl(webglAvailable()),[]);return webgl?<ThreeMap {...props}/>:<WorldMapFallback {...props}/>;}
+
+export type { Location };
