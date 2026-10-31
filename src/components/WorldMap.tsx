@@ -27,7 +27,9 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
   const [moving,setMoving]=useState(false);
   const [interiorOpen,setInteriorOpen]=useState(false);
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
-  const [traveling,setTraveling]=useState(false);\n  const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv">("danfo");\n  const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
+  const [traveling,setTraveling]=useState(false);
+  const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv">("danfo");
+  const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const controlsRef=useRef<ControlsRef>(null);
   const homeLoadedRef=useRef(false);
 
@@ -59,10 +61,12 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
     setMoving(true); setTraveling(true);
     try {
       const dest=locationPoint(selected); setTravelTarget(dest);
-      await travelTo(selected.id);
+      const ride=await travelHustle(selected.id,rideMode);
+      await new Promise(resolve=>window.setTimeout(resolve,rideMode==="danfo"?2400:1500));
       const updated = await getMyPlayer();
       if(updated) onPlayerChange(updated);
-      if(ride?.message) window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:ride.message}));\n      setSelected(updated ? (locations.find((l)=>l.id===updated.location_id) ?? selected) : selected);
+      if(ride?.message) window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:ride.message}));
+      setSelected(updated ? (locations.find((l)=>l.id===updated.location_id) ?? selected) : selected);
       if(updated){ const target = locations.find((l)=>l.id===updated.location_id); if(target) panTo(target); }
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Travel failed.");
@@ -182,8 +186,11 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
           </div>
         </div>
 
+        <div className="mb-2 grid grid-cols-4 gap-1.5">
+          {([["danfo","Danfo",Bus],["uber","Uber",CarFront],["indrive","InDrive",CarFront],["suv","SUV",CarFront]] as const).map(([mode,label,Icon])=><button key={mode} type="button" onClick={()=>setRideMode(mode)} className={`rounded-lg border px-2 py-2 text-[10px] font-black ${rideMode===mode?"border-emerald-700 bg-emerald-800 text-white":"border-[#1d3935]/10 bg-[#edf3f1] text-[#1d3935]"}`}><Icon size={14} className="mx-auto mb-1"/>{label}</button>)}
+        </div>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={async()=>{ await handleAction(); } disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
             {traveling ? "Ride in progress..." : selected.id===player.location_id ? actionLabel : `Travel · ${rideMode.toUpperCase()}`}
           </button>
           <button type="button" onClick={()=>{ if (isEnterableLocation(selected)) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
