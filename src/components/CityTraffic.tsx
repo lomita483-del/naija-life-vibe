@@ -22,7 +22,6 @@ export function CityTraffic() {
   }), []);
   const refs = useRef<(THREE.Group | null)[]>([]);
   const signalClock = useRef(0);
-  const dummy = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, delta) => {
     signalClock.current += Math.min(delta, 0.05);
