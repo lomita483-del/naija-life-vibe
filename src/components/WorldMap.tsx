@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
 import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, MapPin } from "lucide-react";
-import { getLocations, getMyPlayer, getMyHome, formatNaira, watchOnlinePlayers, type Location, type Player, type HomeState } from "@/lib/game";
+import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Location, type Player, type HomeState } from "@/lib/game";
 import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
@@ -22,7 +22,6 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
   const [now,setNow]=useState(new Date());
   const [billboards,setBillboards]=useState<Billboard[]>([]);
   const [homeLoading,setHomeLoading]=useState(false);
-  const [homeError,setHomeError]=useState("");
   const [cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]);
   const [travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
   const [moving,setMoving]=useState(false);
@@ -205,7 +204,6 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       </div>
     </div>}
 
-    {!immersive && homeError && <div className="absolute left-3 top-[122px] z-[60] max-w-[85%] rounded-xl bg-[#2b2117] px-3 py-2 text-xs text-amber-100 shadow-xl">{homeError}<button onClick={()=>setHomeError("")} className="ml-2 font-bold text-white">×</button></div>}
 
     {!immersive && nearby.length>0&&<div className="absolute right-3 top-[126px] z-40 max-h-[36vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur"><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><div key={p.user_id} className="flex items-center gap-2 rounded-lg px-2 py-1.5"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></div>)}</div></div>}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
