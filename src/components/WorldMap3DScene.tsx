@@ -71,7 +71,8 @@ function StreetLife(){
   <Html position={[0,2,0]} center distanceFactor={17} pointerEvents="none"><div className="rounded bg-[#172a25]/90 px-2 py-1 text-[8px] font-black text-amber-100">{i%3===0?"FRESH FOOD":i%3===1?"PHONE ACCESSORIES":"MARKET STALL"}</div></Html>
  </group>)}</group>;
 }
-\nfunction Waterfront(){return <group position={[48,0,0]}><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]}><planeGeometry args={[18,112]}/><meshStandardMaterial color="#438c9b" roughness={.3} metalness={.12}/></mesh>{Array.from({length:10},(_,i)=><mesh key={i} position={[0,.04,-48+i*10]}><boxGeometry args={[18,.04,.08]}/><meshStandardMaterial color="#8bc5c7" transparent opacity={.35}/></mesh>)}</group>}
+
+function Waterfront(){return <group position={[48,0,0]}><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]}><planeGeometry args={[18,112]}/><meshStandardMaterial color="#438c9b" roughness={.3} metalness={.12}/></mesh>{Array.from({length:10},(_,i)=><mesh key={i} position={[0,.04,-48+i*10]}><boxGeometry args={[18,.04,.08]}/><meshStandardMaterial color="#8bc5c7" transparent opacity={.35}/></mesh>)}</group>}
 function Traffic(){
  const cars=useMemo(()=>Array.from({length:28},(_,i)=>({id:i,axis:i%2?"x":"z",lane:i%2?ROAD_LINES[(i*3)%ROAD_LINES.length]:ROAD_LINES[(i*5)%ROAD_LINES.length],offset:i%4<2?1.15:-1.15,start:-52+(i*17)%104,speed:3.2+(i%5)*.65,kind:i%8===0?"danfo":i%5===0?"keke":i%7===0?"okada":"car",color:i%8===0?"#f2c431":i%5===0?"#d9a82d":["#e6e0d3","#c64f37","#416b82","#263a3a"][i%4]})),[]);
  const refs=useRef<(THREE.Group | null)[]>([]);
