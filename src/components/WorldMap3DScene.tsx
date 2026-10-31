@@ -19,6 +19,21 @@ const heightFor=(id:string)=>2.8+(hash(id)%8)*.58;
 const widthFor=(id:string)=>3.8+(hash(id+"w")%5)*.48;
 const depthFor=(id:string)=>3.4+(hash(id+"d")%5)*.45;
 
+function DayNightCycle(){
+ const sun=useRef<THREE.DirectionalLight | null>(null);
+ const ambient=useRef<THREE.AmbientLight | null>(null);
+ const hemi=useRef<THREE.HemisphereLight | null>(null);
+ useFrame(({scene,clock})=>{
+  const daylight=(Math.sin(clock.elapsedTime/95-Math.PI/2)+1)/2;
+  const sky=new THREE.Color().lerpColors(new THREE.Color("#111b2d"),new THREE.Color("#b9cbb6"),daylight);
+  scene.background=sky;
+  if(scene.fog instanceof THREE.Fog)scene.fog.color.copy(sky);
+  if(sun.current){sun.current.intensity=.18+daylight*2.05;sun.current.position.set(-28+Math.cos(clock.elapsedTime/95)*35,8+daylight*42,22);sun.current.color.set(daylight>.35?"#fff1d8":"#9bb7e8");}
+  if(ambient.current)ambient.current.intensity=.28+daylight*.9;
+  if(hemi.current)hemi.current.intensity=.35+daylight*.8;
+ });
+ return <><ambientLight ref={ambient} intensity={1}/><hemisphereLight ref={hemi} args={["#e7f4ff","#71856c",1]}/><directionalLight ref={sun} position={[-28,48,22]} intensity={2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}/></>;
+}
 function RoadNetwork(){
  const roads=useMemo(()=>ROAD_LINES,[]);
  const marks=useMemo(()=>roads.flatMap((line,i)=>Array.from({length:12},(_,j)=>({x:-51+j*9.2,z:line,vertical:false,id:`h-${i}-${j}`})).concat(Array.from({length:12},(_,j)=>({x:line,z:-51+j*9.2,vertical:true,id:`v-${i}-${j}`})))),[roads]);
