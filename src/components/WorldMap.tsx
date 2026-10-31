@@ -1,9 +1,9 @@
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
-import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
-import { getLocations, getMyPlayer, getMyHome, formatNaira, travelTo, watchOnlinePlayers, type Location, type Player, type HomeState } from "@/lib/game";
-import { getLagosBillboards, travelHustle, type Billboard } from "@/lib/lagosHustle";
+import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, MapPin } from "lucide-react";
+import { getLocations, getMyPlayer, getMyHome, formatNaira, watchOnlinePlayers, type Location, type Player, type HomeState } from "@/lib/game";
+import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { CityScene, locationPoint, type ControlsRef } from "@/components/WorldMap3DScene";
@@ -27,13 +27,14 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
   const [moving,setMoving]=useState(false);
   const [interiorOpen,setInteriorOpen]=useState(false);
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
-  const [traveling,setTraveling]=useState(false);
+  const [traveling,setTraveling]=useState(false);\n  const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv">("danfo");\n  const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const controlsRef=useRef<ControlsRef>(null);
   const homeLoadedRef=useRef(false);
 
   useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);const initial = rows.find((l)=>l.id===player.location_id) ?? rows[0] ?? null; setSelected(initial); if(initial){ const p = locationPoint(initial); setCameraTarget(p); setTravelTarget(p); } }).catch(()=>{ setLocations([]); setSelected(null); });},[player.location_id]);
   useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t);},[]);
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
+  useEffect(()=>{if(!player.location_id)return;let alive=true;const load=()=>void getNearbyPlayers(player.location_id).then(rows=>{if(alive)setNearby(rows);}).catch(()=>{if(alive)setNearby([]);});load();const timer=window.setInterval(load,20000);return()=>{alive=false;window.clearInterval(timer);};},[player.location_id]);
 
   const regions=useMemo(()=>["All",...Array.from(new Set(locations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[locations]);
   const visible=useMemo(()=>region==="All"?locations:locations.filter((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City")===region),[locations,region]);
@@ -61,7 +62,7 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
       await travelTo(selected.id);
       const updated = await getMyPlayer();
       if(updated) onPlayerChange(updated);
-      setSelected(updated ? (locations.find((l)=>l.id===updated.location_id) ?? selected) : selected);
+      if(ride?.message) window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:ride.message}));\n      setSelected(updated ? (locations.find((l)=>l.id===updated.location_id) ?? selected) : selected);
       if(updated){ const target = locations.find((l)=>l.id===updated.location_id); if(target) panTo(target); }
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Travel failed.");
@@ -183,7 +184,7 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
 
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
-            {traveling ? "Moving..." : actionLabel}
+            {traveling ? "Ride in progress..." : selected.id===player.location_id ? actionLabel : `Travel · ${rideMode.toUpperCase()}`}
           </button>
           <button type="button" onClick={()=>{ if (isEnterableLocation(selected)) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
             {isEnterableLocation(selected) ? "Open interior" : "Close"}
@@ -194,6 +195,7 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
 
     {homeError && <div className="absolute left-3 top-[122px] z-[60] max-w-[85%] rounded-xl bg-[#2b2117] px-3 py-2 text-xs text-amber-100 shadow-xl">{homeError}<button onClick={()=>setHomeError("")} className="ml-2 font-bold text-white">×</button></div>}
 
+    {nearby.length>0&&<div className="absolute right-3 top-[126px] z-40 max-h-[36vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur"><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><div key={p.user_id} className="flex items-center gap-2 rounded-lg px-2 py-1.5"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></div>)}</div></div>}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
   </div>;
 }
