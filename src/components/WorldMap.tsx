@@ -152,7 +152,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       </div>
     </div>
 
-    <div className="absolute left-1/2 top-[74px] z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1">
+    {!immersive && <div className="absolute left-1/2 top-[74px] z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1">
       {regions.map((item)=>(
         <button key={item} type="button" onClick={()=>selectRegion(item)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg backdrop-blur-xl ${region===item?"border-[#1d3935]/10 bg-white/90 text-[#1d3935]":"border-white/30 bg-black/20 text-white/80"}`}>
           {item}
@@ -160,11 +160,11 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       ))}
     </div>
 
-    <div className="pointer-events-none absolute bottom-5 left-4 z-50 sm:left-6">
+    {!immersive && <div className="pointer-events-none absolute bottom-5 left-4 z-50 sm:left-6">
       <div className="pointer-events-auto"><DPad onMove={nudge}/></div>
     </div>
 
-    <div className="absolute bottom-5 right-4 z-50 flex flex-col gap-2 sm:right-6">
+    {!immersive && <div className="absolute bottom-5 right-4 z-50 flex flex-col gap-2 sm:right-6">
       <button type="button" onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={22} /></button>
       <div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl">
         <button type="button" onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Plus size={21} /></button>
@@ -173,7 +173,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       </div>
     </div>
 
-    {selected && <div className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(42,72,63,.22)]">
+    {!immersive && selected && <div className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(42,72,63,.22)]">
       <div className="mx-auto max-w-3xl">
         <div className="mb-3 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700"><Compass size={21} /></div>
@@ -200,9 +200,9 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       </div>
     </div>}
 
-    {homeError && <div className="absolute left-3 top-[122px] z-[60] max-w-[85%] rounded-xl bg-[#2b2117] px-3 py-2 text-xs text-amber-100 shadow-xl">{homeError}<button onClick={()=>setHomeError("")} className="ml-2 font-bold text-white">×</button></div>}
+    {!immersive && homeError && <div className="absolute left-3 top-[122px] z-[60] max-w-[85%] rounded-xl bg-[#2b2117] px-3 py-2 text-xs text-amber-100 shadow-xl">{homeError}<button onClick={()=>setHomeError("")} className="ml-2 font-bold text-white">×</button></div>}
 
-    {nearby.length>0&&<div className="absolute right-3 top-[126px] z-40 max-h-[36vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur"><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><div key={p.user_id} className="flex items-center gap-2 rounded-lg px-2 py-1.5"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></div>)}</div></div>}
+    {!immersive && nearby.length>0&&<div className="absolute right-3 top-[126px] z-40 max-h-[36vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur"><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><div key={p.user_id} className="flex items-center gap-2 rounded-lg px-2 py-1.5"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></div>)}</div></div>}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
     {!immersive && null}
   </div>;
