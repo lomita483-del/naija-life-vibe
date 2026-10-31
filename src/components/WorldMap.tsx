@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
 import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, MapPin } from "lucide-react";
-import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Location, type Player, type HomeState } from "@/lib/game";
+import { getLocations, getMyPlayer, getMyHome, formatNaira, watchOnlinePlayers, type Location, type Player, type HomeState } from "@/lib/game";
 import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
