@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { ComponentRef, RefObject } from "react";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard } from "@/lib/lagosHustle";
+import { CityTraffic } from "@/components/CityTraffic";
 
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
 const ROAD_STEP = 10.8;
@@ -63,7 +64,7 @@ function Pin({location,selected,onSelect}:{location:Location;selected:boolean;on
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[]}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[]}){
   const current=locations.find(l=>l.id===player.location_id); const start=current?locationPoint(current):[0,0] as [number,number];
   return <><color attach="background" args={["#dfeadf"]}/><fog attach="fog" args={["#dfeadf",28,82]}/><ambientLight intensity={1.7}/><hemisphereLight args={["#fff","#b5cbb5",1.2]}/><directionalLight position={[-18,28,14]} intensity={2.2}/>
-    <RoadGrid/><CityBlocks locations={locations}/><Lagoon/><Palms/><Billboards items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
+    <RoadGrid/><CityTraffic/><CityBlocks locations={locations}/><Lagoon/><Palms/><Billboards items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
     <Avatar start={start} end={travelTarget} moving={moving}/>
     <OrbitControls ref={controlsRef} enableRotate={false} enablePan enableZoom enableDamping dampingFactor={.08} minDistance={16} maxDistance={58} minPolarAngle={THREE.MathUtils.degToRad(35)} maxPolarAngle={THREE.MathUtils.degToRad(35)} panSpeed={1.05} zoomSpeed={.85} screenSpacePanning target={[cameraTarget[0],0,cameraTarget[1]]}/>
   </>;
