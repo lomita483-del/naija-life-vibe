@@ -91,6 +91,26 @@ function Avatar({start,end,moving,player}:{start:[number,number];end:[number,num
 }
 function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:[number,number];onSelect?:(p:NearbyPlayer)=>void}){const ref=useRef<THREE.Group>(null);useFrame((_,dt)=>{if(ref.current){ref.current.position.x=THREE.MathUtils.damp(ref.current.position.x,position[0],5,dt);ref.current.position.z=THREE.MathUtils.damp(ref.current.position.z,position[1],5,dt);}});return <group ref={ref} position={[position[0]-2,0,position[1]-2]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation="idle" scale={.72}/></group>}
 
+function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(location:Location)=>void}) {
+ const [x,z]=locationPoint(location);
+ const color=selected?"#f4c451":"#20a879";
+ return <group position={[x,0,z]} onClick={(event)=>{event.stopPropagation();onSelect(location);}}>
+  <mesh position={[0,.18,0]} castShadow>
+   <cylinderGeometry args={[.035,.13,.36,8]}/>
+   <meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.35:.12}/>
+  </mesh>
+  <mesh position={[0,.43,0]} castShadow>
+   <sphereGeometry args={[selected?.24:.18,12,10]}/>
+   <meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.45:.18}/>
+  </mesh>
+  <Html position={[0,.82,0]} center distanceFactor={15} pointerEvents="none">
+   <div className={`whitespace-nowrap rounded-md border px-2 py-1 text-[9px] font-extrabold shadow-lg ${selected?"border-amber-300 bg-amber-400 text-[#17231d]":"border-white/40 bg-[#172a25]/90 text-white"}`}>
+    {location.name}
+   </div>
+  </Html>
+ </group>;
+}
+
 function Board({items}:{items:Billboard[]}) {
  const placements=useMemo(()=>items.map((item,index)=>({
   item,
