@@ -22,6 +22,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
   const [now,setNow]=useState(new Date());
   const [billboards,setBillboards]=useState<Billboard[]>([]);
   const [homeLoading,setHomeLoading]=useState(false);
+  const [,setHomeError]=useState("");
   const [cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]);
   const [travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
   const [moving,setMoving]=useState(false);
