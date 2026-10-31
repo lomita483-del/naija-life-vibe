@@ -34,6 +34,29 @@ function InteriorScene({player,guests,position,onPosition}:{player:Player;guests
   <mesh position={[-4.9,.65,-2.5]}><boxGeometry args={[.35,1,.9]}/><meshStandardMaterial color="#71382c"/></mesh>
   <mesh position={[0,.02,0]}><boxGeometry args={[2.4,.04,1.5]}/><meshStandardMaterial color="#bb8a55"/></mesh>
   {Array.from({length:4},(_,i)=><mesh key={i} position={[-6+i*4,.015,3]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[1.1,.04]}/><meshStandardMaterial color="#a17c55"/></mesh>)}
+  {/* Three-room apartment partitions and real room thresholds */}
+  <mesh position={[0,1.3,-2.6]}><boxGeometry args={[.18,2.6,6.6]}/><meshStandardMaterial color="#d5c8b4"/></mesh>
+  <mesh position={[0,1.3,4.7]}><boxGeometry args={[.18,2.6,2.2]}/><meshStandardMaterial color="#d5c8b4"/></mesh>
+  <mesh position={[3.9,1.3,1.9]}><boxGeometry args={[7.8,2.6,.18]}/><meshStandardMaterial color="#d5c8b4"/></mesh>
+  <mesh position={[-4.1,1.3,1.9]}><boxGeometry args={[7.8,2.6,.18]}/><meshStandardMaterial color="#d5c8b4"/></mesh>
+  {/* Living room */}
+  <mesh position={[-4.4,.48,1.1]}><boxGeometry args={[3.4,.9,1.15]}/><meshStandardMaterial color="#526c58"/></mesh>
+  <mesh position={[-4.4,1.05,.62]}><boxGeometry args={[3.4,.3,.2]}/><meshStandardMaterial color="#34483b"/></mesh>
+  <mesh position={[-1.4,.55,-.2]}><boxGeometry args={[1.25,1.1,.8]}/><meshStandardMaterial color="#79533b"/></mesh>
+  <mesh position={[-1.4,1.12,-.2]}><boxGeometry args={[1.3,.12,.85]}/><meshStandardMaterial color="#d0a76b"/></mesh>
+  {/* Bedroom */}
+  <mesh position={[4.2,.42,-3.5]}><boxGeometry args={[3.4,.5,3.6]}/><meshStandardMaterial color="#79573d"/></mesh>
+  <mesh position={[4.2,.72,-3.5]}><boxGeometry args={[3.25,.25,3.4]}/><meshStandardMaterial color="#e8e0d2"/></mesh>
+  <mesh position={[4.2,1.1,-5.05]}><boxGeometry args={[3.3,1.1,.25]}/><meshStandardMaterial color="#594332"/></mesh>
+  <mesh position={[6.4,.8,-3.6]}><boxGeometry args={[.8,1.6,.8]}/><meshStandardMaterial color="#8b6746"/></mesh>
+  {/* Kitchen and dining */}
+  <mesh position={[4.5,.5,3.9]}><boxGeometry args={[5.2,1,1.1]}/><meshStandardMaterial color="#92714e"/></mesh>
+  <mesh position={[4.5,1.04,3.9]}><boxGeometry args={[5.15,.12,1.05]}/><meshStandardMaterial color="#c7c2b5" metalness={.12} roughness={.5}/></mesh>
+  <mesh position={[4.4,.78,2.35]}><boxGeometry args={[2.2,.12,1.3]}/><meshStandardMaterial color="#79573d"/></mesh>
+  {[-.7,.7].map((x)=><mesh key={x} position={[4.4+x,.38,2.35]}><boxGeometry args={[.12,.75,.12]}/><meshStandardMaterial color="#594332"/></mesh>)}
+  {/* Windows and ceiling lights */}
+  {[-4,4].map((x)=><mesh key={x} position={[x,1.85,-5.78]}><boxGeometry args={[2.1,1,.035]}/><meshStandardMaterial color="#8ab9c4" emissive="#315a64" emissiveIntensity={.18} roughness={.3}/></mesh>)}
+  <mesh position={[0,2.45,0]}><boxGeometry args={[.8,.06,.8]}/><meshStandardMaterial color="#f1d99b" emissive="#f1d99b" emissiveIntensity={.35}/></mesh>
   <group ref={ref}><Avatar x={0} z={0} color="#08a884" name={player.display_name||player.username||"You"} local/></group>
   {guests.map(g=><Avatar key={g.key} x={g.x} z={g.z} color={g.color} name={g.name}/>)}
   <OrbitControls enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={11} maxDistance={19} target={[0,0,0]}/>
