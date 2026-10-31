@@ -93,7 +93,7 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
   return <div className="fixed inset-0 z-50 overflow-hidden bg-[#dfeadf] text-[#18352f]">
     <Canvas camera={{fov:45,near:.1,far:120,position:[28,30,28]}} dpr={[1,1.5]} frameloop="always">
       <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards}/>
-      <OrbitControls ref={controlsRef} enableRotate={false} enablePan enableZoom enableDamping dampingFactor={.08} minDistance={16} maxDistance={58} minPolarAngle={Math.PI/7} maxPolarAngle={Math.PI/2.1} target={[0,0,0]} />
+      <OrbitControls ref={controlsRef} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={12} maxDistance={92} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
     <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
@@ -145,7 +145,7 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={async()=>{ if (isEnterableLocation(selected) || selected.id===player.location_id) openInterior(selected); else await travel(); }} disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
             {traveling ? "Moving..." : actionLabel}
           </button>
           <button type="button" onClick={()=>{ if (isEnterableLocation(selected)) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">

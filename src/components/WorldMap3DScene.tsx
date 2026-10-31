@@ -1,70 +1,85 @@
-import { Html, Instance, Instances, OrbitControls, RoundedBox } from "@react-three/drei";
+import { Html, Instance, Instances, RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { ComponentRef, RefObject } from "react";
+import { OrbitControls } from "@react-three/drei";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard } from "@/lib/lagosHustle";
 
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
-const ROAD_STEP = 10.8;
-const WORLD = 76;
-const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-const toWorld = (v: number) => (Number(v ?? 50) - 50) * 0.72;
-export const locationPoint = (l: Location): [number, number] => [toWorld(l.map_x), toWorld(l.map_y)];
-const hash = (s: string) => { let h = 2166136261; for (let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619); return Math.abs(h>>>0); };
-const heightFor = (id: string) => 1.8 + (hash(id)%7)*.28;
-const widthFor = (id: string) => 2.0 + (hash(id+"w")%4)*.28;
-const depthFor = (id: string) => 1.9 + (hash(id+"d")%4)*.28;
+const WORLD = 112;
+const ROAD_LINES = [-42,-28,-14,0,14,28,42];
+const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
+const toWorld=(n:number)=>((Number(n??50)-50)*.78);
+export const locationPoint=(l:Location):[number,number]=>[toWorld(l.map_x),toWorld(l.map_y)];
+const hash=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return Math.abs(h>>>0);};
+const palette=["#d8c5a8","#d5b49a","#c6d2c2","#b9c9d0","#dfd1b9","#c8b8a9","#e0c2b6"];
+const heightFor=(id:string)=>2.8+(hash(id)%8)*.58;
+const widthFor=(id:string)=>3.8+(hash(id+"w")%5)*.48;
+const depthFor=(id:string)=>3.4+(hash(id+"d")%5)*.45;
 
-function RoadGrid() {
-  const lines = useMemo(() => Array.from({length:7},(_,i)=>(i-3)*ROAD_STEP), []);
-  return <group>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]}><planeGeometry args={[WORLD,WORLD]}/><meshStandardMaterial color="#b9cfbb" roughness={1}/></mesh>
-    <Instances limit={7}><boxGeometry args={[WORLD,.08,3.25]}/><meshStandardMaterial color="#707a7b" roughness={.95}/>{lines.map(z=><Instance key={z} position={[0,0,z]}/>)}</Instances>
-    <Instances limit={7}><boxGeometry args={[3.25,.08,WORLD]}/><meshStandardMaterial color="#707a7b" roughness={.95}/>{lines.map(x=><Instance key={x} position={[x,.01,0]}/>)}</Instances>
-    <Instances limit={140}><boxGeometry args={[.85,.035,.16]}/><meshStandardMaterial color="#f2f2ea"/>{lines.flatMap(x=>[-24,-18,-12,-6,0,6,12,18,24].map(z=><Instance key={`a-${x}-${z}`} position={[x,.06,z]}/>))}</Instances>
-    <Instances limit={140}><boxGeometry args={[.16,.035,.85]}/><meshStandardMaterial color="#f2f2ea"/>{lines.flatMap(z=>[-24,-18,-12,-6,0,6,12,18,24].map(x=><Instance key={`b-${z}-${x}`} position={[x,.07,z]}/>))}</Instances>
-    {lines.map(x=>lines.map(z=><group key={`c-${x}-${z}`} position={[x,.08,z]}>{[-1.1,-.66,-.22,.22,.66,1.1].map(o=><mesh key={o} position={[o,0,0]}><boxGeometry args={[.2,.035,2.35]}/><meshStandardMaterial color="#f7f7ef"/></mesh>)}</group>))}
-  </group>;
+function DayNightCycle(){
+ const sun=useRef<THREE.DirectionalLight | null>(null);
+ const ambient=useRef<THREE.AmbientLight | null>(null);
+ const hemi=useRef<THREE.HemisphereLight | null>(null);
+ useFrame(({scene,clock})=>{
+  const daylight=(Math.sin(clock.elapsedTime/95-Math.PI/2)+1)/2;
+  const sky=new THREE.Color().lerpColors(new THREE.Color("#111b2d"),new THREE.Color("#b9cbb6"),daylight);
+  scene.background=sky;
+  if(scene.fog instanceof THREE.Fog)scene.fog.color.copy(sky);
+  if(sun.current){sun.current.intensity=.18+daylight*2.05;sun.current.position.set(-28+Math.cos(clock.elapsedTime/95)*35,8+daylight*42,22);sun.current.color.set(daylight>.35?"#fff1d8":"#9bb7e8");}
+  if(ambient.current)ambient.current.intensity=.28+daylight*.9;
+  if(hemi.current)hemi.current.intensity=.35+daylight*.8;
+ });
+ return <><ambientLight ref={ambient} intensity={1}/><hemisphereLight ref={hemi} args={["#e7f4ff","#71856c",1]}/><directionalLight ref={sun} position={[-28,48,22]} intensity={2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}/></>;
 }
-
-function CityBlocks({locations}:{locations:Location[]}) {
-  const generic=useMemo(()=>{const a=[] as Array<{id:string;x:number;z:number;h:number;w:number;d:number}>;for(let r=-3;r<3;r++)for(let c=-3;c<3;c++){const x=c*ROAD_STEP+ROAD_STEP/2,z=r*ROAD_STEP+ROAD_STEP/2,id=`b-${r}-${c}`;a.push({id,x,z,h:1.8+(hash(id)%8)*.3,w:3.0+(hash(id+"w")%4)*.3,d:2.8+(hash(id+"d")%4)*.3});}return a;},[]);
-  const placed=useMemo(()=>locations.map(l=>{const [x,z]=locationPoint(l);return {l,x,z,h:heightFor(String(l.id)),w:widthFor(String(l.id)),d:depthFor(String(l.id))};}),[locations]);
-  const windows=useMemo(()=>[...generic.map(b=>({...b,l:null})),...placed].flatMap(b=>{const a=[];const floors=Math.max(2,Math.floor(b.h/1.2));for(let f=0;f<floors;f++){const y=.7+f;for(const side of [-1,1])for(const xside of [-1,1])a.push({x:b.x+xside*b.w*.23,y,z:b.z+side*b.d/2+.025,rot:side>0?Math.PI:0});}return a;}),[generic,placed]);
-  return <group>
-    <Instances limit={generic.length+placed.length}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#eeeae0" roughness={.86}/>{generic.map(b=><Instance key={b.id} position={[b.x,b.h/2,b.z]} scale={[b.w,b.h,b.d]}/>)}</Instances>
-    {placed.map(b=>{const palette=["#d9a17b","#e6d3ae","#a9c6b1","#c7b2d8","#d7b7a0","#91b8c3","#e8c7ca"];const paint=palette[hash(String(b.l.id))%palette.length];return <group key={String(b.l.id)} position={[b.x,0,b.z]}><RoundedBox args={[b.w,b.h,b.d]} radius={.12} smoothness={2} bevelSegments={1} position={[0,b.h/2,0]}><meshStandardMaterial color={paint} roughness={.84}/></RoundedBox><mesh position={[0,b.h+.08,0]}><boxGeometry args={[b.w*.7,.12,b.d*.7]}/><meshStandardMaterial color={palette[(hash(String(b.l.id))+2)%palette.length]} roughness={.9}/></mesh></group>})}
-    <Instances limit={windows.length}><boxGeometry args={[.38,.42,.05]}/><meshStandardMaterial color="#a7c9c5" roughness={.55}/>{windows.map((w,i)=><Instance key={i} position={[w.x,w.y,w.z]} rotation={[0,w.rot,0]}/>)}</Instances>
-    {generic.slice(0,18).map((b,i)=><mesh key={b.id} position={[b.x,b.h+.2,b.z]} rotation={[0,(i%4)*Math.PI/4,0]}><boxGeometry args={[Math.min(b.w,1.4),.18,Math.min(b.d,1.4)]}/><meshStandardMaterial color="#d0cbc0"/></mesh>)}
-  </group>;
+function RoadNetwork(){
+ const roads=useMemo(()=>ROAD_LINES,[]);
+ const marks=useMemo(()=>roads.flatMap((line,i)=>Array.from({length:12},(_,j)=>({x:-51+j*9.2,z:line,vertical:false,id:`h-${i}-${j}`})).concat(Array.from({length:12},(_,j)=>({x:line,z:-51+j*9.2,vertical:true,id:`v-${i}-${j}`})))),[roads]);
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.16,0]}><planeGeometry args={[WORLD,WORLD]}/><meshStandardMaterial color="#91a98d" roughness={1}/></mesh>
+  <Instances limit={roads.length}><boxGeometry args={[WORLD,.13,5.8]}/><meshStandardMaterial color="#343d40" roughness={.95}/>{roads.map(z=><Instance key={z} position={[0,-.07,z]}/>)}</Instances>
+  <Instances limit={roads.length}><boxGeometry args={[5.8,.13,WORLD]}/><meshStandardMaterial color="#343d40" roughness={.95}/>{roads.map(x=><Instance key={x} position={[x,-.06,0]}/>)}</Instances>
+  <Instances limit={roads.length*2}><boxGeometry args={[WORLD,.1,.42]}/><meshStandardMaterial color="#b8b4a8"/>{roads.map(z=><Instance key={`sz${z}`} position={[0,-.005,z+3.35]}/>)}{roads.map(z=><Instance key={`szb${z}`} position={[0,-.005,z-3.35]}/>)}</Instances>
+  <Instances limit={marks.length}><boxGeometry args={[.95,.025,.13]}/><meshStandardMaterial color="#e7dfc7"/>{marks.map(m=><Instance key={m.id} position={[m.x,.012,m.z]} rotation={[0,m.vertical?Math.PI/2:0,0]}/>)}</Instances>
+  {roads.map(x=>roads.map(z=><group key={`cross-${x}-${z}`} position={[x,.025,z]}>{Array.from({length:6},(_,i)=><mesh key={i} position={[-1.45+i*.58,0,0]}><boxGeometry args={[.25,.025,3.2]}/><meshStandardMaterial color="#e9e4d5"/></mesh>)}</group>))}
+ </group>;
 }
-
-function Palms(){const p=[[-30,-29],[-18,29],[29,-20],[25,25],[-27,19],[15,15]] as const;return <group>{p.map(([x,z],i)=><group key={i} position={[x,0,z]}><mesh position={[0,1.6,0]}><cylinderGeometry args={[.13,.2,3.2,7]}/><meshStandardMaterial color="#9a7a55"/></mesh><mesh position={[0,3.2,0]}><sphereGeometry args={[1.05,8,4]}/><meshStandardMaterial color="#4f8c58" flatShading/></mesh></group>)}</group>;}
-function Lagoon(){return <mesh rotation={[-Math.PI/2,0,-.16]} position={[18,.015,0]}><planeGeometry args={[12,72]}/><meshStandardMaterial color="#78b8bd" roughness={.4}/></mesh>;}
-
+function CityBuildings({locations}:{locations:Location[]}){
+ const generic=useMemo(()=>{const a=[] as {id:string;x:number;z:number;h:number;w:number;d:number}[];for(let r=-3;r<3;r++)for(let c=-3;c<3;c++){const x=c*14+7,z=r*14+7,id=`block-${r}-${c}`;a.push({id,x,z,h:3+(hash(id)%9)*.55,w:4+(hash(id+"w")%4)*.5,d:4+(hash(id+"d")%4)*.5});}return a;},[]);
+ const placed=useMemo(()=>locations.map(l=>{const[x,z]=locationPoint(l);return{l,x,z,h:heightFor(String(l.id)),w:widthFor(String(l.id)),d:depthFor(String(l.id))};}),[locations]);
+ return <group>
+  <Instances limit={generic.length}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#d8d0c2" roughness={.9}/>{generic.map(b=><Instance key={b.id} position={[b.x,b.h/2,b.z]} scale={[b.w,b.h,b.d]}/>)}</Instances>
+  {placed.map(b=>{const id=String(b.l.id),paint=palette[hash(id)%palette.length],floors=Math.max(2,Math.floor(b.h/1.2));return <group key={id} position={[b.x,0,b.z]}>
+   <RoundedBox args={[b.w,b.h,b.d]} radius={.16} smoothness={3} position={[0,b.h/2,0]}><meshStandardMaterial color={paint} roughness={.86}/></RoundedBox>
+   <mesh position={[0,b.h+.12,0]}><boxGeometry args={[b.w*.78,.2,b.d*.78]}/><meshStandardMaterial color="#b7b1a5"/></mesh>
+   {Array.from({length:Math.min(floors,7)},(_,f)=><group key={f} position={[0,.85+f*1.05,0]}>{[-1,1].map(side=><mesh key={side} position={[0,0,side*(b.d/2+.015)]}><boxGeometry args={[b.w*.58,.48,.035]}/><meshStandardMaterial color="#8cb5b8" metalness={.18} roughness={.35} emissive="#26464a" emissiveIntensity={.12}/></mesh>)}</group>)}
+   <mesh position={[0,.65,b.d/2+.04]}><boxGeometry args={[1.1,1.25,.09]}/><meshStandardMaterial color="#554a3c"/></mesh>
+   <Html position={[0,b.h+.55,0]} center distanceFactor={14} pointerEvents="none"><div className="rounded-md border border-white/60 bg-[#172a25]/90 px-2 py-1 text-center text-[8px] font-bold tracking-wide text-white shadow-xl">{b.l.name}</div></Html>
+  </group>})}
+ </group>;
+}
+function Trees(){const trees=useMemo(()=>Array.from({length:84},(_,i)=>({x:((i*37)%104)-52,z:((i*61)%104)-52,s:.65+(i%4)*.12})),[]);return <group>{trees.map((t,i)=><group key={i} position={[t.x,0,t.z]}><mesh position={[0,.8*t.s,0]}><cylinderGeometry args={[.12*t.s,.2*t.s,1.6*t.s,6]}/><meshStandardMaterial color="#76583e"/></mesh><mesh position={[0,1.9*t.s,0]}><sphereGeometry args={[.85*t.s,7,5]}/><meshStandardMaterial color={i%3===0?"#39734b":"#4c8550"} flatShading/></mesh></group>)}</group>}
+function Waterfront(){return <group position={[48,0,0]}><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]}><planeGeometry args={[18,112]}/><meshStandardMaterial color="#438c9b" roughness={.3} metalness={.12}/></mesh>{Array.from({length:10},(_,i)=><mesh key={i} position={[0,.04,-48+i*10]}><boxGeometry args={[18,.04,.08]}/><meshStandardMaterial color="#8bc5c7" transparent opacity={.35}/></mesh>)}</group>}
+function Traffic(){
+ const cars=useMemo(()=>Array.from({length:28},(_,i)=>({id:i,axis:i%2?"x":"z",lane:i%2?ROAD_LINES[(i*3)%ROAD_LINES.length]:ROAD_LINES[(i*5)%ROAD_LINES.length],offset:i%4<2?1.15:-1.15,start:-52+(i*17)%104,speed:3.2+(i%5)*.65,kind:i%8===0?"bus":i%5===0?"keke":"car",color:["#e6e0d3","#c64f37","#d7b23d","#416b82","#263a3a"][i%5]})),[]);
+ const refs=useRef<(THREE.Group | null)[]>([]);
+ useFrame((_,dt)=>cars.forEach((c,i)=>{const g=refs.current[i];if(!g)return;const p=((c.start+performance.now()/1000*c.speed+52)%104)-52;if(c.axis==="x"){g.position.set(p,.18,c.lane+c.offset);g.rotation.y=Math.PI/2;}else{g.position.set(c.lane+c.offset,.18,p);g.rotation.y=0;}}));
+ return <group>{cars.map((c,i)=><group key={c.id} ref={el=>{refs.current[i]=el;}}><mesh castShadow><boxGeometry args={[c.kind==="bus"?2.5:1.55,.72,c.kind==="bus"?.95:.78]}/><meshStandardMaterial color={c.color} roughness={.55}/></mesh><mesh position={[0,.22,.405]}><boxGeometry args={[c.kind==="bus"?1.65:.9,.24,.025]}/><meshStandardMaterial color="#8db8c1" metalness={.25} roughness={.25}/></mesh><mesh position={[0,-.3,0]}><boxGeometry args={[1.7,.12,.9]}/><meshStandardMaterial color="#202426"/></mesh></group>)}</group>;
+}
+function Pedestrians(){const people=useMemo(()=>Array.from({length:22},(_,i)=>({x:((i*19)%78)-39,z:((i*31)%78)-39,phase:i*.7,color:["#b36b4b","#263e54","#d2b18c","#536d50"][i%4]})),[]);const refs=useRef<(THREE.Group|null)[]>([]);useFrame(({clock})=>refs.current.forEach((g,i)=>{if(!g)return;const p=people[i];g.position.x=p.x+Math.sin(clock.elapsedTime*.22+p.phase)*.8;g.position.z=p.z+Math.cos(clock.elapsedTime*.2+p.phase)*.8;g.rotation.y=clock.elapsedTime*.2+p.phase;}));return <group>{people.map((p,i)=><group key={i} ref={el=>{refs.current[i]=el;}} position={[p.x,0,p.z]}><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={p.color}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></group>)}</group>}
 function Avatar({start,end,moving}:{start:[number,number];end:[number,number];moving:boolean}){
-  const group=useRef<THREE.Group>(null); const progress=useRef(1); const index=useRef(0);
-  const snap=(v:number)=>clamp(Math.round(v/ROAD_STEP)*ROAD_STEP,-32.4,32.4);
-  const path=useMemo(()=>{const[sx,sz]=start,[ex,ez]=end,rx=snap(sx),rz=snap(ez);return [new THREE.Vector3(sx,.1,sz),new THREE.Vector3(rx,.1,sz),new THREE.Vector3(rx,.1,rz),new THREE.Vector3(ex,.1,rz),new THREE.Vector3(ex,.1,ez)];},[start,end]);
-  useEffect(()=>{if(moving){progress.current=0;index.current=0;}},[moving,end]);
-  useFrame((_,delta)=>{if(!group.current)return;if(!moving){group.current.position.set(end[0],.1,end[1]);return;}const a=path[index.current],b=path[Math.min(index.current+1,path.length-1)];if(!a||!b)return;const d=Math.max(.1,a.distanceTo(b));progress.current=Math.min(1,progress.current+delta/Math.max(.18,d*.11));const t=progress.current<.5?2*progress.current*progress.current:1-Math.pow(-2*progress.current+2,2)/2;group.current.position.lerpVectors(a,b,t);group.current.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);if(progress.current>=1&&index.current<path.length-2){index.current++;progress.current=0;}});
-  return <group ref={group} position={[start[0],.1,start[1]]}><mesh position={[0,.7,0]}><capsuleGeometry args={[.22,.55,4,8]}/><meshStandardMaterial color="#16846b"/></mesh><mesh position={[0,1.35,0]}><sphereGeometry args={[.25,12,8]}/><meshStandardMaterial color="#7d513c"/></mesh><Html center position={[0,1.9,0]} distanceFactor={8} pointerEvents="none"><div className="rounded-full bg-white px-2 py-1 text-[9px] font-black text-[#145b4d] shadow-lg">YOU</div></Html></group>;
+ const group=useRef<THREE.Group | null>(null),legs=useRef<THREE.Group>(null),progress=useRef(1),index=useRef(0),phase=useRef(0);
+ const snap=(v:number)=>clamp(Math.round(v/14)*14,-42,42);
+ const path=useMemo(()=>{const[sx,sz]=start,[ex,ez]=end,rx=snap(sx),rz=snap(ez);return[new THREE.Vector3(sx,.1,sz),new THREE.Vector3(rx,.1,sz),new THREE.Vector3(rx,.1,rz),new THREE.Vector3(ex,.1,rz),new THREE.Vector3(ex,.1,ez)];},[start,end]);
+ useEffect(()=>{if(moving){progress.current=0;index.current=0;}},[moving,end]);
+ useFrame((_,dt)=>{if(!group.current)return;if(!moving){group.current.position.set(end[0],.1,end[1]);if(legs.current)legs.current.rotation.x=0;return;}const a=path[index.current],b=path[Math.min(index.current+1,path.length-1)];if(!a||!b)return;const d=Math.max(.1,a.distanceTo(b));progress.current=Math.min(1,progress.current+dt/Math.max(.18,d*.09));const t=progress.current<.5?2*progress.current**2:1-(-2*progress.current+2)**2/2;group.current.position.lerpVectors(a,b,t);group.current.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);phase.current+=dt*10;if(legs.current)legs.current.rotation.x=Math.sin(phase.current)*.45;if(progress.current>=1&&index.current<path.length-2){index.current++;progress.current=0;}});
+ return <group ref={group} position={[start[0],.1,start[1]]}><mesh position={[0,1.05,0]}><capsuleGeometry args={[.25,.72,5,10]}/><meshStandardMaterial color="#176b57" roughness={.8}/></mesh><mesh position={[0,1.75,0]}><sphereGeometry args={[.24,14,10]}/><meshStandardMaterial color="#80553e"/></mesh><group ref={legs} position={[0,.42,0]}><mesh position={[-.12,-.18,0]}><boxGeometry args={[.15,.55,.18]}/><meshStandardMaterial color="#26343b"/></mesh><mesh position={[.12,-.18,0]}><boxGeometry args={[.15,.55,.18]}/><meshStandardMaterial color="#26343b"/></mesh></group><Html center position={[0,2.2,0]} distanceFactor={9} pointerEvents="none"><div className="rounded-full bg-white px-2 py-1 text-[9px] font-black text-[#145b4d] shadow-lg">YOU</div></Html></group>;
 }
-
-function Billboards({items}:{items:Billboard[]}){return <group>{items.slice(0,10).map((b,i)=>{const loc=b.location_id;const x=loc?((hash(loc)%60)-30):(-25+i*6);const z=loc?(((hash(loc+"z")%50)-25)):(-8+(i%3)*8);return <group key={b.id} position={[x,3.8,z]} rotation={[0,-Math.PI/2,0]}><mesh><boxGeometry args={[3.8,1.8,.12]}/><meshStandardMaterial color={b.tone==="purple"?"#6d3bd1":b.tone==="gold"?"#c98d24":"#126f5b"} emissive={b.tone==="purple"?"#32106d":"#062d22"} emissiveIntensity={.25}/></mesh><Html center distanceFactor={8} pointerEvents="none"><div className="w-40 rounded-lg border border-white/20 bg-[#07100b]/90 px-2 py-1 text-center text-[7px] font-bold text-white shadow-xl"><b className="block text-[8px] text-amber-200">{b.title}</b><span>{b.message}</span></div></Html></group>})}</group>}
-
-function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(l:Location)=>void}){
-  const[x,z]=locationPoint(location),h=heightFor(String(location.id));
-  return <group position={[x,h+.45,z]}><mesh onClick={e=>{e.stopPropagation();onSelect(location);}}><sphereGeometry args={[.32,12,8]}/><meshStandardMaterial color={selected?"#159b72":"#137c68"}/></mesh><Html center distanceFactor={8} zIndexRange={[100,0]} pointerEvents="auto"><button type="button" onClick={e=>{e.stopPropagation();onSelect(location)}} className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[10px] font-black shadow-[0_4px_16px_rgba(0,0,0,.16)] ${selected?"border-emerald-500 bg-emerald-600 text-white":"border-white bg-white/95 text-[#1d3d36]"}`}><span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-100 text-emerald-700">●</span>{location.name}</button></Html></group>;
-}
-
+function Board({items}:{items:Billboard[]}){return <group>{items.slice(0,12).map((b,i)=><group key={b.id} position={[-47+i*8,5,-48+(i%3)*7]}><mesh><boxGeometry args={[4,2,.18]}/><meshStandardMaterial color={b.tone==="purple"?"#593b82":b.tone==="gold"?"#a87824":"#17634e"}/></mesh><Html center distanceFactor={12} pointerEvents="none"><div className="w-28 rounded bg-[#10231e]/90 p-1 text-center text-[8px] font-bold text-white">{b.title}</div></Html></group>)}</group>}
+function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(l:Location)=>void}){const[x,z]=locationPoint(location);return <group position={[x,1.3,z]}><mesh onClick={e=>{e.stopPropagation();onSelect(location);}}><sphereGeometry args={[.3,12,8]}/><meshStandardMaterial color={selected?"#e3ad3e":"#15836c"}/></mesh><Html center distanceFactor={12} pointerEvents="auto"><button type="button" onClick={e=>{e.stopPropagation();onSelect(location)}} className={`whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-black shadow-lg ${selected?"border-amber-300 bg-amber-300 text-[#26332b]":"border-white bg-white/95 text-[#1d3935]"}`}>{location.name}</button></Html></group>}
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[]}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[]}){
-  const current=locations.find(l=>l.id===player.location_id); const start=current?locationPoint(current):[0,0] as [number,number];
-  return <><color attach="background" args={["#dfeadf"]}/><fog attach="fog" args={["#dfeadf",28,82]}/><ambientLight intensity={1.7}/><hemisphereLight args={["#fff","#b5cbb5",1.2]}/><directionalLight position={[-18,28,14]} intensity={2.2}/>
-    <RoadGrid/><CityBlocks locations={locations}/><Lagoon/><Palms/><Billboards items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
-    <Avatar start={start} end={travelTarget} moving={moving}/>
-    <OrbitControls ref={controlsRef} enableRotate={false} enablePan enableZoom enableDamping dampingFactor={.08} minDistance={16} maxDistance={58} minPolarAngle={THREE.MathUtils.degToRad(35)} maxPolarAngle={THREE.MathUtils.degToRad(35)} panSpeed={1.05} zoomSpeed={.85} screenSpacePanning target={[cameraTarget[0],0,cameraTarget[1]]}/>
-  </>;
+ const current=locations.find(l=>l.id===player.location_id),start=current?locationPoint(current):[0,0] as [number,number];
+ return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><RoadNetwork/><CityBuildings locations={locations}/><Waterfront/><Trees/><Traffic/><Pedestrians/><Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving}/></>;
 }
