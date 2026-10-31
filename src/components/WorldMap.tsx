@@ -190,7 +190,7 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
           {([["danfo","Danfo",Bus],["uber","Uber",CarFront],["indrive","InDrive",CarFront],["suv","SUV",CarFront]] as const).map(([mode,label,Icon])=><button key={mode} type="button" onClick={()=>setRideMode(mode)} className={`rounded-lg border px-2 py-2 text-[10px] font-black ${rideMode===mode?"border-emerald-700 bg-emerald-800 text-white":"border-[#1d3935]/10 bg-[#edf3f1] text-[#1d3935]"}`}><Icon size={14} className="mx-auto mb-1"/>{label}</button>)}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={async()=>{ await handleAction(); } disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
             {traveling ? "Ride in progress..." : selected.id===player.location_id ? actionLabel : `Travel · ${rideMode.toUpperCase()}`}
           </button>
           <button type="button" onClick={()=>{ if (isEnterableLocation(selected)) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
