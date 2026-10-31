@@ -86,7 +86,44 @@ function ThreeMap({player,onPlayerChange}:{player:Player;onPlayerChange:(p:Playe
     await travel();
   };
 
-  useEffect(()=>{if(!current||homeLoadedRef.current)return;homeLoadedRef.current=true;void getMyHome().catch(()=>undefined);},[current]);
+  // Oasis characters begin each session inside their own starter/assigned home.
+  // Home ownership is resolved by the existing secure Supabase RPCs; no player rows
+  // or location data are overwritten just to open the interior.
+  useEffect(() => {
+    if (homeLoadedRef.current || !player?.id) return;
+    let cancelled = false;
+    homeLoadedRef.current = true;
+    setHomeLoading(true);
+    setHomeError("");
+    void getMyHome().then(({ home }) => {
+      if (cancelled) return;
+      if (!home) {
+        setHomeError("Your home could not be found. Please visit the House section to arrange housing.");
+        return;
+      }
+      const homeLocation = {
+        id: `home:${home.id}`,
+        name: home.name || "Your Home",
+        description: home.description || "Your personal home in Oasis City.",
+        icon: "house",
+        region: home.neighborhood || home.zone || "Oasis City",
+        district: home.neighborhood || home.zone || "Oasis City",
+        map_x: 50,
+        map_y: 50,
+        enabled: true,
+        is_home: true,
+        property_type: home.property_type,
+      } as Location;
+      setInteriorLocation(homeLocation);
+      setSelected(homeLocation);
+      setInteriorOpen(true);
+    }).catch((error) => {
+      if (!cancelled) setHomeError(error instanceof Error ? error.message : "Unable to load your home.");
+    }).finally(() => {
+      if (!cancelled) setHomeLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [player?.id]);
 
   const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"}), actionLabel = selected ? (isEnterableLocation(selected) || selected.id===player.location_id ? "Enter Building" : "Travel") : "Select Place";
 
