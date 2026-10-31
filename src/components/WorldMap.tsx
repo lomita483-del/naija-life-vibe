@@ -155,7 +155,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
         <div className="rounded-full border border-[#1d3935]/10 bg-white/85 px-4 py-2 text-sm font-black text-[#1e3b35] shadow-xl"><Banknote size={17} className="mr-1 inline text-emerald-700" />{formatNaira(Number(player.balance ?? 0))}</div>
         <div className="rounded-full border border-[#1d3935]/10 bg-[#0d1515]/90 px-3 py-2 text-sm font-black text-white shadow-xl"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" />{online} online</div>
       </div>
-    </div>
+    </div>}
 
     {!immersive && <div className="absolute left-1/2 top-[74px] z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1">
       {regions.map((item)=>(
@@ -163,11 +163,11 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
           {item}
         </button>
       ))}
-    </div>
+    </div>}
 
     {!immersive && <div className="pointer-events-none absolute bottom-5 left-4 z-50 sm:left-6">
       <div className="pointer-events-auto"><DPad onMove={nudge}/></div>
-    </div>
+    </div>}
 
     {!immersive && <div className="absolute bottom-5 right-4 z-50 flex flex-col gap-2 sm:right-6">
       <button type="button" onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={22} /></button>
@@ -176,7 +176,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
         <div className="mx-3 border-t border-black/10" />
         <button type="button" onClick={()=>zoom(-1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Minus size={21} /></button>
       </div>
-    </div>
+    </div>}
 
     {!immersive && selected && <div className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(42,72,63,.22)]">
       <div className="mx-auto max-w-3xl">
