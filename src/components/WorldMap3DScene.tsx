@@ -91,6 +91,27 @@ function Avatar({start,end,moving,player}:{start:[number,number];end:[number,num
 }
 function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:[number,number];onSelect?:(p:NearbyPlayer)=>void}){const ref=useRef<THREE.Group>(null);useFrame((_,dt)=>{if(ref.current){ref.current.position.x=THREE.MathUtils.damp(ref.current.position.x,position[0],5,dt);ref.current.position.z=THREE.MathUtils.damp(ref.current.position.z,position[1],5,dt);}});return <group ref={ref} position={[position[0]-2,0,position[1]-2]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation="idle" scale={.72}/></group>}
 
+function Board({items}:{items:Billboard[]}) {
+ const placements=useMemo(()=>items.map((item,index)=>({
+  item,
+  x:-39+(index%7)*12.5,
+  z:index%2===0?-18:18,
+  tone:item.tone||"#d5a642",
+ })),[items]);
+ if(!placements.length)return null;
+ return <group>{placements.map(({item,x,z,tone})=><group key={item.id} position={[x,0,z]}>
+  <mesh position={[0,2.5,0]} castShadow><boxGeometry args={[4.8,2.25,.18]}/><meshStandardMaterial color="#25302d" roughness={.7}/></mesh>
+  <mesh position={[0,2.5,.105]}><planeGeometry args={[4.5,1.95]}/><meshStandardMaterial color={tone} emissive={tone} emissiveIntensity={.12}/></mesh>
+  <Html position={[0,2.5,.2]} center distanceFactor={13} transform>
+   <div style={{width:210,textAlign:"center",padding:"9px 12px",background:"#17221e",border:"1px solid rgba(255,255,255,.25)",borderRadius:8,color:"#fff",boxShadow:"0 8px 24px #0008"}}>
+    <div style={{fontSize:11,fontWeight:900,letterSpacing:1,color:tone}}>{item.title}</div>
+    <div style={{fontSize:9,fontWeight:600,marginTop:4}}>{item.message}</div>
+   </div>
+  </Html>
+  <mesh position={[0,1.05,0]}><cylinderGeometry args={[.09,.13,2.1,6]}/><meshStandardMaterial color="#48504a"/></mesh>
+ </group>)}</group>;
+}
+
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void}){
  const current=locations.find(l=>l.id===player.location_id),start=current?locationPoint(current):[0,0] as [number,number];
  return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><RoadNetwork/><CityBuildings locations={locations}/><Waterfront/><Trees/><StreetLife/><Traffic/><Pedestrians/><Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving} player={player}/>{nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{const[x,z]=start;const angle=i*2.399;const radius=1.3+Math.floor(i/8)*.8;const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*.78:x+Math.cos(angle)*radius;const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*.78:z+Math.sin(angle)*radius;return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;})}</>;
