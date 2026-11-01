@@ -2,27 +2,53 @@ import { Canvas } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
-import { Banknote, Compass, Crosshair, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, MapPin } from "lucide-react";
-import { getLocations, getMyPlayer, getMyHome, formatNaira, watchOnlinePlayers, type Location, type Player, type HomeState } from "@/lib/game";
+import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users } from "lucide-react";
+import { toast } from "sonner";
+import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
 import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { CityScene, locationPoint, type ControlsRef } from "@/components/WorldMap3DScene";
+import { isLiteGraphics } from "@/lib/graphics";
 
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
 class MapErrorBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{override state={failed:false};static getDerivedStateFromError(){return{failed:true}}override render(){return this.state.failed?this.props.fallback:this.props.children;}}
 
 function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl bg-white/92 p-1.5 shadow-xl ring-1 ring-black/5"><span/><button type="button" onClick={()=>onMove(0,-2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowUp size={18}/></button><span/><button type="button" onClick={()=>onMove(-2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowLeft size={18}/></button><button type="button" onClick={()=>onMove(0,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><Compass size={17}/></button><button type="button" onClick={()=>onMove(2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowRight size={18}/></button><span/><button type="button" onClick={()=>onMove(0,2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowDown size={18}/></button><span/></div>}
 
-function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlayerChange:(p:Player)=>void;immersive?:boolean}){
+export type WorldMapProps={
+  player:Player;
+  onPlayerChange:(p:Player)=>void;
+  /** Full-screen background mode: no map UI, just the 3D world. */
+  immersive?:boolean;
+  /** Map UI is shown inside /game, so the duplicate clock/balance bar is hidden. */
+  embedded?:boolean;
+  /** Select (and pan to) a location from outside, e.g. a "Spots here" chip. */
+  focusLocationId?:string|null;
+  /** Receives the live roster so the rest of the game reuses this map's presence channel. */
+  onNearby?:(rows:NearbyPlayer[])=>void;
+  /** Receives the loaded location list. */
+  onLocations?:(rows:Location[])=>void;
+  /** Animation for the local avatar while an activity is running (e.g. "work"). */
+  avatarAnimation?:string;
+};
+
+// A location is only enterable if it is a real building type.
+const ENTERABLE=/\b(house|home|shop|market|bank|hospital|clinic|school|club|office|apartment|studio|hotel|mall|church|mosque|gym|library|restaurant|salon|bar)\b/;
+export function isEnterableLocation(location:Location|null){
+  if(!location)return false;
+  const icon=String(location.icon??"").toLowerCase();
+  const name=String(location.name??"").toLowerCase();
+  return ENTERABLE.test(icon+" "+name);
+}
+
+function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLocationId=null,onNearby,onLocations,avatarAnimation}:WorldMapProps){
   const [locations,setLocations]=useState<Location[]>([]);
   const [selected,setSelected]=useState<Location|null>(null);
   const [region,setRegion]=useState("All");
   const [online,setOnline]=useState(1);
   const [now,setNow]=useState(new Date());
   const [billboards,setBillboards]=useState<Billboard[]>([]);
-  const [homeLoading,setHomeLoading]=useState(false);
-  const [,setHomeError]=useState("");
   const [cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]);
   const [travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
   const [moving,setMoving]=useState(false);
@@ -32,27 +58,23 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
   const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv">("danfo");
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
+  const [lite]=useState(()=>isLiteGraphics());
   const controlsRef=useRef<ControlsRef>(null);
   const scenePresenceRef=useRef<any>(null);
-  const homeLoadedRef=useRef(false);
 
-  useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);const initial = rows.find((l)=>l.id===player.location_id) ?? rows[0] ?? null; setSelected(initial); if(initial){ const p = locationPoint(initial); setCameraTarget(p); setTravelTarget(p); } }).catch(()=>{ setLocations([]); setSelected(null); });},[player.location_id]);
+  useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);onLocations?.(rows);const initial = rows.find((l)=>l.id===player.location_id) ?? rows[0] ?? null; setSelected(initial); if(initial){ const p = locationPoint(initial); setCameraTarget(p); setTravelTarget(p); } }).catch(()=>{ setLocations([]); setSelected(null); });},[player.location_id]);
   useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t);},[]);
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
+  useEffect(()=>{onNearby?.(nearby);},[nearby]);
+  useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
   useEffect(()=>{if(!player.location_id)return;let alive=true;const load=()=>void getNearbyPlayers(player.location_id).then(rows=>{if(alive)setNearby(rows);}).catch(()=>{if(alive)setNearby([]);});load();const timer=window.setInterval(load,15000);const channel=supabase.channel("lagos-scene:"+player.location_id,{config:{presence:{key:String(player.id)}}});channel.on("presence",{event:"sync"},()=>{const state=channel.presenceState() as Record<string,any[]>;const keys=Object.keys(state);setNearby(old=>old.map(p=>{const row=state[String(p.user_id)]?.[0];return {...p,online:keys.includes(String(p.user_id))||p.online,...(row?{map_x:Number(row.x??50),map_y:Number(row.y??50),skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style}:{})};}));});scenePresenceRef.current=channel;void channel.subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({user_id:player.id,location_id:player.location_id,x:player.map_x??50,y:player.map_y??50,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});});return()=>{alive=false;scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};},[player.id,player.location_id]);
 
   useEffect(()=>{if(!scenePresenceRef.current)return;void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:50+travelTarget[0]/.78,y:50+travelTarget[1]/.78,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style]);
 
   const regions=useMemo(()=>["All",...Array.from(new Set(locations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[locations]);
-  const visible=useMemo(()=>region==="All"?locations:locations.filter((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City")===region),[locations,region]);
   const current=locations.find((l)=>l.id===player.location_id) ?? null;
-
-  const isEnterableLocation = (location: Location | null) => {
-    if (!location) return false;
-    const icon = String(location.icon ?? "").toLowerCase();
-    const name = String(location.name ?? "").toLowerCase();
-    return /(house|home|shop|market|bank|hospital|school|music|club|building|landmark|office|apartment|studio|bar|hotel)/.test(`${icon} ${name}`);
-  };
+  const atSelected=!!selected&&selected.id===player.location_id;
+  const canEnter=atSelected&&isEnterableLocation(selected);
 
   const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
   const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:locations.find((x)=>String(x.region ?? x.zone ?? x.district ?? "Oasis City")===r)) ?? locations[0];if(l){setSelected(l);panTo(l);}};
@@ -61,6 +83,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
   const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update();};
   const reset=()=>{if(current)panTo(current);};
 
+  // "Travel" always travels when the selected place is not where the player is.
   const travel=async()=>{
     if(!selected||selected.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
     setMoving(true); setTraveling(true);
@@ -74,76 +97,43 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       setSelected(updated ? (locations.find((l)=>l.id===updated.location_id) ?? selected) : selected);
       if(updated){ const target = locations.find((l)=>l.id===updated.location_id); if(target) panTo(target); }
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Travel failed.");
+      setTravelTarget(current?locationPoint(current):[0,0]);
+      toast.error(error instanceof Error ? error.message : "Travel failed.");
     } finally {
       setMoving(false);
       setTraveling(false);
     }
   };
 
+  // Interiors can only be entered when the player is physically at that location.
   const openInterior = (location: Location) => {
-    setSelected(location);
+    if(location.id!==player.location_id){toast.info("Travel to "+location.name+" first.");return;}
     setInteriorLocation(location);
     setInteriorOpen(true);
   };
 
   const handleAction = async () => {
     if (!selected) return;
-    if (isEnterableLocation(selected) || selected.id === player.location_id) {
-      openInterior(selected);
+    if (selected.id === player.location_id) {
+      if (isEnterableLocation(selected)) openInterior(selected);
+      else toast.info("You are already at "+selected.name+".");
       return;
     }
     await travel();
   };
 
-  // Oasis characters begin each session inside their own starter/assigned home.
-  // Home ownership is resolved by the existing secure Supabase RPCs; no player rows
-  // or location data are overwritten just to open the interior.
-  useEffect(() => {
-    if (homeLoadedRef.current || !player?.id) return;
-    let cancelled = false;
-    homeLoadedRef.current = true;
-    setHomeLoading(true);
-    setHomeError("");
-    void getMyHome().then(({ home }) => {
-      if (cancelled) return;
-      if (!home) {
-        setHomeError("Your home could not be found. Please visit the House section to arrange housing.");
-        return;
-      }
-      const homeLocation = {
-        id: `home:${home.id}`,
-        name: home.name || "Your Home",
-        description: home.description || "Your personal home in Oasis City.",
-        icon: "house",
-        region: home.neighborhood || home.zone || "Oasis City",
-        district: home.neighborhood || home.zone || "Oasis City",
-        map_x: 50,
-        map_y: 50,
-        enabled: true,
-        is_home: true,
-        property_type: home.property_type,
-      } as Location;
-      setInteriorLocation(homeLocation);
-      setSelected(homeLocation);
-      setInteriorOpen(true);
-    }).catch((error) => {
-      if (!cancelled) setHomeError(error instanceof Error ? error.message : "Unable to load your home.");
-    }).finally(() => {
-      if (!cancelled) setHomeLoading(false);
-    });
-    return () => { cancelled = true; };
-  }, [player?.id]);
+  const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});
+  const primaryLabel=traveling?"Ride in progress...":!selected?"Select a place":atSelected?(canEnter?"Enter Building":"You are here"):`Travel · ${rideMode.toUpperCase()}`;
+  // When embedded in /game the nav bar sits at the bottom, so keep controls clear of it.
+  const bottomPad=embedded?"pb-[calc(5.5rem+env(safe-area-inset-bottom))]":"pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
-  const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"}), actionLabel = selected ? (isEnterableLocation(selected) || selected.id===player.location_id ? "Enter Building" : "Travel") : "Select Place";
-
-  return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-50")}>
-    <Canvas camera={{fov:45,near:.1,far:120,position:[28,30,28]}} dpr={[1,1.5]} frameloop="always">
-      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} onPlayerSelect={setProfile}/>
+  return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
+    <Canvas camera={{fov:45,near:.1,far:140,position:[28,30,28]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
+      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation}/>
       <OrbitControls ref={controlsRef} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={12} maxDistance={92} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
-    {!immersive && <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
+    {!immersive && !embedded && <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
       <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#1d3935]/10 bg-white/85 px-3 py-2 shadow-xl backdrop-blur-xl">
         <span className="text-lg">◷</span>
         <span className="text-sm font-black">{time}</span>
@@ -157,7 +147,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       </div>
     </div>}
 
-    {!immersive && <div className="absolute left-1/2 top-[74px] z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1">
+    {!immersive && <div className={"absolute left-1/2 z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1 "+(embedded?"top-[64px]":"top-[74px]")}>
       {regions.map((item)=>(
         <button key={item} type="button" onClick={()=>selectRegion(item)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg backdrop-blur-xl ${region===item?"border-[#1d3935]/10 bg-white/90 text-[#1d3935]":"border-white/30 bg-black/20 text-white/80"}`}>
           {item}
@@ -165,11 +155,11 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       ))}
     </div>}
 
-    {!immersive && <div className="pointer-events-none absolute bottom-5 left-4 z-50 sm:left-6">
+    {!immersive && <div className={"pointer-events-none absolute left-4 z-50 sm:left-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <div className="pointer-events-auto"><DPad onMove={nudge}/></div>
     </div>}
 
-    {!immersive && <div className="absolute bottom-5 right-4 z-50 flex flex-col gap-2 sm:right-6">
+    {!immersive && <div className={"absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <button type="button" onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={22} /></button>
       <div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl">
         <button type="button" onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Plus size={21} /></button>
@@ -178,7 +168,7 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
       </div>
     </div>}
 
-    {!immersive && selected && <div className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(42,72,63,.22)]">
+    {!immersive && selected && <div className={"absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 shadow-[0_-20px_50px_rgba(42,72,63,.22)] "+bottomPad}>
       <div className="mx-auto max-w-3xl">
         <div className="mb-3 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700"><Compass size={21} /></div>
@@ -191,28 +181,30 @@ function ThreeMap({player,onPlayerChange,immersive=false}:{player:Player;onPlaye
           </div>
         </div>
 
-        <div className="mb-2 grid grid-cols-4 gap-1.5">
+        {!atSelected&&<div className="mb-2 grid grid-cols-4 gap-1.5">
           {([["danfo","Danfo",Bus],["uber","Uber",CarFront],["indrive","InDrive",CarFront],["suv","SUV",CarFront]] as const).map(([mode,label,Icon])=><button key={mode} type="button" onClick={()=>setRideMode(mode)} className={`rounded-lg border px-2 py-2 text-[10px] font-black ${rideMode===mode?"border-emerald-700 bg-emerald-800 text-white":"border-[#1d3935]/10 bg-[#edf3f1] text-[#1d3935]"}`}><Icon size={14} className="mx-auto mb-1"/>{label}</button>)}
-        </div>
+        </div>}
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
-            {traveling ? "Ride in progress..." : selected.id===player.location_id ? actionLabel : `Travel · ${rideMode.toUpperCase()}`}
+          <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen || !selected} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
+            {primaryLabel}
           </button>
-          <button type="button" onClick={()=>{ if (isEnterableLocation(selected)) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
-            {isEnterableLocation(selected) ? "Open interior" : "Close"}
+          <button type="button" onClick={()=>{ if (canEnter) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
+            {canEnter ? "Open interior" : "Close"}
           </button>
         </div>
       </div>
     </div>}
 
-
-    {!immersive && nearby.length>0&&<div className="absolute right-3 top-[126px] z-40 max-h-[36vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur"><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><div key={p.user_id} className="flex items-center gap-2 rounded-lg px-2 py-1.5"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></div>)}</div></div>}
+    {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[36vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[116px]":"top-[126px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
     {profile && <div className="absolute inset-0 z-[80] grid place-items-center bg-black/55 p-4" onClick={()=>setProfile(null)}><section onClick={e=>e.stopPropagation()} className="w-full max-w-xs rounded-3xl border border-white/15 bg-[#10231e] p-5 text-white shadow-2xl"><button onClick={()=>setProfile(null)} className="float-right rounded-full bg-white/10 px-2 py-1 text-xs">✕</button><div className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-emerald-300/15 text-2xl">👤</div><h3 className="text-lg font-black">{profile.display_name||profile.username}</h3><p className="text-xs text-white/50">@{profile.username}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Housing tier</span><b className="mt-1 block">{profile.housing_tier??1}</b></div><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Status</span><b className="mt-1 block">{profile.online?"Online":"Offline"}</b></div><div className="col-span-2 rounded-xl bg-white/5 p-3"><span className="text-white/40">Title</span><b className="mt-1 block">{profile.title||"Lagos resident"}</b></div></div></section></div>}
-    {!immersive && null}
   </div>;
 }
 
-export function WorldMap(props:{player:Player;onPlayerChange:(p:Player)=>void;immersive?:boolean}){const[webgl,setWebgl]=useState(true);useEffect(()=>setWebgl(webglAvailable()),[]);return webgl?<ThreeMap {...props}/>:<WorldMapFallback {...props}/>;}
+export function WorldMap(props:WorldMapProps){
+  const[webgl,setWebgl]=useState(true);
+  useEffect(()=>setWebgl(webglAvailable()),[]);
+  return webgl?<ThreeMap {...props}/>:<WorldMapFallback player={props.player} onPlayerChange={props.onPlayerChange} immersive={props.immersive}/>;
+}
 
 export type { Location };
