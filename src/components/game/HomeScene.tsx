@@ -19,18 +19,19 @@ type Activity={id:string;label:string;duration:number;started:number;kind?:"home
 
 function Walker({player,position,mode}:{player:Player;position:[number,number];mode:AvatarMode}){
  const ref=useRef<THREE.Group>(null);
- const moving=useRef(false);
+ const moving=useRef(false),speedRef=useRef(0);
  const[walking,setWalking]=useState(false);
  useFrame((_,dt)=>{
   const g=ref.current;if(!g)return;
   const dx=position[0]-g.position.x,dz=position[1]-g.position.z;
   g.position.x=THREE.MathUtils.damp(g.position.x,position[0],7,dt);
   g.position.z=THREE.MathUtils.damp(g.position.z,position[1],7,dt);
+  speedRef.current=Math.hypot(dx,dz)*7;
   const isMoving=Math.hypot(dx,dz)>.15;
   if(isMoving)g.rotation.y=Math.atan2(dx,dz);
   if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
  });
- return <group ref={ref}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
+ return <group ref={ref}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
 }
 function HomeWorld({player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation}:{player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:"Above"|"Inside"|"Eyes";lite:boolean;animation:AvatarMode}){
  const target=useMemo(()=>cameraMode==="Above"?[0,18,0] as [number,number,number]:cameraMode==="Eyes"?[position[0],1.7,position[1]+.05] as [number,number,number]:[position[0]+8,9,position[1]+9] as [number,number,number],[cameraMode,position]);
