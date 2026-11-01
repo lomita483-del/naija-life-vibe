@@ -1,7 +1,8 @@
 import { Html, Instance, Instances, RoundedBox, useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
+import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import type { ComponentRef, RefObject } from "react";
 import { OrbitControls } from "@react-three/drei";
 import type { Location, Player } from "@/lib/game";
@@ -181,11 +182,67 @@ function StreetLife(){
 }
 
 function Waterfront(){return <group position={[48,0,0]}><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]}><planeGeometry args={[18,112]}/><meshStandardMaterial color="#438c9b" roughness={.3} metalness={.12}/></mesh>{Array.from({length:10},(_,i)=><mesh key={i} position={[0,.04,-48+i*10]}><boxGeometry args={[18,.04,.08]}/><meshStandardMaterial color="#8bc5c7" transparent opacity={.35}/></mesh>)}</group>}
-function Traffic(){
+// ---------------------------------------------------------------------------
+// Real car models (Quaternius "Realistic Car Pack", CC0). Files live in /public/models/cars/.
+// The OBJ files are loaded without their .mtl: materials are re-created by name below so each
+// car can be painted in its own body colour. Car front is +Z, which matches the driving code.
+// ---------------------------------------------------------------------------
+const CARS_DIR="/models/cars/";
+type CarFile="NormalCar1"|"NormalCar2"|"SUV"|"SportsCar"|"SportsCar2"|"Taxi";
+const CAR_MODELS:CarFile[]=["NormalCar1","NormalCar2","SUV","SportsCar","SportsCar2"];
+const BODY_MATERIALS=new Set(["Yellow","Blue","LightBlue","Orange","White"]);
+const carMaterialCache=new Map<string,Record<string,THREE.Material>>();
+function carMaterials(color:string){
+ let set=carMaterialCache.get(color);
+ if(!set){
+  const body=new THREE.MeshStandardMaterial({color,roughness:.42,metalness:.3});
+  set={
+   body,
+   shade:new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.62),roughness:.5,metalness:.3}),
+   Black:new THREE.MeshStandardMaterial({color:"#121416",roughness:.8}),
+   Grey:new THREE.MeshStandardMaterial({color:"#6b7176",roughness:.55,metalness:.35}),
+   "Material.007":new THREE.MeshStandardMaterial({color:"#c9ccd0",roughness:.6}),
+   Windows:new THREE.MeshStandardMaterial({color:"#1d2c35",roughness:.12,metalness:.5}),
+   Headlights:new THREE.MeshStandardMaterial({color:"#fff1c2",emissive:"#ffd98a",emissiveIntensity:.55}),
+   TailLights:new THREE.MeshStandardMaterial({color:"#b3201a",emissive:"#8a1410",emissiveIntensity:.5}),
+  };
+  carMaterialCache.set(color,set);
+ }
+ return set;
+}
+function paintCar(model:THREE.Object3D,color:string,file:string){
+ const set=carMaterials(color);
+ let meshes=0;
+ model.traverse(o=>{
+  const mesh=o as THREE.Mesh;
+  if(!mesh.isMesh)return;
+  meshes++;
+  const pick=(m:THREE.Material)=>BODY_MATERIALS.has(m.name)?set.body:m.name==="DarkOrange"?set.shade:set[m.name]??set.Grey;
+  mesh.material=Array.isArray(mesh.material)?mesh.material.map(pick):pick(mesh.material);
+  mesh.castShadow=true;
+ });
+ // A missing file makes the dev server return an HTML page, which parses to an empty model.
+ if(!meshes)throw new Error("Car model is empty or missing: "+file);
+}
+function CarModel({file,color,scale}:{file:CarFile;color:string;scale:number}){
+ const source=useLoader(OBJLoader,CARS_DIR+file+".obj");
+ const model=useMemo(()=>{const copy=source.clone(true);paintCar(copy,color,file);return copy;},[source,color,file]);
+ // The model's wheels sit at y=0; Traffic positions each car group .18 above the road.
+ return <group position={[0,-.16,0]}><primitive object={model} scale={scale}/></group>;
+}
+function CarBox({kind,color}:{kind:string;color:string}){
+ return <><mesh castShadow><boxGeometry args={[kind==="danfo"?2.5:kind==="okada"?1.15:1.55,.72,kind==="danfo"?.95:kind==="okada"?.48:.78]}/><meshStandardMaterial color={color} roughness={.55}/></mesh><mesh position={[0,.22,.405]}><boxGeometry args={[kind==="danfo"?1.65:.9,.24,.025]}/><meshStandardMaterial color="#8db8c1" metalness={.25} roughness={.25}/></mesh><mesh position={[0,-.3,0]}><boxGeometry args={[1.7,.12,.9]}/><meshStandardMaterial color="#202426"/></mesh></>;
+}
+function Traffic({lite=false}:{lite?:boolean}){
  const cars=useMemo(()=>Array.from({length:28},(_,i)=>({id:i,axis:i%2?"x":"z",lane:i%2?ROAD_LINES[(i*3)%ROAD_LINES.length]:ROAD_LINES[(i*5)%ROAD_LINES.length],offset:i%4<2?1.15:-1.15,start:-52+(i*17)%104,speed:3.2+(i%5)*.65,kind:i%8===0?"danfo":i%5===0?"keke":i%7===0?"okada":"car",color:i%8===0?"#f2c431":i%5===0?"#d9a82d":["#e6e0d3","#c64f37","#416b82","#263a3a"][i%4]})),[]);
  const refs=useRef<(THREE.Group | null)[]>([]);
  useFrame((_,dt)=>cars.forEach((c,i)=>{const g=refs.current[i];if(!g)return;const p=((c.start+performance.now()/1000*c.speed+52)%104)-52;if(c.axis==="x"){g.position.set(p,.18,c.lane+c.offset);g.rotation.y=Math.PI/2;}else{g.position.set(c.lane+c.offset,.18,p);g.rotation.y=0;}}));
- return <group>{cars.map((c,i)=><group key={c.id} ref={el=>{refs.current[i]=el;}}><mesh castShadow><boxGeometry args={[c.kind==="danfo"?2.5:c.kind==="okada"?1.15:1.55,.72,c.kind==="danfo"?.95:c.kind==="okada"?.48:.78]}/><meshStandardMaterial color={c.color} roughness={.55}/></mesh><mesh position={[0,.22,.405]}><boxGeometry args={[c.kind==="danfo"?1.65:.9,.24,.025]}/><meshStandardMaterial color="#8db8c1" metalness={.25} roughness={.25}/></mesh><mesh position={[0,-.3,0]}><boxGeometry args={[1.7,.12,.9]}/><meshStandardMaterial color="#202426"/></mesh></group>)}</group>;
+ return <group>{cars.map((c,i)=>{
+  // danfo -> Taxi model, ordinary cars -> rotating set of models; keke/okada keep the simple box shape.
+  const file:CarFile|null=lite?null:c.kind==="danfo"?"Taxi":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]:null;
+  const fallback=<CarBox kind={c.kind} color={c.color}/>;
+  return <group key={c.id} ref={el=>{refs.current[i]=el;}}>{file?<GlbBoundary fallback={fallback}><Suspense fallback={fallback}><CarModel file={file} color={c.color} scale={c.kind==="danfo"?.62:.5}/></Suspense></GlbBoundary>:fallback}</group>;
+ })}</group>;
 }
 function Pedestrians(){const people=useMemo(()=>Array.from({length:22},(_,i)=>({x:((i*19)%78)-39,z:((i*31)%78)-39,phase:i*.7,color:["#b36b4b","#263e54","#d2b18c","#536d50"][i%4]})),[]);const refs=useRef<(THREE.Group|null)[]>([]);useFrame(({clock})=>refs.current.forEach((g,i)=>{if(!g)return;const p=people[i];g.position.x=p.x+Math.sin(clock.elapsedTime*.22+p.phase)*.8;g.position.z=p.z+Math.cos(clock.elapsedTime*.2+p.phase)*.8;g.rotation.y=clock.elapsedTime*.2+p.phase;}));return <group>{people.map((p,i)=><group key={i} ref={el=>{refs.current[i]=el;}} position={[p.x,0,p.z]}><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={p.color}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></group>)}</group>}
 function Avatar({start,end,moving,player,animation}:{start:[number,number];end:[number,number];moving:boolean;player:Player;animation?:string}){
@@ -241,5 +298,5 @@ function Board({items}:{items:Billboard[]}) {
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string}){
  const current=locations.find(l=>l.id===player.location_id),start=current?locationPoint(current):[0,0] as [number,number];
- return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow={!lite} shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><Roads lite={lite}/><CityBuildings locations={locations} lite={lite}/><Waterfront/>{lite&&<Trees/>}<StreetLife/><Traffic/><Pedestrians/><Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation}/>{nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{const[x,z]=start;const angle=i*2.399;const radius=1.3+Math.floor(i/8)*.8;const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*.78:x+Math.cos(angle)*radius;const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*.78:z+Math.sin(angle)*radius;return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;})}</>;
+ return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow={!lite} shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><Roads lite={lite}/><CityBuildings locations={locations} lite={lite}/><Waterfront/>{lite&&<Trees/>}<StreetLife/><Traffic lite={lite}/><Pedestrians/><Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation}/>{nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{const[x,z]=start;const angle=i*2.399;const radius=1.3+Math.floor(i/8)*.8;const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*.78:x+Math.cos(angle)*radius;const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*.78:z+Math.sin(angle)*radius;return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;})}</>;
 }
