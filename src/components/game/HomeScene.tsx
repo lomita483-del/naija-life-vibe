@@ -1,28 +1,75 @@
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { PlayerAvatar3D, DEFAULT_PLAYER_GLB } from "@/components/game/PlayerAvatar3D";
+import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
+import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, type InteriorObjectKey } from "@/components/game/InteriorRoom";
+import { isWorkJob } from "@/lib/lagosHustle";
+import { isLiteGraphics } from "@/lib/graphics";
 import type { Player } from "@/lib/game";
 
-type ObjectKey="fridge"|"stove"|"bed"|"shower"|"toilet"|"tv"|"laptop";
-const objects:{id:ObjectKey;label:string;action:string;duration:number;position:[number,number,number];color:string;icon:string}[]=[
-{id:"fridge",label:"Fridge · Grab a meal",action:"eat_amala",duration:7,position:[-5,0,2],color:"#b8c8c4",icon:"🧊"},
-{id:"stove",label:"Stove · Prepare food",action:"eat_amala",duration:10,position:[-3,0,2],color:"#555b58",icon:"🍳"},
-{id:"bed",label:"Bed · Get some sleep",action:"sleep",duration:12,position:[5,0,-3],color:"#70533f",icon:"🛏️"},
-{id:"shower",label:"Shower · Freshen up",action:"bath",duration:9,position:[5,0,3],color:"#7eb7bd",icon:"🚿"},
-{id:"toilet",label:"Toilet · Restroom",action:"restroom",duration:6,position:[7,0,3],color:"#e6e6dc",icon:"🚽"},
-{id:"tv",label:"TV · Watch something",action:"watch_tv",duration:10,position:[-5,0,-3],color:"#202927",icon:"📺"},
-{id:"laptop",label:"Laptop · Work",action:"tech_shift",duration:15,position:[0,0,-3],color:"#9b9c99",icon:"💻"}
-];
-function Room({tier,onMove}:{tier:number;onMove:(p:[number,number])=>void}){const palette=tier>=3?["#d7d1c5","#76523a","#e9e2d5"]:tier===2?["#c8b99f","#795b40","#ded1bd"]:["#b9a78d","#66452f","#c9b99f"];return <group><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onMove([THREE.MathUtils.clamp(e.point.x,-8,8),THREE.MathUtils.clamp(e.point.z,-6,6)]);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color={palette[0]}/></mesh>{[[0,7.4,0,19,.18],[0,-7.4,0,19,.18],[-9.4,0,0,.18,15],[9.4,0,0,.18,15]].map(([x,z,_,w,d],i)=><mesh key={i} position={[x,1.6,z]}><boxGeometry args={[w,3.2,d]}/><meshStandardMaterial color={palette[1]}/></mesh>)}<mesh position={[0,3.15,0]}><boxGeometry args={[18.8,.12,14.8]}/><meshStandardMaterial color={palette[2]}/></mesh>{tier>=3&&<><mesh position={[0,.04,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,32]}/><meshStandardMaterial color="#bca078"/></mesh><mesh position={[-7,2.2,-7.2]}><boxGeometry args={[2,.15,2]}/><meshStandardMaterial color="#f0d79b" emissive="#f0d79b" emissiveIntensity={.25}/></mesh></>}</group>}
-function Furniture({item,onSelect,active}:{item:typeof objects[number];onSelect:(id:ObjectKey)=>void;active:boolean}){return <group position={item.position} onClick={e=>{e.stopPropagation();onSelect(item.id)}}><mesh position={[0,.75,0]} castShadow><boxGeometry args={item.id==="bed"?[3,.6,3.2]:item.id==="tv"?[1.8,1.2,.18]:[1.2,1.5,1]}/><meshStandardMaterial color={item.color} roughness={.75}/></mesh>{item.id==="bed"&&<mesh position={[0,1.12,.1]}><boxGeometry args={[2.8,.25,2.8]}/><meshStandardMaterial color="#e8e2d8"/></mesh>}{item.id==="laptop"&&<mesh position={[0,1.6,0]}><boxGeometry args={[.8,.05,.6]}/><meshStandardMaterial color="#252a2b" metalness={.6}/></mesh>}{active&&<mesh position={[0,.04,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1,1.18,32]}/><meshBasicMaterial color="#f5cb6b"/></mesh>}<Html position={[0,2,0]} center distanceFactor={13}><button onClick={e=>{e.stopPropagation();onSelect(item.id)}} className="whitespace-nowrap rounded-full border border-white/20 bg-[#111a15]/90 px-2 py-1 text-[9px] font-bold text-white shadow-lg">{item.icon} {item.id.toUpperCase()}</button></Html></group>}
-function Walker({player,position,mode}:{player:Player;position:[number,number];mode:"idle"|"walk"|"eat"|"sleep"|"bathe"|"sit"|"work"}){const ref=useRef<THREE.Group>(null);useFrame((_,dt)=>{if(ref.current){ref.current.position.x=THREE.MathUtils.damp(ref.current.position.x,position[0],7,dt);ref.current.position.z=THREE.MathUtils.damp(ref.current.position.z,position[1],7,dt);}});const avatarUrl=String(player.gender??"").toLowerCase()==="female"?"/models/characters/player_female.glb":DEFAULT_PLAYER_GLB;return <group ref={ref}><PlayerAvatar3D url={avatarUrl} name={player.display_name||player.username||"You"} animation={mode} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>}
-function HomeWorld({player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation}:{player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:ObjectKey|null;setSelected:(id:ObjectKey|null)=>void;cameraMode:"Above"|"Inside"|"Eyes";lite:boolean;animation:"idle"|"walk"|"eat"|"sleep"|"bathe"|"sit"|"work"}){const target=useMemo(()=>cameraMode==="Above"?[0,18,0] as [number,number,number]:cameraMode==="Eyes"?[position[0],1.7,position[1]+.05] as [number,number,number]:[position[0]+8,9,position[1]+9] as [number,number,number],[cameraMode,position]);return <><ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/><Room tier={tier} onMove={setPosition}/>{objects.map(o=><Furniture key={o.id} item={o} onSelect={setSelected} active={selected===o.id}/>)}<Walker player={player} position={position} mode={animation}/><OrbitControls target={target} enablePan={false} enableRotate={cameraMode!=="Eyes"} enableZoom minDistance={cameraMode==="Eyes"?2:8} maxDistance={cameraMode==="Above"?28:18} maxPolarAngle={Math.PI/2.08}/></>}
-export function HomeScene({player,housingTier,onExit,onAction,action,progress,onCancel}:{player:Player;housingTier:number;onExit:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:{id:string;label:string;duration:number;started:number}|null;progress:number;onCancel:()=>void}){const[position,setPosition]=useState<[number,number]>([0,0]);const[selected,setSelected]=useState<ObjectKey|null>(null);const[cameraMode,setCameraMode]=useState<"Above"|"Inside"|"Eyes">("Above");const[lite,setLite]=useState(false);const[homeName,setHomeName]=useState("Your Home");const[homeItems,setHomeItems]=useState(0);
- useEffect(()=>{try{const v=localStorage.getItem("graphicsQuality")||localStorage.getItem("graphics_quality")||"";setLite(v.toLowerCase()==="lite"||v.toLowerCase()==="low");}catch{}},[]);
- useEffect(()=>{let alive=true;void import("@/lib/game").then(async m=>{try{const h=await m.getMyHome();if(alive){setHomeName(h.home?.name||"Your Home");setHomeItems(h.items.length);}}catch{}});return()=>{alive=false}},[]);
- const nearest=objects.map(o=>({...o,d:Math.hypot(position[0]-o.position[0],position[1]-o.position[2])})).sort((a,b)=>a.d-b.d)[0];const prompt=nearest&&nearest.d<2.4?nearest:null;
- const move=(dx:number,dz:number)=>{setPosition(([x,z])=>[THREE.MathUtils.clamp(x+dx,-8,8),THREE.MathUtils.clamp(z+dz,-6,6)]);setSelected(null)};
- const destination=(e:React.PointerEvent<HTMLDivElement>)=>{const rect=e.currentTarget.getBoundingClientRect();const x=((e.clientX-rect.left)/rect.width-.5)*16;const z=((e.clientY-rect.top)/rect.height-.5)*12;setPosition([THREE.MathUtils.clamp(x,-8,8),THREE.MathUtils.clamp(z,-6,6)]);setSelected(null)};
- return <div className="fixed inset-0 z-[120] bg-[#101511] text-white"><div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">← City</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Above","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-2 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m}</button>)}</div></div><div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[13,15,13],fov:cameraMode==="Eyes"?70:44}} onPointerMissed={e=>{if(e.type==="click")setSelected(null)}}><HomeWorld player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={setSelected} cameraMode={cameraMode} lite={lite} animation={action?({eat_amala:"eat",sleep:"sleep",bath:"bathe",restroom:"sit",tech_shift:"work",watch_tv:"sit"} as const)[action.id]??"idle":"idle"}/></Canvas></div><div className="absolute bottom-4 left-4 z-30 grid h-28 w-28 touch-none place-items-center rounded-full border border-white/20 bg-[#111a15]/75 shadow-xl backdrop-blur" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(e.buttons===0)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/(r.width/2);const dz=(e.clientY-r.top-r.height/2)/(r.height/2);setPosition(([x,z])=>[THREE.MathUtils.clamp(x+dx*.12,-8,8),THREE.MathUtils.clamp(z+dz*.12,-6,6)]);}}><div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-400/90 text-xs font-black text-black">MOVE</div></div>{prompt&&<div className="absolute bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-2xl border border-emerald-300/30 bg-[#101a14]/95 p-3 shadow-2xl"><p className="mb-2 text-xs font-bold">{prompt.icon} {prompt.label}</p><button onClick={()=>onAction(prompt.action,prompt.label,prompt.duration)} disabled={!!action} className="rounded-xl bg-emerald-400 px-5 py-2 text-xs font-black text-black disabled:opacity-40">Confirm activity</button></div>}{action&&<div className="absolute inset-x-4 bottom-24 z-40 rounded-2xl border border-white/10 bg-[#101a14]/95 p-4 shadow-2xl"><div className="flex items-center justify-between"><b className="text-sm">{action.label}</b><button onClick={onCancel} className="text-xs font-bold text-red-300">Tap to cancel ×</button></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400 transition-[width]" style={{width:(progress*100)+"%"}}/></div><p className="mt-1 text-right text-[9px] text-white/40">{Math.round(progress*100)}%</p></div>}</div>}
+export type AvatarMode="idle"|"walk"|"eat"|"sleep"|"bathe"|"sit"|"work";
+export function animationForActivity(id?:string|null):AvatarMode{
+ if(!id)return "idle";
+ if(isWorkJob(id))return "work";
+ const map:Record<string,AvatarMode>={eat_amala:"eat",sleep:"sleep",bath:"bathe",restroom:"sit",watch_tv:"sit"};
+ return map[id]??"idle";
+}
+type Activity={id:string;label:string;duration:number;started:number;kind?:"home"|"work"};
+
+function Walker({player,position,mode}:{player:Player;position:[number,number];mode:AvatarMode}){
+ const ref=useRef<THREE.Group>(null);
+ const moving=useRef(false);
+ const[walking,setWalking]=useState(false);
+ useFrame((_,dt)=>{
+  const g=ref.current;if(!g)return;
+  const dx=position[0]-g.position.x,dz=position[1]-g.position.z;
+  g.position.x=THREE.MathUtils.damp(g.position.x,position[0],7,dt);
+  g.position.z=THREE.MathUtils.damp(g.position.z,position[1],7,dt);
+  const isMoving=Math.hypot(dx,dz)>.15;
+  if(isMoving)g.rotation.y=Math.atan2(dx,dz);
+  if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
+ });
+ return <group ref={ref}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
+}
+function HomeWorld({player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation}:{player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:"Above"|"Inside"|"Eyes";lite:boolean;animation:AvatarMode}){
+ const target=useMemo(()=>cameraMode==="Above"?[0,18,0] as [number,number,number]:cameraMode==="Eyes"?[position[0],1.7,position[1]+.05] as [number,number,number]:[position[0]+8,9,position[1]+9] as [number,number,number],[cameraMode,position]);
+ return <>
+  <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
+  <InteriorRoom tier={tier} selected={selected} onSelect={setSelected} onFloorClick={(x,z)=>{setSelected(null);setPosition(clampInterior(x,z));}}/>
+  <Walker player={player} position={position} mode={animation}/>
+  <OrbitControls target={target} enablePan={false} enableRotate={cameraMode!=="Eyes"} enableZoom minDistance={cameraMode==="Eyes"?2:8} maxDistance={cameraMode==="Above"?28:18} maxPolarAngle={Math.PI/2.08}/>
+ </>;
+}
+
+export function HomeScene({player,housingTier,onExit,onAction,action,progress,onCancel}:{player:Player;housingTier:number;onExit:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:Activity|null;progress:number;onCancel:()=>void}){
+ const[position,setPosition]=useState<[number,number]>([0,0]);
+ const[selected,setSelected]=useState<InteriorObjectKey|null>(null);
+ const[cameraMode,setCameraMode]=useState<"Above"|"Inside"|"Eyes">("Above");
+ const[lite,setLite]=useState(false);
+ const[homeName,setHomeName]=useState("Your Home");
+ const[homeItems,setHomeItems]=useState(0);
+ useEffect(()=>{setLite(isLiteGraphics());},[]);
+ useEffect(()=>{let alive=true;void import("@/lib/game").then(async m=>{try{const h=await m.getMyHome();if(alive){setHomeName(h.home?.name||"Your Home");setHomeItems(h.items.length);}}catch{}});return()=>{alive=false;};},[]);
+ // Keyboard walking (WASD / arrows) on desktop.
+ useEffect(()=>{
+  const key=(e:KeyboardEvent)=>{
+   const t=e.target as HTMLElement|null;if(t&&(["INPUT","TEXTAREA"].includes(t.tagName)||t.isContentEditable))return;
+   const step=.5;let dx=0,dz=0;
+   if(["ArrowLeft","a","A"].includes(e.key))dx=-step;else if(["ArrowRight","d","D"].includes(e.key))dx=step;else if(["ArrowUp","w","W"].includes(e.key))dz=-step;else if(["ArrowDown","s","S"].includes(e.key))dz=step;else return;
+   e.preventDefault();setPosition(([x,z])=>clampInterior(x+dx,z+dz));setSelected(null);
+  };
+  window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
+ },[]);
+ const nearest=INTERIOR_OBJECTS.map(o=>({...o,d:Math.hypot(position[0]-o.position[0],position[1]-o.position[2])})).sort((a,b)=>a.d-b.d)[0];
+ const prompt=nearest&&nearest.d<2.6?nearest:null;
+ const mode:AvatarMode=animationForActivity(action?.id);
+ return <div className="fixed inset-0 z-[120] bg-[#101511] text-white">
+  <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">← City</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Above","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-2 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m}</button>)}</div></div>
+  <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[13,15,13],fov:cameraMode==="Eyes"?70:44}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=INTERIOR_OBJECTS.find(x=>x.id===id);if(o)setPosition(clampInterior(o.position[0]+(o.position[0]>0?-1.4:1.4),o.position[2]+1.2));}}} cameraMode={cameraMode} lite={lite} animation={mode}/></Canvas></div>
+  <div className="absolute bottom-4 left-4 z-30 grid h-28 w-28 touch-none place-items-center rounded-full border border-white/20 bg-[#111a15]/75 shadow-xl backdrop-blur" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(e.buttons===0)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/(r.width/2);const dz=(e.clientY-r.top-r.height/2)/(r.height/2);setPosition(([x,z])=>clampInterior(x+dx*.12,z+dz*.12));setSelected(null);}}><div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-400/90 text-xs font-black text-black">MOVE</div></div>
+  {prompt&&!action&&<div className="absolute bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-2xl border border-emerald-300/30 bg-[#101a14]/95 p-3 shadow-2xl"><p className="mb-2 text-xs font-bold">{prompt.icon} {prompt.label}</p><button onClick={()=>onAction(prompt.action,prompt.label,prompt.duration)} className="rounded-xl bg-emerald-400 px-5 py-2 text-xs font-black text-black">Confirm activity</button></div>}
+  {action&&<div className="absolute inset-x-4 bottom-24 z-40 rounded-2xl border border-white/10 bg-[#101a14]/95 p-4 shadow-2xl"><div className="flex items-center justify-between"><b className="text-sm">{action.kind==="work"?"💼 ":""}{action.label}</b><button onClick={onCancel} className="text-xs font-bold text-red-300">Tap to cancel ×</button></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400 transition-[width]" style={{width:(progress*100)+"%"}}/></div><p className="mt-1 text-right text-[9px] text-white/40">{Math.round(progress*100)}% · {Math.max(0,Math.ceil(action.duration*(1-progress)))}s left</p></div>}
+ </div>;
+}
+export { INTERIOR_BOUNDS };
