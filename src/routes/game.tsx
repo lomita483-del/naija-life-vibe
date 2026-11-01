@@ -1,58 +1,202 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
-import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Bath, BriefcaseBusiness, Building2, ChevronRight, Coins, Crown, Home, Map, MessageCircle, Moon, Send, ShieldAlert, ShoppingBag, Smartphone, Sparkles, Trophy, Utensils, WalletCards, Waves, Zap, Laptop, Car, HeartPulse, TrendingUp, Package, Radio, Gamepad2, Banknote, BedDouble, CookingPot, ShowerHead, Power, Sofa, Tv, Refrigerator, CircleDollarSign } from "lucide-react";
-import { toast } from "sonner";
-import { WorldMap } from "@/components/WorldMap";
-import { Bar, Skill, Action, ding } from "@/components/game/GamePrimitives";
-import { HomeScene } from "@/components/game/HomeScene";
-import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed, GidiPhone } from "@/components/game/GamePanels";
-import { getCurrentUser, getMyPlayer, getLocations, type Player } from "@/lib/game";
-import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosAutoDebit, getLagosInventory, ensureLagosSystems, buyLagosItem, equipLagosItem, useLagosItem, getLagosPrices, tradeLagos, getLagosTradeAccount, toggleLagosGenerator, getLagosGenerator, setLagosPresence, getNearbyPlayers, getSocialPosts, createSocialPost, likeSocialPost, simulateStorePack, type HustleState, type InventoryRow, type LeaderboardRow, type HustleChat, type NearbyPlayer, type SocialPost, HUSTLE_ACTIONS } from "@/lib/lagosHustle";
+-- Server-timed work shifts, gradual sleep, rebalanced pay and diminishing returns.
+-- Safe: creates new tables/functions only and never edits players, auth or saved progress.
+-- Self-contained: it also creates the home-action table and cancel function if an earlier migration never ran.
 
-export const Route=createFileRoute("/game")({component:Game});
-const stats=[["hunger","Hunger","🍲"],["energy","Energy","⚡"],["hygiene","Hygiene","🧼"],["bladder","Bladder","🚻"],["fun","Fun","🎮"],["social_status","Social Status","✨"],["health","Health","❤️"]] as const;
-const housing=[["Mushin Face-Me-I-Face-You",8000,1,100000],["Yaba Studio Self-Contain",45000,2,1000000],["Lekki Phase 1 Luxury Flat",200000,3,6000000],["Ikoyi Penthouse / Banana Island Mansion",1500000,4,25000000]] as const;
-function Game(){
- const navigate=useNavigate();const[player,setPlayer]=useState<Player|null>(null);const[needsOpen,setNeedsOpen]=useState(false);const[phoneOpen,setPhoneOpen]=useState(false);const[homeSceneOpen,setHomeSceneOpen]=useState(false);const[locationName,setLocationName]=useState("Lagos Hustle");const[gameClock,setGameClock]=useState(new Date());const[moneyFx,setMoneyFx]=useState<{text:string;positive:boolean}|null>(null);const[state,setState]=useState<HustleState|null>(null);const[tab,setTab]=useState("world");const[busy,setBusy]=useState("");const[leaders,setLeaders]=useState<LeaderboardRow[]>([]);const[chat,setChat]=useState<HustleChat[]>([]);const[msg,setMsg]=useState("");const[rentSeconds,setRentSeconds]=useState(600);const[selectedPlayer,setSelectedPlayer]=useState<LeaderboardRow|null>(null);const[transfer,setTransfer]=useState("");const[showCareer,setShowCareer]=useState(false);const[nearby,setNearby]=useState<NearbyPlayer[]>([]);const[rosterOpen,setRosterOpen]=useState(false);const[selectedNearby,setSelectedNearby]=useState<NearbyPlayer|null>(null);const[encounter,setEncounter]=useState<{type:string;title:string}|null>(null);const[serverEvents,setServerEvents]=useState<any[]>([]);const[homeAction,setHomeAction]=useState<{id:string;label:string;duration:number;started:number}|null>(null);const[homeProgress,setHomeProgress]=useState(0);const[generatorOn,setGeneratorOn]=useState(false);const[homeBusy,setHomeBusy]=useState(false);
- useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);setState(await getHustleState());}catch{await navigate({to:"/login"});}})();},[navigate]);
- useEffect(()=>{const t=window.setInterval(()=>setGameClock(new Date()),30000);return()=>window.clearInterval(t);},[]);
- useEffect(()=>{if(!player)return;void getLocations().then(rows=>setLocationName(rows.find(x=>x.id===player.location_id)?.name??"Lagos Hustle")).catch(()=>setLocationName("Lagos Hustle"));},[player?.location_id]);
- useEffect(()=>{if(!player)return;void getLagosGenerator().then(setGeneratorOn).catch(()=>{});void ensureLagosSystems().catch(()=>{});void getLagosLeaderboard().then(setLeaders).catch(()=>{});void loadRecentLagosChat(player.location_id).then(setChat).catch(()=>{});void setLagosPresence(player.location_id,true).catch(()=>{});const t=window.setInterval(()=>{void setLagosPresence(player.location_id,true).catch(()=>{});void getNearbyPlayers(player.location_id).then(setNearby).catch(()=>{});},15000);void getNearbyPlayers(player.location_id).then(setNearby).catch(()=>{});return subscribeLagosChat(m=>setChat(c=>[...c,m].slice(-80)));},[player?.id,player?.location_id]);
- useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{void tickHustle().then(s=>{if(s){setState(s);if(s.evicted)toast.warning("Landlord eviction: you have been moved to Tier 1.");if(s.hospitalized)toast.error("Emergency hospitalization — recovery costs ₦30,000.");if(s.active_event)toast.info(s.active_event);}}).catch(()=>{});},15000);return()=>window.clearInterval(t);},[player?.id]);
- useEffect(()=>{void import("@/lib/lagosHustle").then(async m=>{try{setServerEvents(await m.getActiveEvents())}catch{}});const ch=supabase.channel("lagos-server-events").on("postgres_changes",{event:"*",schema:"public",table:"active_events"},payload=>setServerEvents(x=>[payload.new,...x].filter(e=>new Date(e.expires_at)>new Date())));void ch.subscribe();return()=>{void supabase.removeChannel(ch)}},[]);
- useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{if(Math.random()<0.18){const pool=[["checkpoint","LASTMA / Task Force Checkpoint"],["agbero","Agbero Fare Increase"],["tech_client","Unexpected Tech Client"],["pickpocket","Street Pickpocket"]];const e=pool[Math.floor(Math.random()*pool.length)];setEncounter({type:e[0],title:e[1]})}},60000);return()=>window.clearInterval(t)},[player?.id]);
- useEffect(()=>{if(!state)return;const t=window.setInterval(()=>setRentSeconds(Math.max(0,Math.floor((new Date(state.rent_due_at).getTime()-Date.now())/1000))),1000);return()=>window.clearInterval(t);},[state?.rent_due_at]);
- const refresh=async()=>{const[s,p]=await Promise.all([getHustleState(),getMyPlayer()]);setState(s);if(p)setPlayer(p);};const resolveEncounter=async(choice:string)=>{if(!encounter)return;try{const {data,error}=await supabase.rpc("lagos_apply_encounter",{_event_type:encounter.type,_choice:choice});if(error)throw error;toast.success("Encounter resolved",{description:data?.success?"You handled it successfully.":"The street did not go your way."});setEncounter(null);await refresh()}catch(e){toast.error(e instanceof Error?e.message:"Encounter failed")}};const sendTo=async(id:string,amount:number)=>{if(!id||!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid recipient and amount.");await transferLagosCash(id,amount);ding("down");toast.success("Naira sent");await refresh()};
- const startHomeAction=async(action:string,label:string,duration:number)=>{if(homeBusy||homeAction)return;setHomeBusy(true);try{const {data,error}=await supabase.rpc("lagos_hustle_begin_home_action",{_action:action});if(error)throw error;const seconds=Number(data?.duration_seconds??duration);setHomeAction({id:action,label,duration:seconds,started:Date.now()});setHomeProgress(0);}catch(e){toast.error(e instanceof Error?e.message:"Unable to start activity.");}finally{setHomeBusy(false);}};
- useEffect(()=>{if(!homeAction)return;const timer=window.setInterval(()=>{const p=Math.min(1,(Date.now()-homeAction.started)/(homeAction.duration*1000));setHomeProgress(p);if(p>=1){window.clearInterval(timer);void (async()=>{try{const result=await hustleAction(homeAction.id);toast.success(homeAction.label,{description:result.message+(result.cost?" · -"+formatNaira(result.cost):"")});if(result.cost)setMoneyFx({text:"-"+formatNaira(result.cost),positive:false});await refresh();}catch(e){toast.error(e instanceof Error?e.message:"Activity failed.");}finally{setHomeAction(null);setHomeProgress(0);}})();}},100);return()=>window.clearInterval(timer);},[homeAction]);
- const act=async(action:string,label:string)=>{setBusy(action);try{const r=await hustleAction(action);toast.success(label,{description:r.message+(r.reward?" +"+formatNaira(r.reward):"")+(r.cost?" -"+formatNaira(r.cost):"")});if(r.reward){setMoneyFx({text:"+"+formatNaira(r.reward),positive:true});ding("up");}else if(r.cost){setMoneyFx({text:"-"+formatNaira(r.cost),positive:false});ding("down");}window.setTimeout(()=>setMoneyFx(null),1100);await refresh();void getLagosLeaderboard().then(setLeaders).catch(()=>{});}catch(e){toast.error(e instanceof Error?e.message:"Action failed.");}finally{setBusy("");}};
- const rent=[0,8000,45000,200000,1500000][state?.housing_tier??1];const tier=["","Mushin Face-Me-I-Face-You","Yaba Studio Self-Contain","Lekki Phase 1 Luxury Flat","Ikoyi Penthouse / Banana Island Mansion"][state?.housing_tier??1];const rentClock=Math.floor(rentSeconds/60)+":"+String(rentSeconds%60).padStart(2,"0");const rank=leaders.findIndex(x=>x.username===player?.username)+1;
- if(!player)return <div className="grid min-h-screen place-items-center bg-[#05030a] text-white">Entering Lagos Hustle...</div>;
- return <main className="relative min-h-screen overflow-hidden bg-[#05030a] text-white">{moneyFx&&<motion.div initial={{y:20,opacity:0,scale:.8}} animate={{y:-35,opacity:1,scale:1}} exit={{opacity:0}} className={"pointer-events-none fixed left-1/2 top-24 z-[200] -translate-x-1/2 rounded-full px-4 py-2 text-lg font-black shadow-2xl "+(moneyFx.positive?"bg-emerald-400 text-black":"bg-red-400 text-black")}>{moneyFx.text}</motion.div>}{state&&Math.min(Number(state.hunger),Number(state.energy),Number(state.hygiene),Number(state.bladder),Number(state.fun),Number(state.social))<10&&<motion.div initial={{opacity:0}} animate={{opacity:[0,.35,0,.25,0]}} transition={{duration:1.2,repeat:Infinity}} className="pointer-events-none fixed inset-0 z-[150] border-[5px] border-red-500/60 bg-red-500/5"/>}
- <div className="fixed inset-0 z-0"><WorldMap player={player} onPlayerChange={setPlayer} immersive/></div>
- <header className="pointer-events-none fixed left-0 right-0 top-0 z-[90] flex items-start justify-between gap-2 p-3 sm:p-5">
-  <div className="pointer-events-auto flex max-w-[58%] items-center gap-2 rounded-full border border-white/10 bg-[#091511]/85 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="text-xs">◷</span><b className="text-xs">{gameClock.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</b><span className="text-white/30">·</span><span className="text-[10px] text-emerald-200">🙂 {Number(player.happiness??player.mood??90)>=70?"Good mood":"Low mood"}</span><span className="text-[10px] text-white/65">👥 {nearby.length}</span></div>
-  <div className="pointer-events-auto rounded-full border border-emerald-300/20 bg-[#091511]/90 px-3 py-2 text-xs font-black text-emerald-200 shadow-xl">{formatNaira(state?.balance??player.balance??0)}</div>
- </header>
- <div className="fixed left-3 top-[76px] z-[90] flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-[#091511]/85 p-2 shadow-xl backdrop-blur-xl">
-  {stats.slice(0,6).map(([k,l,icon])=>{const value=Number(state?.[k]??75);return <button key={k} onClick={()=>setNeedsOpen(true)} className="flex w-[116px] items-center gap-2 text-left"><span className="w-4 text-center text-xs">{icon}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-emerald-400" style={{width:Math.max(0,Math.min(100,value))+"%"}}/></span></button>;})}
-  <button onClick={()=>setNeedsOpen(true)} className="mt-1 rounded-lg bg-white/10 px-2 py-1 text-[9px] font-black">NEEDS · GOALS · SKILLS</button>
- </div>
- <div className="fixed bottom-[84px] left-3 right-3 z-[90] mx-auto max-w-2xl rounded-[1.7rem] border border-white/15 bg-[#08130f]/90 p-3 shadow-2xl backdrop-blur-2xl">
-  <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><p className="text-[8px] font-black uppercase tracking-[.2em] text-emerald-300">You are at</p><h2 className="truncate text-lg font-black">{locationName}</h2><p className="text-[10px] text-white/45">{state?.active_event||"A new day in Lagos. Make it count."}</p></div><button onClick={()=>setRosterOpen(true)} className="rounded-xl bg-white/10 px-3 py-2 text-[10px] font-bold">👥 {nearby.length} here</button></div>
-  <div className="mt-2 flex gap-1.5 overflow-x-auto">{["Home","Market","Hospital","Beach","Bank","Office"].map(x=><button key={x} onClick={()=>setTab(x==="Market"?"market":"map")} className="shrink-0 rounded-full border border-white/10 bg-white/[.06] px-3 py-1.5 text-[9px] font-bold">{x}</button>)}</div>
-  <div className="mt-2 flex gap-2"><input value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&msg.trim()){void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}}} placeholder="Chat with people nearby..." className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[10px] outline-none"/><button onClick={()=>setRosterOpen(true)} className="rounded-xl bg-white/10 px-3 text-[9px] font-bold">People</button></div>
- </div>
- <nav className="fixed bottom-0 left-0 right-0 z-[95] border-t border-white/10 bg-[#070d0a]/95 px-3 pb-[calc(.6rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl"><div className="mx-auto grid max-w-md grid-cols-4 gap-2">
-  {[[ "dashboard","Home",Home],[ "market","Buy",ShoppingBag],[ "map","Map",Map],[ "phone","Phone",Smartphone]].map(([id,label,Icon]:any)=><button key={id} onClick={()=>id==="phone"?setPhoneOpen(true):id==="dashboard"?setHomeSceneOpen(true):setTab(id)} className={"flex flex-col items-center gap-1 rounded-xl py-2 text-[9px] font-black "+(tab===id?"bg-emerald-400/15 text-emerald-200":"text-white/45")}><Icon size={18}/>{label}</button>)}
- </div></nav>
- {tab!=="world"&&tab!=="phone"&&<div className="fixed inset-x-2 bottom-[150px] top-[130px] z-[85] overflow-y-auto rounded-[1.5rem] border border-white/10 bg-[#080a0c]/95 shadow-2xl backdrop-blur-xl">{tab==="dashboard"?<div className="p-3"><h2 className="mb-3 text-lg font-black">Your life</h2>{state&&<div className="grid grid-cols-2 gap-2">{stats.map(([k,l,i])=><Bar key={k} label={l} value={Number(state[k])} icon={i}/>)}</div>}<div className="mt-3"><Action icon={Home} title="Enter furnished home" sub={tier} onClick={()=>setHomeSceneOpen(true)}/><Action icon={BriefcaseBusiness} title="Career ladder" sub="Build your skills and income" onClick={()=>setShowCareer(v=>!v)}/>{showCareer&&<div className="mt-2 grid gap-2"><Action icon={Smartphone} title="Tech: CcHub Intern" sub="₦25k · +5 Tech" onClick={()=>void act(HUSTLE_ACTIONS.tech_shift,"Intern shift")} disabled={!!busy}/><Action icon={ShoppingBag} title="Balogun Trader" sub="₦15k–₦35k" onClick={()=>void act(HUSTLE_ACTIONS.market_shift,"Market shift")} disabled={!!busy}/></div>}</div></div>:tab==="market"?<MarketPanel onRefresh={refresh}/>:tab==="trading"?<TradingPanel onRefresh={refresh}/>:tab==="social"?<SocialFeed/>:tab==="inventory"?<InventoryPanel onRefresh={refresh}/>:tab==="housing"?<div className="p-4"><h2 className="mb-2 text-lg font-black">Housing</h2><p className="text-xs text-white/50">{tier} · Rent due in {rentClock}</p></div>:tab==="map"?<WorldMap player={player} onPlayerChange={setPlayer}/>:null}</div>}
+create table if not exists public.lagos_hustle_home_actions (
+ player_id uuid primary key references public.players(id) on delete cascade,
+ action text not null,
+ started_at timestamptz not null,
+ ready_at timestamptz not null
+);
+alter table public.lagos_hustle_home_actions enable row level security;
+drop policy if exists "Players can view own home action" on public.lagos_hustle_home_actions;
+create policy "Players can view own home action" on public.lagos_hustle_home_actions
+ for select using (player_id in (select id from public.players where user_id=auth.uid()));
 
- {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} onExit={()=>{setHomeSceneOpen(false);setHomeAction(null);}} onAction={(id,label,duration)=>void startHomeAction(id,label,duration)} action={homeAction} progress={homeProgress} onCancel={()=>{void supabase.rpc("lagos_hustle_cancel_home_action").then(({error})=>{if(error)toast.error(error.message);});setHomeAction(null);setHomeProgress(0);}}/>}
- {needsOpen&&<div className="fixed inset-0 z-[150] flex items-end bg-black/65 p-3 backdrop-blur-sm" onClick={()=>setNeedsOpen(false)}><section onClick={e=>e.stopPropagation()} className="max-h-[75vh] w-full overflow-y-auto rounded-[2rem] border border-white/10 bg-[#0b1510] p-5"><div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-black">Needs · Goals · Skills · People · Career</h2><button onClick={()=>setNeedsOpen(false)}>✕</button></div>{state&&<div className="grid grid-cols-2 gap-2">{stats.map(([k,l,i])=><Bar key={k} label={l} value={Number(state[k])} icon={i}/>)}</div>}<div className="mt-4 grid grid-cols-2 gap-2"><Skill label="Tech" value={state?.tech_skill??0} icon="💻"/><Skill label="Haggling" value={state?.haggling??0} icon="🤝"/><Skill label="Street smarts" value={state?.street_smarts??0} icon="🧠"/><Skill label="Corporate influence" value={state?.corporate_influence??0} icon="🏢"/></div><div className="mt-4 grid grid-cols-3 gap-2"><button onClick={()=>toast.info("Daily goal: explore a new place and complete a work shift.")} className="rounded-xl bg-white/5 p-3 text-xs font-bold">🎯 Goals</button><button onClick={()=>{setNeedsOpen(false);setRosterOpen(true)}} className="rounded-xl bg-white/5 p-3 text-xs font-bold">👥 People</button><button onClick={()=>{setNeedsOpen(false);setShowCareer(true);setTab("dashboard")}} className="rounded-xl bg-white/5 p-3 text-xs font-bold">💼 Career</button></div></section></div>}
- {phoneOpen&&<div className="fixed inset-0 z-[160] bg-black/70" onClick={()=>setPhoneOpen(false)}><div onClick={e=>e.stopPropagation()} className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-[2rem] bg-[#0c1010] p-3"><div className="mb-3 flex justify-between"><b>VibeOS</b><button onClick={()=>setPhoneOpen(false)}>✕</button></div><GidiPhone player={player} onTransfer={sendTo}/></div></div>}
- {selectedPlayer&&<div className="fixed inset-0 z-[100] grid place-items-end bg-black/65 p-3 backdrop-blur-sm" onClick={()=>setSelectedPlayer(null)}><motion.div initial={{y:40,opacity:0}} animate={{y:0,opacity:1}} onClick={e=>e.stopPropagation()} className="w-full max-w-md rounded-[2rem] border border-white/10 bg-[#0c0911] p-5 shadow-2xl"><div className="flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-purple-500/30 to-emerald-400/20 text-xl font-black">{selectedPlayer.display_name.slice(0,2).toUpperCase()}</div><div className="min-w-0 flex-1"><h2 className="truncate text-xl font-black">{selectedPlayer.display_name}</h2><p className="text-xs text-white/35">@{selectedPlayer.username} · {selectedPlayer.background.replaceAll("_"," ")}</p></div><button onClick={()=>setSelectedPlayer(null)} className="text-white/30">×</button></div><div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/[.04] p-3"><small className="text-[9px] text-white/30">NET WORTH</small><b className="mt-1 block text-sm text-emerald-200">{formatNaira(selectedPlayer.net_worth)}</b></div><div className="rounded-xl bg-white/[.04] p-3"><small className="text-[9px] text-white/30">HOUSING</small><b className="mt-1 block text-sm text-amber-200">{formatNaira(selectedPlayer.housing_value)}</b></div></div><div className="mt-4 flex gap-2"><input type="number" min="1" value={transfer} onChange={e=>setTransfer(e.target.value)} placeholder="Amount to send" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-xs outline-none"/><button onClick={async()=>{try{const receiver=(selectedPlayer as LeaderboardRow & {user_id?:string}).user_id;if(!receiver)throw new Error("Player transfer ID unavailable.");await transferLagosCash(receiver,Number(transfer),"cash");toast.success("Cash sent");setTransfer("");await refresh();}catch(e){toast.error(e instanceof Error?e.message:"Transfer failed.");}}} className="rounded-xl bg-emerald-500 px-4 py-3 text-xs font-black text-black">Send Cash</button></div><p className="mt-2 text-[9px] text-white/25">Direct transfers use a secure Supabase RPC.</p></motion.div></div>}
- </main>;
-}
+create or replace function public.lagos_hustle_cancel_home_action()
+returns json language plpgsql security definer set search_path=public as $$
+declare pid uuid; removed integer;
+begin
+ select id into pid from public.players where user_id=auth.uid();
+ if pid is null then raise exception 'Player not found'; end if;
+ delete from public.lagos_hustle_home_actions where player_id=pid;
+ get diagnostics removed = row_count;
+ return json_build_object('cancelled',removed>0);
+end $$;
+grant execute on function public.lagos_hustle_cancel_home_action() to authenticated;
+
+create table if not exists public.lagos_hustle_work_shifts (
+ player_id uuid primary key references public.players(id) on delete cascade,
+ action text not null,
+ started_at timestamptz not null,
+ ready_at timestamptz not null,
+ cooldown_until timestamptz not null default now(),
+ finished boolean not null default false
+);
+alter table public.lagos_hustle_work_shifts enable row level security;
+drop policy if exists "Players can view own work shift" on public.lagos_hustle_work_shifts;
+create policy "Players can view own work shift" on public.lagos_hustle_work_shifts
+ for select using (player_id in (select id from public.players where user_id=auth.uid()));
+
+create table if not exists public.lagos_hustle_work_history (
+ id bigserial primary key,
+ player_id uuid not null references public.players(id) on delete cascade,
+ action text not null,
+ finished_at timestamptz not null default now()
+);
+create index if not exists lagos_hustle_work_history_lookup on public.lagos_hustle_work_history(player_id,action,finished_at desc);
+alter table public.lagos_hustle_work_history enable row level security;
+
+-- Home activities: sleep only when tired, and it takes longer. Jobs are no longer home actions.
+alter table public.lagos_hustle_home_actions drop constraint if exists lagos_hustle_home_actions_action_check;
+alter table public.lagos_hustle_home_actions add constraint lagos_hustle_home_actions_action_check check (action in ('eat_amala','bath','restroom','sleep','tech_shift','watch_tv'));
+
+create or replace function public.lagos_hustle_begin_home_action(_action text)
+returns json language plpgsql security definer set search_path=public as $$
+declare pid uuid; duration integer; existing public.lagos_hustle_home_actions; current_energy numeric;
+begin
+ select id into pid from public.players where user_id=auth.uid() for update;
+ if pid is null then raise exception 'Player not found'; end if;
+ if _action not in ('eat_amala','bath','restroom','sleep','watch_tv') then raise exception 'Invalid home activity'; end if;
+ if _action='sleep' then
+  select energy into current_energy from public.lagos_hustle_state where player_id=pid;
+  if coalesce(current_energy,0)>35 then raise exception 'You are not tired enough to sleep yet.'; end if;
+ end if;
+ duration:=case _action when 'eat_amala' then 8 when 'bath' then 12 when 'restroom' then 5 when 'watch_tv' then 10 else 30 end;
+ select * into existing from public.lagos_hustle_home_actions where player_id=pid for update;
+ if found and existing.ready_at>now() then raise exception 'Finish your current home activity first.'; end if;
+ insert into public.lagos_hustle_home_actions(player_id,action,started_at,ready_at) values(pid,_action,now(),now()+make_interval(secs=>duration))
+ on conflict(player_id) do update set action=excluded.action,started_at=excluded.started_at,ready_at=excluded.ready_at;
+ return json_build_object('action',_action,'duration_seconds',duration,'ready_at',now()+make_interval(secs=>duration));
+end $$;
+grant execute on function public.lagos_hustle_begin_home_action(text) to authenticated;
+
+create or replace function public.lagos_hustle_begin_work_shift(_action text)
+returns json language plpgsql security definer set search_path=public as $$
+declare pid uuid; s public.lagos_hustle_state; w public.lagos_hustle_work_shifts; duration integer; energy_cost numeric; wait_s integer;
+begin
+ select id into pid from public.players where user_id=auth.uid() for update;
+ if pid is null then raise exception 'Player not found'; end if;
+ if _action not in ('tech_shift','frontend_dev','tech_lead','market_shift','wholesale','import_export','management','bank_manager','md','creator','brand_deal') then raise exception 'Invalid job'; end if;
+ select * into s from public.lagos_hustle_state where player_id=pid for update;
+ if s.hospitalized then raise exception 'You are hospitalized. Recover first.'; end if;
+ duration:=case _action when 'tech_shift' then 30 when 'frontend_dev' then 45 when 'tech_lead' then 75 when 'market_shift' then 40 when 'wholesale' then 60 when 'import_export' then 90 when 'management' then 50 when 'bank_manager' then 70 when 'md' then 120 when 'creator' then 30 else 60 end;
+ energy_cost:=case _action when 'tech_shift' then 30 when 'frontend_dev' then 35 when 'tech_lead' then 45 when 'market_shift' then 40 when 'wholesale' then 45 when 'import_export' then 55 when 'management' then 35 when 'bank_manager' then 45 when 'md' then 50 when 'creator' then 20 else 0 end;
+ if _action='frontend_dev' and s.tech_skill<25 then raise exception 'Frontend Dev requires Tech Skill 25.'; end if;
+ if _action='tech_lead' and s.tech_skill<70 then raise exception 'Senior Tech Lead requires Tech Skill 70.'; end if;
+ if _action='wholesale' and s.haggling<30 then raise exception 'Wholesale Distributor requires Haggling 30.'; end if;
+ if _action='import_export' and (s.street_smarts<60 or s.haggling<60) then raise exception 'Import/Export requires Street Smarts 60 and Haggling 60.'; end if;
+ if _action='management' and s.corporate_influence<15 then raise exception 'Management Trainee requires Corporate Influence 15.'; end if;
+ if _action='bank_manager' and s.corporate_influence<50 then raise exception 'Bank Manager requires Corporate Influence 50.'; end if;
+ if _action='md' and s.corporate_influence<80 then raise exception 'V.I. Managing Director requires Corporate Influence 80.'; end if;
+ if _action='brand_deal' and s.social_status<70 then raise exception 'Brand deals require Social Status 70.'; end if;
+ if energy_cost>s.energy then raise exception 'Not enough Energy for this shift. Rest first.'; end if;
+ select * into w from public.lagos_hustle_work_shifts where player_id=pid for update;
+ if found then
+  if not w.finished and w.ready_at>now() then raise exception 'Finish your current shift first.'; end if;
+  if w.cooldown_until>now() then
+   wait_s:=ceil(extract(epoch from (w.cooldown_until-now())))::int;
+   raise exception 'You need to rest for % more seconds before another shift.', wait_s;
+  end if;
+ end if;
+ insert into public.lagos_hustle_work_shifts(player_id,action,started_at,ready_at,cooldown_until,finished)
+ values(pid,_action,now(),now()+make_interval(secs=>duration),now(),false)
+ on conflict(player_id) do update set action=excluded.action,started_at=excluded.started_at,ready_at=excluded.ready_at,cooldown_until=excluded.cooldown_until,finished=false;
+ return json_build_object('action',_action,'duration_seconds',duration,'energy_cost',energy_cost,'ready_at',now()+make_interval(secs=>duration));
+end $$;
+grant execute on function public.lagos_hustle_begin_work_shift(text) to authenticated;
+
+create or replace function public.lagos_hustle_cancel_work_shift()
+returns json language plpgsql security definer set search_path=public as $$
+declare pid uuid; removed integer;
+begin
+ select id into pid from public.players where user_id=auth.uid();
+ if pid is null then raise exception 'Player not found'; end if;
+ delete from public.lagos_hustle_work_shifts where player_id=pid and finished=false;
+ get diagnostics removed = row_count;
+ return json_build_object('cancelled',removed>0);
+end $$;
+grant execute on function public.lagos_hustle_cancel_work_shift() to authenticated;
+
+create or replace function public.lagos_hustle_work_status()
+returns json language plpgsql security definer set search_path=public as $$
+declare pid uuid; w public.lagos_hustle_work_shifts;
+begin
+ select id into pid from public.players where user_id=auth.uid();
+ if pid is null then return json_build_object('active',false,'cooldown_seconds',0); end if;
+ select * into w from public.lagos_hustle_work_shifts where player_id=pid;
+ if not found then return json_build_object('active',false,'cooldown_seconds',0); end if;
+ return json_build_object(
+  'active',(not w.finished),
+  'action',w.action,
+  'duration_seconds',greatest(1,round(extract(epoch from (w.ready_at-w.started_at)))::int),
+  'seconds_left',greatest(0,ceil(extract(epoch from (w.ready_at-now())))::int),
+  'cooldown_seconds',greatest(0,ceil(extract(epoch from (w.cooldown_until-now())))::int)
+ );
+end $$;
+grant execute on function public.lagos_hustle_work_status() to authenticated;
+
+create or replace function public.lagos_hustle_action(_action text)
+returns json language plpgsql security definer set search_path=public as $$
+declare pid uuid;s public.lagos_hustle_state;p public.players;cost bigint:=0;reward bigint:=0;energy_cost numeric:=0;message text:='';skill_gain numeric:=0;new_h numeric;new_e numeric;new_hy numeric;new_b numeric;new_f numeric;new_s numeric;new_health numeric; payout_mult numeric:=1; is_job boolean:=false; dim numeric:=1; repeats integer:=0;
+begin
+ select id into pid from public.players where user_id=auth.uid();if pid is null then raise exception 'Player not found';end if;select * into s from public.lagos_hustle_state where player_id=pid for update;select * into p from public.players where id=pid for update;
+ is_job:=_action in ('tech_shift','frontend_dev','tech_lead','market_shift','wholesale','import_export','management','bank_manager','md','creator','brand_deal');
+ if _action in ('eat_amala','bath','restroom','sleep','watch_tv') then
+   if not exists(select 1 from public.lagos_hustle_home_actions a where a.player_id=pid and a.action=_action and a.ready_at<=now()) then
+     raise exception 'This home activity has not finished yet. Start it from your home scene and wait for the timer.';
+   end if;
+ end if;
+ if is_job then
+   if not exists(select 1 from public.lagos_hustle_work_shifts w where w.player_id=pid and w.action=_action and not w.finished and w.ready_at<=now()) then
+     raise exception 'Start this shift and wait for the timer before collecting pay.';
+   end if;
+ end if;
+ if s.hospitalized and _action<>'hospital' then raise exception 'You are hospitalized. Recover first.';end if;
+ if s.active_event like 'Market price surge%' and coalesce(s.event_expires_at,now())>now() then payout_mult:=2;end if;
+ if s.hunger<20 or s.energy<20 then payout_mult:=payout_mult*.5;end if;
+ if _action='watch_tv' then new_f=least(100,s.fun+15);message='You watched TV and unwound.';
+ elsif _action='eat_amala' then cost=1200;new_h=least(100,s.hunger+35);new_health=least(100,s.health+5);new_b=greatest(0,s.bladder-10);message='Amala + Ewedu + assorted restored you.';
+ elsif _action='tech_shift' then energy_cost=30;reward=3000*payout_mult;skill_gain=5;message='CcHub Tech Intern shift complete.';
+ elsif _action='frontend_dev' then if s.tech_skill<25 then raise exception 'Frontend Dev requires Tech Skill 25.';end if;energy_cost=35;reward=15000*payout_mult;skill_gain=7;message='Frontend Developer shift complete.';
+ elsif _action='tech_lead' then if s.tech_skill<70 then raise exception 'Senior Tech Lead requires Tech Skill 70.';end if;energy_cost=45;reward=44000*payout_mult;skill_gain=4;message='Senior Tech Lead shift complete.';
+ elsif _action='market_shift' then energy_cost=40;reward=(2000+floor(random()*2701))*payout_mult;skill_gain=4;message='Balogun Trader shift complete.';
+ elsif _action='wholesale' then if s.haggling<30 then raise exception 'Wholesale Distributor requires Haggling 30.';end if;energy_cost=45;reward=(5000+floor(random()*7701))*payout_mult;skill_gain=5;message='Wholesale distribution run complete.';
+ elsif _action='import_export' then if s.street_smarts<60 or s.haggling<60 then raise exception 'Import/Export requires Street Smarts 60 and Haggling 60.';end if;energy_cost=55;reward=(12500+floor(random()*31251))*payout_mult;message='Import/Export deal settled.';
+ elsif _action='management' then if s.corporate_influence<15 then raise exception 'Management Trainee requires Corporate Influence 15.';end if;energy_cost=35;reward=9000*payout_mult;message='Management Trainee shift complete.';
+ elsif _action='bank_manager' then if s.corporate_influence<50 then raise exception 'Bank Manager requires Corporate Influence 50.';end if;energy_cost=45;reward=22500*payout_mult;message='Bank Manager shift complete.';
+ elsif _action='md' then if s.corporate_influence<80 then raise exception 'V.I. Managing Director requires Corporate Influence 80.';end if;energy_cost=50;reward=37500*payout_mult;message='V.I. Managing Director shift complete.';
+ elsif _action='creator' then energy_cost=20;new_s=least(100,s.social_status+8);reward=(1500+floor(random()*1901))*payout_mult;message='Reel posted — social status boosted.';
+ elsif _action='brand_deal' then if s.social_status<70 then raise exception 'Brand deals require Social Status 70.';end if;reward=19000*payout_mult;message='Brand deal paid.';
+ elsif _action='quilox' then cost=25000;energy_cost=20;new_f=least(100,s.fun+50);new_s=least(100,s.social_status+30);message='Quilox boosted Fun and Social Status.';
+ elsif _action='club_cubana' then cost=40000;energy_cost=25;new_f=least(100,s.fun+55);new_s=least(100,s.social_status+35);message='Club Cubana night out complete.';
+ elsif _action='beach' then cost=5000;new_f=least(100,s.fun+20);new_s=least(100,s.social_status+15);message='Elegushi Beach refreshed you.';
+ elsif _action='bath' then new_hy=100;message='Fresh! Hygiene restored.';
+ elsif _action='restroom' then new_b=100;message='Bladder restored.';
+ elsif _action='sleep' then if s.energy>35 then raise exception 'You are not tired enough to sleep yet.';end if;new_e=least(100,s.energy+60);new_h=greatest(0,s.hunger-8);message='You slept and recovered Energy. You can only sleep again once you are tired.';
+ elsif _action='crypto' then cost=50000;if random()<.5 then reward=75000+floor(random()*150001);else reward=0;end if;message=case when reward>0 then 'Crypto/FX win — volatile market paid.' else 'Crypto/FX loss — the market moved against you.' end;
+ elsif _action='pos_setup' then cost=100000;if p.balance<cost then raise exception 'POS setup needs ₦100,000.';end if;insert into public.lagos_hustle_pos(player_id) values(pid) on conflict do nothing;message='POS stand opened.';
+ elsif _action='pos_collect' then reward=coalesce((select greatest(0,extract(epoch from(now()-last_yield_at))/3600)::bigint*hourly_yield from public.lagos_hustle_pos where player_id=pid and enabled),0);update public.lagos_hustle_pos set last_yield_at=now() where player_id=pid;message='POS yield collected.';
+ elsif _action='hospital' then cost=30000;if p.balance<cost then raise exception 'Hospital recovery needs ₦30,000.';end if;new_h=60;new_e=60;new_health=100;new_hy=70;new_b=70;new_f=60;new_s=60;message='Emergency recovery complete.';
+ elsif _action='generator' then cost=15000;new_health=least(100,s.health+5);message='Generator fuel bought; home power restored.';
+ elsif _action='airtime' then cost=1000;message='Airtime sent.';
+ else raise exception 'Unknown action';end if;
+ if is_job and reward>0 then
+   select count(*) into repeats from public.lagos_hustle_work_history h where h.player_id=pid and h.action=_action and h.finished_at>now()-interval '30 minutes';
+   dim:=greatest(.4,1-.12*repeats);
+   reward:=floor(reward*dim);
+   if dim<1 then message:=message||' Diminishing returns x'||round(dim,2)||' for repeating this job.'; end if;
+ end if;
+ if cost>0 and p.balance<cost then raise exception 'Insufficient funds.';end if;if energy_cost>s.energy then raise exception 'Not enough Energy.';end if;
+ new_h:=coalesce(new_h,s.hunger);new_e:=coalesce(new_e,s.energy-energy_cost);new_hy:=coalesce(new_hy,s.hygiene);new_b:=coalesce(new_b,s.bladder);new_f:=coalesce(new_f,s.fun);new_s:=coalesce(new_s,s.social_status);new_health:=coalesce(new_health,s.health);
+ update public.players set balance=balance-cost+reward,updated_at=now() where id=pid;
+ update public.lagos_hustle_state set hunger=new_h,energy=new_e,hygiene=new_hy,bladder=new_b,fun=new_f,social=new_s,health=new_health,tech_skill=least(100,tech_skill+case when _action in ('tech_shift','frontend_dev','tech_lead') then skill_gain else 0 end),haggling=least(100,haggling+case when _action in ('market_shift','wholesale','import_export') then skill_gain else 0 end),street_smarts=least(100,street_smarts+case when _action in ('market_shift','import_export') then skill_gain else 0 end),corporate_influence=least(100,corporate_influence+case when _action in ('management','bank_manager','md') then 5 else 0 end),social_status=new_s,hospitalized=case when _action='hospital' then false else (new_health<=0 or new_h<=0) end,updated_at=now() where player_id=pid;
+ delete from public.lagos_hustle_home_actions where player_id=pid and action=_action;
+ if is_job then
+   insert into public.lagos_hustle_work_history(player_id,action) values(pid,_action);
+   delete from public.lagos_hustle_work_history where player_id=pid and finished_at<now()-interval '1 day';
+   update public.lagos_hustle_work_shifts set finished=true,cooldown_until=now()+make_interval(secs=>20+floor(extract(epoch from(ready_at-started_at))/3)) where player_id=pid;
+ end if;
+ return json_build_object('message',message,'cost',cost,'reward',reward,'balance',(select balance from public.players where id=pid));
+end $$;
+grant execute on function public.lagos_hustle_action(text) to authenticated;
