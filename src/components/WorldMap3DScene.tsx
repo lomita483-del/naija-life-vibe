@@ -1,13 +1,13 @@
 import { Html, Instance, Instances, RoundedBox, useGLTF } from "@react-three/drei";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, useState } from "react";
 import * as THREE from "three";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import type { ComponentRef, RefObject } from "react";
 import { OrbitControls } from "@react-three/drei";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
-import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
+import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, WALK_BASE_SPEED, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
 const WORLD = 112;
@@ -187,7 +187,7 @@ function Waterfront(){return <group position={[48,0,0]}><mesh rotation={[-Math.P
 // The OBJ files are loaded without their .mtl: materials are re-created by name below so each
 // car can be painted in its own body colour. Car front is +Z, which matches the driving code.
 // ---------------------------------------------------------------------------
-const CARS_DIR="/models/cars/";
+const CARS_DIR="/models/";
 type CarFile="NormalCar1"|"NormalCar2"|"SUV"|"SportsCar"|"SportsCar2"|"Taxi";
 const CAR_MODELS:CarFile[]=["NormalCar1","NormalCar2","SUV","SportsCar","SportsCar2"];
 const BODY_MATERIALS=new Set(["Yellow","Blue","LightBlue","Orange","White"]);
@@ -224,11 +224,11 @@ function paintCar(model:THREE.Object3D,color:string,file:string){
  // A missing file makes the dev server return an HTML page, which parses to an empty model.
  if(!meshes)throw new Error("Car model is empty or missing: "+file);
 }
-function CarModel({file,color,scale}:{file:CarFile;color:string;scale:number}){
+function CarModel({file,color,scale,lift=-.16}:{file:CarFile;color:string;scale:number;lift?:number}){
  const source=useLoader(OBJLoader,CARS_DIR+file+".obj");
  const model=useMemo(()=>{const copy=source.clone(true);paintCar(copy,color,file);return copy;},[source,color,file]);
  // The model's wheels sit at y=0; Traffic positions each car group .18 above the road.
- return <group position={[0,-.16,0]}><primitive object={model} scale={scale}/></group>;
+ return <group position={[0,lift,0]}><primitive object={model} scale={scale}/></group>;
 }
 function CarBox({kind,color}:{kind:string;color:string}){
  return <><mesh castShadow><boxGeometry args={[kind==="danfo"?2.5:kind==="okada"?1.15:1.55,.72,kind==="danfo"?.95:kind==="okada"?.48:.78]}/><meshStandardMaterial color={color} roughness={.55}/></mesh><mesh position={[0,.22,.405]}><boxGeometry args={[kind==="danfo"?1.65:.9,.24,.025]}/><meshStandardMaterial color="#8db8c1" metalness={.25} roughness={.25}/></mesh><mesh position={[0,-.3,0]}><boxGeometry args={[1.7,.12,.9]}/><meshStandardMaterial color="#202426"/></mesh></>;
@@ -245,15 +245,116 @@ function Traffic({lite=false}:{lite?:boolean}){
  })}</group>;
 }
 function Pedestrians(){const people=useMemo(()=>Array.from({length:22},(_,i)=>({x:((i*19)%78)-39,z:((i*31)%78)-39,phase:i*.7,color:["#b36b4b","#263e54","#d2b18c","#536d50"][i%4]})),[]);const refs=useRef<(THREE.Group|null)[]>([]);useFrame(({clock})=>refs.current.forEach((g,i)=>{if(!g)return;const p=people[i];g.position.x=p.x+Math.sin(clock.elapsedTime*.22+p.phase)*.8;g.position.z=p.z+Math.cos(clock.elapsedTime*.2+p.phase)*.8;g.rotation.y=clock.elapsedTime*.2+p.phase;}));return <group>{people.map((p,i)=><group key={i} ref={el=>{refs.current[i]=el;}} position={[p.x,0,p.z]}><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={p.color}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></group>)}</group>}
-function Avatar({start,end,moving,player,animation}:{start:[number,number];end:[number,number];moving:boolean;player:Player;animation?:string}){
- const group=useRef<THREE.Group | null>(null),progress=useRef(1),index=useRef(0);
- const snap=(v:number)=>clamp(Math.round(v/14)*14,-42,42);
- const path=useMemo(()=>{const[sx,sz]=start,[ex,ez]=end,rx=snap(sx),rz=snap(ez);return[new THREE.Vector3(sx,.1,sz),new THREE.Vector3(rx,.1,sz),new THREE.Vector3(rx,.1,rz),new THREE.Vector3(ex,.1,rz),new THREE.Vector3(ex,.1,ez)];},[start,end]);
- useEffect(()=>{if(moving){progress.current=0;index.current=0;}},[moving,end]);
- useFrame((_,dt)=>{if(!group.current)return;if(!moving){group.current.position.set(end[0],.1,end[1]);return;}const a=path[index.current],b=path[Math.min(index.current+1,path.length-1)];if(!a||!b)return;const d=Math.max(.1,a.distanceTo(b));progress.current=Math.min(1,progress.current+dt/Math.max(.18,d*.09));const t=progress.current<.5?2*progress.current**2:1-(-2*progress.current+2)**2/2;group.current.position.lerpVectors(a,b,t);group.current.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);if(progress.current>=1&&index.current<path.length-2){index.current++;progress.current=0;}});
- return <group ref={group} position={[start[0],.1,start[1]]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={moving?"walk":(animation||"idle")} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/></group>;
+// ---------------------------------------------------------------------------
+// Movement: constant-speed walking (animation speed follows the real speed) and vehicle rides.
+// ---------------------------------------------------------------------------
+const WALK_SPEED=2.4;                                              // world units / second on foot
+const RIDE_SPEED:Record<string,number>={danfo:6,uber:9,indrive:8,suv:9};
+const RIDE_LOOK:Record<string,{file:CarFile;color:string;scale:number}>={
+ danfo:{file:"Taxi",color:"#f2c431",scale:.62},
+ uber:{file:"NormalCar1",color:"#1f2933",scale:.5},
+ indrive:{file:"SportsCar2",color:"#2e9e5b",scale:.5},
+ suv:{file:"SUV",color:"#3b4a5a",scale:.5},
+};
+const snapRoad=(v:number)=>clamp(Math.round(v/14)*14,-42,42);
+function tripPath(start:[number,number],end:[number,number]){
+ const[sx,sz]=start,[ex,ez]=end,rx=snapRoad(sx),rz=snapRoad(ez);
+ return[new THREE.Vector3(sx,.1,sz),new THREE.Vector3(rx,.1,sz),new THREE.Vector3(rx,.1,rz),new THREE.Vector3(ex,.1,rz),new THREE.Vector3(ex,.1,ez)];
 }
-function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:[number,number];onSelect?:(p:NearbyPlayer)=>void}){const ref=useRef<THREE.Group>(null);useFrame((_,dt)=>{if(ref.current){ref.current.position.x=THREE.MathUtils.damp(ref.current.position.x,position[0],5,dt);ref.current.position.z=THREE.MathUtils.damp(ref.current.position.z,position[1],5,dt);}});return <group ref={ref} position={[position[0]-2,0,position[1]-2]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation="idle" scale={.72}/></group>}
+/** How long a ride along the city roads takes, used by the map so the player arrives when the vehicle does. */
+export function tripSeconds(start:[number,number],end:[number,number],mode:string){
+ const path=tripPath(start,end);
+ let len=0;for(let i=1;i<path.length;i++)len+=path[i].distanceTo(path[i-1]);
+ return len/(RIDE_SPEED[mode]??8);
+}
+/** Turn smoothly towards an angle instead of snapping. */
+function faceAngle(g:THREE.Object3D,target:number,dt:number,rate=10){
+ const diff=((target-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+ g.rotation.y+=diff*(1-Math.exp(-rate*dt));
+}
+function Avatar({start,end,moving,player,animation,rideMode=null}:{start:[number,number];end:[number,number];moving:boolean;player:Player;animation?:string;rideMode?:string|null}){
+ const group=useRef<THREE.Group | null>(null),dist=useRef(0),speedRef=useRef(0);
+ const[walking,setWalking]=useState(false);
+ const path=useMemo(()=>tripPath(start,end),[start[0],start[1],end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ const lengths=useMemo(()=>path.slice(1).map((p,i)=>p.distanceTo(path[i])),[path]);
+ const total=useMemo(()=>lengths.reduce((a,b)=>a+b,0),[lengths]);
+ const look=rideMode?RIDE_LOOK[rideMode]:undefined;
+ const riding=moving&&!!look;
+ useEffect(()=>{if(moving)dist.current=0;},[moving,end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ useFrame((_,dt)=>{
+  const g=group.current;if(!g)return;
+  if(!moving){g.position.set(end[0],.1,end[1]);speedRef.current=0;if(walking)setWalking(false);return;}
+  const v=riding?(RIDE_SPEED[rideMode as string]??8):WALK_SPEED;
+  dist.current=Math.min(total,dist.current+v*dt);
+  let d=dist.current,i=0;
+  while(i<lengths.length-1&&d>lengths[i]){d-=lengths[i];i++;}
+  const a=path[i],b=path[Math.min(i+1,path.length-1)];
+  g.position.lerpVectors(a,b,Math.min(1,d/Math.max(.001,lengths[i]??.001)));
+  const dx=b.x-a.x,dz=b.z-a.z;
+  if(Math.hypot(dx,dz)>.001)faceAngle(g,Math.atan2(dx,dz),dt);
+  const arrived=dist.current>=total;
+  speedRef.current=arrived?0:v;
+  const w=!arrived&&!riding;
+  if(w!==walking)setWalking(w);
+ });
+ const ride=look?<CarBox kind="car" color={look.color}/>:null;
+ return <group ref={group} position={[start[0],.1,start[1]]}>
+  {riding&&look
+   ?<GlbBoundary fallback={ride}><Suspense fallback={ride}><CarModel file={look.file} color={look.color} scale={look.scale} lift={-.08}/></Suspense></GlbBoundary>
+   :<PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>}
+ </group>;
+}
+function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:[number,number];onSelect?:(p:NearbyPlayer)=>void}){
+ const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
+ const[walking,setWalking]=useState(false);
+ useFrame((_,dt)=>{
+  const g=ref.current;if(!g)return;
+  const px=g.position.x,pz=g.position.z;
+  g.position.x=THREE.MathUtils.damp(g.position.x,position[0],5,dt);
+  g.position.z=THREE.MathUtils.damp(g.position.z,position[1],5,dt);
+  const dx=g.position.x-px,dz=g.position.z-pz,v=Math.hypot(dx,dz)/Math.max(dt,.001);
+  speedRef.current=v;
+  if(v>.25)faceAngle(g,Math.atan2(dx,dz),dt);
+  const w=v>.25;if(w!==walking)setWalking(w);
+ });
+ return <group ref={ref} position={[position[0]-2,0,position[1]-2]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
+}
+
+// ---------------------------------------------------------------------------
+// City NPCs: the same character model as the player, walking along the pavements.
+// ---------------------------------------------------------------------------
+type Npc={id:number;axis:"x"|"z";lane:number;side:number;from:number;len:number;speed:number;dwell:number;phase:number;hair:string;skin:string;scale:number};
+const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"];
+const NPC_SKIN=["#ffffff","#e2c3a6","#c89d7c","#a97a5a","#8f6446","#f3d9c0"];
+const NPC_ROUTES:[("x"|"z"),number,number,number,number][]=[
+ // axis, road line, side of the road, start, length
+ ["z",0,-3.7,-30,24],["z",28,3.7,-20,30],["z",-28,3.7,10,28],["z",42,-3.7,-10,26],["z",-42,-3.7,-35,26],
+ ["x",0,3.7,-36,32],["x",28,-3.7,-10,30],["x",-28,3.7,6,34],["x",42,3.7,-24,28],["x",-42,-3.7,0,30],
+];
+const NPCS:Npc[]=NPC_ROUTES.map(([axis,lane,side,from,len],i)=>({id:i,axis,lane,side,from,len,speed:1.1+(i%4)*.2,dwell:2+(i%3)*1.5,phase:i*3.7,hair:NPC_HAIR[i%NPC_HAIR.length],skin:NPC_SKIN[i%NPC_SKIN.length],scale:.72+(i%3)*.04}));
+function CityPerson({npc}:{npc:Npc}){
+ const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
+ const[walking,setWalking]=useState(false);
+ const walkT=npc.len/npc.speed,cycle=2*(walkT+npc.dwell);
+ useFrame(({clock},dt)=>{
+  const g=ref.current;if(!g)return;
+  const t=(clock.elapsedTime+npc.phase)%cycle;
+  let u=0,dir=1,w=true;
+  if(t<walkT){u=t/walkT;dir=1;}
+  else if(t<walkT+npc.dwell){u=1;dir=1;w=false;}
+  else if(t<2*walkT+npc.dwell){u=1-(t-walkT-npc.dwell)/walkT;dir=-1;}
+  else{u=0;dir=-1;w=false;}
+  const along=npc.from+u*npc.len;
+  if(npc.axis==="z")g.position.set(npc.lane+npc.side,0,along);else g.position.set(along,0,npc.lane+npc.side);
+  faceAngle(g,npc.axis==="z"?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2),dt,8);
+  speedRef.current=w?npc.speed:0;
+  if(w!==walking)setWalking(w);
+ });
+ return <group ref={ref}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:npc.hair}} skinTint={npc.skin} scale={npc.scale}/></group>;
+}
+function CityPeople(){
+ return <group>{NPCS.map(n=><GlbBoundary key={n.id} fallback={null}><Suspense fallback={null}><CityPerson npc={n}/></Suspense></GlbBoundary>)}</group>;
+}
 
 function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(location:Location)=>void}) {
  const [x,z]=locationPoint(location);
@@ -296,7 +397,7 @@ function Board({items}:{items:Billboard[]}) {
  </group>)}</group>;
 }
 
-export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string}){
+export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null}){
  const current=locations.find(l=>l.id===player.location_id),start=current?locationPoint(current):[0,0] as [number,number];
- return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow={!lite} shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><Roads lite={lite}/><CityBuildings locations={locations} lite={lite}/><Waterfront/>{lite&&<Trees/>}<StreetLife/><Traffic lite={lite}/><Pedestrians/><Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation}/>{nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{const[x,z]=start;const angle=i*2.399;const radius=1.3+Math.floor(i/8)*.8;const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*.78:x+Math.cos(angle)*radius;const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*.78:z+Math.sin(angle)*radius;return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;})}</>;
+ return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow={!lite} shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><Roads lite={lite}/><CityBuildings locations={locations} lite={lite}/><Waterfront/>{lite&&<Trees/>}<StreetLife/><Traffic lite={lite}/>{lite?<Pedestrians/>:<CityPeople/>}<Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode}/>{nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{const[x,z]=start;const angle=i*2.399;const radius=1.3+Math.floor(i/8)*.8;const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*.78:x+Math.cos(angle)*radius;const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*.78:z+Math.sin(angle)*radius;return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;})}</>;
 }

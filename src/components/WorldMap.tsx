@@ -8,9 +8,10 @@ import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Locati
 import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
-import { CityScene, locationPoint, type ControlsRef } from "@/components/WorldMap3DScene";
+import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
 import { isLiteGraphics } from "@/lib/graphics";
 
+const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
 class MapErrorBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{override state={failed:false};static getDerivedStateFromError(){return{failed:true}}override render(){return this.state.failed?this.props.fallback:this.props.children;}}
 
@@ -90,7 +91,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     try {
       const dest=locationPoint(selected); setTravelTarget(dest);
       const ride=await travelHustle(selected.id,rideMode);
-      await new Promise(resolve=>window.setTimeout(resolve,rideMode==="danfo"?2400:1500));
+      await new Promise(resolve=>window.setTimeout(resolve,clamp(Math.ceil(tripSeconds(current?locationPoint(current):[0,0],dest,rideMode)*1000)+500,1500,14000)));
       const updated = await getMyPlayer();
       if(updated) onPlayerChange(updated);
       if(ride?.message) window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:ride.message}));
@@ -129,7 +130,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas camera={{fov:45,near:.1,far:140,position:[28,30,28]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
-      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation}/>
+      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={12} maxDistance={92} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
