@@ -1,12 +1,12 @@
-import { Html, Instance, Instances, RoundedBox } from "@react-three/drei";
+import { Html, Instance, Instances, RoundedBox, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { ComponentRef, RefObject } from "react";
 import { OrbitControls } from "@react-three/drei";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
-import { PlayerAvatar3D, DEFAULT_PLAYER_GLB } from "@/components/game/PlayerAvatar3D";
+import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
 const WORLD = 112;
@@ -19,6 +19,52 @@ const palette=["#d8c5a8","#d5b49a","#c6d2c2","#b9c9d0","#dfd1b9","#c8b8a9","#e0c
 const heightFor=(id:string)=>2.8+(hash(id)%8)*.58;
 const widthFor=(id:string)=>3.8+(hash(id+"w")%5)*.48;
 const depthFor=(id:string)=>3.4+(hash(id+"d")%5)*.45;
+
+// ---------------------------------------------------------------------------
+// GLB helpers: render many copies of a model with instancing (one draw call per part).
+// ---------------------------------------------------------------------------
+const STREETS="/models/world/streets/";
+const SUBURBAN="/models/world/suburban/";
+type Xf={position:[number,number,number];rotationY?:number;scale?:number|[number,number,number]};
+type Part={geometry:THREE.BufferGeometry;material:THREE.Material|THREE.Material[];matrix:THREE.Matrix4};
+
+class GlbBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return{failed:true};}
+ componentDidCatch(error:Error){console.warn("3D model failed to load; using generated geometry instead.",error);}
+ render(){return this.state.failed?this.props.fallback:this.props.children;}
+}
+function useGlbParts(url:string,center:boolean):Part[]{
+ const gltf=useGLTF(url) as unknown as {scene:THREE.Group};
+ return useMemo(()=>{
+  const scene=gltf.scene;scene.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(scene);
+  const offset=center?new THREE.Matrix4().makeTranslation(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2):new THREE.Matrix4();
+  const parts:Part[]=[];
+  scene.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&!(m as unknown as THREE.SkinnedMesh).isSkinnedMesh)parts.push({geometry:m.geometry,material:m.material,matrix:offset.clone().multiply(m.matrixWorld)});});
+  return parts;
+ },[gltf,center]);
+}
+function PartInstances({part,items,castShadow}:{part:Part;items:Xf[];castShadow:boolean}){
+ const ref=useRef<THREE.InstancedMesh>(null);
+ useLayoutEffect(()=>{
+  const mesh=ref.current;if(!mesh)return;
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3();
+  items.forEach((it,i)=>{
+   e.set(0,it.rotationY??0,0);q.setFromEuler(e);
+   const sc=it.scale??1;if(Array.isArray(sc))s.set(sc[0],sc[1],sc[2]);else s.setScalar(sc);
+   p.set(it.position[0],it.position[1],it.position[2]);
+   m.compose(p,q,s);m.multiply(part.matrix);mesh.setMatrixAt(i,m);
+  });
+  mesh.instanceMatrix.needsUpdate=true;
+ },[items,part]);
+ return <instancedMesh ref={ref} args={[part.geometry,part.material as THREE.Material,items.length]} castShadow={castShadow} receiveShadow frustumCulled={false} dispose={null}/>;
+}
+function InstancedGlb({url,items,center=false,castShadow=false}:{url:string;items:Xf[];center?:boolean;castShadow?:boolean}){
+ const parts=useGlbParts(url,center);
+ if(!items.length)return null;
+ return <>{parts.map((part,i)=><PartInstances key={i} part={part} items={items} castShadow={castShadow}/>)}</>;
+}
 
 function DayNightCycle(){
  const sun=useRef<THREE.DirectionalLight | null>(null);
@@ -35,6 +81,9 @@ function DayNightCycle(){
  });
  return <><ambientLight ref={ambient} intensity={1}/><hemisphereLight ref={hemi} args={["#e7f4ff","#71856c",1]}/><directionalLight ref={sun} position={[-28,48,22]} intensity={2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}/></>;
 }
+
+// ----- Roads -----------------------------------------------------------------
+// Original generated roads (also the Lite graphics / fallback version).
 function RoadNetwork(){
  const roads=useMemo(()=>ROAD_LINES,[]);
  const marks=useMemo(()=>roads.flatMap((line,i)=>Array.from({length:12},(_,j)=>({x:-51+j*9.2,z:line,vertical:false,id:`h-${i}-${j}`})).concat(Array.from({length:12},(_,j)=>({x:line,z:-51+j*9.2,vertical:true,id:`v-${i}-${j}`})))),[roads]);
@@ -47,11 +96,69 @@ function RoadNetwork(){
   {roads.map(x=>roads.map(z=><group key={`cross-${x}-${z}`} position={[x,.025,z]}>{Array.from({length:6},(_,i)=><mesh key={i} position={[-1.45+i*.58,0,0]}><boxGeometry args={[.25,.025,3.2]}/><meshStandardMaterial color="#e9e4d5"/></mesh>)}</group>))}
  </group>;
 }
-function CityBuildings({locations}:{locations:Location[]}){
- const generic=useMemo(()=>{const a=[] as {id:string;x:number;z:number;h:number;w:number;d:number}[];for(let r=-3;r<3;r++)for(let c=-3;c<3;c++){const x=c*14+7,z=r*14+7,id=`block-${r}-${c}`;a.push({id,x,z,h:3+(hash(id)%9)*.55,w:4+(hash(id+"w")%4)*.5,d:4+(hash(id+"d")%4)*.5});}return a;},[]);
- const placed=useMemo(()=>locations.map(l=>{const[x,z]=locationPoint(l);return{l,x,z,h:heightFor(String(l.id)),w:widthFor(String(l.id)),d:depthFor(String(l.id))};}),[locations]);
+// Quaternius street tiles are 2x2; scaled 3.5x they become 7x7 cells, exactly half a city block.
+const TILE=7, TILE_SCALE=3.5;
+function RoadNetworkGlb(){
+ const{straight,cross,lamps}=useMemo(()=>{
+  const straight:Xf[]=[],cross:Xf[]=[],lamps:Xf[]=[];
+  const isRoad=(v:number)=>ROAD_LINES.includes(v);
+  for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
+   const x=i*TILE,z=j*TILE,hz=isRoad(z),vx=isRoad(x);
+   const base:Xf={position:[x,-.14,z],scale:[TILE_SCALE,1,TILE_SCALE]};
+   if(hz&&vx){cross.push(base);lamps.push({position:[x+3.9,-.1,z+3.9],scale:3});}
+   else if(hz)straight.push(base);
+   else if(vx)straight.push({...base,rotationY:Math.PI/2});
+  }
+  return{straight,cross,lamps};
+ },[]);
  return <group>
-  <Instances limit={generic.length}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#d8d0c2" roughness={.9}/>{generic.map(b=><Instance key={b.id} position={[b.x,b.h/2,b.z]} scale={[b.w,b.h,b.d]}/>)}</Instances>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.16,0]}><planeGeometry args={[WORLD,WORLD]}/><meshStandardMaterial color="#91a98d" roughness={1}/></mesh>
+  <InstancedGlb url={STREETS+"Street_Straight.glb"} items={straight}/>
+  <InstancedGlb url={STREETS+"Street_4Way.glb"} items={cross}/>
+  <InstancedGlb url={STREETS+"Streetlight_Single.glb"} items={lamps} castShadow/>
+ </group>;
+}
+function Roads({lite}:{lite:boolean}){
+ if(lite)return <RoadNetwork/>;
+ return <GlbBoundary fallback={<RoadNetwork/>}><Suspense fallback={<RoadNetwork/>}><RoadNetworkGlb/></Suspense></GlbBoundary>;
+}
+
+// ----- Buildings -------------------------------------------------------------
+type Block={id:string;x:number;z:number;h:number;w:number;d:number;res:boolean};
+function useBlocks():Block[]{
+ return useMemo(()=>{const a:Block[]=[];for(let r=-3;r<3;r++)for(let c=-3;c<3;c++){const x=c*14+7,z=r*14+7,id=`block-${r}-${c}`;a.push({id,x,z,h:3+(hash(id)%9)*.55,w:4+(hash(id+"w")%4)*.5,d:4+(hash(id+"d")%4)*.5,res:hash(id)%3!==0});}return a;},[]);
+}
+function BlockBoxes({blocks}:{blocks:Block[]}){
+ return <Instances limit={Math.max(1,blocks.length)}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#d8d0c2" roughness={.9}/>{blocks.map(b=><Instance key={b.id} position={[b.x,b.h/2,b.z]} scale={[b.w,b.h,b.d]}/>)}</Instances>;
+}
+const pad=(n:number)=>String(n).padStart(2,"0");
+function ResidentialGlb({blocks}:{blocks:Block[]}){
+ const{groups,trees,fences}=useMemo(()=>{
+  const groups:Record<string,Xf[]>={},trees:Xf[]=[],fences:Xf[]=[];
+  blocks.forEach(b=>{
+   const key="house_type"+pad(1+hash(b.id+"t")%21);
+   (groups[key]=groups[key]||[]).push({position:[b.x,0,b.z],rotationY:(hash(b.id+"r")%4)*Math.PI/2,scale:4});
+   if(hash(b.id+"f")%2===0)fences.push({position:[b.x,0,b.z],scale:[5.5,3,5.5]});
+   trees.push({position:[b.x+3,0,b.z-3],scale:3+(hash(b.id+"a")%3)*.5});
+   trees.push({position:[b.x-3,0,b.z+3],scale:3.2});
+  });
+  return{groups,trees,fences};
+ },[blocks]);
+ return <group>
+  {Object.entries(groups).map(([key,items])=><InstancedGlb key={key} url={SUBURBAN+key+".glb"} items={items} center castShadow/>)}
+  <InstancedGlb url={SUBURBAN+"fence_large.glb"} items={fences} center/>
+  <InstancedGlb url={SUBURBAN+"tree_large.glb"} items={trees} castShadow/>
+ </group>;
+}
+function CityBuildings({locations,lite}:{locations:Location[];lite:boolean}){
+ const blocks=useBlocks();
+ const placed=useMemo(()=>locations.map(l=>{const[x,z]=locationPoint(l);return{l,x,z,h:heightFor(String(l.id)),w:widthFor(String(l.id)),d:depthFor(String(l.id))};}),[locations]);
+ const downtown=useMemo(()=>blocks.filter(b=>!b.res),[blocks]);
+ const homes=useMemo(()=>blocks.filter(b=>b.res),[blocks]);
+ return <group>
+  {lite
+   ?<BlockBoxes blocks={blocks}/>
+   :<><BlockBoxes blocks={downtown}/><GlbBoundary fallback={<BlockBoxes blocks={homes}/>}><Suspense fallback={<BlockBoxes blocks={homes}/>}><ResidentialGlb blocks={homes}/></Suspense></GlbBoundary></>}
   {placed.map(b=>{const id=String(b.l.id),paint=palette[hash(id)%palette.length],floors=Math.max(2,Math.floor(b.h/1.2));return <group key={id} position={[b.x,0,b.z]}>
    <RoundedBox args={[b.w,b.h,b.d]} radius={.16} smoothness={3} position={[0,b.h/2,0]}><meshStandardMaterial color={paint} roughness={.86}/></RoundedBox>
    <mesh position={[0,b.h+.12,0]}><boxGeometry args={[b.w*.78,.2,b.d*.78]}/><meshStandardMaterial color="#b7b1a5"/></mesh>
@@ -81,13 +188,13 @@ function Traffic(){
  return <group>{cars.map((c,i)=><group key={c.id} ref={el=>{refs.current[i]=el;}}><mesh castShadow><boxGeometry args={[c.kind==="danfo"?2.5:c.kind==="okada"?1.15:1.55,.72,c.kind==="danfo"?.95:c.kind==="okada"?.48:.78]}/><meshStandardMaterial color={c.color} roughness={.55}/></mesh><mesh position={[0,.22,.405]}><boxGeometry args={[c.kind==="danfo"?1.65:.9,.24,.025]}/><meshStandardMaterial color="#8db8c1" metalness={.25} roughness={.25}/></mesh><mesh position={[0,-.3,0]}><boxGeometry args={[1.7,.12,.9]}/><meshStandardMaterial color="#202426"/></mesh></group>)}</group>;
 }
 function Pedestrians(){const people=useMemo(()=>Array.from({length:22},(_,i)=>({x:((i*19)%78)-39,z:((i*31)%78)-39,phase:i*.7,color:["#b36b4b","#263e54","#d2b18c","#536d50"][i%4]})),[]);const refs=useRef<(THREE.Group|null)[]>([]);useFrame(({clock})=>refs.current.forEach((g,i)=>{if(!g)return;const p=people[i];g.position.x=p.x+Math.sin(clock.elapsedTime*.22+p.phase)*.8;g.position.z=p.z+Math.cos(clock.elapsedTime*.2+p.phase)*.8;g.rotation.y=clock.elapsedTime*.2+p.phase;}));return <group>{people.map((p,i)=><group key={i} ref={el=>{refs.current[i]=el;}} position={[p.x,0,p.z]}><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={p.color}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></group>)}</group>}
-function Avatar({start,end,moving,player}:{start:[number,number];end:[number,number];moving:boolean;player:Player}){
+function Avatar({start,end,moving,player,animation}:{start:[number,number];end:[number,number];moving:boolean;player:Player;animation?:string}){
  const group=useRef<THREE.Group | null>(null),progress=useRef(1),index=useRef(0);
  const snap=(v:number)=>clamp(Math.round(v/14)*14,-42,42);
  const path=useMemo(()=>{const[sx,sz]=start,[ex,ez]=end,rx=snap(sx),rz=snap(ez);return[new THREE.Vector3(sx,.1,sz),new THREE.Vector3(rx,.1,sz),new THREE.Vector3(rx,.1,rz),new THREE.Vector3(ex,.1,rz),new THREE.Vector3(ex,.1,ez)];},[start,end]);
  useEffect(()=>{if(moving){progress.current=0;index.current=0;}},[moving,end]);
  useFrame((_,dt)=>{if(!group.current)return;if(!moving){group.current.position.set(end[0],.1,end[1]);return;}const a=path[index.current],b=path[Math.min(index.current+1,path.length-1)];if(!a||!b)return;const d=Math.max(.1,a.distanceTo(b));progress.current=Math.min(1,progress.current+dt/Math.max(.18,d*.09));const t=progress.current<.5?2*progress.current**2:1-(-2*progress.current+2)**2/2;group.current.position.lerpVectors(a,b,t);group.current.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);if(progress.current>=1&&index.current<path.length-2){index.current++;progress.current=0;}});
- return <group ref={group} position={[start[0],.1,start[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username||"You"} animation={moving?"walk":"idle"} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/></group>;
+ return <group ref={group} position={[start[0],.1,start[1]]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={moving?"walk":(animation||"idle")} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/></group>;
 }
 function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:[number,number];onSelect?:(p:NearbyPlayer)=>void}){const ref=useRef<THREE.Group>(null);useFrame((_,dt)=>{if(ref.current){ref.current.position.x=THREE.MathUtils.damp(ref.current.position.x,position[0],5,dt);ref.current.position.z=THREE.MathUtils.damp(ref.current.position.z,position[1],5,dt);}});return <group ref={ref} position={[position[0]-2,0,position[1]-2]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation="idle" scale={.72}/></group>}
 
@@ -132,7 +239,7 @@ function Board({items}:{items:Billboard[]}) {
  </group>)}</group>;
 }
 
-export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void}){
+export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string}){
  const current=locations.find(l=>l.id===player.location_id),start=current?locationPoint(current):[0,0] as [number,number];
- return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><RoadNetwork/><CityBuildings locations={locations}/><Waterfront/><Trees/><StreetLife/><Traffic/><Pedestrians/><Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving} player={player}/>{nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{const[x,z]=start;const angle=i*2.399;const radius=1.3+Math.floor(i/8)*.8;const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*.78:x+Math.cos(angle)*radius;const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*.78:z+Math.sin(angle)*radius;return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;})}</>;
+ return <><color attach="background" args={["#b9cbb6"]}/><fog attach="fog" args={["#b9cbb6",75,145]}/><ambientLight intensity={1.15}/><hemisphereLight args={["#e7f4ff","#71856c",1.15]}/><directionalLight position={[-28,48,22]} intensity={2.1} castShadow={!lite} shadow-mapSize-width={1024} shadow-mapSize-height={1024}/><Roads lite={lite}/><CityBuildings locations={locations} lite={lite}/><Waterfront/>{lite&&<Trees/>}<StreetLife/><Traffic/><Pedestrians/><Board items={billboards}/>{locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}<Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation}/>{nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{const[x,z]=start;const angle=i*2.399;const radius=1.3+Math.floor(i/8)*.8;const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*.78:x+Math.cos(angle)*radius;const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*.78:z+Math.sin(angle)*radius;return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;})}</>;
 }
