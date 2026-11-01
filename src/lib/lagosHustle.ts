@@ -11,12 +11,14 @@ export type HustleChat={id:string;player_id:string;display_name:string;message:s
 export type LeaderboardRow={user_id?:string;display_name:string;username:string;balance:number;housing_value:number;net_worth:number;background:string;location_id?:string;social_status?:number;avatar?:string;title?:string;phone_model?:string;vehicle_item_id?:string;style_rating?:number};
 export type Billboard={id:string;title:string;message:string;tone:string;location_id:string|null};
 const db:any=supabase;
+// Supabase returns plain error objects; wrap them so `e instanceof Error` toasts show the real server message.
+const asError=(e:any)=>e instanceof Error?e:new Error(e?.message||"Request failed.");
 
 export async function initializeLagosHustle(background:HustleBackground){const{data,error}=await db.rpc("initialize_lagos_hustle",{_background:background});if(error)throw error;return data;}
 export async function getHustleState(){const{data,error}=await db.rpc("get_lagos_hustle_state");if(error)throw error;return data as HustleState|null;}
 export async function tickHustle(){const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
-export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw error;return data as {message:string;cost:number;reward:number;balance:number};}
-export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw error;return data as {message:string;cost:number;delay:number};}
+export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
+export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
 export async function getLagosLeaderboard(){const{data,error}=await db.rpc("lagos_forbes_leaderboard");if(error)throw error;return(data??[]) as LeaderboardRow[];}
 export async function getLagosBillboards(){const{data,error}=await db.rpc("lagos_hustle_billboards");if(error)throw error;return(data??[]) as Billboard[];}
 export async function sendLagosChat(playerId:string,displayName:string,message:string,locationId?:string|null){const clean=message.trim().slice(0,300);if(!clean)return;const{error}=await db.from("lagos_hustle_chat").insert({player_id:playerId,display_name:displayName,message:clean,location_id:locationId??null});if(error)throw error;}
@@ -30,6 +32,33 @@ export const HUSTLE_ACTIONS={
  management:"management",bank_manager:"bank_manager",md:"md",creator:"creator",brand_deal:"brand_deal",quilox:"quilox",club_cubana:"club_cubana",beach:"beach",
  bath:"bath",restroom:"restroom",sleep:"sleep",hospital:"hospital",crypto:"crypto",pos_setup:"pos_setup",pos_collect:"pos_collect",generator:"generator",airtime:"airtime"
 } as const;
+
+// ---------------------------------------------------------------------------
+// Server-timed activities (home actions + work shifts). Durations here are only
+// display hints; the server returns the real duration and refuses early payouts.
+// ---------------------------------------------------------------------------
+export type WorkJob={label:string;seconds:number;energy:number;pay:string;requires?:string};
+export const WORK_JOBS:Record<string,WorkJob>={
+ tech_shift:{label:"Tech Intern · CcHub",seconds:30,energy:30,pay:"≈ ₦3,000"},
+ frontend_dev:{label:"Frontend Developer",seconds:45,energy:35,pay:"≈ ₦15,000",requires:"Tech Skill 25"},
+ tech_lead:{label:"Senior Tech Lead",seconds:75,energy:45,pay:"≈ ₦44,000",requires:"Tech Skill 70"},
+ market_shift:{label:"Balogun Trader",seconds:40,energy:40,pay:"₦2,000–₦4,700"},
+ wholesale:{label:"Wholesale Distributor",seconds:60,energy:45,pay:"₦5,000–₦12,700",requires:"Haggling 30"},
+ import_export:{label:"Import / Export",seconds:90,energy:55,pay:"₦12,500–₦43,750",requires:"Street Smarts 60 + Haggling 60"},
+ management:{label:"Management Trainee",seconds:50,energy:35,pay:"≈ ₦9,000",requires:"Corporate Influence 15"},
+ bank_manager:{label:"Bank Manager",seconds:70,energy:45,pay:"≈ ₦22,500",requires:"Corporate Influence 50"},
+ md:{label:"V.I. Managing Director",seconds:120,energy:50,pay:"≈ ₦37,500",requires:"Corporate Influence 80"},
+ creator:{label:"Content Creator",seconds:30,energy:20,pay:"₦1,500–₦3,400"},
+ brand_deal:{label:"Brand Deal",seconds:60,energy:0,pay:"≈ ₦19,000",requires:"Social Status 70"}
+};
+export function isWorkJob(action:string){return Object.prototype.hasOwnProperty.call(WORK_JOBS,action);}
+export type ActivityStart={action:string;duration_seconds:number;ready_at:string;energy_cost?:number};
+export async function beginHomeAction(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_home_action",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
+export async function cancelHomeAction(){const{data,error}=await db.rpc("lagos_hustle_cancel_home_action");if(error)throw asError(error);return data as {cancelled:boolean};}
+export async function beginWorkShift(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_work_shift",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
+export async function cancelWorkShift(){const{data,error}=await db.rpc("lagos_hustle_cancel_work_shift");if(error)throw asError(error);return data as {cancelled:boolean};}
+export type WorkStatus={active:boolean;action?:string;duration_seconds?:number;seconds_left?:number;cooldown_seconds:number};
+export async function getWorkStatus(){const{data,error}=await db.rpc("lagos_hustle_work_status");if(error)throw asError(error);return(data??{active:false,cooldown_seconds:0}) as WorkStatus;}
 
 export type InventoryRow={id:string;item_id:string;item_type:string;item_name:string;quantity:number;is_equipped:boolean;price:number;description:string};
 export async function ensureLagosSystems(){const{error}=await db.rpc("ensure_lagos_system_rows");if(error)throw error;}
