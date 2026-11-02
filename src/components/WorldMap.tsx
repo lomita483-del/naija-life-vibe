@@ -89,9 +89,11 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     if(!selected||selected.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
     setMoving(true); setTraveling(true);
     try {
-      const dest=locationPoint(selected); setTravelTarget(dest);
+      const dest=locationPoint(selected),began=Date.now(); setTravelTarget(dest);
       const ride=await travelHustle(selected.id,rideMode);
-      await new Promise(resolve=>window.setTimeout(resolve,clamp(Math.ceil(tripSeconds(current?locationPoint(current):[0,0],dest,rideMode)*1000)+500,1500,14000)));
+      // The car comes to your door, you get in, it drives to the destination and you get out: wait for all of it.
+      const rideMs=Math.ceil(tripSeconds(current?locationPoint(current):[0,0],dest,rideMode)*1000)+600;
+      await new Promise(resolve=>window.setTimeout(resolve,clamp(rideMs-(Date.now()-began),0,40000)));
       const updated = await getMyPlayer();
       if(updated) onPlayerChange(updated);
       if(ride?.message) window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:ride.message}));

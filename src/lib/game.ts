@@ -1,4 +1,5 @@
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
+import { layoutLocations } from "@/components/world/cityLayout";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const supabase: any = typedSupabase;
 
@@ -57,7 +58,9 @@ export async function getMyPlayer(): Promise<Player | null> {
 export async function getLocations(): Promise<Location[]> {
   const { data, error } = await (supabase.from("locations" as any).select("*").eq("enabled", true).order("sort_order") as any);
   if (error) throw error;
-  return data ?? [];
+  const rows = (data ?? []) as Location[];
+  layoutLocations(rows); // gives every location its own city block before anything asks where its door is
+  return rows;
 }
 
 type OnlineCountListener = (count: number) => void;
