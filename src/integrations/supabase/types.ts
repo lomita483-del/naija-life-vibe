@@ -1210,6 +1210,35 @@ export type Database = {
           },
         ]
       }
+      lagos_hustle_home_actions: {
+        Row: {
+          action: string
+          player_id: string
+          ready_at: string
+          started_at: string
+        }
+        Insert: {
+          action: string
+          player_id: string
+          ready_at: string
+          started_at: string
+        }
+        Update: {
+          action?: string
+          player_id?: string
+          ready_at?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lagos_hustle_home_actions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lagos_hustle_pos: {
         Row: {
           capital: number
@@ -1377,6 +1406,70 @@ export type Database = {
             foreignKeyName: "lagos_hustle_transfers_sender_player_id_fkey"
             columns: ["sender_player_id"]
             isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lagos_hustle_work_history: {
+        Row: {
+          action: string
+          finished_at: string
+          id: number
+          player_id: string
+        }
+        Insert: {
+          action: string
+          finished_at?: string
+          id?: number
+          player_id: string
+        }
+        Update: {
+          action?: string
+          finished_at?: string
+          id?: number
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lagos_hustle_work_history_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lagos_hustle_work_shifts: {
+        Row: {
+          action: string
+          cooldown_until: string
+          finished: boolean
+          player_id: string
+          ready_at: string
+          started_at: string
+        }
+        Insert: {
+          action: string
+          cooldown_until?: string
+          finished?: boolean
+          player_id: string
+          ready_at: string
+          started_at: string
+        }
+        Update: {
+          action?: string
+          cooldown_until?: string
+          finished?: boolean
+          player_id?: string
+          ready_at?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lagos_hustle_work_shifts_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
             referencedRelation: "players"
             referencedColumns: ["id"]
           },
@@ -2621,10 +2714,22 @@ export type Database = {
           username: string
         }[]
       }
+      lagos_hustle_action: { Args: { _action: string }; Returns: Json }
+      lagos_hustle_begin_home_action: {
+        Args: { _action: string }
+        Returns: Json
+      }
+      lagos_hustle_begin_work_shift: {
+        Args: { _action: string }
+        Returns: Json
+      }
+      lagos_hustle_cancel_home_action: { Args: never; Returns: Json }
+      lagos_hustle_cancel_work_shift: { Args: never; Returns: Json }
       lagos_hustle_transfer: {
         Args: { _amount: number; _kind?: string; _receiver: string }
         Returns: Json
       }
+      lagos_hustle_work_status: { Args: never; Returns: Json }
       lagos_inventory: {
         Args: never
         Returns: {
