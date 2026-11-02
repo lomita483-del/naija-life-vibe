@@ -66,9 +66,67 @@ export type RigProps={
  speedRef?:MutableRefObject<number>;
  /** Colour multiplied over the body texture (skin tone variation for NPCs). */
  skinTint?:string;
+ /** Clothing colours (hex). Defaults come from style.shirt. */
+ clothes?:{top?:string;bottom?:string;shoes?:string};
 };
 
-function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint}:RigProps){
+// ---------------------------------------------------------------------------
+// Clothes. The base character is an unclothed body, so a shirt / trousers / shoes layer is painted onto
+// the body mesh itself. Every vertex gets a mask from its skin weights (spine + upper arm = shirt,
+// pelvis + legs = trousers, feet = shoes), so the clothes always fit the body and follow every animation.
+// The colours are shader uniforms, so each character can wear its own outfit while sharing one geometry.
+// ---------------------------------------------------------------------------
+const smoothstep=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+function ensureClothMask(mesh:THREE.SkinnedMesh):boolean{
+ const geo=mesh.geometry;
+ if(geo.getAttribute("clothMask"))return true;
+ const idx=geo.getAttribute("skinIndex"),wt=geo.getAttribute("skinWeight"),pos=geo.getAttribute("position");
+ const skel=mesh.skeleton;
+ if(!idx||!wt||!pos||!skel||!skel.bones.length)return false;
+ const bones=skel.bones,names=bones.map(b=>b.name.toLowerCase());
+ const bind=bones.map((_,i)=>new THREE.Vector3().setFromMatrixPosition(skel.boneInverses[i].clone().invert()));
+ const at=(n:string)=>{const i=names.indexOf(n);return i<0?null:bind[i];};
+ const kind=names.map(n=>/^(spine_0\d|clavicle_[lr])$/.test(n)?1:/^upperarm_[lr]$/.test(n)?2:/^(pelvis|thigh_[lr]|calf_[lr])$/.test(n)?3:/^(foot_[lr]|ball_[lr]|ball_leaf_[lr])$/.test(n)?4:0);
+ // Sleeve: shirt covers the upper arm only down to ~60% of its length.
+ const arm=(side:string)=>{const s=at("upperarm_"+side),e=at("lowerarm_"+side);if(!s||!e)return null;const d=e.clone().sub(s);return{s,d,len2:Math.max(1e-6,d.lengthSq())};};
+ const arms:Record<string,ReturnType<typeof arm>>={l:arm("l"),r:arm("r")};
+ const out=new Float32Array(pos.count*3),v=new THREE.Vector3();
+ for(let i=0;i<pos.count;i++){
+  v.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix);
+  let top=0,bottom=0,shoes=0;
+  for(let k=0;k<4;k++){
+   const w=wt.getComponent(i,k);if(w<=0)continue;
+   const b=idx.getComponent(i,k),c=kind[b];
+   if(c===1)top+=w;
+   else if(c===2){const a=arms[names[b].endsWith("_l")?"l":"r"];const t=a?v.clone().sub(a.s).dot(a.d)/a.len2:0;top+=w*(1-smoothstep(.5,.7,t));}
+   else if(c===3)bottom+=w;
+   else if(c===4)shoes+=w;
+  }
+  top=smoothstep(.25,.75,top);bottom=smoothstep(.25,.75,bottom);shoes=smoothstep(.25,.75,shoes);
+  const sum=top+bottom+shoes,n=sum>1?1/sum:1;
+  out[i*3]=top*n;out[i*3+1]=bottom*n;out[i*3+2]=shoes*n;
+ }
+ geo.setAttribute("clothMask",new THREE.BufferAttribute(out,3));
+ return true;
+}
+function applyClothes(mat:THREE.MeshStandardMaterial,colors:{top:string;bottom:string;shoes:string}){
+ const uniforms={uTop:{value:new THREE.Color(colors.top)},uBottom:{value:new THREE.Color(colors.bottom)},uShoes:{value:new THREE.Color(colors.shoes)}};
+ mat.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,uniforms);
+  shader.vertexShader=shader.vertexShader
+   .replace("#include <common>","#include <common>\nattribute vec3 clothMask;\nvarying vec3 vCloth;")
+   .replace("#include <begin_vertex>","#include <begin_vertex>\nvCloth = clothMask;");
+  shader.fragmentShader=shader.fragmentShader
+   .replace("#include <common>","#include <common>\nvarying vec3 vCloth;\nuniform vec3 uTop;\nuniform vec3 uBottom;\nuniform vec3 uShoes;")
+   .replace("#include <map_fragment>","#include <map_fragment>\nfloat clothSum = vCloth.x + vCloth.y + vCloth.z;\ndiffuseColor.rgb = diffuseColor.rgb * (1.0 - clothSum) + uTop * vCloth.x + uBottom * vCloth.y + uShoes * vCloth.z;");
+ };
+ mat.customProgramCacheKey=()=>"character-clothes-v1";
+ mat.needsUpdate=true;
+}
+const BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c"];
+const asHex=(v:string|undefined,fallback:string)=>v?(v.startsWith("#")?v:colorNames[v]??fallback):fallback;
+
+function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes}:RigProps){
  const body=useRef<THREE.Group>(null);
  const procedural=useRef<string>("none");
  const current=useRef<THREE.AnimationAction|null>(null);
@@ -84,6 +142,10 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
 
  useEffect(()=>()=>{mixer.stopAllAction();mixer.uncacheRoot(scene);},[mixer,scene]);
 
+ const topColor=asHex(clothes?.top??style.shirt,"#2863a4");
+ const bottomColor=clothes?.bottom??BOTTOMS[[...(style.outfit??"")].reduce((n,ch)=>n+ch.charCodeAt(0),0)%BOTTOMS.length];
+ const shoeColor=clothes?.shoes??"#1c1b1a";
+
  // Hair / eyebrows / beard are tinted. The body texture can be multiplied by a skin tint. Eyes keep their textures.
  useEffect(()=>{
   scene.traverse(o=>{
@@ -93,12 +155,13 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
     const n=(mesh.name+" "+c.name).toLowerCase();
     if(/hair|beard|eyebrow|brow/.test(n)&&c.color)c.color.copy(targets.hair);
     else if(skinTint&&/superhero|body|skin/.test(n)&&c.color)c.color.set(skinTint);
+    if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh))applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
     return c;
    });
    mesh.material=Array.isArray(mesh.material)?mats:mats[0];
   });
   return()=>{scene.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>x.dispose());});};
- },[scene,targets,skinTint]);
+ },[scene,targets,skinTint,topColor,bottomColor,shoeColor]);
 
  useEffect(()=>{
   const find=(list:string[])=>names.find(n=>list.some(a=>n.toLowerCase().includes(a)));
