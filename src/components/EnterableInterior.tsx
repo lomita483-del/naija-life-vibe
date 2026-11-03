@@ -6,7 +6,7 @@ import type { Player, Location } from "@/lib/game";
 import * as THREE from "three";
 import { ArrowLeft, DoorOpen, MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
-import { beginHomeAction, beginWorkShift, hustleAction } from "@/lib/lagosHustle";
+import { beginHomeAction, beginWorkShift, beginVenueActivity, completeVenueActivity, hustleAction } from "@/lib/lagosHustle";
 import { VenueInteriorRoom, venueKindFromName } from "@/components/game/VenueInteriorRoom";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { clampInterior } from "@/components/game/InteriorRoom";
@@ -56,6 +56,18 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
     setChat(old=>[...old,{name:"System",text:(result?.message||label+" completed")+(result?.reward? " · +₦"+Number(result.reward).toLocaleString("en-NG"):"")}].slice(-30));
    }finally{setActivityBusy(false);}
   };
+  const runVenueTimed=async(action:string)=>{
+   setActivityBusy(true);
+   try{
+    const started=await beginVenueActivity(action);
+    const seconds=Math.max(1,Number(started?.duration_seconds||10));
+    toast.info(label+" started · "+seconds+" seconds");
+    await new Promise(resolve=>window.setTimeout(resolve,seconds*1000));
+    const result=await completeVenueActivity(action);
+    toast.success(result?.message||label+" completed");
+    setChat(old=>[...old,{name:"System",text:(result?.message||label+" completed")+(result?.cost? " · ₦"+Number(result.cost).toLocaleString("en-NG"):"")}].slice(-30));
+   }finally{setActivityBusy(false);}
+  };
   try {
    if(venueKind==="home"){
     const action:Record<string,string>={bed:"sleep",shower:"bath",toilet:"restroom",kitchen:"eat_amala",dining:"eat_amala",tv:"watch_tv",desk:"tech_shift"};
@@ -64,9 +76,21 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
    if(venueKind==="restaurant"&&(id.startsWith("table")||id==="counter"||id==="drinks")){await runTimed("home","eat_amala");return;}
    if(venueKind==="shop"&&id==="checkout"){await runTimed("work","market_shift");return;}
    if(venueKind==="office"&&(id.startsWith("desk")||id==="meeting")){await runTimed("work","tech_shift");return;}
-   if(venueKind==="club"&&id==="dance"){setActivityBusy(true);const result=await hustleAction("quilox");toast.success(result?.message||"You joined the dance floor.");setChat(old=>[...old,{name:"System",text:result?.message||"You joined the dance floor."}].slice(-30));setActivityBusy(false);return;}
+   const venueActions:Record<string,Record<string,string>>={
+    gym:{treadmill:"gym_run",weights:"gym_weights",bench:"gym_bench",cycle:"gym_cycle"},
+    salon:{chair1:"salon_haircut",chair2:"salon_style",wash:"salon_wash"},
+    school:{desk1:"school_class",desk2:"school_study",books:"school_library"},
+    hospital:{reception:"hospital_checkup",bed:"hospital_treatment"},
+    police:{reception:"police_report",desk:"police_interview"},
+    garage:{lift:"garage_repair",desk:"garage_service",toolbench:"garage_service"},
+    stadium:{pitch:"stadium_play",seats:"stadium_watch"},
+    park:{bench:"park_relax",kiosk:"park_picnic",picnic:"park_picnic"},
+    club:{dance:"club_dance",lounge:"club_lounge",bar:"club_refreshments"}
+   };
+   const mapped=venueActions[venueKind]?.[id];
+   if(mapped){await runVenueTimed(mapped);return;}
    setChat(old=>[...old,{name:"System",text:"You interacted with: "+label+"."}].slice(-30));
-   toast.info(label+" · this venue activity is being added to the activity system.");
+   toast.info(label+" · explore the venue and interact with its activity stations.");
   }catch(error){toast.error(error instanceof Error?error.message:"This activity is unavailable right now.");setActivityBusy(false);}
  };
  const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar});
