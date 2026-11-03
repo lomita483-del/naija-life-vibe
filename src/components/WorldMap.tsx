@@ -2,7 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
-import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users } from "lucide-react";
+import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
 import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
@@ -54,6 +54,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]);
   const [travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
   const [moving,setMoving]=useState(false);
+  const [cameraMode,setCameraMode]=useState<"follow"|"overhead">("follow");
   const [interiorOpen,setInteriorOpen]=useState(false);
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
   const [traveling,setTraveling]=useState(false);
@@ -135,9 +136,23 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
-      <CityScene locations={visibleLocations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} cityVariant={activeCity} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation} rideMode={moving?rideMode:null}/>
-      <OrbitControls ref={controlsRef} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
+      <CityScene locations={visibleLocations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} cityVariant={activeCity} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation} rideMode={moving?rideMode:null} cameraMode={cameraMode}/>
+      <OrbitControls ref={controlsRef} enabled={cameraMode==="overhead"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={0} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
+
+    <div className="pointer-events-none absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-[70] sm:right-6">
+      <button type="button" onClick={()=>{
+        if(cameraMode==="follow"){
+          const target=controlsRef.current?.target;
+          const point=target?target.clone():new (window as any).THREE.Vector3(cameraTarget[0],0,cameraTarget[1]);
+          const controls=controlsRef.current;
+          if(controls){controls.target.set(point.x,0,point.z);controls.object.position.set(point.x,105,point.z+.01);controls.update();}
+          setCameraMode("overhead");
+        }else setCameraMode("follow");
+      }} className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full border border-white/30 bg-[#10231e]/85 text-white shadow-xl backdrop-blur" aria-label={cameraMode==="follow"?"Switch to overhead view":"Switch to follow view"} title={cameraMode==="follow"?"Overhead view":"Follow player"}>
+        {cameraMode==="follow"?<Eye size={22}/>:<EyeOff size={22}/>}
+      </button>
+    </div>
 
     {!immersive && !embedded && <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
       <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#1d3935]/10 bg-white/85 px-3 py-2 shadow-xl backdrop-blur-xl">
