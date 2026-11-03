@@ -1,4 +1,4 @@
-import { Html, OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls, useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
@@ -262,14 +262,28 @@ function RoofBoards({billboards}:{billboards:Billboard[]}){
 }
 
 
-/** Separate Downtown destination: a dense, walkable grid of brick-and-glass blocks. */
+/** Render one of the project's existing textured GLB city assets. */
+function DowntownAssetModel({url,position,scale,rotation=0}:{url:string;position:[number,number,number];scale:number;rotation?:number}){
+ const {scene}=useGLTF(url);
+ const model=useMemo(()=>{const clone=scene.clone(true);clone.traverse((o)=>{const m=o as THREE.Mesh;if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});return clone;},[scene]);
+ return <primitive object={model} position={position} scale={scale} rotation={[0,rotation,0]}/>;
+}
+function DowntownAsset(props:{url:string;position:[number,number,number];scale:number;rotation?:number;fallbackColor?:string}){
+ return <Suspense fallback={<mesh position={props.position}><boxGeometry args={[8,8,8]}/><meshStandardMaterial color={props.fallbackColor??"#a98c70"}/></mesh>}><DowntownAssetModel {...props}/></Suspense>;
+}
+
+/** Separate Downtown destination: a dense grid populated with textured GLB buildings and trees. */
 function DowntownWorld({lite}:{lite:boolean}){
  const blocks=useMemo(()=>Array.from({length:36},(_,i)=>{
   const col=i%6,row=Math.floor(i/6),x=-87+col*34,z=-87+row*34;
-  const h=12+((i*17)%5)*5+(col===2||col===3?12:0);
-  const w=19+((i*7)%5),d=18+((i*11)%4);
-  const tone=["#a95f43","#c17a55","#8c9b9b","#d0b28b","#7e8f92","#b5a08a"][i%6];
-  return {id:i,x,z,h,w,d,tone};
+  const models=["house_type01","house_type03","house_type05","house_type08","house_type12","house_type14","house_type17","house_type20"];
+  const model=models[(i*5+Math.floor(i/6))%models.length];
+  const scale=model==="house_type08"?10.5:model==="house_type01"?12:11.5;
+  return {id:i,x,z,model,scale,rotation:(i%4)*Math.PI/2};
+ }),[]);
+ const trees=useMemo(()=>Array.from({length:48},(_,i)=>{
+  const col=i%8,row=Math.floor(i/8);
+  return {id:i,x:-98+col*28,z:-96+row*38,scale:i%3===0?7.2:6.2};
  }),[]);
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.22,0]}><planeGeometry args={[260,260]}/><meshStandardMaterial color="#8b9b83" roughness={1}/></mesh>
@@ -282,19 +296,15 @@ function DowntownWorld({lite}:{lite:boolean}){
    <mesh rotation={[-Math.PI/2,0,0]} position={[0,.035,v]}><planeGeometry args={[238,.18]}/><meshStandardMaterial color="#e4c65f"/></mesh>
   </group>)}
   {blocks.map(b=><group key={b.id} position={[b.x,0,b.z]}>
-   <mesh position={[0,.3,0]} receiveShadow><boxGeometry args={[b.w+3,.6,b.d+3]}/><meshStandardMaterial color="#b6b0a0"/></mesh>
-   <mesh position={[0,b.h/2+.6,0]} castShadow receiveShadow><boxGeometry args={[b.w,b.h,b.d]}/><meshStandardMaterial color={b.tone} roughness={.82}/></mesh>
-   <mesh position={[0,b.h+.75,0]}><boxGeometry args={[b.w+.7,.35,b.d+.7]}/><meshStandardMaterial color="#454b4c"/></mesh>
-   {Array.from({length:Math.max(2,Math.floor(b.h/3.2))},(_,floor)=>
-    Array.from({length:Math.max(2,Math.floor(b.w/3.5))},(_,win)=><mesh key={floor+"-"+win} position={[-b.w/2+2+win*3.5,1.8+floor*3.2,b.d/2+.015]}><planeGeometry args={[1.35,1.65]}/><meshStandardMaterial color={floor%3===0?"#31515c":"#243b48"} metalness={.25} roughness={.24}/></mesh>)
-   )}
-   <mesh position={[0,1.35,b.d/2+.035]}><planeGeometry args={[3.4,2.2]}/><meshStandardMaterial color="#e6d6b6" emissive="#d49d52" emissiveIntensity={.08}/></mesh>
+   <mesh position={[0,.22,0]} receiveShadow><boxGeometry args={[21,.44,21]}/><meshStandardMaterial color="#b6b0a0"/></mesh>
+   <DowntownAsset url={"/models/world/suburban/"+b.model+".glb"} position={[0,.45,0]} scale={b.scale} rotation={b.rotation}/>
   </group>)}
+  {trees.map(t=><DowntownAsset key={"tree"+t.id} url={"/models/world/suburban/tree_large.glb"} position={[t.x,.05,t.z]} scale={t.scale}/>)}
   {Array.from({length:28},(_,i)=><group key={"lamp"+i} position={[-96+(i%7)*32,0,-90+Math.floor(i/7)*60]}>
    <mesh position={[0,3,0]}><cylinderGeometry args={[.09,.13,6,7]}/><meshStandardMaterial color="#343a3b"/></mesh>
    <mesh position={[0,6,0]}><boxGeometry args={[.9,.16,.35]}/><meshStandardMaterial color="#f4dda0" emissive="#f4dda0" emissiveIntensity={.6}/></mesh>
   </group>)}
-  {!lite&&<hemisphereLight args={["#e6efff","#7a7665",.75]}/>}
+  {!lite&&<hemisphereLight args={["#e6efff","#7a7665",.75}/>}
  </group>;
 }
 
