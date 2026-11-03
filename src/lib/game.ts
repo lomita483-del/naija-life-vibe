@@ -1,5 +1,5 @@
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
-import { layoutLocations } from "@/components/world/cityLayout";
+import { layoutLocations } from "@/components/world/worldData";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const supabase: any = typedSupabase;
 
