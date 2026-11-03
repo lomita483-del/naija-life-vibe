@@ -53,6 +53,8 @@ export const WORK_JOBS:Record<string,WorkJob>={
 };
 export function isWorkJob(action:string){return Object.prototype.hasOwnProperty.call(WORK_JOBS,action);}
 export type ActivityStart={action:string;duration_seconds:number;ready_at:string;energy_cost?:number};
+export async function beginVenueActivity(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_venue_activity",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
+export async function completeVenueActivity(action:string){const{data,error}=await db.rpc("lagos_hustle_complete_venue_activity",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
 export async function beginHomeAction(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_home_action",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
 export async function cancelHomeAction(){const{data,error}=await db.rpc("lagos_hustle_cancel_home_action");if(error)throw asError(error);return data as {cancelled:boolean};}
 export async function beginWorkShift(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_work_shift",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
