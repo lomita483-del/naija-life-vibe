@@ -142,7 +142,7 @@ function Sun({focus,lite}:{focus:RefObject<THREE.Vector3>;lite:boolean}){
   const l=light.current;if(!l)return;const f=focus.current;
   l.position.set(f.x-40,f.y+62,f.z+30);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
  });
- return <directionalLight ref={light} intensity={2.1} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
+ return <directionalLight ref={light} intensity={2.5} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
 }
 
 // ---------------------------------------------------------------------------
@@ -304,7 +304,7 @@ function DowntownWorld({lite}:{lite:boolean}){
    <mesh position={[0,3,0]}><cylinderGeometry args={[.09,.13,6,7]}/><meshStandardMaterial color="#343a3b"/></mesh>
    <mesh position={[0,6,0]}><boxGeometry args={[.9,.16,.35]}/><meshStandardMaterial color="#f4dda0" emissive="#f4dda0" emissiveIntensity={.6}/></mesh>
   </group>)}
-  {!lite&&<hemisphereLight args={["#e6efff","#7a7665",.75}/>}
+  {!lite&&<hemisphereLight args={["#e6efff","#7a7665",.75]}/>}
  </group>;
 }
 
@@ -371,8 +371,8 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  const downtown=cityVariant==="downtown";
  return <>
-  <color attach="background" args={[downtown?"#c5d0d1":"#bcd3e0"]}/><fog attach="fog" args={[downtown?"#c5d0d1":"#bcd3e0",190,520]}/>
-  <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
+  <color attach="background" args={[downtown?"#c5d0d1":"#bcd3e0"]}/><fog attach="fog" args={[downtown?"#c5d0d1":"#c4d8e2",downtown?190:340,downtown?520:820]}/>
+  <ambientLight intensity={downtown?1.0:.75}/><hemisphereLight args={["#e7f4ff","#71856c",downtown?1.0:.85]}/>
   <Sun focus={focus} lite={lite}/>
   {downtown?<DowntownWorld lite={lite}/>:<><StaticWorld lite={lite}/><Sea/>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/></>}
   {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
