@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Player, Location } from "@/lib/game";
 import * as THREE from "three";
 import { ArrowLeft, DoorOpen, MessageCircle, Send } from "lucide-react";
+import { toast } from "sonner";
+import { beginHomeAction, beginWorkShift, hustleAction } from "@/lib/lagosHustle";
+import { VenueInteriorRoom, venueKindFromName } from "@/components/game/VenueInteriorRoom";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { InteriorRoom, clampInterior } from "@/components/game/InteriorRoom";
 import { isLiteGraphics } from "@/lib/graphics";
@@ -16,11 +19,11 @@ function Mover({x,z,children}:{x:number;z:number;children:ReactNode}){
  useFrame((_,dt)=>{const g=ref.current;if(!g)return;const dx=x-g.position.x,dz=z-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,x,7,dt);g.position.z=THREE.MathUtils.damp(g.position.z,z,7,dt);if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
 }
-function InteriorScene({player,guests,position,onPosition}:{player:Player;guests:Guest[];position:[number,number];onPosition:(p:[number,number])=>void}) {
+function InteriorScene({player,guests,position,onPosition,kind,onInteract}:{player:Player;guests:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:ReturnType<typeof venueKindFromName>;onInteract:(id:string,label:string)=>void}) {
  useEffect(()=>{const key=(e:KeyboardEvent)=>{const target=e.target as HTMLElement|null;if(target&&(["INPUT","TEXTAREA","BUTTON"].includes(target.tagName)||target.isContentEditable))return;const step=.5;let [x,z]=position;if(["ArrowLeft","a","A"].includes(e.key))x-=step;else if(["ArrowRight","d","D"].includes(e.key))x+=step;else if(["ArrowUp","w","W"].includes(e.key))z-=step;else if(["ArrowDown","s","S"].includes(e.key))z+=step;else return;e.preventDefault();onPosition(clampInterior(x,z));};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[position,onPosition]);
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
-  <InteriorRoom tier={2} interactive={false} onFloorClick={(x,z)=>onPosition(clampInterior(x,z))}/>
+  <VenueInteriorRoom kind={kind} onInteract={onInteract}/><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.09,0]} onClick={e=>{e.stopPropagation();onPosition(clampInterior(e.point.x,e.point.z));}}><planeGeometry args={[18,14]}/><meshBasicMaterial transparent opacity={0}/></mesh>
   <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation="idle" style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></Mover>
   {guests.map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={avatarUrlFor(g.gender)} name={g.name} animation="idle" style={{hairColor:g.hairColor,shirt:g.shirt}} scale={.85}/></Mover>)}
   <OrbitControls enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={11} maxDistance={22} target={[0,0,0]}/>
@@ -37,6 +40,21 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const [chat,setChat]=useState<{name:string;text:string}[]>([{name:"System",text:"Welcome inside. Walk with WASD, the arrow buttons, or tap the floor."}]);
  const [draft,setDraft]=useState("");
  const roomName=location.name||"Building Interior";
+ const venueKind=venueKindFromName(location.name,location.icon);
+ const interact=async(id:string,label:string)=>{
+  try {
+   if(venueKind==="home"){
+    const action:Record<string,string>={bed:"sleep",shower:"bath",toilet:"restroom",kitchen:"eat_amala",dining:"eat_amala",tv:"watch_tv",desk:"tech_shift"};
+    if(action[id]){const result=await beginHomeAction(action[id]);toast.success(result?.ready_at?"Activity started.":"Activity started.");return;}
+   }
+   if(venueKind==="restaurant"&&(id.startsWith("table")||id==="counter"||id==="drinks")){await beginHomeAction("eat_amala");toast.success("Your meal activity has started.");return;}
+   if(venueKind==="shop"&&id==="checkout"){await beginWorkShift("market_shift");toast.success("Market shift started.");return;}
+   if(venueKind==="office"&&(id.startsWith("desk")||id==="meeting")){await beginWorkShift("tech_shift");toast.success("Work shift started.");return;}
+   if(venueKind==="club"&&id==="dance"){const result=await hustleAction("quilox");toast.success(result?.message||"You joined the dance floor.");return;}
+   setChat(old=>[...old,{name:"System",text:"You interacted with: "+label+"."}].slice(-30));
+   toast.info(label);
+  }catch(error){toast.error(error instanceof Error?error.message:"This activity is unavailable right now.");}
+ };
  const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar});
  useEffect(()=>{
   const channel=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id}}});
@@ -53,7 +71,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);
  return <div className="fixed inset-0 z-[100] bg-[#101411] text-white">
   <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-sm">{roomName}</b><span className="text-[10px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><span className="rounded-full bg-emerald-400/10 p-2 text-emerald-300"><DoorOpen size={18}/></span></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} position={position} onPosition={setPosition}/></Canvas></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} position={position} onPosition={setPosition} kind={venueKind} onInteract={interact}/></Canvas></div>
   <div className="absolute bottom-4 left-3 z-20 w-[min(300px,70vw)] rounded-2xl border border-white/10 bg-[#111713]/90 p-3 backdrop-blur-xl"><div className="mb-2 flex items-center gap-2 text-xs font-black"><MessageCircle size={14} className="text-emerald-300"/> Nearby conversation</div><div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">{chat.slice(-5).map((m,i)=><p key={i}><b className="text-amber-200">{m.name}:</b> {m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();void send()}} className="mt-2 flex gap-2"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something..." className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"/><button className="rounded-xl bg-emerald-500 px-3 text-black"><Send size={14}/></button></form>{near.length>0&&<div className="mt-2 flex flex-wrap gap-1">{near.map(g=><button key={g.key} onClick={()=>setChat(old=>[...old,{name:"System",text:"You greeted "+g.name+" 👋"}].slice(-30))} className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] text-emerald-200">Greet {g.name}</button>)}</div>}</div>
   <div className="absolute bottom-4 right-3 z-20 flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-[#111713]/90 p-2 backdrop-blur-xl"><button onClick={()=>setPosition(([x,z])=>clampInterior(x,z-.8))} className="h-9 w-10 rounded-lg bg-white/10">↑</button><div className="flex gap-1"><button onClick={()=>setPosition(([x,z])=>clampInterior(x-.8,z))} className="h-9 w-10 rounded-lg bg-white/10">←</button><button onClick={()=>setPosition(([x,z])=>clampInterior(x,z+.8))} className="h-9 w-10 rounded-lg bg-emerald-500/80 text-black">↓</button><button onClick={()=>setPosition(([x,z])=>clampInterior(x+.8,z))} className="h-9 w-10 rounded-lg bg-white/10">→</button></div><span className="mt-1 text-[9px] text-white/65">WASD / arrows</span></div>
  </div>;
