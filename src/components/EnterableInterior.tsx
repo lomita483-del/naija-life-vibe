@@ -41,19 +41,33 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const [draft,setDraft]=useState("");
  const roomName=location.name||"Building Interior";
  const venueKind=venueKindFromName(location.name,location.icon);
+ const [activityBusy,setActivityBusy]=useState(false);
  const interact=async(id:string,label:string)=>{
+  if(activityBusy)return;
+  const runTimed=async(kind:"home"|"work",action:string)=>{
+   setActivityBusy(true);
+   try{
+    const started=kind==="home"?await beginHomeAction(action):await beginWorkShift(action);
+    const seconds=Math.max(1,Number(started?.duration_seconds||10));
+    toast.info(label+" started · "+seconds+" seconds");
+    await new Promise(resolve=>window.setTimeout(resolve,seconds*1000));
+    const result=await hustleAction(action);
+    toast.success(result?.message||label+" completed");
+    setChat(old=>[...old,{name:"System",text:(result?.message||label+" completed")+(result?.reward? " · +₦"+Number(result.reward).toLocaleString("en-NG"):"")}].slice(-30));
+   }finally{setActivityBusy(false);}
+  };
   try {
    if(venueKind==="home"){
     const action:Record<string,string>={bed:"sleep",shower:"bath",toilet:"restroom",kitchen:"eat_amala",dining:"eat_amala",tv:"watch_tv",desk:"tech_shift"};
-    if(action[id]){const result=await beginHomeAction(action[id]);toast.success(result?.ready_at?"Activity started.":"Activity started.");return;}
+    if(action[id]){await runTimed("home",action[id]);return;}
    }
-   if(venueKind==="restaurant"&&(id.startsWith("table")||id==="counter"||id==="drinks")){await beginHomeAction("eat_amala");toast.success("Your meal activity has started.");return;}
-   if(venueKind==="shop"&&id==="checkout"){await beginWorkShift("market_shift");toast.success("Market shift started.");return;}
-   if(venueKind==="office"&&(id.startsWith("desk")||id==="meeting")){await beginWorkShift("tech_shift");toast.success("Work shift started.");return;}
-   if(venueKind==="club"&&id==="dance"){const result=await hustleAction("quilox");toast.success(result?.message||"You joined the dance floor.");return;}
+   if(venueKind==="restaurant"&&(id.startsWith("table")||id==="counter"||id==="drinks")){await runTimed("home","eat_amala");return;}
+   if(venueKind==="shop"&&id==="checkout"){await runTimed("work","market_shift");return;}
+   if(venueKind==="office"&&(id.startsWith("desk")||id==="meeting")){await runTimed("work","tech_shift");return;}
+   if(venueKind==="club"&&id==="dance"){setActivityBusy(true);const result=await hustleAction("quilox");toast.success(result?.message||"You joined the dance floor.");setChat(old=>[...old,{name:"System",text:result?.message||"You joined the dance floor."}].slice(-30));setActivityBusy(false);return;}
    setChat(old=>[...old,{name:"System",text:"You interacted with: "+label+"."}].slice(-30));
-   toast.info(label);
-  }catch(error){toast.error(error instanceof Error?error.message:"This activity is unavailable right now.");}
+   toast.info(label+" · this venue activity is being added to the activity system.");
+  }catch(error){toast.error(error instanceof Error?error.message:"This activity is unavailable right now.");setActivityBusy(false);}
  };
  const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar});
  useEffect(()=>{
