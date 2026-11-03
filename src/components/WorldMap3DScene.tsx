@@ -248,6 +248,14 @@ function Pin({location,selected,onSelect}:{location:Location;selected:boolean;on
   <mesh position={[0,.18,0]} castShadow><cylinderGeometry args={[.035,.13,.36,8]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.35:.12}/></mesh>
   <mesh position={[0,.43,0]} castShadow><sphereGeometry args={[selected?.24:.18,12,10]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.45:.18}/></mesh>
   {selected&&<mesh position={[0,.02,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.5,.62,28]}/><meshBasicMaterial color="#f4c451"/></mesh>}
+  {/* Permanent facade nameplate: the destination name is mounted above its actual entrance, not only shown as a floating map pin. */}
+  <group position={[0,2.9,.18]} rotation={[0,a.yaw,0]}>
+   <mesh position={[0,0,0]} castShadow><boxGeometry args={[Math.max(2.4,Math.min(5.8,location.name.length*.19+.9)),.82,.12]}/><meshStandardMaterial color="#111b1b" metalness={.28} roughness={.42}/></mesh>
+   <mesh position={[0,0,.068]}><planeGeometry args={[Math.max(2.25,Math.min(5.65,location.name.length*.19+.72)),.68]}/><meshBasicMaterial color="#101b1c"/></mesh>
+   <Html position={[0,0,.14]} center transform distanceFactor={10} pointerEvents="none" zIndexRange={[20,0]}>
+    <div style={{width:Math.max(132,Math.min(310,location.name.length*10+34)),padding:"8px 10px",textAlign:"center",whiteSpace:"nowrap",background:"#101b1c",border:"2px solid #d8b65c",color:"#fff7df",fontSize:Math.min(16,Math.max(11,180/location.name.length)),fontWeight:950,letterSpacing:1.1,lineHeight:1.15,textTransform:"uppercase",textShadow:"0 1px 3px #000",boxShadow:"0 5px 14px #0009"}}>{location.name}</div>
+   </Html>
+  </group>
   <Html position={[0,h,0]} center distanceFactor={22} pointerEvents="none" zIndexRange={[10,0]}><div className={"rounded-md border px-2 py-1 text-center text-[8px] font-bold tracking-wide shadow-xl whitespace-nowrap "+(selected?"border-amber-300 bg-amber-400 text-[#17231d]":"border-white/60 bg-[#172a25]/90 text-white")}>{location.name}</div></Html>
  </group>;
 }
