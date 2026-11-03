@@ -98,6 +98,21 @@ const PALETTE=["#e3d5b5","#d9b99d","#cfd8c6","#bfced6","#e8dcc0","#cdbfae","#e7c
 const ROOFS=["#9b4a35","#8a5a3a","#6e7478","#a7552f","#7c6a58"].map(hex);
 const pick=<T,>(a:T[],n:number)=>a[Math.abs(n)%a.length];
 
+/** Unity Roundabout tower: a masonry landmark shaft with a clock band, a public deck and a gold crown. */
+function tower(x:number,z:number){
+ cyl(x,PAVE,x,4.6,4.0,1.0,16,C.concrete);
+ cyl(x,PAVE+1,x,3.4,2.7,1.6,16,hex("#b3a98f"));
+ cyl(x,PAVE+2.6,x,2.4,1.9,20,12,hex("#cfc7b2"));
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2;box(x+Math.cos(a)*2.05,PAVE+2.6,z+Math.sin(a)*2.05,.5,20,.55,a,hex("#bdb49c"));}
+ cyl(x,PAVE+22.6,x,2.35,2.35,1.5,12,hex("#f0ead8"));              // clock band
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;box(x+Math.cos(a)*2.36,PAVE+23.05,z+Math.sin(a)*2.36,.1,1,1,a,hex("#2b2f33"));}
+ cyl(x,PAVE+24.1,x,3.1,2.6,.7,12,hex("#8f959a"));                 // balcony
+ cyl(x,PAVE+24.8,x,1.9,1.5,5,12,hex("#cfc7b2"));
+ cyl(x,PAVE+29.8,x,3.6,2.7,1.8,14,hex("#d9d4c7"));                // observation deck
+ cyl(x,PAVE+30.4,x,3.62,3.62,.9,14,hex("#4d7a93"),false);         // glass band
+ cyl(x,PAVE+31.6,x,3.0,0,3.6,10,hex("#8a5a3a"),false);            // crown roof
+ cyl(x,PAVE+35.2,x,.14,.14,2.4,6,hex("#c9a23a"),false);           // gold spire
+}
 // ---- terrain --------------------------------------------------------------------------------
 function terrain(){
  const step=4,N=Math.round(WORLD.half*2/step),H:number[][]=[];
@@ -189,7 +204,7 @@ function roads(){
  for(const m of MONUMENTS){
   const big=m.r>10;
   cyl(m.x,PAVE,m.z,3.2,2.8,.8,12,C.concrete);
-  if(big){cyl(m.x,PAVE+.8,m.z,1.1,.45,9,8,hex("#d9d4c7"));cyl(m.x,PAVE+9.8,m.z,.45,0,1.6,8,hex("#c9a23a"),false);
+  if(big){tower(m.x,m.z);
    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;cyl(m.x+Math.cos(a)*5.5,PAVE,m.z+Math.sin(a)*5.5,.9,.9,1.6,6,hex("#c7664a"));}}
   else{cyl(m.x,PAVE+.8,m.z,1.3,1.1,.5,12,hex("#5aa0b8"));cyl(m.x,PAVE+1.2,m.z,.2,.2,1.6,6,hex("#e5e2d8"));}
  }
@@ -228,9 +243,15 @@ type B={x:number;z:number;w:number;d:number;yaw:number;type:string;floors:number
 function building(b:B,doors:boolean){
  const base=pick(PALETTE,b.tint);
  if(b.type==="hut"){
-  const r=b.w/2;cyl(b.x,0,b.z,r,r,1.7,10,hex("#c9a77e"),false);
+  const r=b.w/2,wall=pick([hex("#c9a77e"),hex("#b98d63"),hex("#d3b088"),hex("#bfa06f")],b.tint);
+  cyl(b.x,0,b.z,r,r,1.7,10,wall,false);
   const g=chunkAt(b.x,b.z);
   for(let i=0;i<10;i++){const a0=i/10*Math.PI*2,a1=(i+1)/10*Math.PI*2;g.tri([b.x+Math.cos(a0)*(r+.4),1.7,b.z+Math.sin(a0)*(r+.4)],[b.x+Math.cos(a1)*(r+.4),1.7,b.z+Math.sin(a1)*(r+.4)],[b.x,3.3,b.z],hex(i%2?"#a68a4f":"#b79b5c"));}
+  // doorway, a threshold and the everyday clutter of a lived-in homestead
+  const P=(lx:number,lz:number):[number,number]=>{const[a2,b2]=[Math.cos(b.yaw),Math.sin(b.yaw)],c2=-Math.sin(b.yaw),d2=Math.cos(b.yaw);return[b.x+lx*a2+lz*c2,b.z+lx*b2+lz*d2];};
+  const[dx,dz]=P(0,r+.05);box(dx,.02,dz,.7,1.45,.09,b.yaw,DOORC);
+  if(b.tint%3===0){const[px,pz]=P(r+.5,0);cyl(px,0,pz,.22,.18,.42,7,hex("#8a4a35"));}
+  if(b.tint%4===1){const[wx,wz]=P(-r-.5,.3);box(wx,0,wz,.7,.4,1,b.yaw,hex("#6a5438"));}
   return;
  }
  if(b.type==="market"){
