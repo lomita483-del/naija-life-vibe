@@ -18,7 +18,7 @@ export async function initializeLagosHustle(background:HustleBackground){const{d
 export async function getHustleState(){const{data,error}=await db.rpc("get_lagos_hustle_state");if(error)throw error;return data as HustleState|null;}
 export async function tickHustle(){const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
 export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
-export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
+export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"|"intercity"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
 export async function getLagosLeaderboard(){const{data,error}=await db.rpc("lagos_forbes_leaderboard");if(error)throw error;return(data??[]) as LeaderboardRow[];}
 export async function getLagosBillboards(){const{data,error}=await db.rpc("lagos_hustle_billboards");if(error)throw error;return(data??[]) as Billboard[];}
 export async function sendLagosChat(playerId:string,displayName:string,message:string,locationId?:string|null){const clean=message.trim().slice(0,300);if(!clean)return;const{error}=await db.from("lagos_hustle_chat").insert({player_id:playerId,display_name:displayName,message:clean,location_id:locationId??null});if(error)throw error;}
@@ -53,6 +53,8 @@ export const WORK_JOBS:Record<string,WorkJob>={
 };
 export function isWorkJob(action:string){return Object.prototype.hasOwnProperty.call(WORK_JOBS,action);}
 export type ActivityStart={action:string;duration_seconds:number;ready_at:string;energy_cost?:number};
+export async function beginVenueActivity(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_venue_activity",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
+export async function completeVenueActivity(action:string){const{data,error}=await db.rpc("lagos_hustle_complete_venue_activity",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
 export async function beginHomeAction(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_home_action",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
 export async function cancelHomeAction(){const{data,error}=await db.rpc("lagos_hustle_cancel_home_action");if(error)throw asError(error);return data as {cancelled:boolean};}
 export async function beginWorkShift(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_work_shift",{_action:action});if(error)throw asError(error);return data as ActivityStart;}

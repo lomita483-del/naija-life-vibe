@@ -1,4 +1,4 @@
-import { Html, OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls, useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
@@ -261,6 +261,53 @@ function RoofBoards({billboards}:{billboards:Billboard[]}){
  return <>{spots.map((p,i)=><RoofBoard key={p.id} item={billboards[i]} x={p.x} z={p.z} y={p.floors*2.4+.4}/>)}</>;
 }
 
+
+/** Render one of the project's existing textured GLB city assets. */
+function DowntownAssetModel({url,position,scale,rotation=0}:{url:string;position:[number,number,number];scale:number;rotation?:number}){
+ const {scene}=useGLTF(url);
+ const model=useMemo(()=>{const clone=scene.clone(true);clone.traverse((o)=>{const m=o as THREE.Mesh;if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});return clone;},[scene]);
+ return <primitive object={model} position={position} scale={scale} rotation={[0,rotation,0]}/>;
+}
+function DowntownAsset(props:{url:string;position:[number,number,number];scale:number;rotation?:number;fallbackColor?:string}){
+ return <Suspense fallback={<mesh position={props.position}><boxGeometry args={[8,8,8]}/><meshStandardMaterial color={props.fallbackColor??"#a98c70"}/></mesh>}><DowntownAssetModel {...props}/></Suspense>;
+}
+
+/** Separate Downtown destination: a dense grid populated with textured GLB buildings and trees. */
+function DowntownWorld({lite}:{lite:boolean}){
+ const blocks=useMemo(()=>Array.from({length:36},(_,i)=>{
+  const col=i%6,row=Math.floor(i/6),x=-87+col*34,z=-87+row*34;
+  const models=["house_type01","house_type03","house_type05","house_type08","house_type12","house_type14","house_type17","house_type20"];
+  const model=models[(i*5+Math.floor(i/6))%models.length];
+  const scale=model==="house_type08"?10.5:model==="house_type01"?12:11.5;
+  return {id:i,x,z,model,scale,rotation:(i%4)*Math.PI/2};
+ }),[]);
+ const trees=useMemo(()=>Array.from({length:48},(_,i)=>{
+  const col=i%8,row=Math.floor(i/8);
+  return {id:i,x:-98+col*28,z:-96+row*38,scale:i%3===0?7.2:6.2};
+ }),[]);
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.22,0]}><planeGeometry args={[260,260]}/><meshStandardMaterial color="#8b9b83" roughness={1}/></mesh>
+  {[-102,-68,-34,0,34,68,102].map((v,i)=><group key={"road"+i}>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[v,.015,0]}><planeGeometry args={[11,238]}/><meshStandardMaterial color="#3d4548" roughness={.95}/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.016,v]}><planeGeometry args={[238,11]}/><meshStandardMaterial color="#3d4548" roughness={.95}/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[v+7,.04,0]}><planeGeometry args={[2.2,238]}/><meshStandardMaterial color="#c6c0a7"/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.04,v+7]}><planeGeometry args={[238,2.2]}/><meshStandardMaterial color="#c6c0a7"/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[v,.035,0]}><planeGeometry args={[.18,238]}/><meshStandardMaterial color="#e4c65f"/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.035,v]}><planeGeometry args={[238,.18]}/><meshStandardMaterial color="#e4c65f"/></mesh>
+  </group>)}
+  {blocks.map(b=><group key={b.id} position={[b.x,0,b.z]}>
+   <mesh position={[0,.22,0]} receiveShadow><boxGeometry args={[21,.44,21]}/><meshStandardMaterial color="#b6b0a0"/></mesh>
+   <DowntownAsset url={"/models/world/suburban/"+b.model+".glb"} position={[0,.45,0]} scale={b.scale} rotation={b.rotation}/>
+  </group>)}
+  {trees.map(t=><DowntownAsset key={"tree"+t.id} url={"/models/world/suburban/tree_large.glb"} position={[t.x,.05,t.z]} scale={t.scale}/>)}
+  {Array.from({length:28},(_,i)=><group key={"lamp"+i} position={[-96+(i%7)*32,0,-90+Math.floor(i/7)*60]}>
+   <mesh position={[0,3,0]}><cylinderGeometry args={[.09,.13,6,7]}/><meshStandardMaterial color="#343a3b"/></mesh>
+   <mesh position={[0,6,0]}><boxGeometry args={[.9,.16,.35]}/><meshStandardMaterial color="#f4dda0" emissive="#f4dda0" emissiveIntensity={.6}/></mesh>
+  </group>)}
+  {!lite&&<hemisphereLight args={["#e6efff","#7a7665",.75]}/>}
+ </group>;
+}
+
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
@@ -313,7 +360,7 @@ function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:V
  return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
-export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null}){
+export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,cityVariant="oasis"}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;cityVariant?:"oasis"|"downtown"}){
  void controlsRef;
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
@@ -322,18 +369,12 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const{gl}=useThree();
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
+ const downtown=cityVariant==="downtown";
  return <>
-  <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#c4d8e2",340,820]}/>
-  <ambientLight intensity={.75}/><hemisphereLight args={["#e7f4ff","#71856c",.85]}/>
+  <color attach="background" args={[downtown?"#c5d0d1":"#bcd3e0"]}/><fog attach="fog" args={[downtown?"#c5d0d1":"#c4d8e2",downtown?190:340,downtown?520:820]}/>
+  <ambientLight intensity={downtown?1.0:.75}/><hemisphereLight args={["#e7f4ff","#71856c",downtown?1.0:.85]}/>
   <Sun focus={focus} lite={lite}/>
-  <StaticWorld lite={lite}/>
-  <Sea/>
-  {!lite&&<Train/>}
-  {!lite&&<Flare/>}
-  <LandmarkSigns/>
-  <RoofBoards billboards={billboards}/>
-  <Traffic lite={lite}/>
-  <People lite={lite}/>
+  {downtown?<DowntownWorld lite={lite}/>:<><StaticWorld lite={lite}/><Sea/>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/></>}
   {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
