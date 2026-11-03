@@ -261,6 +261,43 @@ function RoofBoards({billboards}:{billboards:Billboard[]}){
  return <>{spots.map((p,i)=><RoofBoard key={p.id} item={billboards[i]} x={p.x} z={p.z} y={p.floors*2.4+.4}/>)}</>;
 }
 
+
+/** Separate Downtown destination: a dense, walkable grid of brick-and-glass blocks. */
+function DowntownWorld({lite}:{lite:boolean}){
+ const blocks=useMemo(()=>Array.from({length:36},(_,i)=>{
+  const col=i%6,row=Math.floor(i/6),x=-87+col*34,z=-87+row*34;
+  const h=12+((i*17)%5)*5+(col===2||col===3?12:0);
+  const w=19+((i*7)%5),d=18+((i*11)%4);
+  const tone=["#a95f43","#c17a55","#8c9b9b","#d0b28b","#7e8f92","#b5a08a"][i%6];
+  return {id:i,x,z,h,w,d,tone};
+ }),[]);
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.22,0]}><planeGeometry args={[260,260]}/><meshStandardMaterial color="#8b9b83" roughness={1}/></mesh>
+  {[-102,-68,-34,0,34,68,102].map((v,i)=><group key={"road"+i}>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[v,.015,0]}><planeGeometry args={[11,238]}/><meshStandardMaterial color="#3d4548" roughness={.95}/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.016,v]}><planeGeometry args={[238,11]}/><meshStandardMaterial color="#3d4548" roughness={.95}/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[v+7,.04,0]}><planeGeometry args={[2.2,238]}/><meshStandardMaterial color="#c6c0a7"/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.04,v+7]}><planeGeometry args={[238,2.2]}/><meshStandardMaterial color="#c6c0a7"/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[v,.035,0]}><planeGeometry args={[.18,238]}/><meshStandardMaterial color="#e4c65f"/></mesh>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.035,v]}><planeGeometry args={[238,.18]}/><meshStandardMaterial color="#e4c65f"/></mesh>
+  </group>)}
+  {blocks.map(b=><group key={b.id} position={[b.x,0,b.z]}>
+   <mesh position={[0,.3,0]} receiveShadow><boxGeometry args={[b.w+3,.6,b.d+3]}/><meshStandardMaterial color="#b6b0a0"/></mesh>
+   <mesh position={[0,b.h/2+.6,0]} castShadow receiveShadow><boxGeometry args={[b.w,b.h,b.d]}/><meshStandardMaterial color={b.tone} roughness={.82}/></mesh>
+   <mesh position={[0,b.h+.75,0]}><boxGeometry args={[b.w+.7,.35,b.d+.7]}/><meshStandardMaterial color="#454b4c"/></mesh>
+   {Array.from({length:Math.max(2,Math.floor(b.h/3.2))},(_,floor)=>
+    Array.from({length:Math.max(2,Math.floor(b.w/3.5))},(_,win)=><mesh key={floor+"-"+win} position={[-b.w/2+2+win*3.5,1.8+floor*3.2,b.d/2+.015]}><planeGeometry args={[1.35,1.65]}/><meshStandardMaterial color={floor%3===0?"#31515c":"#243b48"} metalness={.25} roughness={.24}/></mesh>)
+   )}
+   <mesh position={[0,1.35,b.d/2+.035]}><planeGeometry args={[3.4,2.2]}/><meshStandardMaterial color="#e6d6b6" emissive="#d49d52" emissiveIntensity={.08}/></mesh>
+  </group>)}
+  {Array.from({length:28},(_,i)=><group key={"lamp"+i} position={[-96+(i%7)*32,0,-90+Math.floor(i/7)*60]}>
+   <mesh position={[0,3,0]}><cylinderGeometry args={[.09,.13,6,7]}/><meshStandardMaterial color="#343a3b"/></mesh>
+   <mesh position={[0,6,0]}><boxGeometry args={[.9,.16,.35]}/><meshStandardMaterial color="#f4dda0" emissive="#f4dda0" emissiveIntensity={.6}/></mesh>
+  </group>)}
+  {!lite&&<hemisphereLight args={["#e6efff","#7a7665",.75]}/>}
+ </group>;
+}
+
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
@@ -313,7 +350,7 @@ function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:V
  return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
-export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null}){
+export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,cityVariant="oasis"}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;cityVariant?:"oasis"|"downtown"}){
  void controlsRef;
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
@@ -322,18 +359,12 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const{gl}=useThree();
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
+ const downtown=cityVariant==="downtown";
  return <>
-  <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#bcd3e0",190,520]}/>
+  <color attach="background" args={[downtown?"#c5d0d1":"#bcd3e0"]}/><fog attach="fog" args={[downtown?"#c5d0d1":"#bcd3e0",190,520]}/>
   <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
   <Sun focus={focus} lite={lite}/>
-  <StaticWorld lite={lite}/>
-  <Sea/>
-  {!lite&&<Train/>}
-  {!lite&&<Flare/>}
-  <LandmarkSigns/>
-  <RoofBoards billboards={billboards}/>
-  <Traffic lite={lite}/>
-  <People lite={lite}/>
+  {downtown?<DowntownWorld lite={lite}/>:<><StaticWorld lite={lite}/><Sea/>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/></>}
   {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
