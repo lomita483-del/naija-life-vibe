@@ -42,6 +42,40 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const roomName=location.name||"Building Interior";
  const venueKind=venueKindFromName(location.name,location.icon);
  const [activityBusy,setActivityBusy]=useState(false);
+ const [groupSessions,setGroupSessions]=useState<any[]>([]);
+ const [groupBusy,setGroupBusy]=useState(false);
+ const groupKind=venueKind==="gym"?"gym":venueKind==="stadium"?"football":venueKind==="club"?"club":null;
+ const refreshGroupSessions=async()=>{
+  if(!groupKind)return;
+  const{data,error}=await supabase.rpc("lagos_venue_group_list",{_location_id:location.id,_kind:groupKind});
+  if(!error)setGroupSessions(Array.isArray(data)?data:[]);
+ };
+ const startGroupSession=async()=>{
+  if(!groupKind||groupBusy)return;
+  setGroupBusy(true);
+  try{const{data,error}=await supabase.rpc("lagos_venue_group_start",{_location_id:location.id,_kind:groupKind});if(error)throw error;
+   toast.success("Group activity opened. Invite players nearby to join!");
+   await refreshGroupSessions();
+  }catch(e){toast.error(e instanceof Error?e.message:(e as any)?.message||"Could not start group activity.");}
+  finally{setGroupBusy(false);}
+ };
+ const joinGroupSession=async(id:string)=>{
+  if(groupBusy)return;setGroupBusy(true);
+  try{const{error}=await supabase.rpc("lagos_venue_group_join",{_session_id:id});if(error)throw error;toast.success("You joined the group activity.");await refreshGroupSessions();}
+  catch(e){toast.error(e instanceof Error?e.message:(e as any)?.message||"Could not join this activity.");}
+  finally{setGroupBusy(false);}
+ };
+ const completeGroupSession=async(id:string)=>{
+  if(groupBusy)return;setGroupBusy(true);
+  try{const{data,error}=await supabase.rpc("lagos_venue_group_complete",{_session_id:id});if(error)throw error;
+   toast.success(data?.already_completed?"This group activity was already completed.":"Group activity completed! Everyone still at the venue received their reward.");
+   await refreshGroupSessions();
+  }catch(e){toast.error(e instanceof Error?e.message:(e as any)?.message||"Could not complete this activity.");}
+  finally{setGroupBusy(false);}
+ };
+ useEffect(()=>{if(!groupKind)return;void refreshGroupSessions();const timer=window.setInterval(()=>void refreshGroupSessions(),5000);return()=>window.clearInterval(timer);
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[location.id,groupKind]);
  const interact=async(id:string,label:string)=>{
   if(activityBusy)return;
   const runTimed=async(kind:"home"|"work",action:string)=>{
@@ -109,6 +143,10 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);
  return <div className="fixed inset-0 z-[100] bg-[#101411] text-white">
   <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-sm">{roomName}</b><span className="text-[10px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><span className="rounded-full bg-emerald-400/10 p-2 text-emerald-300"><DoorOpen size={18}/></span></div>
+  {groupKind&&<div className="absolute left-1/2 top-[4.6rem] z-30 w-[min(94vw,390px)] -translate-x-1/2 rounded-2xl border border-emerald-300/20 bg-[#101713]/95 p-2 shadow-xl backdrop-blur-xl">
+   <div className="flex items-center justify-between gap-2"><div className="min-w-0"><b className="block text-[11px] text-emerald-200">{groupKind==="gym"?"Group workout":groupKind==="football"?"Stadium football":"Club social"}</b><span className="text-[9px] text-white/60">Play together · shared server-verified rewards</span></div><button disabled={groupBusy} onClick={()=>void startGroupSession()} className="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 text-[10px] font-black text-black disabled:opacity-50">{groupBusy?"Please wait":"＋ Start group"}</button></div>
+   {groupSessions.length>0&&<div className="mt-2 max-h-24 space-y-1 overflow-y-auto">{groupSessions.map(s=><div key={s.session_id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-2 py-1.5"><span className="min-w-0 text-[10px] text-white/85">{s.host_name||"Player"} · {s.participant_count} joined</span><div className="flex shrink-0 gap-1">{new Date(s.ready_at).getTime()<=Date.now()?<button disabled={groupBusy} onClick={()=>void completeGroupSession(s.session_id)} className="rounded-lg bg-amber-300 px-2 py-1 text-[9px] font-bold text-black">Finish</button>:<button disabled={groupBusy} onClick={()=>void joinGroupSession(s.session_id)} className="rounded-lg bg-white/10 px-2 py-1 text-[9px] font-bold text-white">Join</button>}</div></div>)}</div>}
+  </div>}
   <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} position={position} onPosition={setPosition} kind={venueKind} onInteract={interact}/></Canvas></div>
   <div className="absolute bottom-4 left-3 z-20 w-[min(300px,70vw)] rounded-2xl border border-white/10 bg-[#111713]/90 p-3 backdrop-blur-xl"><div className="mb-2 flex items-center gap-2 text-xs font-black"><MessageCircle size={14} className="text-emerald-300"/> Nearby conversation</div><div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">{chat.slice(-5).map((m,i)=><p key={i}><b className="text-amber-200">{m.name}:</b> {m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();void send()}} className="mt-2 flex gap-2"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something..." className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"/><button className="rounded-xl bg-emerald-500 px-3 text-black"><Send size={14}/></button></form>{near.length>0&&<div className="mt-2 flex flex-wrap gap-1">{near.map(g=><button key={g.key} onClick={()=>setChat(old=>[...old,{name:"System",text:"You greeted "+g.name+" 👋"}].slice(-30))} className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] text-emerald-200">Greet {g.name}</button>)}</div>}</div>
   <div className="absolute bottom-4 right-3 z-20 flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-[#111713]/90 p-2 backdrop-blur-xl"><button onClick={()=>setPosition(([x,z])=>clampInterior(x,z-.8))} className="h-9 w-10 rounded-lg bg-white/10">↑</button><div className="flex gap-1"><button onClick={()=>setPosition(([x,z])=>clampInterior(x-.8,z))} className="h-9 w-10 rounded-lg bg-white/10">←</button><button onClick={()=>setPosition(([x,z])=>clampInterior(x,z+.8))} className="h-9 w-10 rounded-lg bg-emerald-500/80 text-black">↓</button><button onClick={()=>setPosition(([x,z])=>clampInterior(x+.8,z))} className="h-9 w-10 rounded-lg bg-white/10">→</button></div><span className="mt-1 text-[9px] text-white/65">WASD / arrows</span></div>
