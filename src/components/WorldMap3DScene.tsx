@@ -142,7 +142,7 @@ function Sun({focus,lite}:{focus:RefObject<THREE.Vector3>;lite:boolean}){
   const l=light.current;if(!l)return;const f=focus.current;
   l.position.set(f.x-40,f.y+62,f.z+30);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
  });
- return <directionalLight ref={light} intensity={2.1} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
+ return <directionalLight ref={light} intensity={2.5} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
 }
 
 // ---------------------------------------------------------------------------
@@ -323,8 +323,8 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  return <>
-  <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#bcd3e0",190,520]}/>
-  <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
+  <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#c4d8e2",340,820]}/>
+  <ambientLight intensity={.75}/><hemisphereLight args={["#e7f4ff","#71856c",.85]}/>
   <Sun focus={focus} lite={lite}/>
   <StaticWorld lite={lite}/>
   <Sea/>
