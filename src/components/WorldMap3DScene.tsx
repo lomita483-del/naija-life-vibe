@@ -348,7 +348,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,controlsRef,cam
    camera.position.lerp(desired,1-Math.exp(-5.5*dt));
    const controls=controlsRef.current;
    if(controls){controls.target.lerp(target,1-Math.exp(-7*dt));controls.update();}
-   else camera.lookAt(target);
+   camera.lookAt(target);
   }
  });
  return <>
