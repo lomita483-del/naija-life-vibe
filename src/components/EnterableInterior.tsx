@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { beginHomeAction, beginWorkShift, hustleAction } from "@/lib/lagosHustle";
 import { VenueInteriorRoom, venueKindFromName } from "@/components/game/VenueInteriorRoom";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
-import { InteriorRoom, clampInterior } from "@/components/game/InteriorRoom";
+import { clampInterior } from "@/components/game/InteriorRoom";
 import { isLiteGraphics } from "@/lib/graphics";
 
 type Guest = { key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string };
