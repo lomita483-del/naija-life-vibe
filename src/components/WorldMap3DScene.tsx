@@ -311,11 +311,12 @@ function DowntownWorld({lite}:{lite:boolean}){
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
-function Avatar({start,end,moving,player,animation,rideMode=null}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null}){
+function Avatar({start,end,moving,player,animation,rideMode=null,controlsRef,cameraMode="follow"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;controlsRef:RefObject<ControlsRef|null>;cameraMode?:"follow"|"overhead"}){
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),speedRef=useRef(0);
  const planRef=useRef<{plan:ReturnType<typeof ridePlan>;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK.danfo;
+ const{camera}=useThree();
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
  const idlePos=useMemo(()=>walkable(end),[end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
  useFrame(({clock},dt)=>{
@@ -325,15 +326,30 @@ function Avatar({start,end,moving,player,animation,rideMode=null}:{start:Vec;end
    p.position.set(idlePos[0],PAVE,idlePos[1]);
    faceAngle(p,anchorOfPoint(end).yaw,dt,6);
    if(walking)setWalking(false);
-   return;
+  }else{
+   if(!planRef.current)planRef.current={plan:ridePlan(anchorOfPoint(start),anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
+   const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
+   c.visible=s.car.visible;c.position.set(s.car.x,s.car.y+.04,s.car.z);c.rotation.y=s.car.yaw;
+   p.visible=s.person.visible;p.position.set(s.person.x,PAVE,s.person.z);
+   faceAngle(p,s.person.yaw,dt,12);
+   speedRef.current=s.person.walking?WALK_SPEED:0;
+   if(s.person.walking!==walking)setWalking(s.person.walking);
   }
-  if(!planRef.current)planRef.current={plan:ridePlan(anchorOfPoint(start),anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
-  const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
-  c.visible=s.car.visible;c.position.set(s.car.x,s.car.y+.04,s.car.z);c.rotation.y=s.car.yaw;
-  p.visible=s.person.visible;p.position.set(s.person.x,PAVE,s.person.z);
-  faceAngle(p,s.person.yaw,dt,12);
-  speedRef.current=s.person.walking?WALK_SPEED:0;
-  if(s.person.walking!==walking)setWalking(s.person.walking);
+  // Follow from behind at shoulder height. During a ride the camera follows the vehicle;
+  // while entering/exiting it follows the avatar. Overhead mode leaves OrbitControls in charge.
+  if(cameraMode==="follow"){
+   const vehicleMoving=moving&&c.visible;
+   const anchor=vehicleMoving?c:p;
+   const yaw=anchor.rotation.y;
+   const distance=vehicleMoving?10:7.5;
+   const height=vehicleMoving?5.2:4.4;
+   const target=new THREE.Vector3(anchor.position.x,anchor.position.y+(vehicleMoving?1.8:1.35),anchor.position.z);
+   const desired=new THREE.Vector3(anchor.position.x-Math.sin(yaw)*distance,anchor.position.y+height,anchor.position.z-Math.cos(yaw)*distance);
+   camera.position.lerp(desired,1-Math.exp(-5.5*dt));
+   const controls=controlsRef.current;
+   if(controls){controls.target.lerp(target,1-Math.exp(-7*dt));controls.update();}
+   else camera.lookAt(target);
+  }
  });
  return <>
   <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
@@ -360,7 +376,7 @@ function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:V
  return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
-export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,cityVariant="oasis"}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;cityVariant?:"oasis"|"downtown"}){
+export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,cityVariant="oasis",cameraMode="follow"}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;cityVariant?:"oasis"|"downtown";cameraMode?:"follow"|"overhead"}){
  void controlsRef;
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
@@ -376,7 +392,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite}/>
   {downtown?<DowntownWorld lite={lite}/>:<><StaticWorld lite={lite}/><Sea/>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/></>}
   {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
-  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode}/>
+  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} controlsRef={controlsRef} cameraMode={cameraMode}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
    const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius;
