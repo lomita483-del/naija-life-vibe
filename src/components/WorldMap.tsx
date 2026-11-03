@@ -143,10 +143,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     <div className="pointer-events-none absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-[70] sm:right-6">
       <button type="button" onClick={()=>{
         if(cameraMode==="follow"){
-          const target=controlsRef.current?.target;
-          const point=target?target.clone():new (window as any).THREE.Vector3(cameraTarget[0],0,cameraTarget[1]);
           const controls=controlsRef.current;
-          if(controls){controls.target.set(point.x,0,point.z);controls.object.position.set(point.x,105,point.z+.01);controls.update();}
+          if(controls){controls.target.set(cameraTarget[0],0,cameraTarget[1]);controls.object.position.set(cameraTarget[0],105,cameraTarget[1]+.01);controls.update();}
           setCameraMode("overhead");
         }else setCameraMode("follow");
       }} className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full border border-white/30 bg-[#10231e]/85 text-white shadow-xl backdrop-blur" aria-label={cameraMode==="follow"?"Switch to overhead view":"Switch to follow view"} title={cameraMode==="follow"?"Overhead view":"Follow player"}>
