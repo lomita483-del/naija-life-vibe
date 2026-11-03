@@ -70,7 +70,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
   useEffect(()=>{if(!player.location_id)return;let alive=true;const load=()=>void getNearbyPlayers(player.location_id).then(rows=>{if(alive)setNearby(rows);}).catch(()=>{if(alive)setNearby([]);});load();const timer=window.setInterval(load,15000);const channel=supabase.channel("lagos-scene:"+player.location_id,{config:{presence:{key:String(player.id)}}});channel.on("presence",{event:"sync"},()=>{const state=channel.presenceState() as Record<string,any[]>;const keys=Object.keys(state);setNearby(old=>old.map(p=>{const row=state[String(p.user_id)]?.[0];return {...p,online:keys.includes(String(p.user_id))||p.online,...(row?{map_x:Number(row.x??50),map_y:Number(row.y??50),skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style}:{})};}));});scenePresenceRef.current=channel;void channel.subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({user_id:player.id,location_id:player.location_id,x:player.map_x??50,y:player.map_y??50,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});});return()=>{alive=false;scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};},[player.id,player.location_id]);
 
-  useEffect(()=>{if(!scenePresenceRef.current)return;void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:50+travelTarget[0]/.78,y:50+travelTarget[1]/.78,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style]);
+  useEffect(()=>{if(!scenePresenceRef.current)return;void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:50+travelTarget[0]/4.1,y:50+travelTarget[1]/3.5,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style]);
 
   const regions=useMemo(()=>["All",...Array.from(new Set(locations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[locations]);
   const current=locations.find((l)=>l.id===player.location_id) ?? null;
@@ -80,7 +80,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
   const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:locations.find((x)=>String(x.region ?? x.zone ?? x.district ?? "Oasis City")===r)) ?? locations[0];if(l){setSelected(l);panTo(l);}};
 
-  const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-34,Math.min(34,cameraTarget[0]+x)),Math.max(-34,Math.min(34,cameraTarget[1]+z))]; setCameraTarget(p); setTravelTarget(p); controlsRef.current?.target.set(p[0],0,p[1]); controlsRef.current?.update();};
+  const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-215,Math.min(215,cameraTarget[0]+x)),Math.max(-175,Math.min(175,cameraTarget[1]+z))]; setCameraTarget(p); setTravelTarget(p); controlsRef.current?.target.set(p[0],0,p[1]); controlsRef.current?.update();};
   const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update();};
   const reset=()=>{if(current)panTo(current);};
 
@@ -92,7 +92,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       const dest=locationPoint(selected),began=Date.now(); setTravelTarget(dest);
       const ride=await travelHustle(selected.id,rideMode);
       // The car comes to your door, you get in, it drives to the destination and you get out: wait for all of it.
-      const rideMs=Math.ceil(tripSeconds(current?locationPoint(current):[0,0],dest,rideMode)*1000)+600;
+      const rideMs=Math.ceil(tripSeconds(current?locationPoint(current):[30,30],dest,rideMode)*1000)+600;
       await new Promise(resolve=>window.setTimeout(resolve,clamp(rideMs-(Date.now()-began),0,40000)));
       const updated = await getMyPlayer();
       if(updated) onPlayerChange(updated);
@@ -131,9 +131,9 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const bottomPad=embedded?"pb-[calc(5.5rem+env(safe-area-inset-bottom))]":"pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
   return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
-    <Canvas camera={{fov:45,near:.1,far:140,position:[28,30,28]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
+    <Canvas camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
       <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation} rideMode={moving?rideMode:null}/>
-      <OrbitControls ref={controlsRef} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={12} maxDistance={92} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
+      <OrbitControls ref={controlsRef} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
     {!immersive && !embedded && <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
