@@ -3,6 +3,7 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+import { nearestOnPoly } from "@/components/world/geom";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
 import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
@@ -376,6 +377,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <RoofBoards billboards={billboards}/>
   <Traffic lite={lite}/>
   <People lite={lite}/>
+  <Villagers/>
   {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{

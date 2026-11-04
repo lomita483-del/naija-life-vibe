@@ -35,7 +35,7 @@ export type WorldMapProps={
 };
 
 // A location is only enterable if it is a real building type.
-const ENTERABLE=/\b(house|home|shop|market|bank|hospital|clinic|school|club|office|apartment|studio|hotel|mall|church|mosque|gym|library|restaurant|salon|bar)\b/;
+const ENTERABLE=/\b(house|home|shop|market|bank|hospital|clinic|school|club|office|apartment|studio|hotel|mall|church|mosque|gym|library|restaurant|salon|bar|stadium|arena|pitch)\b/;
 export function isEnterableLocation(location:Location|null){
   if(!location)return false;
   const icon=String(location.icon??"").toLowerCase();
