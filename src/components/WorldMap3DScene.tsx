@@ -483,8 +483,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
-   const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius;
-   const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius;
+   const [px,pz]=Number.isFinite(Number(p.map_x))&&cityId==="michael_city"?michaelWorldPoint(Number(p.map_x),Number(p.map_y)):[Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius,Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius];
    return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;
   })}
  </>;
