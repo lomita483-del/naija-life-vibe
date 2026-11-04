@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, typ
 import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, Eye, Map as MapIcon, Footprints, LogOut, DoorOpen, Gauge } from "lucide-react";
 import { toast } from "sonner";
 import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, travelWithTransport, type Location, type Player } from "@/lib/game";
-import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
+import { getLagosBillboards, travelHustle, getNearbyPlayers, arriveAtPlayerJob, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
@@ -151,9 +151,12 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   },[mode,moving,driving,doors]);
   // the phone and other screens can ask for the map or a ride
   useEffect(()=>{
-    const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"}|undefined;const l=d?.locationId?cityLocations.find(x=>String(x.id)===String(d.locationId)):null;if(!l)return;
-      setSelected(l);setRideMode(d?.mode??"uber");window.dispatchEvent(new CustomEvent("lagos-ride-arriving",{detail:{locationId:l.id,mode:d?.mode??"uber"}}));
-      if(d?.mode==="walk"||d?.mode==="car"){
+    const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"|"job"}|undefined;const l=d?.locationId?cityLocations.find(x=>String(x.id)===String(d.locationId)):null;if(!l)return;
+      setSelected(l);setRideMode(d?.mode==="job"?"uber":d?.mode??"uber");window.dispatchEvent(new CustomEvent("lagos-ride-arriving",{detail:{locationId:l.id,mode:d?.mode==="job"?"uber":d?.mode??"uber"}}));
+      if(d?.mode==="job"){
+        setDriving(false);moveInput.fwd=0;moveInput.turn=0;setMoving(true);setTraveling(true);setTravelTarget(locationPoint(l));
+        void (async()=>{try{await new Promise(resolve=>window.setTimeout(resolve,10000));await arriveAtPlayerJob(l.id);const updated=await getMyPlayer();if(updated)onPlayerChange(updated);setSelected(updated?(locations.find(x=>String(x.id)===String(updated.location_id))??l):l);if(updated){const target=locations.find(x=>String(x.id)===String(updated.location_id));if(target)panTo(target);}window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:"Arrived at "+l.name}));}catch(error){toast.error(error instanceof Error?error.message:"Your work ride failed.");}finally{setDriving(false);setMoving(false);setTraveling(false);}})();
+      }else if(d?.mode==="walk"||d?.mode==="car"){
         setDriving(false);moveInput.fwd=0;moveInput.turn=0;setMoving(true);setTraveling(true);setTravelTarget(locationPoint(l));
         void (async()=>{try{const result=await travelWithTransport(l.id,d.mode as "walk"|"car");await new Promise(resolve=>window.setTimeout(resolve,Math.min(40000,Math.max(0,Number(result.eta_seconds??0)*1000))));const updated=await getMyPlayer();if(updated)onPlayerChange(updated);setSelected(updated?(locations.find(x=>x.id===updated.location_id)??l):l);if(updated){const target=locations.find(x=>x.id===updated.location_id);if(target)panTo(target);}window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:"Arrived at "+l.name}));}catch(error){toast.error(error instanceof Error?error.message:"Trip failed.");}finally{setDriving(false);setMoving(false);setTraveling(false);}})();
       }else{setRideMode(d?.mode??"uber");void travel(l,d?.mode??"uber");}
