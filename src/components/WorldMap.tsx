@@ -59,7 +59,7 @@ export function isEnterableLocation(location:Location|null){
   if(!location)return false;
   if(String(location.city_id??"")==="michael_city"){
     const name=String(location.name??"").toLowerCase();
-    return !/roundabout|island|beach|busstop|social grounds/.test(name);
+    return !/roundabout|island|beach|busstop|social grounds|residential area|estates/.test(name);
   }
   const icon=String(location.icon??"").toLowerCase();
   const name=String(location.name??"").toLowerCase();
