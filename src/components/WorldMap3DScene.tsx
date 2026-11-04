@@ -323,16 +323,16 @@ function MichaelTraffic({lite}:{lite:boolean}){
 }
 function MichaelAmbientNPCs({lite}:{lite:boolean}){
  const people=[
-  {name:"Market Trader",x:29,y:65,gender:"female",shirt:"#c55a45"},
-  {name:"Food Vendor",x:41,y:66,gender:"male",shirt:"#d6a13f"},
-  {name:"Campus Student",x:38,y:29,gender:"female",shirt:"#4775a0"},
-  {name:"Airport Staff",x:48,y:17,gender:"male",shirt:"#315a76"},
+  {name:"Market Trader",x:29,y:71,gender:"female",shirt:"#c55a45"},
+  {name:"Food Vendor",x:41,y:71,gender:"male",shirt:"#d6a13f"},
+  {name:"Campus Student",x:38,y:34,gender:"female",shirt:"#4775a0"},
+  {name:"Airport Staff",x:48,y:16,gender:"male",shirt:"#315a76"},
   {name:"Beach Visitor",x:56,y:94,gender:"female",shirt:"#e28d66"},
-  {name:"Park Visitor",x:95,y:35,gender:"male",shirt:"#4d9367"},
-  {name:"Club Guest",x:14,y:39,gender:"female",shirt:"#8c4db0"},
-  {name:"Port Worker",x:14,y:82,gender:"male",shirt:"#d28b37"},
+  {name:"Park Visitor",x:95,y:40,gender:"male",shirt:"#4d9367"},
+  {name:"Club Guest",x:14,y:41,gender:"female",shirt:"#8c4db0"},
+  {name:"Port Worker",x:24,y:88,gender:"male",shirt:"#d28b37"},
   {name:"Commuter",x:53,y:73,gender:"female",shirt:"#467e82"},
-  {name:"Shopper",x:30,y:56,gender:"male",shirt:"#8e6849"},
+  {name:"Shopper",x:31,y:54,gender:"male",shirt:"#8e6849"},
  ];
  return <>{people.slice(0,lite?5:10).map((p,i)=>{const [x,z]=michaelWorldPoint(p.x,p.y);return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
 }
