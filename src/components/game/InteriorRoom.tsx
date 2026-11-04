@@ -15,6 +15,7 @@ export const INTERIOR_OBJECTS:InteriorObject[]=[
  {id:"tv",label:"TV · Watch something",action:"watch_tv",duration:10,position:[-9,0,5],color:"#202927",icon:"📺"},
  {id:"laptop",label:"Laptop · Work a shift",action:"tech_shift",duration:30,position:[-4,0,5],color:"#9b9c99",icon:"💻"}
 ];
+const PUBLIC_INTERIOR_POSITIONS:Record<InteriorObjectKey,[number,number,number]>={fridge:[-5,0,2],stove:[-3,0,2],bed:[5,0,-3],shower:[5,0,3],toilet:[7,0,3],tv:[-5,0,-3],laptop:[0,0,-3]};
 export const clampInterior=(x:number,z:number,bounds:{x:number;z:number}=INTERIOR_BOUNDS):[number,number]=>[THREE.MathUtils.clamp(x,-bounds.x,bounds.x),THREE.MathUtils.clamp(z,-bounds.z,bounds.z)];
 /** Walkable area on the stadium pitch: wider than the home interiors. */
 export const STADIUM_BOUNDS={x:12.5,z:8.5};
@@ -165,5 +166,6 @@ function Furniture({item,onSelect,active,interactive}:{item:InteriorObject;onSel
 }
 
 export function InteriorRoom({tier,selected,onSelect,onFloorClick,interactive=true,layout="public"}:{tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public"}){
- return <group><Shell tier={tier} layout={layout} onFloorClick={onFloorClick}/>{INTERIOR_OBJECTS.map(o=><Furniture key={o.id} item={o} onSelect={onSelect} active={selected===o.id} interactive={interactive}/>)}</group>;
+ const objects=layout==="home"?INTERIOR_OBJECTS:INTERIOR_OBJECTS.map(o=>({...o,position:PUBLIC_INTERIOR_POSITIONS[o.id]}));
+ return <group><Shell tier={tier} layout={layout} onFloorClick={onFloorClick}/>{objects.map(o=><Furniture key={o.id} item={o} onSelect={onSelect} active={selected===o.id} interactive={interactive}/>)}</group>;
 }
