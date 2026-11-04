@@ -20,20 +20,18 @@ function Screen({x,z,color="#153e54"}:{x:number;z:number;color?:string}){
 
 export function MichaelCityInteriorRoom({location,onFloorClick}:{location:Location;onFloorClick:(x:number,z:number)=>void}){
  const text=(String(location.name??"")+" "+String(location.icon??"")).toLowerCase();
- const airport=/airport/.test(text),stadium=/stadium/.test(text),club=/club|nightlife/.test(text),bar=/bar|lounge/.test(text);
+ const airport=/airport/.test(text),club=/club|nightlife/.test(text),bar=/bar|lounge/.test(text);
  const hospital=/hospital|pharmacy/.test(text),police=/police|efcc/.test(text),education=/university|school|library/.test(text);
  const court=/court|government|city hall|license|office|employment|job board/.test(text);
  const retail=/market|food|shop|boutique|grocery|convenience|black market/.test(text);
  const transport=/transit|train|busstop/.test(text),port=/seaport/.test(text),casino=/casino/.test(text),cinema=/movie|cinema/.test(text);
  const fuel=/gas station/.test(text),dealer=/dealership/.test(text);
  const home=/residential|estate|house|home/.test(text);
- const category=airport?"Airport terminal":hospital?"Healthcare":police?"Security offices":education?"University":court?"Civic / legal office":retail?"Market / retail":transport?"Transport terminal":port?"Seaport":casino?"Casino":cinema?"Cinema":club?"Nightlife":bar?"Lounge / bar":fuel?"Fuel station":dealer?"Vehicle showroom":home?"Residential":"Public venue";
- const floor=(e:ThreeEvent<PointerEvent>)=>onFloorClick(e.point.x,e.point.z);
+ const floor=(e:ThreeEvent<MouseEvent>)=>onFloorClick(e.point.x,e.point.z);
  let props:ReactNode=null;
  if(airport||transport){
   props=<><Counter x={-7} z={-5} w={5} color="#456f8a"/><Counter x={0} z={-5} w={5} color="#456f8a"/><Counter x={7} z={-5} w={5} color="#456f8a"/><Screen x={0} z={-8} color="#184e65"/>{[-7,-3,1,5,9].map(x=><Seat key={x} x={x} z={4}/>)}</>;
  }else if(hospital){
-  <></>;
   props=<><Counter x={0} z={-6} w={6} color="#e8eeee"/><Shelf x={-9} z={-2} color="#dbe7e6"/><Shelf x={9} z={-2} color="#dbe7e6"/>{[-5,2].map(x=><group key={x}><Prop position={[x,1.1,4]} size={[3.4,.35,1.7]} color="#e8ecea"/><Prop position={[x,1.55,3.2]} size={[3.4,.55,.25]} color="#f8f8f4"/></group>)}</>;
  }else if(police){
   props=<><Counter x={-5} z={-5} w={4} color="#334e66"/><Counter x={5} z={-5} w={4} color="#334e66"/><Shelf x={-9} z={1} color="#526778"/><Prop position={[7,1.2,4]} size={[4,2.4,1.2]} color="#5b6c73"/><Prop position={[7,1.3,4.7]} size={[3.8,2.2,.1]} color="#9babb2"/></>;
