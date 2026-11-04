@@ -38,14 +38,14 @@ function useSharedClips(){
  return clips;
 }
 
-function FallbackAvatar({name,selected,onClick,scale=1,style={}}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle}) {
+function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string}) {
  const ref=useRef<THREE.Group>(null);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
  const shirt=colorNames[style.shirt??"blue"]??"#2863a4";
  return <group ref={ref} scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}>
   <mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.28,.78,5,9]}/><meshStandardMaterial color={shirt}/></mesh>
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
-  <mesh position={[0,1.62,0]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
+  <mesh position={[0,1.62,0]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>\n  {gender==="female"&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}
   {name&&<Html position={[0,2,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}
   {selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}
  </group>;
@@ -214,6 +214,6 @@ export function PlayerAvatar3D(props:RigProps){
  // If the requested model is missing (for example player_female.glb) try the default character before the capsule fallback.
  const[url,setUrl]=useState(props.url);
  useEffect(()=>{setUrl(props.url);},[props.url]);
- const fallback=<FallbackAvatar name={props.name} selected={props.selected} onClick={props.onClick} scale={props.scale} style={props.style}/>;
- return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{if(url!==DEFAULT_PLAYER_GLB)setUrl(DEFAULT_PLAYER_GLB);}}><Suspense fallback={fallback}><Rig {...props} url={url}/></Suspense></AvatarLoadBoundary>;
+ const fallback=<FallbackAvatar name={props.name} selected={props.selected} onClick={props.onClick} scale={props.scale} style={props.style} gender={props.gender}/>;
+ return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url}/></Suspense></AvatarLoadBoundary>;
 }
