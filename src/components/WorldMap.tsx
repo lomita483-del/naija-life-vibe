@@ -1,8 +1,8 @@
 import { Canvas } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode } from "react";
-import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode, type PointerEvent as RPointerEvent } from "react";
+import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, Eye, Map as MapIcon, Footprints, LogOut, DoorOpen, Gauge } from "lucide-react";
 import { toast } from "sonner";
 import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
 import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
@@ -10,12 +10,30 @@ import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
 import { isLiteGraphics } from "@/lib/graphics";
+import { MiniMap } from "@/components/MiniMap";
+import { playerPos, moveInput } from "@/components/world/playerPos";
+import { nearestDoor } from "@/components/world/worldData";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
 class MapErrorBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{override state={failed:false};static getDerivedStateFromError(){return{failed:true}}override render(){return this.state.failed?this.props.fallback:this.props.children;}}
 
 function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl bg-white/92 p-1.5 shadow-xl ring-1 ring-black/5"><span/><button type="button" onClick={()=>onMove(0,-2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowUp size={18}/></button><span/><button type="button" onClick={()=>onMove(-2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowLeft size={18}/></button><button type="button" onClick={()=>onMove(0,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><Compass size={17}/></button><button type="button" onClick={()=>onMove(2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowRight size={18}/></button><span/><button type="button" onClick={()=>onMove(0,2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowDown size={18}/></button><span/></div>}
+
+/** On-screen thumb stick: up/down walks or drives, left/right turns. Writes straight into moveInput. */
+function Joystick(){
+  const base=useRef<HTMLDivElement>(null);
+  const[knob,setKnob]=useState<[number,number]>([0,0]);
+  const R=44;
+  const set=(e:RPointerEvent)=>{const r=base.current!.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}setKnob([dx,dy]);moveInput.fwd=Math.abs(dy)<8?0:-dy/R;moveInput.turn=Math.abs(dx)<8?0:dx/R;};
+  const end=()=>{setKnob([0,0]);moveInput.fwd=0;moveInput.turn=0;};
+  return <div ref={base} className="pointer-events-auto relative h-[116px] w-[116px] touch-none select-none rounded-full border-2 border-white/70 bg-black/25 shadow-xl backdrop-blur"
+    onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);set(e);}} onPointerMove={e=>{if(e.buttons||e.pressure>0)set(e);}} onPointerUp={end} onPointerCancel={end}>
+    <span className="absolute left-1/2 top-1.5 -translate-x-1/2 text-[10px] font-black text-white/80">▲</span><span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] font-black text-white/80">▼</span>
+    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-black text-white/80">◀</span><span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-black text-white/80">▶</span>
+    <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border-2 border-white bg-white/90 shadow-lg" style={{transform:`translate(calc(-50% + ${knob[0]}px), calc(-50% + ${knob[1]}px))`}}/>
+  </div>;
+}
 
 export type WorldMapProps={
   player:Player;
@@ -61,6 +79,12 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
   const [lite]=useState(()=>isLiteGraphics());
+  // Ground view = third-person behind the character (default); sky view = the old top-down map camera.
+  const [viewMode,setViewMode]=useState<"ground"|"sky">("ground");
+  const [driving,setDriving]=useState(false);
+  const [running,setRunning]=useState(false);
+  const [nearDoor,setNearDoor]=useState<string|null>(null);
+  const mode:"ground"|"sky"=immersive?"sky":viewMode;
   const controlsRef=useRef<ControlsRef>(null);
   const scenePresenceRef=useRef<any>(null);
 
@@ -79,16 +103,47 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const atSelected=!!selected&&selected.id===player.location_id;
   const canEnter=atSelected&&isEnterableLocation(selected);
 
-  const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
+  const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);if(mode==="sky")setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
   const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?(visibleLocations.find(x=>x.id===current?.id)??visibleLocations[0]):visibleLocations.find((x)=>String(x.region ?? x.zone ?? x.district ?? (activeCity==="downtown"?"Downtown City":"Oasis City"))===r)) ?? visibleLocations[0];if(l){setSelected(l);panTo(l);}};
 
   const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-215,Math.min(215,cameraTarget[0]+x)),Math.max(-175,Math.min(175,cameraTarget[1]+z))]; setCameraTarget(p); setTravelTarget(p); controlsRef.current?.target.set(p[0],0,p[1]); controlsRef.current?.update();};
   const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update();};
   const reset=()=>{if(current)panTo(current);};
+  const toggleView=()=>{
+    moveInput.fwd=0;moveInput.turn=0;
+    if(mode==="ground"){const p:[number,number]=[playerPos.x,playerPos.z];setDriving(false);setCameraTarget(p);setTravelTarget(p);setViewMode("sky");}
+    else setViewMode("ground");
+  };
+  // keyboard driving / walking (WASD or arrows, Shift to run)
+  useEffect(()=>{
+    if(mode!=="ground"||interiorOpen)return;
+    const down=new Set<string>();
+    const typing=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable);};
+    const sync=()=>{const f=(down.has("w")||down.has("arrowup")?1:0)-(down.has("s")||down.has("arrowdown")?1:0),t=(down.has("d")||down.has("arrowright")?1:0)-(down.has("a")||down.has("arrowleft")?1:0);moveInput.fwd=f;moveInput.turn=t;moveInput.run=down.has("shift");};
+    const kd=(e:KeyboardEvent)=>{if(typing(e))return;down.add(e.key.toLowerCase());sync();};
+    const ku=(e:KeyboardEvent)=>{down.delete(e.key.toLowerCase());sync();};
+    window.addEventListener("keydown",kd);window.addEventListener("keyup",ku);
+    return()=>{window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);moveInput.fwd=0;moveInput.turn=0;moveInput.run=false;};
+  },[mode,interiorOpen]);
+  useEffect(()=>{moveInput.run=running;},[running]);
+  // which building door (if any) is within reach
+  const doors=useMemo(()=>visibleLocations.map(l=>({id:String(l.id),p:locationPoint(l) as [number,number]})),[visibleLocations]);
+  useEffect(()=>{
+    if(mode!=="ground"||moving||driving){setNearDoor(null);return;}
+    const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,7);setNearDoor(d?d.id:null);},300);
+    return()=>window.clearInterval(t);
+  },[mode,moving,driving,doors]);
+  // the phone and other screens can ask for the map or a ride
+  useEffect(()=>{
+    const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"}|undefined;const l=d?.locationId?locations.find(x=>String(x.id)===String(d.locationId)):null;if(l){setSelected(l);setRideMode(d?.mode??rideMode);void travel(l,d?.mode??rideMode);}};
+    window.addEventListener("lagos-book-ride",book);return()=>window.removeEventListener("lagos-book-ride",book);
+  });
 
   // "Travel" always travels when the selected place is not where the player is.
-  const travel=async()=>{
-    if(!selected||selected.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
+  const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"=rideMode)=>{
+    if(!target||target.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
+    const selected=target,rideMode=rideBy;
+    setDriving(false);moveInput.fwd=0;moveInput.turn=0;
     setMoving(true); setTraveling(true);
     try {
       const dest=locationPoint(selected),began=Date.now(); setTravelTarget(dest);
@@ -135,8 +190,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
-      <CityScene locations={visibleLocations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} cityVariant={activeCity} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation} rideMode={moving?rideMode:null}/>
-      <OrbitControls ref={controlsRef} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
+      <CityScene locations={visibleLocations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} cityVariant={activeCity} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation} rideMode={moving?rideMode:null}/>
+      <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
     {!immersive && !embedded && <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
@@ -165,17 +220,33 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {!immersive && <div className={"pointer-events-none absolute left-4 z-50 sm:left-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
-      <div className="pointer-events-auto"><DPad onMove={nudge}/></div>
+      <div className="pointer-events-auto">{mode==="ground"?<Joystick/>:<DPad onMove={nudge}/>}</div>
     </div>}
 
     {!immersive && <div className={"absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
-      <button type="button" onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={22} /></button>
-      <div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl">
-        <button type="button" onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Plus size={21} /></button>
-        <div className="mx-3 border-t border-black/10" />
-        <button type="button" onClick={()=>zoom(-1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Minus size={21} /></button>
-      </div>
+      {mode==="ground"?<>
+        <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-12 w-12 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={22}/>:<Footprints size={22}/>}</button>
+        <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-12 items-center gap-1.5 rounded-full border border-white bg-white/95 px-4 text-xs font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={18}/>Get out</>:<><CarFront size={18}/>Drive</>}</button>
+      </>:<>
+        <button type="button" onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={22} /></button>
+        <div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl">
+          <button type="button" onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Plus size={21} /></button>
+          <div className="mx-3 border-t border-black/10" />
+          <button type="button" onClick={()=>zoom(-1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Minus size={21} /></button>
+        </div>
+      </>}
     </div>}
+
+    {!immersive && <button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[116px]":"top-[126px]")} style={{right:"calc(.75rem + 112px + 10px)"}}>
+      {mode==="ground"?<Eye size={22}/>:<Footprints size={22}/>}
+    </button>}
+
+    {!immersive && <MiniMap embedded={embedded} locations={visibleLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode} onRideMode={setRideMode}
+      onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
+
+    {!immersive && mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=visibleLocations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
+      return <button type="button" onClick={()=>{if(here)openInterior(l);else{setSelected(l);}}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
+        <DoorOpen size={18}/>{here?(isEnterableLocation(l)?"Enter ":"At ")+l.name:l.name+" · tap to travel"}</button>;})()}
 
     {!immersive && selected && <div className={"absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 shadow-[0_-20px_50px_rgba(42,72,63,.22)] "+bottomPad}>
       <div className="mx-auto max-w-3xl">
@@ -204,7 +275,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </div>
     </div>}
 
-    {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[36vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[116px]":"top-[126px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
+    {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[30vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[236px]":"top-[246px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
     {profile && <div className="absolute inset-0 z-[80] grid place-items-center bg-black/55 p-4" onClick={()=>setProfile(null)}><section onClick={e=>e.stopPropagation()} className="w-full max-w-xs rounded-3xl border border-white/15 bg-[#10231e] p-5 text-white shadow-2xl"><button onClick={()=>setProfile(null)} className="float-right rounded-full bg-white/10 px-2 py-1 text-xs">✕</button><div className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-emerald-300/15 text-2xl">👤</div><h3 className="text-lg font-black">{profile.display_name||profile.username}</h3><p className="text-xs text-white/50">@{profile.username}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Housing tier</span><b className="mt-1 block">{profile.housing_tier??1}</b></div><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Status</span><b className="mt-1 block">{profile.online?"Online":"Offline"}</b></div><div className="col-span-2 rounded-xl bg-white/5 p-3"><span className="text-white/40">Title</span><b className="mt-1 block">{profile.title||"Lagos resident"}</b></div></div></section></div>}
   </div>;

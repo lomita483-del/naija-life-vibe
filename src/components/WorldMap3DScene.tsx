@@ -8,11 +8,12 @@ import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
 import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import {
  EDGES, LANDMARKS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
- sidewalkLine, tripSeconds, walkable, anchorOfPoint, type Edge, type Vec,
+ sidewalkLine, tripSeconds, walkable, anchorOfPoint, canStand, surfaceY, type Edge, type Vec,
 } from "@/components/world/worldData";
 import { buildWorldGeo } from "@/components/world/geo";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt } from "@/components/world/geom";
+import { playerPos, moveInput } from "@/components/world/playerPos";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -319,36 +320,134 @@ function DowntownWorld({lite}:{lite:boolean}){
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
-function Avatar({start,end,moving,player,animation,rideMode=null}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null}){
- const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),speedRef=useRef(0);
+/** Downtown City is a separate small grid: keep walkers out of its house blocks. */
+function downtownStand(x:number,z:number){
+ if(Math.abs(x)>112||Math.abs(z)>112)return false;
+ for(let c=0;c<6;c++)for(let r=0;r<6;r++)if(Math.abs(x-(-87+c*34))<11.5&&Math.abs(z-(-87+r*34))<11.5)return false;
+ return true;
+}
+function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false,variant="oasis"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean;variant?:"oasis"|"downtown"}){
+ const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
  const planRef=useRef<{plan:ReturnType<typeof ridePlan>;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK.danfo;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
- const idlePos=useMemo(()=>walkable(end),[end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ const idlePos=useMemo(()=>variant==="downtown"?[end[0],end[1]] as Vec:walkable(end),[end[0],end[1],variant]);// eslint-disable-line react-hooks/exhaustive-deps
+ const pos=useRef({x:idlePos[0],z:idlePos[1],yaw:variant==="downtown"?0:anchorOfPoint(end).yaw,v:0});
+ const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
+ useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.v=0;if(variant!=="downtown")pos.current.yaw=anchorOfPoint(end).yaw;},[idlePos]);// eslint-disable-line react-hooks/exhaustive-deps
+ const prevDriving=useRef(false);
+ const stand=(x:number,z:number,pad:number)=>variant==="downtown"?downtownStand(x,z):canStand(x,z,pad);
  useFrame(({clock},dt)=>{
-  const p=person.current,c=car.current;if(!p||!c)return;
-  if(!moving){
-   planRef.current=null;c.visible=false;p.visible=true;speedRef.current=0;
-   p.position.set(idlePos[0],PAVE,idlePos[1]);
-   faceAngle(p,anchorOfPoint(end).yaw,dt,6);
-   if(walking)setWalking(false);
+  const p=person.current,c=car.current,oc=ownCar.current;if(!p||!c||!oc)return;
+  dt=Math.min(dt,.05);
+  const me=pos.current;
+  if(moving){
+   oc.visible=false;
+   if(!planRef.current){
+    // the ride starts where the player is standing, not at the last building door
+    const from=anchorOfPoint(variant==="downtown"?start:lastIdle.current);
+    planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
+   }
+   const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
+   c.visible=s.car.visible;c.position.set(s.car.x,s.car.y+.04,s.car.z);c.rotation.y=s.car.yaw;
+   p.visible=s.person.visible;p.position.set(s.person.x,PAVE,s.person.z);
+   faceAngle(p,s.person.yaw,dt,12);
+   speedRef.current=s.person.walking?WALK_SPEED:0;
+   if(s.person.walking!==walking)setWalking(s.person.walking);
+   const inCar=s.car.visible&&!s.person.visible;
+   playerPos.inCar=inCar;playerPos.x=inCar?s.car.x:s.person.x;playerPos.z=inCar?s.car.z:s.person.z;playerPos.yaw=inCar?s.car.yaw:s.person.yaw;
    return;
   }
-  if(!planRef.current)planRef.current={plan:ridePlan(anchorOfPoint(start),anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
-  const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
-  c.visible=s.car.visible;c.position.set(s.car.x,s.car.y+.04,s.car.z);c.rotation.y=s.car.yaw;
-  p.visible=s.person.visible;p.position.set(s.person.x,PAVE,s.person.z);
-  faceAngle(p,s.person.yaw,dt,12);
-  speedRef.current=s.person.walking?WALK_SPEED:0;
-  if(s.person.walking!==walking)setWalking(s.person.walking);
+  planRef.current=null;c.visible=false;
+  // get in / out of your own car
+  if(driving!==prevDriving.current){
+   if(driving){me.v=0;}
+   else{
+    const rx=-Math.cos(me.yaw)*2.4,rz=Math.sin(me.yaw)*2.4;
+    if(stand(me.x+rx,me.z+rz,.5)){me.x+=rx;me.z+=rz;}
+    lastIdle.current=[me.x,me.z];
+   }
+   prevDriving.current=driving;
+  }
+  if(driving){
+   p.visible=false;oc.visible=true;speedRef.current=0;
+   const throttle=moveInput.fwd,max=moveInput.run?26:17;
+   me.v+=throttle*(throttle*me.v<0?16:7)*dt;
+   me.v*=Math.pow(throttle===0?.35:.8,dt);
+   me.v=Math.max(-6,Math.min(max,me.v));
+   me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/5));
+   const nx=me.x+Math.sin(me.yaw)*me.v*dt,nz=me.z+Math.cos(me.yaw)*me.v*dt;
+   if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else me.v*=-.25;
+   oc.position.set(me.x,Math.max(.04,surfaceY(me.x,me.z)),me.z);oc.rotation.y=me.yaw;
+   if(walking)setWalking(false);
+   playerPos.inCar=true;playerPos.x=me.x;playerPos.z=me.z;playerPos.yaw=me.yaw;
+   lastIdle.current=[me.x,me.z];
+   return;
+  }
+  oc.visible=false;p.visible=true;
+  if(viewMode==="ground"){
+   const sp=moveInput.fwd!==0?(moveInput.fwd>0?(moveInput.run?5.2:2.8):1.4):0;
+   me.yaw-=moveInput.turn*dt*2.4*(moveInput.fwd===0?.9:1);
+   if(sp>0){
+    const step=sp*Math.sign(moveInput.fwd)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
+    if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}
+    else if(stand(me.x+dx,me.z,.5))me.x+=dx;
+    else if(stand(me.x,me.z+dz,.5))me.z+=dz;
+   }
+   speedRef.current=sp;
+   const w=sp>0;if(w!==walking)setWalking(w);
+   p.position.set(me.x,variant==="downtown"?.05:surfaceY(me.x,me.z),me.z);
+   faceAngle(p,me.yaw,dt,14);
+  }else{
+   // map view: stand where the map put us
+   speedRef.current=0;if(walking)setWalking(false);
+   me.x=idlePos[0];me.z=idlePos[1];
+   p.position.set(me.x,variant==="downtown"?.05:PAVE,me.z);
+   if(variant!=="downtown")faceAngle(p,anchorOfPoint(end).yaw,dt,6);
+   me.yaw=p.rotation.y;
+  }
+  lastIdle.current=[me.x,me.z];
+  playerPos.inCar=false;playerPos.x=me.x;playerPos.z=me.z;playerPos.yaw=me.yaw;
  });
  return <>
   <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
+  <group ref={ownCar} visible={false}><Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/></group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
    <PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
   </group>
  </>;
+}
+/** Third-person camera behind the player (on foot) or behind the car (riding / driving); the eye button switches to the map view. */
+function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject<ControlsRef|null>}){
+ const{camera}=useThree();
+ const st=useRef({yaw:0,prev:"sky" as "ground"|"sky",snap:true});
+ useFrame((_,dt)=>{
+  dt=Math.min(dt,.05);
+  const c=controlsRef.current,cam=camera as THREE.PerspectiveCamera,r=st.current;
+  if(mode==="ground"){
+   if(c)c.enabled=false;
+   const car=playerPos.inCar,back=car?8.2:4.1,h=car?3.5:2.2,lookH=car?1.1:1.55;
+   if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
+   const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+   r.yaw+=diff*(1-Math.exp(-(car?4:5.5)*dt));
+   const y=playerPos.y??0,tx=playerPos.x-Math.sin(r.yaw)*back,tz=playerPos.z-Math.cos(r.yaw)*back;
+   const k=r.prev!=="ground"?1:1-Math.exp(-14*dt);
+   camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+h-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
+   camera.lookAt(playerPos.x+Math.sin(r.yaw)*(car?5:2.2),y+lookH,playerPos.z+Math.cos(r.yaw)*(car?5:2.2));
+   const fov=car?62:58;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
+   if(c)c.target.set(playerPos.x,0,playerPos.z);
+  }else{
+   if(r.prev==="ground"){
+    cam.fov=45;cam.updateProjectionMatrix();
+    camera.position.set(playerPos.x+52,52,playerPos.z+52);
+    if(c){c.target.set(playerPos.x,0,playerPos.z);c.enabled=true;c.update();}
+   }
+   if(c)c.enabled=true;
+  }
+  r.prev=mode;
+ });
+ return null;
 }
 function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void}){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
@@ -368,9 +467,8 @@ function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:V
  return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
-export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,cityVariant="oasis"}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;cityVariant?:"oasis"|"downtown"}){
- void controlsRef;
- // Every location gets a door in the world; this must run before anything asks for a door position.
+export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,cityVariant="oasis",viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;cityVariant?:"oasis"|"downtown";viewMode?:"ground"|"sky";driving?:boolean}){
+  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
  const current=locations.find(l=>l.id===player.location_id),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
@@ -384,7 +482,8 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite}/>
   {downtown?<DowntownWorld lite={lite}/>:<><StaticWorld lite={lite}/><Sea/>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/></>}
   {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
-  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode}/>
+  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving} variant={cityVariant}/>
+  <CameraRig mode={viewMode} controlsRef={controlsRef}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
    const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius;
