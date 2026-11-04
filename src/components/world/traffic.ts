@@ -8,9 +8,10 @@ export type Car={id:number;de:DE;t:number;v:number;speed:number;next:DE|null;kin
 const CAR_LEN=5.2;
 const COLOURS=["#e6e0d3","#c64f37","#416b82","#263a3a","#7a7f86","#8b2f45","#2e5e4e","#b8892e"];
 
-type Net={dirs:DE[];out:Map<string,DE[]>;inc:Map<string,DE[]>};
-/** Each simulation gets its own copy of the directed edges (they hold the cars), so two simulations never share state. */
-function buildNet():Net{
+const DIRS:DE[]=[];
+const OUT=new Map<string,DE[]>();
+function build(){
+ DIRS.length=0;OUT.clear();
  const all:DE[]=[];
  for(const e of EDGES){
   if(e.kind==="dirt")continue;                                    // lanes and cul-de-sacs stay quiet
@@ -24,28 +25,29 @@ function buildNet():Net{
   const keep=list.filter(d=>(out.get(d.to)||[]).some(n=>n.e!==d.e));
   if(keep.length===list.length)break;list=keep;
  }
- const out=new Map<string,DE[]>(),inc=new Map<string,DE[]>();
  for(const d of list){
   const deg=NODES[d.to].edges.length,end=d.dir>0?d.e.trimB:d.e.trimA;
   d.stop=Math.max(2,d.len-Math.max(end,2)-1.2);
   d.stop=deg>=3&&NODES[d.to].kind!=="ring"?d.stop:d.len+1;      // stop line only at signalled junctions
-  (out.get(d.from)||out.set(d.from,[]).get(d.from)!).push(d);
-  (inc.get(d.to)||inc.set(d.to,[]).get(d.to)!).push(d);
+  DIRS.push(d);(OUT.get(d.from)||OUT.set(d.from,[]).get(d.from)!).push(d);
  }
- return{dirs:list,out,inc};
 }
+build();
+
+const incoming=(node:string)=>DIRS.filter(d=>d.to===node);
 const SLOT=7;
+/** Is this approach green at time t? One approach at a time, a short all-red gap between. */
+function green(d:DE,time:number){
+ const inc=incoming(d.to);if(inc.length<3)return true;
+ const idx=inc.indexOf(d),period=inc.length*SLOT,t=(time+hash(d.to)%period)%period;
+ return t>=idx*SLOT&&t<(idx+1)*SLOT-1.1;
+}
+const incCache=new Map<string,DE[]>();
+void incCache;
 
 export type Traffic={cars:Car[];step:(dt:number,time:number)=>void;pose:(c:Car)=>{x:number;y:number;z:number;yaw:number};}
 export function makeTraffic(n:number):Traffic{
- const net=buildNet(),DIRS=net.dirs,OUT=net.out;
- const incoming=(node:string)=>net.inc.get(node)||[];
- /** Is this approach green at time t? One approach at a time, a short all-red gap between. */
- const green=(d:DE,time:number)=>{
-  const inc=incoming(d.to);if(inc.length<3)return true;
-  const idx=inc.indexOf(d),period=inc.length*SLOT,t=(time+hash(d.to)%period)%period;
-  return t>=idx*SLOT&&t<(idx+1)*SLOT-1.1;
- };
+ build();
  const cars:Car[]=[];
  const starts=DIRS.filter(d=>d.len>16).sort((a,b)=>a.key<b.key?-1:1);
  const pickNext=(d:DE,seed:string):DE|null=>{
@@ -104,4 +106,4 @@ export function makeTraffic(n:number):Traffic{
  return{cars,step,pose};
 }
 export const jamEdges=()=>EDGES.filter(e=>e.jam);
-export const trafficEdges=()=>buildNet().dirs.length;
+export const trafficEdges=()=>DIRS.length;

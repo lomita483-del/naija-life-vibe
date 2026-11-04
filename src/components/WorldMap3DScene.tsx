@@ -1,18 +1,19 @@
-import { Html, OrbitControls, useGLTF } from "@react-three/drei";
+import { Html, OrbitControls } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+import { nearestOnPoly } from "@/components/world/geom";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
 import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import {
- EDGES, LANDMARKS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
+ EDGES, LANDMARKS, MONUMENTS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
  sidewalkLine, tripSeconds, walkable, anchorOfPoint, canStand, surfaceY, type Edge, type Vec,
 } from "@/components/world/worldData";
 import { buildWorldGeo } from "@/components/world/geo";
 import { makeTraffic, type Car } from "@/components/world/traffic";
-import { polyAt } from "@/components/world/geom";
+import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 
 export { locationPoint, tripSeconds };
@@ -143,7 +144,7 @@ function Sun({focus,lite}:{focus:RefObject<THREE.Vector3>;lite:boolean}){
   const l=light.current;if(!l)return;const f=focus.current;
   l.position.set(f.x-40,f.y+62,f.z+30);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
  });
- return <directionalLight ref={light} intensity={2.5} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
+ return <directionalLight ref={light} intensity={2.1} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
 }
 
 // ---------------------------------------------------------------------------
@@ -190,7 +191,7 @@ function Traffic({lite=false}:{lite?:boolean}){
  return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}><Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={c.kind==="danfo"?.95:.9}/></group>)}</group>;
 }
 const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"];
-const NPC_SKIN=["#ffffff","#e2c3a6","#c89d7c","#a97a5a","#8f6446","#f3d9c0"];
+const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"];
 const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"];
 const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"];
 const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"];
@@ -209,33 +210,73 @@ const WALKERS:Walker[]=(()=>{
  }
  return out;
 })();
-function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
+type EdgeWalker={id?:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hawker?:boolean};
+/** Shared edge-following walk: drifts along a road's pavement (kerb for hawkers, verge on dirt lanes), pausing at each end. */
+function useEdgeWalker(w:EdgeWalker){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
  const[walking,setWalking]=useState(false);
- const e=w.edge,usable=Math.max(4,e.poly.len-e.trimA-e.trimB-10),span=Math.min(w.span,usable);
- const move=span/w.speed,cycle=move+w.pause;
  useFrame(({clock},dt)=>{
   const g=ref.current;if(!g)return;
+  const e=w.edge,usable=Math.max(4,e.poly.len-e.trimA-e.trimB-10),span=Math.min(w.span,usable);
+  const move=span/w.speed,cycle=move+w.pause;
   const t=clock.elapsedTime+w.phase,n=Math.floor(t/cycle),c=t-n*cycle,moving=c<move;
   const u=moving?c/move:1,fwd=n%2===0,s=w.s0+(fwd?u:1-u)*span;
   const sc=Math.min(Math.max(s,e.trimA+3),e.poly.len-e.trimB-3),a=polyAt(e.poly,sc);
   const nx=-a.tz,nz=a.tx;
-  // hawkers work the kerb between the queuing cars; everyone else keeps to the pavement
-  const off=w.hawker?e.width/2-.2:sidewalkLine(e),y=w.hawker?.04:PAVE;
+  const off=w.hawker?e.width/2-.2:e.kind==="dirt"?e.width/2+.9:sidewalkLine(e),y=w.hawker?.04:PAVE;
   g.position.set(a.x+nx*w.side*off,y,a.z+nz*w.side*off);
   faceAngle(g,Math.atan2(a.tx*(fwd?1:-1),a.tz*(fwd?1:-1)),dt,8);
   const sp=moving?w.speed:0;speedRef.current=sp;if(moving!==walking)setWalking(moving);
  });
- return <group ref={ref}>{simple
+ return{ref,speedRef,walking};
+}
+function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
+ const{ref,speedRef,walking}=useEdgeWalker(w);
+ return <group ref={ref}>{w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
+  {simple
   ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></>
-  :<PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
-  {w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
+   :<PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
  </group>;
 }
 function People({lite}:{lite:boolean}){
  return <group>{WALKERS.map(w=>lite
   ?<WalkerFigure key={w.id} w={w} simple/>
   :<GlbBoundary key={w.id} fallback={null}><Suspense fallback={null}><WalkerFigure w={w}/></Suspense></GlbBoundary>)}</group>;
+}
+
+// ---------------------------------------------------------------------------
+// Villagers: procedurally dressed figures going about the village lanes —
+// wrappers, head ties, baskets and bundles, elders with walking sticks.
+// ---------------------------------------------------------------------------
+type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean};
+const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"];
+const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"];
+const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"];
+const VILLAGERS:Villager[]=(()=>{
+ const out:Villager[]=[];
+ const lanes=EDGES.filter(e=>e.kind==="dirt"&&e.poly.len>18&&LANDMARKS.some(l=>l.kind==="village"&&nearestOnPoly(e.poly,l.x,l.z).d<l.r+34));
+ for(let i=0;i<18&&lanes.length;i++){
+  const e=lanes[i%lanes.length],span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
+  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0});
+ }
+ return out;
+})();
+function VillagerFigure({v}:{v:Villager}){
+ const{ref}=useEdgeWalker(v);
+ const h=v.elder?.92:1;
+ return <group ref={ref}>
+  <mesh castShadow position={[0,.72*h,0]}><coneGeometry args={[.4,1,8,1,true]}/><meshStandardMaterial color={v.wrap} side={THREE.DoubleSide} roughness={.9}/></mesh>
+  <mesh position={[0,1.26*h,0]}><capsuleGeometry args={[.16,.48,4,8]}/><meshStandardMaterial color={v.top}/></mesh>
+  <mesh position={[0,1.64*h,0]}><sphereGeometry args={[.155,10,8]}/><meshStandardMaterial color={v.skin}/></mesh>
+  <mesh position={[0,1.76*h,0]}><cylinderGeometry args={[.185,.19,.13,8]}/><meshStandardMaterial color="#1c1b1a"/></mesh>
+  <mesh position={[.04,1.86*h,0]}><sphereGeometry args={[.07,6,5]}/><meshStandardMaterial color={v.wrap}/></mesh>
+  {v.elder&&<mesh position={[0,1.6*h,.42]}><boxGeometry args={[.05,.9,.05]}/><meshStandardMaterial color="#6a5438"/></mesh>}
+  {v.load==="basket"&&<mesh position={[0,2*h,0]}><cylinderGeometry args={[.24,.17,.26,8]}/><meshStandardMaterial color="#8a5a30"/></mesh>}
+  {v.load==="bundle"&&<mesh position={[0,1.96*h,0]}><boxGeometry args={[.42,.22,.3]}/><meshStandardMaterial color="#d9c9a8"/></mesh>}
+ </group>;
+}
+function Villagers(){
+ return <group>{VILLAGERS.map(v=><VillagerFigure key={"v"+v.id} v={v}/>)}</group>;
 }
 
 // ---------------------------------------------------------------------------
@@ -249,95 +290,36 @@ function Pin({location,selected,onSelect}:{location:Location;selected:boolean;on
   <mesh position={[0,.18,0]} castShadow><cylinderGeometry args={[.035,.13,.36,8]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.35:.12}/></mesh>
   <mesh position={[0,.43,0]} castShadow><sphereGeometry args={[selected?.24:.18,12,10]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.45:.18}/></mesh>
   {selected&&<mesh position={[0,.02,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.5,.62,28]}/><meshBasicMaterial color="#f4c451"/></mesh>}
-  {/* Permanent facade nameplate: the destination name is mounted above its actual entrance, not only shown as a floating map pin. */}
-  <group position={[0,2.9,.18]} rotation={[0,a.yaw,0]}>
-   <mesh position={[0,0,0]} castShadow><boxGeometry args={[Math.max(2.4,Math.min(5.8,location.name.length*.19+.9)),.82,.12]}/><meshStandardMaterial color="#111b1b" metalness={.28} roughness={.42}/></mesh>
-   <mesh position={[0,0,.068]}><planeGeometry args={[Math.max(2.25,Math.min(5.65,location.name.length*.19+.72)),.68]}/><meshBasicMaterial color="#101b1c"/></mesh>
-   <Html position={[0,0,.14]} center transform distanceFactor={10} pointerEvents="none" zIndexRange={[20,0]}>
-    <div style={{width:Math.max(132,Math.min(310,location.name.length*10+34)),padding:"8px 10px",textAlign:"center",whiteSpace:"nowrap",background:"#101b1c",border:"2px solid #d8b65c",color:"#fff7df",fontSize:Math.min(16,Math.max(11,180/location.name.length)),fontWeight:950,letterSpacing:1.1,lineHeight:1.15,textTransform:"uppercase",textShadow:"0 1px 3px #000",boxShadow:"0 5px 14px #0009"}}>{location.name}</div>
-   </Html>
-  </group>
   <Html position={[0,h,0]} center distanceFactor={22} pointerEvents="none" zIndexRange={[10,0]}><div className={"rounded-md border px-2 py-1 text-center text-[8px] font-bold tracking-wide shadow-xl whitespace-nowrap "+(selected?"border-amber-300 bg-amber-400 text-[#17231d]":"border-white/60 bg-[#172a25]/90 text-white")}>{location.name}</div></Html>
  </group>;
 }
 /** Landmarks without a game location still get a name in the world. */
 function LandmarkSigns(){
+ const tower=MONUMENTS[0];
  return <>{LANDMARKS.filter(l=>l.kind!=="monument"&&l.kind!=="beach"&&l.kind!=="gas").map(l=>
-  <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}</>;
+  <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}
+  {tower&&<Html position={[tower.x,40,tower.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-amber-200 whitespace-nowrap">Unity Tower</div></Html>}</>;
 }
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
  return <>{spots.map((p,i)=><RoofBoard key={p.id} item={billboards[i]} x={p.x} z={p.z} y={p.floors*2.4+.4}/>)}</>;
 }
 
-
-/** Render one of the project's existing textured GLB city assets. */
-function DowntownAssetModel({url,position,scale,rotation=0}:{url:string;position:[number,number,number];scale:number;rotation?:number}){
- const {scene}=useGLTF(url);
- const model=useMemo(()=>{const clone=scene.clone(true);clone.traverse((o)=>{const m=o as THREE.Mesh;if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});return clone;},[scene]);
- return <primitive object={model} position={position} scale={scale} rotation={[0,rotation,0]}/>;
-}
-function DowntownAsset(props:{url:string;position:[number,number,number];scale:number;rotation?:number;fallbackColor?:string}){
- return <Suspense fallback={<mesh position={props.position}><boxGeometry args={[8,8,8]}/><meshStandardMaterial color={props.fallbackColor??"#a98c70"}/></mesh>}><DowntownAssetModel {...props}/></Suspense>;
-}
-
-/** Separate Downtown destination: a dense grid populated with textured GLB buildings and trees. */
-function DowntownWorld({lite}:{lite:boolean}){
- const blocks=useMemo(()=>Array.from({length:36},(_,i)=>{
-  const col=i%6,row=Math.floor(i/6),x=-87+col*34,z=-87+row*34;
-  const models=["house_type01","house_type03","house_type05","house_type08","house_type12","house_type14","house_type17","house_type20"];
-  const model=models[(i*5+Math.floor(i/6))%models.length];
-  const scale=model==="house_type08"?10.5:model==="house_type01"?12:11.5;
-  return {id:i,x,z,model,scale,rotation:(i%4)*Math.PI/2};
- }),[]);
- const trees=useMemo(()=>Array.from({length:48},(_,i)=>{
-  const col=i%8,row=Math.floor(i/8);
-  return {id:i,x:-98+col*28,z:-96+row*38,scale:i%3===0?7.2:6.2};
- }),[]);
- return <group>
-  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.22,0]}><planeGeometry args={[260,260]}/><meshStandardMaterial color="#8b9b83" roughness={1}/></mesh>
-  {[-102,-68,-34,0,34,68,102].map((v,i)=><group key={"road"+i}>
-   <mesh rotation={[-Math.PI/2,0,0]} position={[v,.015,0]}><planeGeometry args={[11,238]}/><meshStandardMaterial color="#3d4548" roughness={.95}/></mesh>
-   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.016,v]}><planeGeometry args={[238,11]}/><meshStandardMaterial color="#3d4548" roughness={.95}/></mesh>
-   <mesh rotation={[-Math.PI/2,0,0]} position={[v+7,.04,0]}><planeGeometry args={[2.2,238]}/><meshStandardMaterial color="#c6c0a7"/></mesh>
-   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.04,v+7]}><planeGeometry args={[238,2.2]}/><meshStandardMaterial color="#c6c0a7"/></mesh>
-   <mesh rotation={[-Math.PI/2,0,0]} position={[v,.035,0]}><planeGeometry args={[.18,238]}/><meshStandardMaterial color="#e4c65f"/></mesh>
-   <mesh rotation={[-Math.PI/2,0,0]} position={[0,.035,v]}><planeGeometry args={[238,.18]}/><meshStandardMaterial color="#e4c65f"/></mesh>
-  </group>)}
-  {blocks.map(b=><group key={b.id} position={[b.x,0,b.z]}>
-   <mesh position={[0,.22,0]} receiveShadow><boxGeometry args={[21,.44,21]}/><meshStandardMaterial color="#b6b0a0"/></mesh>
-   <DowntownAsset url={"/models/world/suburban/"+b.model+".glb"} position={[0,.45,0]} scale={b.scale} rotation={b.rotation}/>
-  </group>)}
-  {trees.map(t=><DowntownAsset key={"tree"+t.id} url={"/models/world/suburban/tree_large.glb"} position={[t.x,.05,t.z]} scale={t.scale}/>)}
-  {Array.from({length:28},(_,i)=><group key={"lamp"+i} position={[-96+(i%7)*32,0,-90+Math.floor(i/7)*60]}>
-   <mesh position={[0,3,0]}><cylinderGeometry args={[.09,.13,6,7]}/><meshStandardMaterial color="#343a3b"/></mesh>
-   <mesh position={[0,6,0]}><boxGeometry args={[.9,.16,.35]}/><meshStandardMaterial color="#f4dda0" emissive="#f4dda0" emissiveIntensity={.6}/></mesh>
-  </group>)}
-  {!lite&&<hemisphereLight args={["#e6efff","#7a7665",.75]}/>}
- </group>;
-}
-
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
-/** Downtown City is a separate small grid: keep walkers out of its house blocks. */
-function downtownStand(x:number,z:number){
- if(Math.abs(x)>112||Math.abs(z)>112)return false;
- for(let c=0;c<6;c++)for(let r=0;r<6;r++)if(Math.abs(x-(-87+c*34))<11.5&&Math.abs(z-(-87+r*34))<11.5)return false;
- return true;
-}
-function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false,variant="oasis"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean;variant?:"oasis"|"downtown"}){
+function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
  const planRef=useRef<{plan:ReturnType<typeof ridePlan>;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK.danfo;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
- const idlePos=useMemo(()=>variant==="downtown"?[end[0],end[1]] as Vec:walkable(end),[end[0],end[1],variant]);// eslint-disable-line react-hooks/exhaustive-deps
- const pos=useRef({x:idlePos[0],z:idlePos[1],yaw:variant==="downtown"?0:anchorOfPoint(end).yaw,v:0});
+ const idlePos=useMemo(()=>walkable(end),[end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ const pos=useRef({x:idlePos[0],z:idlePos[1],yaw:anchorOfPoint(end).yaw,v:0});
  const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
- useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.v=0;if(variant!=="downtown")pos.current.yaw=anchorOfPoint(end).yaw;},[idlePos]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.v=0;pos.current.yaw=anchorOfPoint(end).yaw;},[idlePos]);// eslint-disable-line react-hooks/exhaustive-deps
  const prevDriving=useRef(false);
- const stand=(x:number,z:number,pad:number)=>variant==="downtown"?downtownStand(x,z):canStand(x,z,pad);
+ const stand=(x:number,z:number,pad:number)=>canStand(x,z,pad);
  useFrame(({clock},dt)=>{
   const p=person.current,c=car.current,oc=ownCar.current;if(!p||!c||!oc)return;
   dt=Math.min(dt,.05);
@@ -346,7 +328,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    oc.visible=false;
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
-    const from=anchorOfPoint(variant==="downtown"?start:lastIdle.current);
+    const from=anchorOfPoint(lastIdle.current);
     planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
    }
    const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
@@ -397,14 +379,14 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=sp;
    const w=sp>0;if(w!==walking)setWalking(w);
-   p.position.set(me.x,variant==="downtown"?.05:surfaceY(me.x,me.z),me.z);
+   p.position.set(me.x,surfaceY(me.x,me.z),me.z);
    faceAngle(p,me.yaw,dt,14);
   }else{
    // map view: stand where the map put us
    speedRef.current=0;if(walking)setWalking(false);
    me.x=idlePos[0];me.z=idlePos[1];
-   p.position.set(me.x,variant==="downtown"?.05:PAVE,me.z);
-   if(variant!=="downtown")faceAngle(p,anchorOfPoint(end).yaw,dt,6);
+   p.position.set(me.x,PAVE,me.z);
+   faceAngle(p,anchorOfPoint(end).yaw,dt,6);
    me.yaw=p.rotation.y;
   }
   lastIdle.current=[me.x,me.z];
@@ -467,22 +449,29 @@ function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:V
  return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
-export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,cityVariant="oasis",viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;cityVariant?:"oasis"|"downtown";viewMode?:"ground"|"sky";driving?:boolean}){
-  // Every location gets a door in the world; this must run before anything asks for a door position.
+export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
+ // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
  const current=locations.find(l=>l.id===player.location_id),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
- const downtown=cityVariant==="downtown";
  return <>
-  <color attach="background" args={[downtown?"#c5d0d1":"#bcd3e0"]}/><fog attach="fog" args={[downtown?"#c5d0d1":"#c4d8e2",downtown?190:340,downtown?520:820]}/>
-  <ambientLight intensity={downtown?1.0:.75}/><hemisphereLight args={["#e7f4ff","#71856c",downtown?1.0:.85]}/>
+  <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#bcd3e0",190,520]}/>
+  <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
   <Sun focus={focus} lite={lite}/>
-  {downtown?<DowntownWorld lite={lite}/>:<><StaticWorld lite={lite}/><Sea/>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/></>}
+  <StaticWorld lite={lite}/>
+  <Sea/>
+  {!lite&&<Train/>}
+  {!lite&&<Flare/>}
+  <LandmarkSigns/>
+  <RoofBoards billboards={billboards}/>
+  <Traffic lite={lite}/>
+  <People lite={lite}/>
+  <Villagers/>
   {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
-  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving} variant={cityVariant}/>
+  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;

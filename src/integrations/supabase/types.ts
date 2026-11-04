@@ -1411,6 +1411,35 @@ export type Database = {
           },
         ]
       }
+      lagos_hustle_venue_actions: {
+        Row: {
+          action: string
+          player_id: string
+          ready_at: string
+          started_at: string
+        }
+        Insert: {
+          action: string
+          player_id: string
+          ready_at: string
+          started_at?: string
+        }
+        Update: {
+          action?: string
+          player_id?: string
+          ready_at?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lagos_hustle_venue_actions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lagos_hustle_work_history: {
         Row: {
           action: string
@@ -1525,6 +1554,90 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      lagos_venue_group_participants: {
+        Row: {
+          joined_at: string
+          player_id: string
+          rewarded_at: string | null
+          session_id: string
+        }
+        Insert: {
+          joined_at?: string
+          player_id: string
+          rewarded_at?: string | null
+          session_id: string
+        }
+        Update: {
+          joined_at?: string
+          player_id?: string
+          rewarded_at?: string | null
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lagos_venue_group_participants_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lagos_venue_group_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "lagos_venue_group_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lagos_venue_group_sessions: {
+        Row: {
+          activity_kind: string
+          completed_at: string | null
+          created_at: string
+          host_player_id: string
+          id: string
+          location_id: string
+          ready_at: string
+          status: string
+        }
+        Insert: {
+          activity_kind: string
+          completed_at?: string | null
+          created_at?: string
+          host_player_id: string
+          id?: string
+          location_id: string
+          ready_at: string
+          status?: string
+        }
+        Update: {
+          activity_kind?: string
+          completed_at?: string | null
+          created_at?: string
+          host_player_id?: string
+          id?: string
+          location_id?: string
+          ready_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lagos_venue_group_sessions_host_player_id_fkey"
+            columns: ["host_player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lagos_venue_group_sessions_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lawyer_services: {
         Row: {
@@ -1666,6 +1779,7 @@ export type Database = {
       locations: {
         Row: {
           activity_config: Json
+          city_id: string
           closing_hour: number
           created_at: string
           description: string
@@ -1676,12 +1790,14 @@ export type Database = {
           map_y: number
           name: string
           opening_hour: number
+          region: string
           slug: string
           sort_order: number
           updated_at: string
         }
         Insert: {
           activity_config?: Json
+          city_id?: string
           closing_hour?: number
           created_at?: string
           description: string
@@ -1692,12 +1808,14 @@ export type Database = {
           map_y: number
           name: string
           opening_hour?: number
+          region?: string
           slug: string
           sort_order?: number
           updated_at?: string
         }
         Update: {
           activity_config?: Json
+          city_id?: string
           closing_hour?: number
           created_at?: string
           description?: string
@@ -1708,6 +1826,7 @@ export type Database = {
           map_y?: number
           name?: string
           opening_hour?: number
+          region?: string
           slug?: string
           sort_order?: number
           updated_at?: string
@@ -2719,14 +2838,26 @@ export type Database = {
         Args: { _action: string }
         Returns: Json
       }
+      lagos_hustle_begin_venue_activity: {
+        Args: { _action: string }
+        Returns: Json
+      }
       lagos_hustle_begin_work_shift: {
         Args: { _action: string }
         Returns: Json
       }
       lagos_hustle_cancel_home_action: { Args: never; Returns: Json }
       lagos_hustle_cancel_work_shift: { Args: never; Returns: Json }
+      lagos_hustle_complete_venue_activity: {
+        Args: { _action: string }
+        Returns: Json
+      }
       lagos_hustle_transfer: {
         Args: { _amount: number; _kind?: string; _receiver: string }
+        Returns: Json
+      }
+      lagos_hustle_travel: {
+        Args: { _location_id: string; _mode: string }
         Returns: Json
       }
       lagos_hustle_work_status: { Args: never; Returns: Json }
@@ -2804,6 +2935,19 @@ export type Database = {
         Returns: Json
       }
       lagos_use_item: { Args: { _inventory_id: string }; Returns: Json }
+      lagos_venue_group_complete: {
+        Args: { _session_id: string }
+        Returns: Json
+      }
+      lagos_venue_group_join: { Args: { _session_id: string }; Returns: Json }
+      lagos_venue_group_list: {
+        Args: { _kind?: string; _location_id: string }
+        Returns: Json
+      }
+      lagos_venue_group_start: {
+        Args: { _kind: string; _location_id: string }
+        Returns: Json
+      }
       move_home_item: {
         Args: {
           _furniture_id: string
