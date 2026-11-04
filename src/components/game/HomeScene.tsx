@@ -31,7 +31,7 @@ function Walker({player,position,mode}:{player:Player;position:[number,number];m
   if(isMoving)g.rotation.y=Math.atan2(dx,dz);
   if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
  });
- return <group ref={ref}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
+ return <group ref={ref}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
 }
 function HomeWorld({player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation}:{player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:"Above"|"Inside"|"Eyes";lite:boolean;animation:AvatarMode}){
  const target=useMemo(()=>cameraMode==="Above"?[0,18,0] as [number,number,number]:cameraMode==="Eyes"?[position[0],1.7,position[1]+.05] as [number,number,number]:[position[0]+8,9,position[1]+9] as [number,number,number],[cameraMode,position]);
