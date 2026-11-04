@@ -241,7 +241,7 @@ function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
 function People({lite}:{lite:boolean}){
  return <group>{WALKERS.map(w=>lite
   ?<WalkerFigure key={w.id} w={w} simple/>
-  :<GlbBoundary key={w.id} fallback={null}><Suspense fallback={null}><WalkerFigure w={w}/></Suspense></GlbBoundary>)}</group>;
+  :<GlbBoundary key={w.id} fallback={<WalkerFigure w={w} simple/>}><Suspense fallback={<WalkerFigure w={w} simple/>}><WalkerFigure w={w}/></Suspense></GlbBoundary>)}</group>;
 }
 
 // ---------------------------------------------------------------------------
