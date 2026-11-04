@@ -77,3 +77,24 @@ begin
 end $$;
 revoke all on function public.lagos_return_home() from public,anon;
 grant execute on function public.lagos_return_home() to authenticated;
+grant select on public.lagos_character_slots to authenticated;
+insert into public.city_npcs(name,role,location_id,personality,avatar,gender) values
+('Amara Okafor','Cafe owner','a1000000-0000-4000-8000-000000000001','warm and ambitious','female','female'),
+('Tobi Adebayo','Security officer','a1000000-0000-4000-8000-000000000001','observant','male','male'),
+('Zainab Bello','Boutique attendant','a1000000-0000-4000-8000-000000000003','confident and stylish','female','female'),
+('Kemi Adeyemi','Market trader','a1000000-0000-4000-8000-000000000003','sharp and friendly','female','female'),
+('Ngozi Eze','Dispatch rider','a1000000-0000-4000-8000-000000000004','energetic','female','female'),
+('Chinedu Obi','Bus conductor','a1000000-0000-4000-8000-000000000004','loud but helpful','male','male'),
+('Bisi Lawal','Beach vendor','a1000000-0000-4000-8000-000000000005','cheerful','female','female'),
+('Ifeoma Nwosu','Nurse','a1000000-0000-4000-8000-000000000007','calm and caring','female','female'),
+('Aisha Musa','Receptionist','a1000000-0000-4000-8000-000000000009','professional','female','female'),
+('Damilola James','Gym trainer','1394862a-15fb-4ddf-86e0-a760ffdfb5be','motivational','female','female'),
+('Sade Williams','Football coach','3e8d2330-650d-4954-8eae-e896122215a5','competitive','female','female'),
+('Adaora Nnamdi','Club host','a1000000-0000-4000-8000-000000000010','outgoing','female','female'),
+('Mariam Yusuf','Club DJ','a1000000-0000-4000-8000-000000000010','creative','female','female'),
+('Tunde Bakare','Residential neighbour','a1000000-0000-4000-8000-000000000002','easygoing','male','male'),
+('Folake Akin','Residential neighbour','a1000000-0000-4000-8000-000000000002','helpful and social','female','female'),
+('Nneka Umeh','Creative director','93cba4ae-a07e-44ab-afdc-f58f67b65ee6','artistic','female','female'),
+('Bola Martins','Resident','149b4127-8c96-4d9f-aefc-04d91a1a0851','friendly','female','female'),
+('Chioma Nwankwo','Business owner','98f76c60-fa76-4c44-9c52-76249a487a66','ambitious','female','female')
+on conflict do nothing;
