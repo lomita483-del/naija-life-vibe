@@ -10,7 +10,7 @@ import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 
 type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile";
-type Mode="danfo"|"uber"|"indrive"|"suv";
+type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"bank",label:"NairaBank",icon:<Banknote size={26}/>,grad:"from-emerald-400 to-emerald-700"},
@@ -38,6 +38,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
   const[locked,setLocked]=useState(true);
   const[app,setApp]=useState<AppId|null>(null);
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
+  const[gpsTarget,setGpsTarget]=useState<Location|null>(null);
   const time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit",hour12:false});
   const date=now.toLocaleDateString("en-NG",{weekday:"long",day:"numeric",month:"long"});
   const home=()=>setApp(null);
@@ -83,8 +84,8 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
             {app==="bank"&&<BankApp balance={balance} nearby={nearby} onTransfer={onTransfer} preset={payTo} clearPreset={()=>setPayTo(null)}/>}
             {app==="messages"&&<MessagesApp player={player}/>}
             {app==="gram"&&<div className="p-3"><SocialFeed/></div>}
-            {app==="maps"&&<MapsApp locations={locations} here={here??null} onShow={(id)=>{onShowOnMap(id);onClose();}} onRide={()=>setApp("rides")}/>}
-            {app==="rides"&&<RidesApp locations={locations} here={here??null} onBooked={onClose}/>}
+            {app==="maps"&&<MapsApp locations={locations} here={here??null} markedId={gpsTarget?.id??null} onMark={setGpsTarget} onRide={()=>setApp("rides")}/>}
+            {app==="rides"&&<RidesApp locations={locations} here={here??null} initialDest={gpsTarget} onBooked={onClose}/>}
             {app==="gigs"&&<GigsApp onStart={(a,l,s)=>{onStartJob(a,l,s);onClose();}}/>}
             {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
@@ -156,14 +157,14 @@ function MessagesApp({player}:{player:Player}){
   </div>;
 }
 
-function MapsApp({locations,here,onShow,onRide}:{locations:Location[];here:Location|null;onShow:(id:string)=>void;onRide:()=>void}){
+function MapsApp({locations,here,markedId,onMark,onRide}:{locations:Location[];here:Location|null;markedId:string|null;onMark:(location:Location)=>void;onRide:()=>void}){
   const[q,setQ]=useState("");
   const list=useMemo(()=>{const s=q.trim().toLowerCase();return locations.filter(l=>!s||String(l.name).toLowerCase().includes(s));},[locations,q]);
   return <div className="p-3">
     <div className="mb-2 rounded-2xl bg-sky-50 p-3 text-xs"><div className="font-black text-sky-800">Current location</div><div className="mt-0.5 text-sm font-bold">{here?.name??"Unknown"}</div></div>
     <label className="mb-2 flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-sm"><Search size={15} className="text-black/40"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search places" className="w-full bg-transparent text-sm outline-none"/></label>
-    <div className="space-y-1.5">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>onShow(String(l.id))} className="flex w-full items-center gap-3 rounded-xl bg-white px-3 py-2.5 text-left shadow-sm"><span className="grid h-8 w-8 place-items-center rounded-full bg-sky-100 text-sky-700"><MapPin size={15}/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{l.name}</span><span className="block truncate text-[11px] text-black/45">{l.description||"Oasis City"}</span></span><ChevronRight size={15} className="text-black/30"/></button>)}</div>
-    <button type="button" onClick={onRide} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3 text-sm font-black text-white"><CarFront size={16}/>Get a ride</button>
+    <div className="space-y-1.5">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>onMark(l)} className={"flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left shadow-sm "+(markedId===String(l.id)?"bg-sky-100 ring-2 ring-sky-400":"bg-white")}><span className="grid h-8 w-8 place-items-center rounded-full bg-sky-100 text-sky-700"><MapPin size={15}/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{l.name}</span><span className="block truncate text-[11px] text-black/45">{l.description||"Oasis City"}</span></span><span className="text-[10px] font-black text-sky-700">{markedId===String(l.id)?"GPS ✓":"Mark"}</span></button>)}</div>
+    <button type="button" disabled={!markedId} onClick={onRide} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3 text-sm font-black text-white disabled:opacity-40"><CarFront size={16}/>{markedId?"Continue to transport":"Mark a GPS destination first"}</button>
   </div>;
 }
 
@@ -185,7 +186,11 @@ function RidesApp({locations,here,onBooked}:{locations:Location[];here:Location|
       <div className="space-y-1.5">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>setDest(l)} className="flex w-full items-center justify-between rounded-xl bg-white px-3 py-2.5 text-left text-sm font-bold shadow-sm"><span className="truncate">{l.name}</span><span className="text-[11px] font-semibold text-black/40">{fmtEta(eta(l,"uber"))}</span></button>)}</div>
     </>:<>
       <div className="mt-3 space-y-1.5">{MODES.map(m=>{const Icon=m.icon;return <button key={m.id} type="button" onClick={()=>setMode(m.id)} className={"flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left "+(mode===m.id?"border-black bg-white":"border-transparent bg-white/70")}><Icon size={22}/><span className="flex-1 text-sm font-black">{m.label}</span><span className="text-xs font-bold text-black/55">{fmtEta(eta(dest,m.id))}</span></button>;})}</div>
-      <button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:String(dest.id),mode}}));onBooked();}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-black text-white"><Navigation size={16}/>Confirm {MODES.find(m=>m.id===mode)?.label}</button>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+       <button type="button" onClick={()=>setMode("walk")} className={"rounded-xl border p-3 text-left "+(mode==="walk"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🚶 Walk myself</span><span className="text-[10px] text-black/45">Free · {fmtEta(eta(dest,"walk"))}</span></button>
+       <button type="button" onClick={()=>setMode("car")} className={"rounded-xl border p-3 text-left "+(mode==="car"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🚘 Drive my car</span><span className="text-[10px] text-black/45">Your owned vehicle · {fmtEta(eta(dest,"car"))}</span></button>
+      </div>
+      <button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:String(dest.id),mode}}));onBooked();}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-black text-white"><Navigation size={16}/>Confirm {MODES.find(m=>m.id===mode)?.label??(mode==="walk"?"Walk": "Drive my car")}</button>
       <button type="button" onClick={()=>setDest(null)} className="mt-2 w-full py-2 text-xs font-bold text-black/50">Change destination</button>
       <p className="text-center text-[10px] text-black/40">Fare is charged when the ride is confirmed.</p>
     </>}
