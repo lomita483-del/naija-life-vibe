@@ -26,6 +26,17 @@ class MeshData {
     const col=rgb(color);
     for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;this.tri([x,y,z],[x+Math.cos(b)*rx,y,z+Math.sin(b)*rz],[x+Math.cos(a)*rx,y,z+Math.sin(a)*rz],col);}
   }
+  hill(x:number,z:number,rx:number,rz:number,height:number,color:string,segments=32,rings=7){
+    const col=rgb(color),base=.02;
+    for(let ring=0;ring<rings;ring++){
+      const r0=1-ring/rings,r1=1-(ring+1)/rings,y0=base+height*Math.pow(1-r0,1.45),y1=base+height*Math.pow(1-r1,1.45);
+      for(let i=0;i<segments;i++){
+        const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;
+        const p=[x+Math.cos(a)*rx*r0,z+Math.sin(a)*rz*r0],q=[x+Math.cos(b)*rx*r0,z+Math.sin(b)*rz*r0],r=[x+Math.cos(b)*rx*r1,z+Math.sin(b)*rz*r1],t=[x+Math.cos(a)*rx*r1,z+Math.sin(a)*rz*r1];
+        this.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[r[0],y1,r[1]],[t[0],y1,t[1]],mul(col,1-ring*.035));
+      }
+    }
+  }
   ring(x:number,z:number,rx:number,rz:number,width:number,y:number,color:string,segments=72){
     const col=rgb(color);
     for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;const p=[x+Math.cos(a)*rx,z+Math.sin(a)*rz],q=[x+Math.cos(b)*rx,z+Math.sin(b)*rz],p2=[x+Math.cos(a)*(rx-width),z+Math.sin(a)*(rz-width)],q2=[x+Math.cos(b)*(rx-width),z+Math.sin(b)*(rz-width)];this.quad([p[0],y,p[1]],[q[0],y,q[1]],[q2[0],y,q2[1]],[p2[0],y,p2[1]],col);}
@@ -162,6 +173,18 @@ export function buildMichaelCityGeo():MichaelChunk[]{
   g.ring(rb[0],rb[1],22,22,6,.2,"#41484c",96);g.disc(rb[0],rb[1],14.5,14.5,.23,"#4d965b",72);
   g.ring(rb[0],rb[1],11.5,11.5,.35,.27,"#d8c69b",72);
   g.box(rb[0],rb[1],2.4,7,2.4,"#c5c8c4","#e8dfc5");
+  // Zebra crossings and signal posts on the four roundabout approaches.
+  for(let i=0;i<6;i++){
+    const o=(i-2.5)*1.15;
+    g.strip([[rb[0]-3,rb[1]-20+o],[rb[0]+3,rb[1]-20+o]],.42,.2,"#eee9d9");
+    g.strip([[rb[0]-3,rb[1]+20+o],[rb[0]+3,rb[1]+20+o]],.42,.2,"#eee9d9");
+    g.strip([[rb[0]-20+o,rb[1]-3],[rb[0]-20+o,rb[1]+3]],.42,.2,"#eee9d9");
+    g.strip([[rb[0]+20+o,rb[1]-3],[rb[0]+20+o,rb[1]+3]],.42,.2,"#eee9d9");
+  }
+  for(const [sx,sz] of [[rb[0]-25,rb[1]],[rb[0]+25,rb[1]],[rb[0],rb[1]-25],[rb[0],rb[1]+25]] as [number,number][]){
+    g.box(sx,sz,.28,4.2,.28,"#48575b","#e2d49c");
+    g.box(sx,sz-.1,.72,1.2,.55,"#29363a","#d14d43");
+  }
   // Runway and taxiway/apron; terminal building is modelled separately.
   const ap=michaelWorldPoint(48,8);
   g.strip([[ap[0]-42,ap[1]-9],[ap[0]+42,ap[1]-9]],10,.15,"#343a3f");
@@ -172,6 +195,10 @@ export function buildMichaelCityGeo():MichaelChunk[]{
   g.line(rail,2.2,.22,"#55595b");g.line(rail,2.2,.22,"#55595b");
   // Landmark-specific footprints.
   for(const l of MICHAEL_LANDMARKS)g.landmark(l);
+  // Gentle terrain rises in open green spaces; roads and building pads remain level.
+  for(const [mx,my,rx,rz,h] of [[5,69,5,7,2.1],[22,37,5,4,1.4],[32,38,4,3,1.1],[94,42,4,6,1.8],[72,95,5,2,1.2]] as [number,number,number,number,number][]){
+    const [hx,hz]=michaelWorldPoint(mx,my);g.hill(hx,hz,rx*1.4,rz*1.4,h,"#729b60");
+  }
   // Street trees and park clusters, deterministic and sparse for mobile.
   for(let i=0;i<170;i++){
     const x=(i*37%97)+1,y=(i*61%91)+4,[tx,tz]=michaelWorldPoint(x,y);
