@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Home, Map, ShoppingBag, Smartphone } from "lucide-react";
 import { Bar, Skill } from "@/components/game/GamePrimitives";
-import { GidiPhone } from "@/components/game/GamePanels";
+import { Phone } from "@/components/game/Phone";
 import { formatNaira, WORK_JOBS, type HustleState, type NearbyPlayer } from "@/lib/lagosHustle";
 import type { Location, Player } from "@/lib/game";
 
@@ -78,7 +78,7 @@ export function NeedsSheet({state,players,initialTab="Needs",busy,onClose,onStar
  </section></div>;
 }
 
-/** Phone sheet (VibeOS) wrapping the existing Gidi phone apps. */
-export function PhoneSheet({player,onClose,onTransfer}:{player:Player;onClose:()=>void;onTransfer:(id:string,amount:number)=>Promise<void>}){
- return <div className="fixed inset-0 z-[160] bg-black/70" onClick={onClose}><div onClick={e=>e.stopPropagation()} className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-[2rem] bg-[#0c1010] p-3"><div className="mb-3 flex justify-between"><b>VibeOS</b><button onClick={onClose}>✕</button></div><GidiPhone player={player} onTransfer={onTransfer}/></div></div>;
+/** The smartphone: lock screen, home screen and apps (bank, messages, maps, rides, gigs, contacts). */
+export function PhoneSheet({player,locations,nearby,balance,onClose,onTransfer,onStartJob,onShowOnMap}:{player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;onTransfer:(id:string,amount:number)=>Promise<void>;onStartJob:(action:string,label:string,seconds:number)=>void;onShowOnMap:(locationId:string)=>void}){
+  return <Phone player={player} locations={locations} nearby={nearby} balance={balance} onClose={onClose} onTransfer={onTransfer} onStartJob={onStartJob} onShowOnMap={onShowOnMap}/>;
 }

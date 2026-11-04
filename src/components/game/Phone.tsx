@@ -1,0 +1,209 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Radio, Search, Send, Signal, Users, Wifi } from "lucide-react";
+import { toast } from "sonner";
+import type { Location, Player } from "@/lib/game";
+import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
+import { SocialFeed } from "@/components/game/GamePanels";
+import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
+
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts";
+type Mode="danfo"|"uber"|"indrive"|"suv";
+
+const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
+  {id:"bank",label:"NairaBank",icon:<Banknote size={26}/>,grad:"from-emerald-400 to-emerald-700"},
+  {id:"messages",label:"Messages",icon:<MessageCircle size={26}/>,grad:"from-lime-400 to-green-600"},
+  {id:"gram",label:"Hustle-Gram",icon:<Radio size={26}/>,grad:"from-fuchsia-500 to-orange-400"},
+  {id:"maps",label:"Maps",icon:<MapPin size={26}/>,grad:"from-sky-400 to-blue-600"},
+  {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
+  {id:"gigs",label:"Gigs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
+  {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
+];
+const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Danfo",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
+const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
+
+function useClock(){const[now,setNow]=useState(new Date());useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),15000);return()=>window.clearInterval(t);},[]);return now;}
+
+export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStartJob,onShowOnMap}:{
+  player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;
+  onTransfer:(id:string,amount:number)=>Promise<void>;
+  onStartJob:(action:string,label:string,seconds:number)=>void;
+  onShowOnMap:(locationId:string)=>void;
+}){
+  const now=useClock();
+  const[locked,setLocked]=useState(true);
+  const[app,setApp]=useState<AppId|null>(null);
+  const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
+  const time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit",hour12:false});
+  const date=now.toLocaleDateString("en-NG",{weekday:"long",day:"numeric",month:"long"});
+  const home=()=>setApp(null);
+  const here=locations.find(l=>String(l.id)===String(player.location_id));
+
+  return <div className="fixed inset-0 z-[160] grid place-items-center bg-black/70 p-3 backdrop-blur-sm" onClick={onClose}>
+    <div onClick={e=>e.stopPropagation()} className="relative flex h-[min(780px,92vh)] w-[min(380px,100%)] flex-col overflow-hidden rounded-[3rem] border-[10px] border-[#1b1b1f] bg-black shadow-[0_0_0_2px_#3a3a40,0_30px_80px_rgba(0,0,0,.7)]">
+      {/* wallpaper */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#183a5a] via-[#4a2f6b] to-[#e0745a]"/>
+      <div className="absolute inset-0 opacity-40" style={{backgroundImage:"radial-gradient(circle at 20% 15%,#7de3c8 0,transparent 38%),radial-gradient(circle at 85% 70%,#ffd27d 0,transparent 42%)"}}/>
+
+      {/* status bar + island */}
+      <div className="relative z-30 flex items-center justify-between px-7 pb-1 pt-3 text-[12px] font-semibold text-white">
+        <span>{time}</span>
+        <span className="absolute left-1/2 top-2.5 h-6 w-24 -translate-x-1/2 rounded-full bg-black"/>
+        <span className="flex items-center gap-1.5"><Signal size={13}/><span className="text-[10px]">5G</span><Wifi size={13}/><Battery size={17}/></span>
+      </div>
+
+      {locked?<button type="button" onClick={()=>setLocked(false)} className="relative z-20 flex flex-1 flex-col items-center px-6 pt-14 text-white">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-white/70">{date}</span>
+        <span className="mt-1 text-[84px] font-extralight leading-none tracking-tight">{time}</span>
+        <div className="mt-10 w-full space-y-2 text-left">
+          <div className="rounded-2xl bg-white/15 p-3 backdrop-blur-xl"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Banknote size={12}/>NAIRABANK · now</div><div className="mt-1 text-sm font-semibold">Balance {formatNaira(balance)}</div></div>
+          {here&&<div className="rounded-2xl bg-white/15 p-3 backdrop-blur-xl"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><MapPin size={12}/>MAPS · now</div><div className="mt-1 text-sm font-semibold">You are at {here.name}</div></div>}
+          {nearby.length>0&&<div className="rounded-2xl bg-white/15 p-3 backdrop-blur-xl"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Users size={12}/>CONTACTS · now</div><div className="mt-1 text-sm font-semibold">{nearby.length} {nearby.length===1?"person is":"people are"} around you</div></div>}
+        </div>
+        <span className="mt-auto pb-5 text-xs font-semibold text-white/80">Tap to unlock</span>
+      </button>:<>
+        {app===null&&<div className="relative z-20 flex flex-1 flex-col px-5 pt-6">
+          <div className="grid grid-cols-4 gap-x-3 gap-y-5">
+            {APPS.map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
+              <span className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 "+a.grad}>{a.icon}</span>
+              <span className="text-[10.5px] font-medium text-white drop-shadow">{a.label}</span>
+            </button>)}
+          </div>
+          <div className="mt-auto mb-5 flex justify-around rounded-[2rem] bg-white/20 p-3 backdrop-blur-2xl">
+            {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg "+a.grad}>{a.icon}</button>;})}
+          </div>
+        </div>}
+        {app!==null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#f4f5f7] text-[#14181c]">
+          <AppBar title={APPS.find(a=>a.id===app)!.label} onBack={home}/>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {app==="bank"&&<BankApp balance={balance} nearby={nearby} onTransfer={onTransfer} preset={payTo} clearPreset={()=>setPayTo(null)}/>}
+            {app==="messages"&&<MessagesApp player={player}/>}
+            {app==="gram"&&<div className="p-3"><SocialFeed/></div>}
+            {app==="maps"&&<MapsApp locations={locations} here={here??null} onShow={(id)=>{onShowOnMap(id);onClose();}} onRide={()=>setApp("rides")}/>}
+            {app==="rides"&&<RidesApp locations={locations} here={here??null} onBooked={onClose}/>}
+            {app==="gigs"&&<GigsApp onStart={(a,l,s)=>{onStartJob(a,l,s);onClose();}}/>}
+            {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
+          </div>
+        </div>}
+      </>}
+
+      {/* home indicator: tap = home, tap again when on home = lock */}
+      <button type="button" aria-label="Home" onClick={()=>{if(locked)setLocked(false);else if(app!==null)home();else setLocked(true);}} className="relative z-30 grid h-6 place-items-center bg-transparent"><span className={"h-1 w-28 rounded-full "+(app!==null?"bg-black/70":"bg-white/80")}/></button>
+      <button type="button" aria-label="Close phone" onClick={onClose} className="absolute right-3 top-9 z-40 grid h-7 w-7 place-items-center rounded-full bg-black/40 text-xs font-black text-white">✕</button>
+    </div>
+  </div>;
+}
+
+function AppBar({title,onBack}:{title:string;onBack:()=>void}){
+  return <div className="flex items-center gap-2 border-b border-black/5 bg-white/90 px-3 py-2.5 backdrop-blur"><button type="button" onClick={onBack} aria-label="Back" className="grid h-8 w-8 place-items-center rounded-full bg-black/5"><ArrowLeft size={16}/></button><b className="text-sm">{title}</b></div>;
+}
+
+function BankApp({balance,nearby,onTransfer,preset,clearPreset}:{balance:number;nearby:NearbyPlayer[];onTransfer:(id:string,amount:number)=>Promise<void>;preset:NearbyPlayer|null;clearPreset:()=>void}){
+  const[to,setTo]=useState(preset?.user_id??"");
+  const[amount,setAmount]=useState("");
+  const[busy,setBusy]=useState(false);
+  const who=nearby.find(p=>p.user_id===to);
+  const n=Number(amount);
+  const send=async()=>{
+    if(!to){toast.error("Choose who to pay.");return;}
+    if(!(n>0)){toast.error("Enter an amount.");return;}
+    if(n>balance){toast.error("Insufficient funds.");return;}
+    setBusy(true);
+    try{await onTransfer(to,n);toast.success(`Sent ${formatNaira(n)}${who?" to "+(who.display_name||who.username):""}`);setAmount("");setTo("");clearPreset();}
+    catch(e){toast.error(e instanceof Error?e.message:"Transfer failed");}
+    finally{setBusy(false);}
+  };
+  return <div className="p-3">
+    <div className="rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-900 p-5 text-white shadow-lg">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-white/70">Available balance</div>
+      <div className="mt-1 text-3xl font-black">{formatNaira(balance)}</div>
+      <div className="mt-4 flex justify-between text-[10px] text-white/70"><span>NairaBank · Savings</span><span>•••• {String(to||"0000").slice(-4)}</span></div>
+    </div>
+    <h3 className="mb-2 mt-4 text-xs font-black uppercase tracking-wider text-black/45">Send money</h3>
+    {nearby.length>0&&<div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+      {nearby.map(p=><button key={p.user_id} type="button" onClick={()=>setTo(p.user_id)} className="flex shrink-0 flex-col items-center gap-1"><span className={"grid h-12 w-12 place-items-center rounded-full text-lg font-black text-white "+(to===p.user_id?"bg-emerald-600 ring-2 ring-emerald-300":"bg-slate-400")}>{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="max-w-[56px] truncate text-[10px] font-semibold">{p.display_name||p.username}</span></button>)}
+    </div>}
+    <input value={to} onChange={e=>setTo(e.target.value)} placeholder="Player ID" className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm outline-none"/>
+    <div className="mt-2 flex items-center rounded-xl border border-black/10 bg-white px-3"><span className="text-sm font-black text-black/40">₦</span><input value={amount} onChange={e=>setAmount(e.target.value)} type="number" inputMode="numeric" placeholder="0" className="w-full bg-transparent px-2 py-3 text-lg font-black outline-none"/></div>
+    <div className="mt-2 flex gap-1.5">{[500,1000,5000,10000].map(v=><button key={v} type="button" onClick={()=>setAmount(String(v))} className="flex-1 rounded-lg bg-black/5 py-1.5 text-[11px] font-bold">{v>=1000?v/1000+"k":v}</button>)}</div>
+    <button type="button" disabled={busy} onClick={()=>void send()} className="mt-3 w-full rounded-xl bg-emerald-600 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"Sending…":who?`Pay ${who.display_name||who.username}`:"Send naira"}</button>
+  </div>;
+}
+
+function MessagesApp({player}:{player:Player}){
+  const[rows,setRows]=useState<HustleChat[]>([]);
+  const[text,setText]=useState("");
+  const end=useRef<HTMLDivElement>(null);
+  useEffect(()=>{let alive=true;void loadRecentLagosChat(player.location_id).then(r=>{if(alive)setRows(r);}).catch(()=>{});
+    const off=subscribeLagosChat(m=>{if(!m.location_id||String(m.location_id)===String(player.location_id))setRows(r=>r.some(x=>x.id===m.id)?r:[...r,m].slice(-80));});
+    return()=>{alive=false;off();};},[player.location_id]);
+  useEffect(()=>{end.current?.scrollIntoView({block:"end"});},[rows.length]);
+  const me=String(player.id);
+  const name=player.display_name||player.username||"You";
+  const send=async()=>{const t=text.trim();if(!t)return;setText("");try{await sendLagosChat(me,name,t,player.location_id);}catch(e){toast.error(e instanceof Error?e.message:"Message failed");setText(t);}};
+  return <div className="flex h-full flex-col">
+    <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
+      {rows.length===0&&<p className="mt-8 text-center text-xs text-black/40">No messages here yet. Say hello 👋</p>}
+      {rows.map(m=>{const mine=String(m.player_id)===me;return <div key={m.id} className={"flex "+(mine?"justify-end":"justify-start")}><div className={"max-w-[78%] rounded-2xl px-3 py-2 text-[13px] "+(mine?"rounded-br-md bg-green-500 text-white":"rounded-bl-md bg-white text-[#14181c] shadow-sm")}>{!mine&&<div className="mb-0.5 text-[10px] font-black text-green-700">{m.display_name}</div>}{m.message}</div></div>;})}
+      <div ref={end}/>
+    </div>
+    <form onSubmit={e=>{e.preventDefault();void send();}} className="flex gap-2 border-t border-black/5 bg-white p-2"><input value={text} onChange={e=>setText(e.target.value)} maxLength={300} placeholder="iMessage" className="min-w-0 flex-1 rounded-full bg-black/5 px-4 py-2 text-sm outline-none"/><button type="submit" aria-label="Send" className="grid h-9 w-9 place-items-center rounded-full bg-green-500 text-white"><Send size={15}/></button></form>
+  </div>;
+}
+
+function MapsApp({locations,here,onShow,onRide}:{locations:Location[];here:Location|null;onShow:(id:string)=>void;onRide:()=>void}){
+  const[q,setQ]=useState("");
+  const list=useMemo(()=>{const s=q.trim().toLowerCase();return locations.filter(l=>!s||String(l.name).toLowerCase().includes(s));},[locations,q]);
+  return <div className="p-3">
+    <div className="mb-2 rounded-2xl bg-sky-50 p-3 text-xs"><div className="font-black text-sky-800">Current location</div><div className="mt-0.5 text-sm font-bold">{here?.name??"Unknown"}</div></div>
+    <label className="mb-2 flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-sm"><Search size={15} className="text-black/40"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search places" className="w-full bg-transparent text-sm outline-none"/></label>
+    <div className="space-y-1.5">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>onShow(String(l.id))} className="flex w-full items-center gap-3 rounded-xl bg-white px-3 py-2.5 text-left shadow-sm"><span className="grid h-8 w-8 place-items-center rounded-full bg-sky-100 text-sky-700"><MapPin size={15}/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{l.name}</span><span className="block truncate text-[11px] text-black/45">{l.description||"Oasis City"}</span></span><ChevronRight size={15} className="text-black/30"/></button>)}</div>
+    <button type="button" onClick={onRide} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3 text-sm font-black text-white"><CarFront size={16}/>Get a ride</button>
+  </div>;
+}
+
+function RidesApp({locations,here,onBooked}:{locations:Location[];here:Location|null;onBooked:()=>void}){
+  const[dest,setDest]=useState<Location|null>(null);
+  const[mode,setMode]=useState<Mode>("uber");
+  const[q,setQ]=useState("");
+  const from:[number,number]=here?locationPoint(here) as [number,number]:[30,30];
+  const eta=(l:Location,m:Mode)=>{try{return tripSeconds(from,locationPoint(l) as [number,number],m);}catch{return 0;}};
+  const list=useMemo(()=>{const s=q.trim().toLowerCase();return locations.filter(l=>String(l.id)!==String(here?.id)&&(!s||String(l.name).toLowerCase().includes(s)));},[locations,q,here]);
+  return <div className="p-3">
+    <div className="rounded-2xl bg-white p-3 shadow-sm">
+      <div className="flex items-center gap-2 text-xs"><span className="h-2.5 w-2.5 rounded-full bg-blue-500"/><span className="font-bold">{here?.name??"Current location"}</span></div>
+      <div className="ml-[5px] h-3 border-l border-dashed border-black/20"/>
+      <div className="flex items-center gap-2 text-xs"><span className="h-2.5 w-2.5 rounded-sm bg-black"/><span className={"font-bold "+(dest?"":"text-black/35")}>{dest?.name??"Where to?"}</span></div>
+    </div>
+    {!dest?<>
+      <label className="mb-2 mt-3 flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-sm"><Search size={15} className="text-black/40"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search destination" className="w-full bg-transparent text-sm outline-none"/></label>
+      <div className="space-y-1.5">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>setDest(l)} className="flex w-full items-center justify-between rounded-xl bg-white px-3 py-2.5 text-left text-sm font-bold shadow-sm"><span className="truncate">{l.name}</span><span className="text-[11px] font-semibold text-black/40">{fmtEta(eta(l,"uber"))}</span></button>)}</div>
+    </>:<>
+      <div className="mt-3 space-y-1.5">{MODES.map(m=>{const Icon=m.icon;return <button key={m.id} type="button" onClick={()=>setMode(m.id)} className={"flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left "+(mode===m.id?"border-black bg-white":"border-transparent bg-white/70")}><Icon size={22}/><span className="flex-1 text-sm font-black">{m.label}</span><span className="text-xs font-bold text-black/55">{fmtEta(eta(dest,m.id))}</span></button>;})}</div>
+      <button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:String(dest.id),mode}}));onBooked();}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-black text-white"><Navigation size={16}/>Confirm {MODES.find(m=>m.id===mode)?.label}</button>
+      <button type="button" onClick={()=>setDest(null)} className="mt-2 w-full py-2 text-xs font-bold text-black/50">Change destination</button>
+      <p className="text-center text-[10px] text-black/40">Fare is charged when the ride is confirmed.</p>
+    </>}
+  </div>;
+}
+
+function GigsApp({onStart}:{onStart:(action:string,label:string,seconds:number)=>void}){
+  return <div className="space-y-2 p-3">
+    <p className="text-xs text-black/50">Pick up a shift. Each one costs energy and pays out when you finish.</p>
+    {Object.entries(WORK_JOBS).map(([id,j])=><div key={id} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-700"><Briefcase size={18}/></span>
+      <div className="min-w-0 flex-1"><div className="truncate text-sm font-black">{j.label}</div><div className="text-[11px] text-black/50">{j.pay} · {j.seconds}s · ⚡{j.energy}{j.requires?` · needs ${j.requires}`:""}</div></div>
+      <button type="button" onClick={()=>onStart(id,j.label,j.seconds)} className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-black text-white">Start</button>
+    </div>)}
+  </div>;
+}
+
+function ContactsApp({nearby,onPay}:{nearby:NearbyPlayer[];onPay:(p:NearbyPlayer)=>void}){
+  return <div className="p-3">
+    {nearby.length===0&&<p className="mt-8 text-center text-xs text-black/40">Nobody else is around right now.</p>}
+    <div className="space-y-1.5">{nearby.map(p=><div key={p.user_id} className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
+      <span className="grid h-10 w-10 place-items-center rounded-full bg-slate-400 font-black text-white">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span>
+      <div className="min-w-0 flex-1"><div className="truncate text-sm font-black">{p.display_name||p.username}</div><div className="text-[11px] text-black/50">{p.title||"Around you"}{p.online?" · online":""}</div></div>
+      <button type="button" onClick={()=>onPay(p)} className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-black text-white">Pay</button>
+    </div>)}</div>
+  </div>;
+}

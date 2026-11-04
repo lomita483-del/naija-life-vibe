@@ -693,3 +693,47 @@ export function anchorOfPoint(p:Vec):Anchor{
  return anchorAtPoint(p[0],p[1]);
 }
 export const tripSeconds=(from:Vec,to:Vec,mode:string)=>ridePlan(anchorOfPoint(from),anchorOfPoint(to),mode).total;
+
+// ===================================================================================================
+// Walking and driving freely: where may a person (or a car) stand?
+// ===================================================================================================
+const SOLIDS=[...PLOTS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw})),...FILLERS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw}))];
+function insideSolid(x:number,z:number,pad:number){
+ for(const b of SOLIDS){
+  const dx=x-b.x,dz=z-b.z;if(dx*dx+dz*dz>(Math.hypot(b.w,b.d)/2+pad+1)**2)continue;
+  const c=Math.cos(b.yaw),s=Math.sin(b.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;
+  if(Math.abs(lx)<b.w/2+pad&&Math.abs(lz)<b.d/2+pad)return true;
+ }
+ return false;
+}
+/** True where a person (pad ≈ .5) or a car (pad ≈ 1.6) may be: on dry ground, not in water, not inside a building or a set piece's walls. */
+export function canStand(x:number,z:number,pad=.5):boolean{
+ if(Math.abs(x)>WORLD.rx-8||Math.abs(z)>WORLD.rz-8)return false;
+ if(terrainHeight(x,z)<-.25)return false;
+ // the bridge is dry but terrain under it is river: allow standing on a bridge or road
+ if(insideSolid(x,z,pad))return false;
+ for(const l of LANDMARKS){
+  const d=Math.hypot(x-l.x,z-l.z);
+  if(l.kind==="stadium"&&d>26&&d<36&&Math.abs(Math.atan2(z-l.z,x-l.x)-Math.atan2(l.gate[1]-l.z,l.gate[0]-l.x))>.45)return false;   // the bowl wall, except at the gate
+  if(l.kind==="refinery"&&d<l.r-6&&d>l.r-9)return false;
+ }
+ return true;
+}
+/** Height of the surface a person stands on at (x,z): pavement, asphalt, or grass. */
+export function surfaceY(x:number,z:number):number{
+ let best=.0;
+ for(const e of EDGES){
+  if(e.kind==="flyover")continue;
+  const h=nearestOnPoly(e.poly,x,z);
+  if(h.d<e.width/2)return e.kind==="bridge"?.26:ROAD_Y;
+  if(h.d<e.width/2+SIDEWALK_W&&e.sidewalk)best=PAVE_Y;
+ }
+ return best;
+}
+const ROAD_Y=.04,PAVE_Y=.14;
+/** Nearest location door within `r` of a point (for "Enter" prompts). */
+export function nearestDoor(x:number,z:number,doors:{id:string;p:Vec}[],r=7){
+ let best:{id:string;d:number}|null=null;
+ for(const d of doors){const q=Math.hypot(d.p[0]-x,d.p[1]-z);if(q<r&&(!best||q<best.d))best={id:d.id,d:q};}
+ return best;
+}

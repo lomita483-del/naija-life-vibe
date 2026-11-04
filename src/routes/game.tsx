@@ -160,7 +160,7 @@ function Game(){
 
   {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} onExit={()=>setHomeSceneOpen(false)} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
   {needsOpen&&<NeedsSheet key={needsTab} state={state} players={nearby} initialTab={needsTab} busy={activityBusy||!!activity} onClose={()=>setNeedsOpen(false)} onStartJob={startJobFromSheet} onSelectPlayer={p=>{setNeedsOpen(false);setSelectedNearby(p);}}/>}
-  {phoneOpen&&<PhoneSheet player={player} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo}/>}
+  {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onStartJob={(a,l,sec)=>{setPhoneOpen(false);void startActivity(a,l,sec);}} onShowOnMap={id=>{setFocusId(id);setTab("map");}}/>}
   {rosterOpen&&<RosterDrawer players={nearby} onSelect={p=>{setRosterOpen(false);setSelectedNearby(p);}} onClose={()=>setRosterOpen(false)}/>}
   {encounter&&<EncounterModal event={encounter} onClose={()=>setEncounter(null)} onResolve={choice=>void resolveEncounter(choice)}/>}
 

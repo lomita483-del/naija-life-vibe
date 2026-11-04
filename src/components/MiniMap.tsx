@@ -1,0 +1,184 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { Bus, CarFront, MapPin, Navigation, Search, X } from "lucide-react";
+import type { Location } from "@/lib/game";
+import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
+import { playerPos } from "@/components/world/playerPos";
+import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
+
+export type RideMode="danfo"|"uber"|"indrive"|"suv";
+const MODES:{id:RideMode;label:string;icon:typeof Bus;note:string}[]=[
+  {id:"danfo",label:"Danfo",icon:Bus,note:"Cheapest, makes stops"},
+  {id:"uber",label:"Uber",icon:CarFront,note:"Comfortable"},
+  {id:"indrive",label:"InDrive",icon:CarFront,note:"Quick"},
+  {id:"suv",label:"SUV",icon:CarFront,note:"Premium"},
+];
+const ROAD_COL:Record<string,[string,number]>={arterial:["#f8f3e6",3.4],flyover:["#ffd98a",3.6],street:["#ffffff",2.2],dirt:["#d9c9a3",1.4]};
+
+/** Terrain painted once at 4 world units per pixel and reused by every draw. */
+let terrainCache:HTMLCanvasElement|null=null;
+function terrainImage(){
+  if(terrainCache||typeof document==="undefined")return terrainCache;
+  const n=125,c=document.createElement("canvas");c.width=n;c.height=n;
+  const g=c.getContext("2d");if(!g)return null;
+  const img=g.createImageData(n,n);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=-WORLD.half+(i+.5)*(WORLD.half*2/n),z=-WORLD.half+(j+.5)*(WORLD.half*2/n);
+    const h=terrainHeight(x,z),k=(j*n+i)*4;
+    let r:number,gg:number,b:number;
+    if(h<WATER_Y){const d=Math.min(1,(WATER_Y-h)/4);r=150-d*40;gg=200-d*40;b=225-d*20;}
+    else if(h<.5){r=232;gg=222;b=186;}                                  // beach sand
+    else{const t=Math.min(1,h/14);r=170-t*45;gg=205-t*50;b=150-t*40;}   // grass to hill
+    img.data[k]=r;img.data[k+1]=gg;img.data[k+2]=b;img.data[k+3]=255;
+  }
+  g.putImageData(img,0,0);terrainCache=c;return c;
+}
+
+type View={cx:number;cz:number;scale:number};
+function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],currentId:string|null,selectedId:string|null,showPlayer:boolean,heading:boolean){
+  const g=c.getContext("2d");if(!g)return;
+  const w=c.width,h=c.height,dpr=c.width/(c.clientWidth||c.width);
+  g.save();g.clearRect(0,0,w,h);g.fillStyle="#9fcbe3";g.fillRect(0,0,w,h);
+  const rot=heading?playerPos.yaw+Math.PI:0;                     // the small map turns so "up" is where you face
+  g.translate(w/2,h/2);if(heading)g.rotate(rot);
+  const S=v.scale*dpr,X=(x:number)=>(x-v.cx)*S,Z=(z:number)=>(z-v.cz)*S;
+  const t=terrainImage();
+  if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-WORLD.half),Z(-WORLD.half),WORLD.half*2*S,WORLD.half*2*S);}
+  g.lineCap="round";g.lineJoin="round";
+  for(const pass of [0,1]){
+    for(const e of EDGES){
+      const[col,wd]=ROAD_COL[e.kind]??ROAD_COL.street;
+      g.strokeStyle=pass===0?"rgba(70,80,80,.55)":col;
+      g.lineWidth=Math.max(1,(wd+(pass===0?1.6:0))*Math.min(1.6,Math.max(.55,v.scale/1.3))*dpr*.9);
+      g.beginPath();e.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke();
+    }
+  }
+  g.font=`${Math.round(10*dpr)}px system-ui,sans-serif`;g.textAlign="center";
+  for(const lm of LANDMARKS){
+    g.fillStyle="rgba(40,60,55,.28)";g.beginPath();g.arc(X(lm.x),Z(lm.z),lm.r*S*.55,0,7);g.fill();
+    if(v.scale>.9){g.fillStyle="#1d3935";if(heading){g.save();g.translate(X(lm.x),Z(lm.z));g.rotate(-rot);g.fillText(lm.name.replace("Oasis ",""),0,3*dpr);g.restore();}else g.fillText(lm.name.replace("Oasis ",""),X(lm.x),Z(lm.z)+3*dpr);}
+  }
+  for(const{l,p}of pins){
+    const id=String(l.id),sel=id===selectedId,cur=id===currentId;
+    g.fillStyle=sel?"#e2574c":cur?"#2b7de9":"#1d3935";g.strokeStyle="#fff";g.lineWidth=2*dpr;
+    g.beginPath();g.arc(X(p[0]),Z(p[1]),(sel?6.5:4)*dpr,0,7);g.fill();g.stroke();
+  }
+  g.restore();
+  if(showPlayer){
+    const px=heading?w/2:w/2+(playerPos.x-v.cx)*S,pz=heading?h/2:h/2+(playerPos.z-v.cz)*S;
+    g.save();g.translate(px,pz);g.rotate(heading?0:playerPos.yaw+Math.PI);
+    g.fillStyle="#2b7de9";g.strokeStyle="#fff";g.lineWidth=2.4*dpr;
+    g.beginPath();g.moveTo(0,-9*dpr);g.lineTo(6.5*dpr,7*dpr);g.lineTo(0,3.5*dpr);g.lineTo(-6.5*dpr,7*dpr);g.closePath();g.fill();g.stroke();
+    g.restore();
+  }
+}
+
+function fmtEta(s:number){const m=Math.max(1,Math.round(s/60*10)/10);return s<60?`${Math.round(s)}s`:`${m<10?m.toFixed(1).replace(".0",""):Math.round(m)} min`;}
+
+export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode,onSelect,onBook,embedded}:{
+  locations:Location[];currentId:string|null;selectedId:string|null;busy:boolean;rideMode:RideMode;
+  onRideMode:(m:RideMode)=>void;onSelect:(l:Location)=>void;onBook:(l:Location,m:RideMode)=>void;embedded?:boolean;
+}){
+  const[open,setOpen]=useState(false);
+  const[query,setQuery]=useState("");
+  const small=useRef<HTMLCanvasElement>(null),big=useRef<HTMLCanvasElement>(null);
+  const pins=useMemo(()=>locations.map(l=>({l,p:locationPoint(l) as [number,number]})),[locations]);
+  const live=useRef({pins,currentId,selectedId});
+  live.current={pins,currentId,selectedId};
+  const[view,setView]=useState<View>({cx:0,cz:0,scale:1.6});
+  const viewRef=useRef(view);viewRef.current=view;
+
+  // little map: follows the player, a few frames a second is plenty
+  useEffect(()=>{
+    if(open)return;
+    const c=small.current;if(!c)return;
+    c.width=Math.round(c.clientWidth*Math.min(2,window.devicePixelRatio||1));c.height=c.width;
+    const tick=()=>{const L=live.current;draw(c,{cx:playerPos.x,cz:playerPos.z,scale:1.15},L.pins,L.currentId,L.selectedId,true,true);};
+    tick();const id=window.setInterval(tick,110);return()=>window.clearInterval(id);
+  },[open]);
+
+  // big map: whole island, pan with a drag, tap a pin to pick it
+  useEffect(()=>{
+    if(!open)return;
+    const c=big.current;if(!c)return;
+    const fit=()=>{const dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(c.clientHeight*dpr);};
+    fit();
+    const sc=Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
+    setView({cx:0,cz:0,scale:Math.max(.4,sc)});
+    window.addEventListener("resize",fit);return()=>window.removeEventListener("resize",fit);
+  },[open]);
+  useEffect(()=>{
+    if(!open)return;
+    const c=big.current;if(!c)return;
+    const L=live.current;draw(c,view,L.pins,L.currentId,L.selectedId,true,false);
+  },[open,view,pins,currentId,selectedId]);
+  useEffect(()=>{
+    if(!open)return;
+    const id=window.setInterval(()=>{const c=big.current;if(c){const L=live.current;draw(c,viewRef.current,L.pins,L.currentId,L.selectedId,true,false);}},400);
+    return()=>window.clearInterval(id);
+  },[open]);
+
+  const drag=useRef<{x:number;z:number;cx:number;cz:number;moved:boolean}|null>(null);
+  const toWorld=(e:RPointerEvent)=>{const c=big.current!,r=c.getBoundingClientRect(),v=viewRef.current;return[(e.clientX-r.left-r.width/2)/v.scale+v.cx,(e.clientY-r.top-r.height/2)/v.scale+v.cz] as const;};
+  const zoomBy=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.4,v.scale*f))}));
+
+  const selected=locations.find(l=>String(l.id)===selectedId)??null;
+  const shown=useMemo(()=>{const q=query.trim().toLowerCase();return locations.filter(l=>!q||String(l.name).toLowerCase().includes(q)).slice(0,40);},[locations,query]);
+  const from:[number,number]=useMemo(()=>{const cur=locations.find(l=>String(l.id)===currentId);return cur?locationPoint(cur) as [number,number]:[30,30];},[locations,currentId]);
+  const etas=useMemo(()=>{
+    if(!selected)return null;
+    const to=locationPoint(selected) as [number,number];
+    try{return Object.fromEntries(MODES.map(m=>[m.id,tripSeconds(from,to,m.id)])) as Record<RideMode,number>;}catch{return null;}
+  },[selected,from]);
+
+  return <>
+    <button type="button" aria-label="Open map" onClick={()=>setOpen(true)}
+      className={"absolute right-3 z-40 overflow-hidden rounded-2xl border-2 border-white bg-[#9fcbe3] shadow-xl "+(embedded?"top-[116px]":"top-[126px]")} style={{width:112,height:112}}>
+      <canvas ref={small} className="block h-full w-full"/>
+      <span className="absolute bottom-1 left-1 rounded-full bg-black/55 px-2 py-0.5 text-[9px] font-black text-white">MAP · tap</span>
+    </button>
+
+    {open&&<div className="fixed inset-0 z-[90] flex flex-col bg-[#10231e] text-white">
+      <div className="flex items-center gap-2 px-4 pb-2 pt-[calc(.75rem+env(safe-area-inset-top))]">
+        <MapPin size={18} className="text-emerald-400"/><h2 className="flex-1 text-base font-black">City map · pick a destination</h2>
+        <button type="button" aria-label="Close map" onClick={()=>setOpen(false)} className="rounded-full bg-white/10 p-2"><X size={18}/></button>
+      </div>
+      <div className="relative min-h-0 flex-1 touch-none">
+        <canvas ref={big} className="block h-full w-full"
+          onPointerDown={e=>{(e.target as HTMLElement).setPointerCapture(e.pointerId);drag.current={x:e.clientX,z:e.clientY,cx:viewRef.current.cx,cz:viewRef.current.cz,moved:false};}}
+          onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dz=e.clientY-d.z;if(Math.abs(dx)+Math.abs(dz)>5)d.moved=true;if(d.moved)setView(v=>({...v,cx:d.cx-dx/v.scale,cz:d.cz-dz/v.scale}));}}
+          onPointerUp={e=>{const d=drag.current;drag.current=null;if(!d||d.moved)return;const[x,z]=toWorld(e);let best:Location|null=null,bd=(16/viewRef.current.scale)**2;for(const{l,p}of live.current.pins){const dd=(p[0]-x)**2+(p[1]-z)**2;if(dd<bd){bd=dd;best=l;}}if(best)onSelect(best);}}/>
+        <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-full bg-white/95 text-[#1d3935] shadow-xl">
+          <button type="button" aria-label="Zoom in" onClick={()=>zoomBy(1.3)} className="h-10 w-10 text-xl font-black">+</button>
+          <button type="button" aria-label="Zoom out" onClick={()=>zoomBy(1/1.3)} className="h-10 w-10 border-t border-black/10 text-xl font-black">−</button>
+        </div>
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-xl bg-black/50 px-3 py-2 text-[10px] font-bold">
+          <span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#2b7de9]"/>You / current spot</span>
+          <span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#e2574c]"/>Destination</span>
+        </div>
+      </div>
+
+      <div className="max-h-[52vh] overflow-y-auto rounded-t-3xl bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-[#162b29]">
+        {selected?<>
+          <div className="mb-2 flex items-start gap-2">
+            <div className="min-w-0 flex-1"><h3 className="truncate text-base font-black">{selected.name}</h3><p className="line-clamp-1 text-xs text-[#1d3935]/60">{selected.description||"Tap Book to ride there."}</p></div>
+          </div>
+          {String(selected.id)===currentId?<p className="rounded-xl bg-emerald-50 px-3 py-3 text-center text-xs font-black text-emerald-800">You are already here.</p>:<>
+            <div className="mb-2 grid grid-cols-4 gap-1.5">
+              {MODES.map(m=>{const Icon=m.icon,on=rideMode===m.id;return <button key={m.id} type="button" onClick={()=>onRideMode(m.id)} className={"rounded-xl border px-1.5 py-2 text-center "+(on?"border-emerald-700 bg-emerald-800 text-white":"border-[#1d3935]/15 bg-[#edf3f1] text-[#1d3935]")}>
+                <Icon size={16} className="mx-auto"/><div className="mt-0.5 text-[11px] font-black">{m.label}</div><div className="text-[9px] opacity-70">{etas?fmtEta(etas[m.id]):"—"}</div></button>;})}
+            </div>
+            <button type="button" disabled={busy} onClick={()=>{onBook(selected,rideMode);setOpen(false);}} className="mb-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:opacity-50">
+              <Navigation size={16}/>{busy?"Ride in progress…":`Book ${MODES.find(m=>m.id===rideMode)?.label} to ${selected.name}`}
+            </button>
+            <p className="text-center text-[10px] text-[#1d3935]/50">Fare is charged when the ride is confirmed.</p>
+          </>}
+          <div className="my-3 border-t border-black/10"/>
+        </>:<p className="mb-2 text-xs font-bold text-[#1d3935]/60">Tap a dot on the map, or pick a place below.</p>}
+        <label className="mb-2 flex items-center gap-2 rounded-xl bg-[#edf3f1] px-3 py-2"><Search size={15} className="text-[#1d3935]/50"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search places" className="w-full bg-transparent text-sm outline-none"/></label>
+        <div className="grid grid-cols-2 gap-1.5">
+          {shown.map(l=><button key={String(l.id)} type="button" onClick={()=>{onSelect(l);const p=locationPoint(l);setView(v=>({...v,cx:p[0],cz:p[1]}));}} className={"truncate rounded-lg border px-2.5 py-2 text-left text-xs font-bold "+(String(l.id)===selectedId?"border-[#e2574c] bg-[#fdecea]":"border-[#1d3935]/10 bg-white")}>{String(l.id)===currentId?"📍 ":""}{l.name}</button>)}
+        </div>
+      </div>
+    </div>}
+  </>;
+}
