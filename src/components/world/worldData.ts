@@ -1,6 +1,7 @@
 // The open world as pure data: terrain, road graph, landmarks, building plots, where every location's door is,
 // how a ride drives between two doors, and the lane-following traffic. No three.js in here so it can be tested.
 import { arcPoints, catmull, clamp, connect, dist, hash, lerp, makePoly, nearestOnPoly, offsetPts, polyAt, rightOf, rnd, smooth, type Poly, type Vec } from "./geom";
+import { michaelWorldPoint } from "./michaelCityLayout";
 export { clamp, hash, type Vec };
 
 // ===================================================================================================
@@ -460,6 +461,11 @@ export function layoutLocations(locations:LocLike[]){
  const free=PLOTS.filter(p=>p.type!=="hut"&&p.zone!=="village");
  const sorted=[...locations].sort((a,b)=>String(a.id)<String(b.id)?-1:1);
  for(const l of sorted){
+  if(String((l as any).city_id??"oasis")==="michael_city"){
+   const [mx,mz]=michaelWorldPoint(Number(l.map_x??50),Number(l.map_y??50));
+   anchors.set(String(l.id),{edge:"michael-city",s:0,side:1,door:[mx,mz],yaw:0});
+   continue;
+  }
   const name=String(l.name??"");const kw=KEYWORDS.find(([re])=>re.test(name));
   if(kw){
    const lm=landmark(kw[1]);const a=anchorAtPoint(lm.gate[0],lm.gate[1]);
