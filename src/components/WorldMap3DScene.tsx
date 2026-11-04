@@ -316,9 +316,9 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK.danfo;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
  const idlePos=useMemo(()=>walkable(end),[end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
- const pos=useRef({x:idlePos[0],z:idlePos[1],yaw:anchorOfPoint(end).yaw,v:0});
+ const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:anchorOfPoint(end).yaw,v:0});
  const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
- useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.v=0;pos.current.yaw=anchorOfPoint(end).yaw;},[idlePos]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=anchorOfPoint(end).yaw;},[idlePos]);// eslint-disable-line react-hooks/exhaustive-deps
  const prevDriving=useRef(false);
  const stand=(x:number,z:number,pad:number)=>canStand(x,z,pad);
  useFrame(({clock},dt)=>{
@@ -340,7 +340,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    speedRef.current=s.person.walking?WALK_SPEED:0;
    if(s.person.walking!==walking)setWalking(s.person.walking);
    const inCar=s.car.visible&&!s.person.visible;
-   playerPos.inCar=inCar;playerPos.x=inCar?s.car.x:s.person.x;playerPos.z=inCar?s.car.z:s.person.z;playerPos.yaw=inCar?s.car.yaw:s.person.yaw;
+   playerPos.inCar=inCar;playerPos.x=inCar?s.car.x:s.person.x;playerPos.z=inCar?s.car.z:s.person.z;playerPos.yaw=inCar?s.car.yaw:s.person.yaw;playerPos.y=inCar?s.car.y:0;
    return;
   }
   planRef.current=null;c.visible=false;
@@ -363,9 +363,9 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/5));
    const nx=me.x+Math.sin(me.yaw)*me.v*dt,nz=me.z+Math.cos(me.yaw)*me.v*dt;
    if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else me.v*=-.25;
-   oc.position.set(me.x,Math.max(.04,surfaceY(me.x,me.z)),me.z);oc.rotation.y=me.yaw;
+   me.y+=(Math.max(.04,surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.y=me.yaw;
    if(walking)setWalking(false);
-   playerPos.inCar=true;playerPos.x=me.x;playerPos.z=me.z;playerPos.yaw=me.yaw;
+   playerPos.inCar=true;playerPos.x=me.x;playerPos.y=me.y;playerPos.z=me.z;playerPos.yaw=me.yaw;
    lastIdle.current=[me.x,me.z];
    return;
   }
@@ -381,18 +381,18 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=sp;
    const w=sp>0;if(w!==walking)setWalking(w);
-   p.position.set(me.x,surfaceY(me.x,me.z),me.z);
+   me.y+=(surfaceY(me.x,me.z,me.y)-me.y)*Math.min(1,dt*14);p.position.set(me.x,me.y,me.z);
    faceAngle(p,me.yaw,dt,14);
   }else{
    // map view: stand where the map put us
    speedRef.current=0;if(walking)setWalking(false);
-   me.x=idlePos[0];me.z=idlePos[1];
+   me.x=idlePos[0];me.z=idlePos[1];me.y=0;
    p.position.set(me.x,PAVE,me.z);
    faceAngle(p,anchorOfPoint(end).yaw,dt,6);
    me.yaw=p.rotation.y;
   }
   lastIdle.current=[me.x,me.z];
-  playerPos.inCar=false;playerPos.x=me.x;playerPos.z=me.z;playerPos.yaw=me.yaw;
+  playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
  });
  return <>
   <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
