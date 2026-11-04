@@ -2,7 +2,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Player, Location } from "@/lib/game";
+import { getCityNpcs, type Player, type Location } from "@/lib/game";
 import * as THREE from "three";
 import { ArrowLeft, DoorOpen, MessageCircle, Send, Dumbbell, Trophy, Music2, Play, Check, Clock3 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ function InteriorScene({player,guests,position,onPosition,kind,animation}:{playe
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
   <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={animation} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></Mover>
-  {guests.map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={avatarUrlFor(g.gender)} gender={g.gender} name={g.name} animation={g.animation||"idle"} style={{hairColor:g.hairColor,shirt:g.shirt}} scale={.85}/></Mover>)}
+  {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={avatarUrlFor(g.gender)} gender={g.gender} name={g.name} animation={g.animation||"idle"} style={{hairColor:g.hairColor,shirt:g.shirt}} scale={.85}/></Mover>)}
   <OrbitControls enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[0,0,0]}/>
  </>;
 }
@@ -43,6 +43,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  positionRef.current=position;
  const [lite]=useState(()=>isLiteGraphics());
  const [guests,setGuests]=useState<Guest[]>([]);
+ const [npcs,setNpcs]=useState<Guest[]>([]);
  const [chat,setChat]=useState<{name:string;text:string}[]>([{name:"System",text:"Welcome inside. Walk with WASD, the arrow buttons, or tap the floor."}]);
  const [draft,setDraft]=useState("");
  const [groupSessions,setGroupSessions]=useState<VenueGroupSession[]>([]);
@@ -59,6 +60,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   const rows=await getVenueGroupSessions(location.id,groupKind);
   setGroupSessions(rows);
  };
+ useEffect(()=>{let alive=true;void getCityNpcs(location.id).then(rows=>{if(!alive)return;const spots:[number,number][]=[[-4,1],[4,1],[-4,-3],[4,-3]];setNpcs(rows.slice(0,4).map((n,i)=>({key:"npc:"+n.id,name:n.name,x:spots[i][0],z:spots[i][1],color:"#a77acb",gender:n.gender||"female",hairColor:i%2?"brown":"black",shirt:i%2?"pink":"purple",animation:"idle"})));}).catch(()=>setNpcs([]));return()=>{alive=false;};},[location.id]);
  useEffect(()=>{
   const channel=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id}}});
   presenceRef.current=channel;
