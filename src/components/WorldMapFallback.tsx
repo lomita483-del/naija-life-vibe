@@ -299,7 +299,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
                 <h2 className="truncate text-base font-black">{selected.name}</h2>
                 <button type="button" onClick={() => setSelected(null)} className="rounded-full p-1 text-white/50"><X size={18} /></button>
               </div>
-              <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{selected.description || "Explore this part of ${cityId === "michael_city" ? "Michael City" : "Oasis City"} and discover what is happening nearby."}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{selected.description || `Explore this part of ${cityId === "michael_city" ? "Michael City" : "Oasis City"} and discover what is happening nearby.`}</p>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
