@@ -95,7 +95,7 @@ function Game(){
    setJobPrompt(false);setPhoneOpen(false);setHomeSceneOpen(false);setJobCommute("to-work");
    const p=await getMyPlayer();if(p)setPlayer(p);
    window.setTimeout(()=>{setJobCommute(v=>v==="to-work"?null:v);void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working")setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});}).catch(()=>{});},7000);
-   toast.success("Your ride is here",{description:"Heading to "+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
+   toast.success("Your ride is here",{description:(s.cross_city_commute?"Your employer shuttle is taking you across to ":"Heading to ")+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to start today's shift.");}
  };
  const skipDailyJob=async()=>{
@@ -108,7 +108,7 @@ function Game(){
    const result=await endPlayerJobShift(early);setJobShift(null);setJobCommute("to-home");
    const p=await getMyPlayer();if(p)setPlayer(p);
    setJobStatus(await getPlayerJobStatus());
-   toast.success(early?"Shift closed early":"Workday complete",{description:"You earned "+formatNaira(result.payout)+(early?" for "+Math.floor(result.seconds_worked/60)+" minutes of work.":" full pay.")+" Your ride is taking you home."});
+   toast.success(early?"Shift closed early":"Workday complete",{description:"You earned "+formatNaira(result.payout)+(early?" for "+Math.floor(result.seconds_worked/60)+" minutes of work.":" full pay.")+(result.cross_city_return?" Your employer shuttle is taking you back to "+(result.return_terminal_name||"your home city")+".":" Your ride is taking you home.")});
    window.setTimeout(()=>{void(async()=>{try{await returnHome();const homePlayer=await getMyPlayer();if(homePlayer)setPlayer(homePlayer);}catch(e){toast.error(e instanceof Error?e.message:"Your local ride home could not be completed.");}finally{setJobCommute(v=>v==="to-home"?null:v);setHomeSceneOpen(true);}})();},7000);
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to close your shift.");}
   finally{setJobEndBusy(false);}
