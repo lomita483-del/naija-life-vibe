@@ -48,6 +48,8 @@ values
   ('michael-gas-station','Gas Station','Fuel forecourt, pumps, canopy and convenience shop.','fuel',96,89,1038,true,0,23,'{"buildingType":"gas_station"}'::jsonb,'michael_city','Commercial District'),
   ('michael-busstop','Busstop','Marked roadside bus shelter and passenger waiting area.','busstop',86,95,1039,true,0,23,'{"buildingType":"busstop"}'::jsonb,'michael_city','Transport District'),
   ('michael-beach','Beach','Southern sandy beach with palms, umbrellas and recreation.','beach',56,97,1040,true,0,23,'{"buildingType":"beach"}'::jsonb,'michael_city','Beachfront District')
+  ('oasis-airport','Oasis City Airport','Oasis City domestic and international flight terminal.','airport',68,10,990,true,0,23,'{"buildingType":"airport","terminal":true}'::jsonb,'oasis','Transport District'),
+  ('oasis-train-station','Oasis City Train Station','Oasis City passenger rail terminal.','train',38,86,991,true,0,23,'{"buildingType":"train_station","terminal":true}'::jsonb,'oasis','Transport District')
 on conflict (slug) do update set
   name=excluded.name,description=excluded.description,icon=excluded.icon,
   map_x=excluded.map_x,map_y=excluded.map_y,sort_order=excluded.sort_order,
@@ -94,7 +96,7 @@ declare
   v_origin_city text;
   v_fare bigint;
   v_eta integer;
-  v_terminal_slug text;
+  v_terminal_slug text;\n  v_origin_slug text;\n  v_destination_slug text;
   v_existing public.city_transport_bookings;
 begin
   if (select auth.uid()) is null then raise exception 'Authentication required'; end if;
