@@ -46,7 +46,7 @@ function Game(){
 
  useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);await getMyHome();await returnHome();const homePlayer=await getMyPlayer();setPlayer(homePlayer??p);setState(await getHustleState());setHomeSceneOpen(true);}catch{await navigate({to:"/login"});}})();},[navigate]);
  useEffect(()=>{const t=window.setInterval(()=>setGameClock(new Date()),30000);return()=>window.clearInterval(t);},[]);
- useEffect(()=>{const arrived=()=>{setHomeSceneOpen(false);setPhoneOpen(false);toast.success("You have arrived. Your destination entrance is ready.");};window.addEventListener("lagos-ride-arrival",arrived);return()=>window.removeEventListener("lagos-ride-arrival",arrived);},[]);
+ useEffect(()=>{let departure:number|undefined;const leaving=()=>{departure=window.setTimeout(()=>setHomeSceneOpen(false),2800);};const arrived=()=>{setHomeSceneOpen(false);setPhoneOpen(false);toast.success("You have arrived. Your destination entrance is ready.");};window.addEventListener("lagos-ride-arriving",leaving);window.addEventListener("lagos-ride-arrival",arrived);return()=>{if(departure)window.clearTimeout(departure);window.removeEventListener("lagos-ride-arriving",leaving);window.removeEventListener("lagos-ride-arrival",arrived);};},[]);
  useEffect(()=>{if(!player)return;void getLocations().then(rows=>{setLocations(rows);setLocationName(rows.find(x=>x.id===player.location_id)?.name??"Lagos Hustle");}).catch(()=>setLocationName("Lagos Hustle"));},[player?.location_id]);
 
  // Server presence heartbeat + incoming nearby chat. The live roster itself comes from the single WorldMap (its presence channel).
