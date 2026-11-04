@@ -7,7 +7,7 @@ import type { Location, Player } from "@/lib/game";
 import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
 import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import {
- EDGES, LANDMARKS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
+ EDGES, LANDMARKS, MONUMENTS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
  sidewalkLine, tripSeconds, walkable, anchorOfPoint, type Edge, type Vec,
 } from "@/components/world/worldData";
 import { buildWorldGeo } from "@/components/world/geo";
@@ -189,7 +189,7 @@ function Traffic({lite=false}:{lite?:boolean}){
  return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}><Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={c.kind==="danfo"?.95:.9}/></group>)}</group>;
 }
 const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"];
-const NPC_SKIN=["#ffffff","#e2c3a6","#c89d7c","#a97a5a","#8f6446","#f3d9c0"];
+const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"];
 const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"];
 const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"];
 const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"];
@@ -208,33 +208,73 @@ const WALKERS:Walker[]=(()=>{
  }
  return out;
 })();
-function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
+type EdgeWalker={edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hawker?:boolean};
+/** Shared edge-following walk: drifts along a road's pavement (kerb for hawkers, verge on dirt lanes), pausing at each end. */
+function useEdgeWalker(w:EdgeWalker){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
  const[walking,setWalking]=useState(false);
- const e=w.edge,usable=Math.max(4,e.poly.len-e.trimA-e.trimB-10),span=Math.min(w.span,usable);
- const move=span/w.speed,cycle=move+w.pause;
  useFrame(({clock},dt)=>{
   const g=ref.current;if(!g)return;
+  const e=w.edge,usable=Math.max(4,e.poly.len-e.trimA-e.trimB-10),span=Math.min(w.span,usable);
+  const move=span/w.speed,cycle=move+w.pause;
   const t=clock.elapsedTime+w.phase,n=Math.floor(t/cycle),c=t-n*cycle,moving=c<move;
   const u=moving?c/move:1,fwd=n%2===0,s=w.s0+(fwd?u:1-u)*span;
   const sc=Math.min(Math.max(s,e.trimA+3),e.poly.len-e.trimB-3),a=polyAt(e.poly,sc);
   const nx=-a.tz,nz=a.tx;
-  // hawkers work the kerb between the queuing cars; everyone else keeps to the pavement
-  const off=w.hawker?e.width/2-.2:sidewalkLine(e),y=w.hawker?.04:PAVE;
+  const off=w.hawker?e.width/2-.2:e.kind==="dirt"?e.width/2+.9:sidewalkLine(e),y=w.hawker?.04:PAVE;
   g.position.set(a.x+nx*w.side*off,y,a.z+nz*w.side*off);
   faceAngle(g,Math.atan2(a.tx*(fwd?1:-1),a.tz*(fwd?1:-1)),dt,8);
   const sp=moving?w.speed:0;speedRef.current=sp;if(moving!==walking)setWalking(moving);
  });
- return <group ref={ref}>{simple
+ return{ref,speedRef,walking};
+}
+function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
+ const{ref,speedRef,walking}=useEdgeWalker(w);
+ return <group ref={ref}>{w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
+  {simple
   ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></>
-  :<PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
-  {w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
+   :<PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
  </group>;
 }
 function People({lite}:{lite:boolean}){
  return <group>{WALKERS.map(w=>lite
   ?<WalkerFigure key={w.id} w={w} simple/>
   :<GlbBoundary key={w.id} fallback={null}><Suspense fallback={null}><WalkerFigure w={w}/></Suspense></GlbBoundary>)}</group>;
+}
+
+// ---------------------------------------------------------------------------
+// Villagers: procedurally dressed figures going about the village lanes —
+// wrappers, head ties, baskets and bundles, elders with walking sticks.
+// ---------------------------------------------------------------------------
+type Villager=EdgeWalker&{skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean};
+const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"];
+const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"];
+const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"];
+const VILLAGERS:Villager[]=(()=>{
+ const out:Villager[]=[];
+ const lanes=EDGES.filter(e=>e.kind==="dirt"&&e.poly.len>18&&LANDMARKS.some(l=>l.kind==="village"&&nearestOnPoly(e.poly,l.x,l.z).d<l.r+34));
+ for(let i=0;i<18&&lanes.length;i++){
+  const e=lanes[i%lanes.length],span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
+  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0});
+ }
+ return out;
+})();
+function VillagerFigure({v}:{v:Villager}){
+ const{ref}=useEdgeWalker(v);
+ const h=v.elder?.92:1;
+ return <group ref={ref}>
+  <mesh castShadow position={[0,.72*h,0]}><coneGeometry args={[.4,1,8,1,true]}/><meshStandardMaterial color={v.wrap} side={THREE.DoubleSide} roughness={.9}/></mesh>
+  <mesh position={[0,1.26*h,0]}><capsuleGeometry args={[.16,.48,4,8]}/><meshStandardMaterial color={v.top}/></mesh>
+  <mesh position={[0,1.64*h,0]}><sphereGeometry args={[.155,10,8]}/><meshStandardMaterial color={v.skin}/></mesh>
+  <mesh position={[0,1.76*h,0]}><cylinderGeometry args={[.185,.19,.13,8]}/><meshStandardMaterial color="#1c1b1a"/></mesh>
+  <mesh position={[.04,1.86*h,0]}><sphereGeometry args={[.07,6,5]}/><meshStandardMaterial color={v.wrap}/></mesh>
+  {v.elder&&<mesh position={[0,1.6*h,.42]}><boxGeometry args={[.05,.9,.05]}/><meshStandardMaterial color="#6a5438"/></mesh>}
+  {v.load==="basket"&&<mesh position={[0,2*h,0]}><cylinderGeometry args={[.24,.17,.26,8]}/><meshStandardMaterial color="#8a5a30"/></mesh>}
+  {v.load==="bundle"&&<mesh position={[0,1.96*h,0]}><boxGeometry args={[.42,.22,.3]}/><meshStandardMaterial color="#d9c9a8"/></mesh>}
+ </group>;
+}
+function Villagers(){
+ return <group>{VILLAGERS.map(v=><VillagerFigure key={"v"+v.id} v={v}/>)}</group>;
 }
 
 // ---------------------------------------------------------------------------
@@ -253,8 +293,10 @@ function Pin({location,selected,onSelect}:{location:Location;selected:boolean;on
 }
 /** Landmarks without a game location still get a name in the world. */
 function LandmarkSigns(){
+ const tower=MONUMENTS[0];
  return <>{LANDMARKS.filter(l=>l.kind!=="monument"&&l.kind!=="beach"&&l.kind!=="gas").map(l=>
-  <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}</>;
+  <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}
+  {tower&&<Html position={[tower.x,40,tower.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-amber-200 whitespace-nowrap">Unity Tower</div></Html>}</>;
 }
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
