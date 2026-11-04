@@ -1,0 +1,117 @@
+/**
+ * MICHAEL CITY master layout.
+ *
+ * Coordinates are authored once in normalized 0..100 map space. Database
+ * locations.map_x/map_y use these exact values; the renderer converts them
+ * to world units with michaelWorldPoint(). Keep Oasis/Downtown coordinates
+ * and worldData.ts independent.
+ */
+export type MichaelDistrict =
+  | "Airport District" | "Stadium District" | "University District"
+  | "Civic District" | "Legal District" | "Island District"
+  | "Nightlife District" | "Residential District" | "Commercial District"
+  | "Healthcare District" | "Security District" | "Market District"
+  | "Entertainment District" | "Transport District" | "Port District"
+  | "Beachfront District";
+
+export type MichaelLandmark = {
+  slug: string;
+  name: string;
+  district: MichaelDistrict;
+  x: number;
+  y: number;
+  icon: string;
+  kind: "landmark" | "terminal" | "residential" | "recreation";
+  footprint: [number, number];
+  height: number;
+};
+
+export type MichaelRoadKind = "highway" | "arterial" | "street" | "bridge" | "promenade";
+export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; points: [number, number][] };
+
+export const MICHAEL_CITY = {
+  id: "michael_city",
+  name: "MICHAEL CITY",
+  tagline: "Live • Work • Play • Thrive",
+  bounds: { minX: 0, minY: 0, maxX: 100, maxY: 100 },
+  roundabout: { x: 52, y: 51, radius: 6.4 },
+  island: { center: [7, 28] as [number, number], radius: [7, 8] as [number, number] },
+} as const;
+
+/** Landmark positions follow the labelled master map; coordinates are 0..100. */
+export const MICHAEL_LANDMARKS: MichaelLandmark[] = [
+  { slug:"michael-airport", name:"Airport", district:"Airport District", x:48, y:8, icon:"airport", kind:"terminal", footprint:[19,10], height:4 },
+  { slug:"michael-stadium", name:"Stadium", district:"Stadium District", x:83, y:13, icon:"stadium", kind:"landmark", footprint:[14,13], height:5 },
+  { slug:"michael-island", name:"Island (Bridge Access)", district:"Island District", x:7, y:28, icon:"island", kind:"recreation", footprint:[13,15], height:1 },
+  { slug:"michael-club-party", name:"Club Party", district:"Nightlife District", x:14, y:24, icon:"club", kind:"landmark", footprint:[8,7], height:2 },
+  { slug:"michael-lounge", name:"Lounge", district:"Nightlife District", x:14, y:31, icon:"lounge", kind:"landmark", footprint:[7,5], height:2 },
+  { slug:"michael-bar", name:"Bar", district:"Nightlife District", x:15, y:37, icon:"bar", kind:"landmark", footprint:[6,4], height:1 },
+  { slug:"michael-university", name:"University Campus", district:"University District", x:38, y:26, icon:"university", kind:"landmark", footprint:[13,11], height:3 },
+  { slug:"michael-government", name:"Government Building", district:"Civic District", x:59, y:26, icon:"government", kind:"landmark", footprint:[11,9], height:4 },
+  { slug:"michael-federal-court", name:"Federal Court of Law", district:"Legal District", x:73, y:26, icon:"court", kind:"landmark", footprint:[10,8], height:3 },
+  { slug:"michael-high-court", name:"High Court", district:"Legal District", x:86, y:28, icon:"court", kind:"landmark", footprint:[8,7], height:3 },
+  { slug:"michael-social-grounds", name:"Social Grounds", district:"Beachfront District", x:96, y:33, icon:"park", kind:"recreation", footprint:[8,11], height:1 },
+  { slug:"michael-estates", name:"Estates", district:"Residential District", x:16, y:48, icon:"house", kind:"residential", footprint:[14,13], height:2 },
+  { slug:"michael-residential-area", name:"Residential Area", district:"Residential District", x:9, y:57, icon:"house", kind:"residential", footprint:[10,9], height:2 },
+  { slug:"michael-retail-shops", name:"Retail Shops", district:"Commercial District", x:29, y:45, icon:"shop", kind:"landmark", footprint:[8,8], height:2 },
+  { slug:"michael-boutique", name:"Boutique", district:"Commercial District", x:41, y:45, icon:"boutique", kind:"landmark", footprint:[6,5], height:2 },
+  { slug:"michael-car-dealership", name:"Car Dealership", district:"Commercial District", x:43, y:54, icon:"car", kind:"landmark", footprint:[9,7], height:2 },
+  { slug:"michael-city-roundabout", name:"City Roundabout", district:"Commercial District", x:52, y:51, icon:"roundabout", kind:"landmark", footprint:[14,14], height:1 },
+  { slug:"michael-hospital", name:"Hospital", district:"Healthcare District", x:61, y:48, icon:"hospital", kind:"landmark", footprint:[9,9], height:5 },
+  { slug:"michael-pharmacy", name:"Pharmacy", district:"Healthcare District", x:70, y:48, icon:"pharmacy", kind:"landmark", footprint:[6,5], height:1 },
+  { slug:"michael-police-station", name:"Police Station", district:"Security District", x:79, y:48, icon:"police", kind:"landmark", footprint:[8,7], height:2 },
+  { slug:"michael-police", name:"Police", district:"Security District", x:89, y:49, icon:"police", kind:"landmark", footprint:[6,5], height:2 },
+  { slug:"michael-efcc-office", name:"EFCC Office", district:"Security District", x:97, y:51, icon:"efcc", kind:"landmark", footprint:[6,6], height:3 },
+  { slug:"michael-groceries-stores", name:"Groceries Stores", district:"Commercial District", x:34, y:53, icon:"grocery", kind:"landmark", footprint:[6,5], height:1 },
+  { slug:"michael-market-square", name:"Market Square", district:"Market District", x:29, y:65, icon:"market", kind:"landmark", footprint:[10,8], height:2 },
+  { slug:"michael-food-stalls", name:"Food Stalls", district:"Market District", x:41, y:66, icon:"food", kind:"landmark", footprint:[7,6], height:1 },
+  { slug:"michael-transit-hub", name:"Transit Hub", district:"Transport District", x:53, y:67, icon:"bus", kind:"terminal", footprint:[10,8], height:3 },
+  { slug:"michael-movie-theater", name:"Movie Theater", district:"Entertainment District", x:64, y:66, icon:"cinema", kind:"landmark", footprint:[8,7], height:2 },
+  { slug:"michael-nightlife-venue", name:"Nightlife Venue", district:"Entertainment District", x:76, y:66, icon:"nightlife", kind:"landmark", footprint:[9,8], height:3 },
+  { slug:"michael-casino", name:"Casino", district:"Entertainment District", x:87, y:67, icon:"casino", kind:"landmark", footprint:[8,7], height:3 },
+  { slug:"michael-black-market", name:"Black Market", district:"Market District", x:96, y:72, icon:"market", kind:"landmark", footprint:[6,6], height:1 },
+  { slug:"michael-convenience-store", name:"Convenience Store", district:"Commercial District", x:96, y:79, icon:"store", kind:"landmark", footprint:[5,4], height:1 },
+  { slug:"michael-seaport", name:"Seaport", district:"Port District", x:14, y:86, icon:"port", kind:"landmark", footprint:[14,9], height:3 },
+  { slug:"michael-train-station", name:"Train Station", district:"Transport District", x:35, y:85, icon:"train", kind:"terminal", footprint:[9,7], height:2 },
+  { slug:"michael-employment-center", name:"Employment Center", district:"Civic District", x:49, y:86, icon:"briefcase", kind:"landmark", footprint:[8,7], height:3 },
+  { slug:"michael-job-board", name:"Job Board", district:"Civic District", x:60, y:86, icon:"jobs", kind:"landmark", footprint:[6,5], height:2 },
+  { slug:"michael-ccyaba-center-office", name:"CCYABA Center Office", district:"Civic District", x:66, y:79, icon:"office", kind:"landmark", footprint:[7,6], height:3 },
+  { slug:"michael-city-hall", name:"City Hall", district:"Civic District", x:72, y:86, icon:"government", kind:"landmark", footprint:[8,8], height:4 },
+  { slug:"michael-license-center", name:"License Center", district:"Civic District", x:83, y:86, icon:"license", kind:"landmark", footprint:[7,6], height:2 },
+  { slug:"michael-gas-station", name:"Gas Station", district:"Commercial District", x:96, y:89, icon:"fuel", kind:"landmark", footprint:[6,5], height:1 },
+  { slug:"michael-busstop", name:"Busstop", district:"Transport District", x:86, y:95, icon:"busstop", kind:"terminal", footprint:[4,3], height:1 },
+  { slug:"michael-beach", name:"Beach", district:"Beachfront District", x:56, y:97, icon:"beach", kind:"recreation", footprint:[22,5], height:1 },
+];
+
+export const MICHAEL_ROADS: MichaelRoad[] = [
+  {id:"airport-perimeter",name:"Airport Perimeter",kind:"highway",points:[[28,8],[31,4],[66,4],[69,9],[67,16],[31,16],[28,8]]},
+  {id:"north-arterial",name:"Airport Boulevard",kind:"arterial",points:[[20,20],[32,20],[48,20],[63,20],[79,20],[91,21]]},
+  {id:"north-connector",name:"Stadium Link",kind:"arterial",points:[[79,20],[82,17],[83,13]]},
+  {id:"western-nightlife",name:"Island Avenue",kind:"street",points:[[20,20],[18,26],[18,38],[20,45],[26,50]]},
+  {id:"island-bridge",name:"Michael Island Bridge",kind:"bridge",points:[[18,29],[12,29],[8,29],[7,28]]},
+  {id:"western-residential",name:"Estate Boulevard",kind:"arterial",points:[[7,43],[14,45],[24,48],[34,48],[43,49],[52,51]]},
+  {id:"central-ring-north",name:"Roundabout North Link",kind:"arterial",points:[[52,20],[52,33],[52,42],[52,44]]},
+  {id:"central-ring-east",name:"Civic Boulevard",kind:"arterial",points:[[58,51],[68,50],[78,49],[89,49],[96,51]]},
+  {id:"central-ring-south",name:"Market Avenue",kind:"arterial",points:[[52,58],[52,67],[52,77],[52,86]]},
+  {id:"central-ring-west",name:"Commercial Boulevard",kind:"arterial",points:[[20,51],[31,51],[41,51],[45,51]]},
+  {id:"east-north-link",name:"Judiciary Road",kind:"street",points:[[63,20],[65,25],[73,26],[86,28],[93,32]]},
+  {id:"east-social-link",name:"Social Grounds Road",kind:"street",points:[[91,21],[94,27],[96,33]]},
+  {id:"health-security-link",name:"Hospital Road",kind:"arterial",points:[[58,42],[61,48],[70,48],[79,48],[89,49],[97,51]]},
+  {id:"market-loop",name:"Market Loop",kind:"street",points:[[26,58],[29,65],[41,66],[52,67],[64,66],[76,66],[87,67],[96,72]]},
+  {id:"south-civic-link",name:"Civic Centre Road",kind:"arterial",points:[[35,76],[35,85],[49,86],[60,86],[72,86],[83,86],[96,89]]},
+  {id:"port-access",name:"Seaport Access",kind:"arterial",points:[[14,86],[20,82],[27,80],[35,85]]},
+  {id:"beachfront-promenade",name:"Beachfront Promenade",kind:"promenade",points:[[5,93],[18,96],[35,98],[56,99],[77,98],[91,96],[98,92]]},
+  {id:"southern-coastal-road",name:"Coastal Highway",kind:"highway",points:[[7,89],[18,91],[34,91],[52,92],[72,92],[90,92],[98,89]]},
+  {id:"residential-grid-west",name:"Estate Local Streets",kind:"street",points:[[9,45],[10,54],[15,61],[22,59],[26,52]]},
+  {id:"campus-loop",name:"University Campus Road",kind:"street",points:[[32,20],[34,28],[43,31],[47,24],[48,20]]},
+  {id:"market-connector",name:"Market Connector",kind:"street",points:[[26,58],[37,58],[47,59],[58,58],[68,58],[79,58],[89,59],[96,62]]},
+  {id:"airport-south-connector",name:"Airport Access Road",kind:"arterial",points:[[48,16],[48,20],[48,33],[48,42],[52,44]]},
+];
+
+export function michaelWorldPoint(x:number,y:number):[number,number] {
+  return [(x-50)*3.25,(y-50)*3.25];
+}
+export function michaelMapPoint(x:number,z:number):[number,number] {
+  return [Math.max(0,Math.min(100,50+x/3.25)),Math.max(0,Math.min(100,50+z/3.25))];
+}
+export function getMichaelLandmark(slug:string){return MICHAEL_LANDMARKS.find(l=>l.slug===slug);}
