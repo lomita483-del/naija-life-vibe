@@ -310,3 +310,13 @@ export async function payWeeklyRent() {
   if (error) throw error;
   return data as { paid: boolean; amount: number; paid_until?: string; message: string };
 }
+
+
+export async function saveCharacterSlot(slot:number,input:{displayName:string;gender:string;skin:string;hairStyle:string;hairColor:string;shirtColor:string;outfitStyle:string}){
+ const{data,error}=await (supabase.rpc as any)("lagos_character_slot",{_action:"save",_slot:slot,_display_name:input.displayName,_gender:input.gender,_skin_tone:input.skin,_hair_style:input.hairStyle,_hair_color:input.hairColor,_shirt_color:input.shirtColor,_outfit_style:input.outfitStyle});
+ if(error)throw error;return data;
+}
+export async function loadCharacterSlot(slot:number){
+ const{data,error}=await (supabase.rpc as any)("lagos_character_slot",{_action:"load",_slot:slot});
+ if(error)throw error;return data;
+}
