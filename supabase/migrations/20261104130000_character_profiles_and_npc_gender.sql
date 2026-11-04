@@ -1,0 +1,58 @@
+alter table public.city_npcs add column if not exists gender text not null default 'male';
+update public.city_npcs set gender=case when mod(abs(hashtext(id::text)),2)=0 then 'female' else 'male' end where gender='male';
+
+create table if not exists public.lagos_character_slots(
+ id uuid primary key default gen_random_uuid(),
+ player_id uuid not null references public.players(id) on delete cascade,
+ slot_no smallint not null check(slot_no between 1 and 3),
+ display_name text not null,
+ gender text not null check(gender in ('male','female')),
+ skin_tone text not null default 'brown',
+ hair_style text not null default 'short',
+ hair_color text not null default 'black',
+ shirt_color text not null default 'white',
+ outfit_style text not null default 'casual',
+ updated_at timestamptz not null default now(),
+ unique(player_id,slot_no)
+);
+alter table public.lagos_character_slots enable row level security;
+drop policy if exists "Players read their own character slots" on public.lagos_character_slots;
+create policy "Players read their own character slots" on public.lagos_character_slots for select to authenticated
+using(player_id in (select p.id from public.players p where p.user_id=(select auth.uid())));
+revoke all on public.lagos_character_slots from anon,authenticated;
+
+create or replace function public.lagos_character_slot(
+ _action text,_slot smallint,_display_name text default null,_gender text default null,
+ _skin_tone text default null,_hair_style text default null,_hair_color text default null,
+ _shirt_color text default null,_outfit_style text default null
+) returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_player public.players; v_slot public.lagos_character_slots;
+begin
+ if auth.uid() is null then raise exception 'Sign in to manage characters.'; end if;
+ select * into v_player from public.players where user_id=(select auth.uid()) for update;
+ if not found then raise exception 'Player profile not found.'; end if;
+ if _slot not between 1 and 3 then raise exception 'Choose character slot 1, 2 or 3.'; end if;
+ if _action='save' then
+  insert into public.lagos_character_slots(player_id,slot_no,display_name,gender,skin_tone,hair_style,hair_color,shirt_color,outfit_style)
+  values(v_player.id,_slot,coalesce(nullif(trim(_display_name),''),v_player.display_name),
+   coalesce(_gender,v_player.gender),coalesce(_skin_tone,v_player.skin_tone),coalesce(_hair_style,v_player.hair_style),
+   coalesce(_hair_color,v_player.hair_color),coalesce(_shirt_color,v_player.shirt_color),coalesce(_outfit_style,v_player.outfit_style))
+  on conflict(player_id,slot_no) do update set display_name=excluded.display_name,gender=excluded.gender,
+   skin_tone=excluded.skin_tone,hair_style=excluded.hair_style,hair_color=excluded.hair_color,
+   shirt_color=excluded.shirt_color,outfit_style=excluded.outfit_style,updated_at=now()
+  returning * into v_slot;
+ elsif _action='load' then
+  select * into v_slot from public.lagos_character_slots where player_id=v_player.id and slot_no=_slot;
+  if not found then raise exception 'This character slot is empty. Save a look into it first.'; end if;
+  update public.players set display_name=v_slot.display_name,gender=v_slot.gender,skin_tone=v_slot.skin_tone,
+   hair_style=v_slot.hair_style,hair_color=v_slot.hair_color,shirt_color=v_slot.shirt_color,
+   outfit_style=v_slot.outfit_style,updated_at=now() where id=v_player.id;
+ else raise exception 'Unsupported character action.'; end if;
+ return jsonb_build_object('slot',_slot,'action',_action,'display_name',coalesce(v_slot.display_name,v_player.display_name),
+  'gender',coalesce(v_slot.gender,v_player.gender),'skin_tone',coalesce(v_slot.skin_tone,v_player.skin_tone),
+  'hair_style',coalesce(v_slot.hair_style,v_player.hair_style),'hair_color',coalesce(v_slot.hair_color,v_player.hair_color),
+  'shirt_color',coalesce(v_slot.shirt_color,v_player.shirt_color),'outfit_style',coalesce(v_slot.outfit_style,v_player.outfit_style));
+end $$;
+revoke all on function public.lagos_character_slot(text,smallint,text,text,text,text,text,text,text) from public,anon;
+grant execute on function public.lagos_character_slot(text,smallint,text,text,text,text,text,text,text) to authenticated;
