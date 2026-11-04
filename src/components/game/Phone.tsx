@@ -5,11 +5,11 @@ import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "
 import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import type { Location } from "@/lib/game";
-import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, bookCityTransport, type CityTransportMode, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
+import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, bookCityTransport, getPlayerJobStatus, hirePlayerJob, type PlayerJobStatus, type CityTransportMode, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
 import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile"|"travel";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile"|"travel"|"jobs";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -19,7 +19,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"gram",label:"Hustle-Gram",icon:<Radio size={26}/>,grad:"from-fuchsia-500 to-orange-400"},
   {id:"maps",label:"Maps",icon:<MapPin size={26}/>,grad:"from-sky-400 to-blue-600"},
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
-  {id:"gigs",label:"Gigs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
+  {id:"jobs",label:"Jobs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
   {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
   {id:"travel",label:"City Travel",icon:<Plane size={26}/>,grad:"from-sky-500 to-indigo-700"},
 ];
@@ -94,7 +94,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
             {app==="gram"&&<div className="p-3"><SocialFeed/></div>}
             {app==="maps"&&<MapsApp locations={locations} here={here??null} markedId={gpsTarget?.id??null} onMark={setGpsTarget} onRide={()=>setApp("rides")}/>}
             {app==="rides"&&<RidesApp locations={locations} here={here??null} initialDest={gpsTarget} onBooked={onClose}/>}
-            {app==="gigs"&&<GigsApp onStart={(a,l,s)=>{onStartJob(a,l,s);onClose();}}/>}
+            {app==="jobs"&&<JobsApp/>}
             {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
             {app==="travel"&&<CityTravelApp here={here??null} locations={locations} onShowOnMap={onShowOnMap} onBooked={p=>{onPlayerUpdate(p);onClose();}}/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
@@ -295,15 +295,43 @@ function ProfileApp({player,onPlayerUpdate}:{player:Player;onPlayerUpdate:(p:Pla
  </div>;
 }
 
-function GigsApp({onStart}:{onStart:(action:string,label:string,seconds:number)=>void}){
-  return <div className="space-y-2 p-3">
-    <p className="text-xs text-black/50">Pick up a shift. Each one costs energy and pays out when you finish.</p>
-    {Object.entries(WORK_JOBS).map(([id,j])=><div key={id} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-700"><Briefcase size={18}/></span>
-      <div className="min-w-0 flex-1"><div className="truncate text-sm font-black">{j.label}</div><div className="text-[11px] text-black/50">{j.pay} · {j.seconds}s · ⚡{j.energy}{j.requires?` · needs ${j.requires}`:""}</div></div>
-      <button type="button" onClick={()=>onStart(id,j.label,j.seconds)} className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-black text-white">Start</button>
-    </div>)}
-  </div>;
+function JobsApp(){
+ const [status,setStatus]=useState<PlayerJobStatus|null>(null);
+ const [busy,setBusy]=useState("");
+ const [filter,setFilter]=useState("all");
+ const load=()=>void getPlayerJobStatus().then(setStatus).catch(e=>toast.error(e.message||"Could not load jobs."));
+ useEffect(()=>{load();},[]);
+ const jobs=[
+  {id:"tech_shift",title:"Tech Intern",company:"CcHub · Yaba",pay:12100,desc:"Support a product team, test features and learn from senior developers.",category:"Tech",tag:"Entry level"},
+  {id:"frontend_dev",title:"Frontend Developer",company:"Digital Studio",pay:18500,desc:"Build responsive interfaces and ship product improvements.",category:"Tech",tag:"Tech skill 25"},
+  {id:"tech_lead",title:"Senior Tech Lead",company:"Innovation Labs",pay:44000,desc:"Lead engineering delivery, review code and mentor developers.",category:"Tech",tag:"Tech skill 70"},
+  {id:"market_shift",title:"Market Trader",company:"Market Square",pay:7800,desc:"Serve customers, manage stock and close daily sales.",category:"Commerce",tag:"Open to all"},
+  {id:"wholesale",title:"Wholesale Distributor",company:"Trade Centre",pay:12700,desc:"Coordinate bulk orders, suppliers and customer negotiations.",category:"Commerce",tag:"Haggling 30"},
+  {id:"import_export",title:"Import / Export Officer",company:"Seaport Logistics",pay:43750,desc:"Coordinate shipments, paperwork and trade operations.",category:"Commerce",tag:"Street Smarts 60"},
+  {id:"management",title:"Management Trainee",company:"Corporate House",pay:9100,desc:"Rotate through office teams and learn business operations.",category:"Business",tag:"Influence 15"},
+  {id:"bank_manager",title:"Bank Manager",company:"NairaBank",pay:14100,desc:"Oversee customer service, accounts and branch operations.",category:"Business",tag:"Influence 50"},
+  {id:"md",title:"Managing Director",company:"Michael Holdings",pay:37500,desc:"Direct strategy, approve operations and lead the executive team.",category:"Business",tag:"Influence 80"},
+  {id:"creator",title:"Content Creator",company:"Hustle Media",pay:8400,desc:"Create social content, film campaigns and engage the community.",category:"Creative",tag:"Open to all"},
+  {id:"brand_deal",title:"Brand Partnerships Executive",company:"Lifestyle Brands",pay:19000,desc:"Coordinate campaigns, influencer partnerships and activations.",category:"Creative",tag:"Social status 70"},
+ ];
+ const hired=status?.job?.code;
+ const choose=async(id:string)=>{setBusy(id);try{await hirePlayerJob(id);await getPlayerJobStatus().then(setStatus);toast.success("You're hired!",{description:"Your first work reminder will appear between 9:00 and 11:00 AM Lagos time."});}catch(e){toast.error(e instanceof Error?e.message:"Could not complete hiring.");}finally{setBusy("");}};
+ const cats=["all","Tech","Commerce","Business","Creative"];
+ return <div className="space-y-3 p-3">
+  <div className="rounded-3xl bg-gradient-to-br from-[#073e34] to-[#102b36] p-4 text-white shadow-lg">
+   <div className="flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-[.2em] text-emerald-200">Career centre</span><span className="rounded-full bg-emerald-300/15 px-2 py-1 text-[9px] font-bold text-emerald-100">Lagos jobs</span></div>
+   <h3 className="mt-2 text-xl font-black">{status?.job? "You're employed":"Find your next opportunity"}</h3>
+   <p className="mt-1 text-xs text-white/70">Choose a role and get hired instantly. Work shifts run daily from 9–11 AM start window, with 30 minutes on duty.</p>
+   {status?.job&&<div className="mt-3 rounded-2xl bg-white/10 p-3"><div className="text-[9px] font-bold uppercase text-emerald-200">Current position</div><div className="mt-1 text-sm font-black">{status.job.title}</div><div className="text-[11px] text-white/65">{formatNaira(status.job.base_pay)} full-shift pay · {status.job.city_id.replace("_"," ")}</div>{status.shift?.status==="working"&&<div className="mt-2 text-[10px] font-bold text-amber-200">You're currently on duty.</div>}</div>}
+  </div>
+  <div className="flex gap-1.5 overflow-x-auto pb-1">{cats.map(x=><button key={x} onClick={()=>setFilter(x)} className={"shrink-0 rounded-full px-3 py-1.5 text-[10px] font-black "+(filter===x?"bg-emerald-600 text-white":"bg-white text-slate-600")}>{x==="all"?"All jobs":x}</button>)}</div>
+  {jobs.filter(j=>filter==="all"||j.category===filter).map(j=><article key={j.id} className="rounded-2xl border border-black/5 bg-white p-3 shadow-sm">
+   <div className="flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700"><Briefcase size={19}/></span><div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><h4 className="text-sm font-black">{j.title}</h4><b className="shrink-0 text-xs text-emerald-700">{formatNaira(j.pay)}<span className="block text-right text-[9px] font-medium text-slate-400">per full shift</span></b></div><p className="text-[10px] font-semibold text-slate-500">{j.company} · {j.category}</p></div></div>
+   <p className="mt-2 text-[11px] leading-relaxed text-slate-600">{j.desc}</p>
+   <div className="mt-2 flex items-center justify-between gap-2"><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-500">{j.tag}</span><button disabled={!!busy||status?.shift?.status==="working"} onClick={()=>void choose(j.id)} className={"rounded-full px-4 py-2 text-[10px] font-black text-white disabled:opacity-50 "+(hired===j.id?"bg-emerald-700":"bg-emerald-600")}>{busy===j.id?"Applying…":hired===j.id?"Currently hired":hired?"Switch to this job":"Get hired"}</button></div>
+  </article>)}
+  <div className="rounded-2xl bg-slate-100 p-3 text-[10px] leading-relaxed text-slate-500">Work schedule: Start between 9:00 AM and 11:00 AM Nigeria time. Each shift lasts 30 minutes. Leaving early pays only for the time completed. Your workday ends with an automatic ride home.</div>
+ </div>;
 }
 
 function ContactsApp({nearby,onPay}:{nearby:NearbyPlayer[];onPay:(p:NearbyPlayer)=>void}){
