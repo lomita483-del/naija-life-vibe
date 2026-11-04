@@ -5,11 +5,11 @@ import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "
 import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import type { Location } from "@/lib/game";
-import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, bookCityTransport, getPlayerJobStatus, hirePlayerJob, type PlayerJobStatus, type CityTransportMode, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
+import { formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, bookCityTransport, getPlayerJobStatus, hirePlayerJob, type PlayerJobStatus, type CityTransportMode, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
 import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile"|"travel"|"jobs";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
