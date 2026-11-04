@@ -55,6 +55,7 @@ function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:st
 
 export type RigProps={
  url:string;
+ gender?:"male"|"female"|"woman";
  style?:AvatarStyle;
  /** idle | walk | eat | sleep | bathe | sit | work */
  animation?:string;
