@@ -92,10 +92,11 @@ function Game(){
   try{
    const s=await startPlayerJobShift();
    setJobShift(null);
-   setJobPrompt(false);setPhoneOpen(false);setHomeSceneOpen(false);setJobCommute("to-work");
+   setJobPrompt(false);setPhoneOpen(false);setHomeSceneOpen(false);setJobCommute(null);
    const p=await getMyPlayer();if(p)setPlayer(p);
-   window.setTimeout(()=>{setJobCommute(v=>v==="to-work"?null:v);void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working")setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});}).catch(()=>{});},7000);
-   toast.success("Your ride is here",{description:(s.cross_city_commute?"Your employer shuttle is taking you across to ":"Heading to ")+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
+   window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:s.workplace_location_id,mode:"job"}})),1200);
+   window.setTimeout(()=>{void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working")setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});}).catch(()=>{});},11000);
+   toast.success("Your ride is here",{description:(s.cross_city_commute?"Your employer shuttle is taking you across to ":"Your driver is taking you to ")+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to start today's shift.");}
  };
  const skipDailyJob=async()=>{
