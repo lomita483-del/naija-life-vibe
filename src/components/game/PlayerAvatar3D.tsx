@@ -41,12 +41,12 @@ function useSharedClips(){
 function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string}) {
  const ref=useRef<THREE.Group>(null);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
- const shirt=colorNames[style.shirt??"blue"]??"#2863a4";
+ const shirt=colorNames[style.shirt??"blue"]??"#2863a4";\n const hairStyle=style.hair??"short";
  return <group ref={ref} scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}>
   <mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.28,.78,5,9]}/><meshStandardMaterial color={shirt}/></mesh>
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
-  <mesh position={[0,1.62,0]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
-  {gender==="female"&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}
+  <mesh position={[0,1.62,0]} scale={hairStyle==="afro"?[1.38,1.2,1.3]:hairStyle==="fade"?[1,.72,1]:[1,1,1]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
+  {(gender==="female"||["long","braids","locs"].includes(hairStyle))&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,hairStyle==="long"?.78:.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}{hairStyle==="bun"&&<mesh position={[0,1.83,-.08]}><sphereGeometry args={[.13,10,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>}{["braids","locs"].includes(hairStyle)&&[-.13,0,.13].map(x=><mesh key={x} position={[x,1.35,.02]}><cylinderGeometry args={[.035,.035,.62,6]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>)}
   {name&&<Html position={[0,2,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}
   {selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}
  </group>;
@@ -148,7 +148,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  const mixer=useMemo(()=>new THREE.AnimationMixer(scene),[scene]);
  const actions=useMemo(()=>{const map:Record<string,THREE.AnimationAction>={};clips.forEach(c=>{map[c.name]=mixer.clipAction(c);});return map;},[mixer,clips]);
  const names=useMemo(()=>clips.map(c=>c.name),[clips]);
- const targets=useMemo(()=>({hair:new THREE.Color(colorNames[style.hairColor??"black"]??"#171513")}),[style.hairColor]);
+ const targets=useMemo(()=>({hair:new THREE.Color(colorNames[style.hairColor??"black"]??"#171513"),hairStyle:style.hair??"short"}),[style.hairColor,style.hair]);
 
  useEffect(()=>()=>{mixer.stopAllAction();mixer.uncacheRoot(scene);},[mixer,scene]);
 
@@ -163,7 +163,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
    const mats=(Array.isArray(mesh.material)?mesh.material:[mesh.material]).map(m=>{
     const c=m.clone() as THREE.MeshStandardMaterial;
     const n=(mesh.name+" "+c.name).toLowerCase();
-    if(/hair|beard|eyebrow|brow/.test(n)&&c.color)c.color.copy(targets.hair);
+    if(/hair|beard|eyebrow|brow/.test(n)&&c.color)c.color.copy(targets.hair);\n    if(/hair/.test(n)){const s=targets.hairStyle==="afro"?1.22:targets.hairStyle==="fade"?.88:targets.hairStyle==="long"?1.12:1;mesh.scale.set(s,targets.hairStyle==="long"?1.35:s,s);}
     else if(skinTint&&/superhero|body|skin/.test(n)&&c.color)c.color.set(skinTint);
     if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh))applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
     return c;
@@ -225,5 +225,5 @@ export function PlayerAvatar3D(props:RigProps){
  const[url,setUrl]=useState(props.url);
  useEffect(()=>{setUrl(props.url);},[props.url]);
  const fallback=<FallbackAvatar name={props.name} selected={props.selected} onClick={props.onClick} scale={props.scale} style={props.style} gender={props.gender}/>;
- return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url}/></Suspense></AvatarLoadBoundary>;
+ return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url} skinTint={props.skinTint??skinColors[props.style?.skin??"brown"]}/></Suspense></AvatarLoadBoundary>;
 }
