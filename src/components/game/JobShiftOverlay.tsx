@@ -15,13 +15,15 @@ export function JobShiftOverlay({jobTitle,startedAt,scheduledEndAt,sceneCount,on
  const [scene,setScene]=useState<Scene|null>(null);
  const [busy,setBusy]=useState(false);
  const ended=useRef(false);
+ const onEndRef=useRef(onEnd);
+ useEffect(()=>{onEndRef.current=onEnd;},[onEnd]);
  const start=new Date(startedAt).getTime(),end=new Date(scheduledEndAt).getTime();
  const elapsed=Math.max(0,Math.floor((now-start)/1000));
  const left=Math.max(0,Math.ceil((end-now)/1000));
  const mins=String(Math.floor(left/60)).padStart(2,"0"),secs=String(left%60).padStart(2,"0");
  const progress=Math.min(1,elapsed/1800);
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
- useEffect(()=>{if(left===0&&!ended.current){ended.current=true;onEnd(false);}},[left,onEnd]);
+ useEffect(()=>{if(left===0&&!ended.current){const t=window.setTimeout(()=>{if(!ended.current){ended.current=true;onEndRef.current(false);}},2500);return()=>window.clearTimeout(t);}},[left]);
  useEffect(()=>{if(sceneCount<5&&elapsed>=(sceneCount+1)*300)setScene(s=>s??scenes[Math.min(sceneCount,scenes.length-1)]);},[elapsed,sceneCount]);
  const choose=async(id:"careful"|"quick"|"collaborate")=>{if(busy)return;setBusy(true);try{await onChoice(id);setScene(null);}finally{setBusy(false);}};
  return <div className="fixed inset-0 z-[190] flex items-end justify-center bg-black/65 p-3 backdrop-blur-sm sm:items-center">
