@@ -88,7 +88,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [driving,setDriving]=useState(false);
   const [running,setRunning]=useState(false);
   const [nearDoor,setNearDoor]=useState<string|null>(null);
-  const mode:"ground"|"sky"=immersive?"sky":viewMode;
+  // Immersive hides map chrome; it must not force the camera into map mode.
+  const mode:"ground"|"sky"=viewMode;
   const controlsRef=useRef<ControlsRef>(null);
   const scenePresenceRef=useRef<any>(null);
 
