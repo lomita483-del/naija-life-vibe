@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
-import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Radio, Search, Send, Signal, Users, Wifi } from "lucide-react";
+import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Radio, Search, Send, Signal, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import type { Location } from "@/lib/game";
 import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
@@ -13,6 +13,7 @@ type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
+  {id:"profile",label:"Profile Settings",icon:<UserRoundCog size={27}/>,grad:"from-violet-500 to-fuchsia-700"},
   {id:"bank",label:"NairaBank",icon:<Banknote size={26}/>,grad:"from-emerald-400 to-emerald-700"},
   {id:"messages",label:"Messages",icon:<MessageCircle size={26}/>,grad:"from-lime-400 to-green-600"},
   {id:"gram",label:"Hustle-Gram",icon:<Radio size={26}/>,grad:"from-fuchsia-500 to-orange-400"},
@@ -20,7 +21,6 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
   {id:"gigs",label:"Gigs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
   {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
-  {id:"profile",label:"Profile Settings",icon:<Users size={26}/>,grad:"from-violet-500 to-fuchsia-700"},
 ];
 const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Danfo",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
 const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
@@ -68,8 +68,15 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
         <span className="mt-auto pb-5 text-xs font-semibold text-white/80">Tap to unlock</span>
       </button>:<>
         {app===null&&<div className="relative z-20 flex flex-1 flex-col px-5 pt-6">
+          <div className="mb-4 rounded-[1.6rem] border border-white/25 bg-white/15 p-3 shadow-xl backdrop-blur-xl">
+            <button type="button" onClick={()=>setApp("profile")} className="flex w-full items-center gap-3 text-left">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-700 text-white shadow-lg ring-1 ring-white/30"><UserRoundCog size={29}/></span>
+              <span className="min-w-0 flex-1"><b className="block text-sm font-black text-white">Profile Settings</b><span className="mt-0.5 block text-[10px] text-white/75">Character, appearance & saved slots</span></span>
+              <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-black text-violet-800">OPEN</span>
+            </button>
+          </div>
           <div className="grid grid-cols-4 gap-x-3 gap-y-5">
-            {APPS.map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
+            {APPS.filter(a=>a.id!=="profile").map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
               <span className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 "+a.grad}>{a.icon}</span>
               <span className="text-[10.5px] font-medium text-white drop-shadow">{a.label}</span>
             </button>)}
