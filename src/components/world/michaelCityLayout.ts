@@ -106,6 +106,24 @@ export const MICHAEL_ROADS: MichaelRoad[] = [
   {id:"campus-loop",name:"University Campus Road",kind:"street",points:[[32,20],[34,28],[43,31],[47,24],[48,20]]},
   {id:"market-connector",name:"Market Connector",kind:"street",points:[[26,58],[37,58],[47,59],[58,58],[68,58],[79,58],[89,59],[96,62]]},
   {id:"airport-south-connector",name:"Airport Access Road",kind:"arterial",points:[[48,16],[48,20],[48,33],[48,42],[52,44]]},
+  {id:"university-west-loop",name:"Campus West Loop",kind:"street",points:[[27,20],[27,29],[32,34],[44,34],[48,28],[48,20]]},
+  {id:"university-east-link",name:"Campus East Link",kind:"street",points:[[48,27],[55,27],[59,31],[59,39],[52,42]]},
+  {id:"government-grid",name:"Civic Quarter Street",kind:"street",points:[[58,20],[58,31],[68,32],[78,32],[89,31],[94,37]]},
+  {id:"stadium-approach-loop",name:"Stadium Approach",kind:"street",points:[[75,18],[78,11],[84,7],[90,11],[91,18],[88,23]]},
+  {id:"west-neighbourhood-loop",name:"West Estate Loop",kind:"street",points:[[6,42],[5,51],[8,60],[17,64],[25,61],[28,53]]},
+  {id:"west-neighbourhood-cross",name:"Estate Cross Street",kind:"street",points:[[8,50],[18,51],[27,51],[34,48],[39,43]]},
+  {id:"central-commercial-grid",name:"Commercial Local Street",kind:"street",points:[[24,40],[24,50],[24,58],[31,60],[39,60],[47,59]]},
+  {id:"central-hospital-grid",name:"Hospital District Local Road",kind:"street",points:[[58,39],[58,47],[58,55],[67,56],[77,55],[89,56],[96,58]]},
+  {id:"east-security-cross",name:"Security District Connector",kind:"street",points:[[78,38],[78,47],[78,56],[86,59],[95,59]]},
+  {id:"market-south-grid",name:"Market South Street",kind:"street",points:[[25,68],[26,76],[35,79],[47,79],[59,79],[72,79],[85,80],[96,82]]},
+  {id:"southwest-harbour-road",name:"Harbour Boulevard",kind:"arterial",points:[[7,77],[13,82],[22,86],[29,88],[35,85]]},
+  {id:"south-civic-local",name:"Civic Centre Local Street",kind:"street",points:[[43,77],[43,87],[43,93],[55,94],[68,94],[82,93],[94,92]]},
+  {id:"east-coastal-connector",name:"East Coast Connector",kind:"street",points:[[91,59],[95,66],[97,74],[97,84],[96,89]]},
+  {id:"island-local-loop",name:"Island Loop Road",kind:"street",points:[[2,24],[3,19],[8,17],[13,20],[15,26],[14,32],[9,37],[3,34],[2,24]]},
+  {id:"outer-west-link",name:"Western Coast Road",kind:"street",points:[[5,42],[2,50],[2,65],[5,76],[7,89]]},
+  {id:"outer-east-link",name:"Eastern Coast Road",kind:"street",points:[[95,21],[99,30],[99,45],[98,58],[99,73],[98,88]]},
+  {id:"beach-access-west",name:"West Beach Access",kind:"street",points:[[35,91],[35,96],[45,98],[56,99]]},
+  {id:"beach-access-east",name:"East Beach Access",kind:"street",points:[[72,92],[72,97],[83,97],[91,96]]},
 ];
 
 export function michaelWorldPoint(x:number,y:number):[number,number] {
@@ -119,7 +137,7 @@ export function getMichaelLandmark(slug:string){return MICHAEL_LANDMARKS.find(l=
 /** Collision boundary for Michael City's mainland and bridge-linked offshore island. */
 export function michaelCanStand(x:number,z:number,pad=0.5):boolean {
   const mx=50+x/3.25,my=50+z/3.25;
-  const main=((mx-50)/49)**2+((my-51)/46)**2<=1;
+  const main=((mx-50)/53)**2+((my-51)/52)**2<=1;
   const island=((mx-7)/8)**2+((my-28)/9)**2<=1;
   if(!main&&!island){
     // The bridge corridor is the only traversable connection across the water.
