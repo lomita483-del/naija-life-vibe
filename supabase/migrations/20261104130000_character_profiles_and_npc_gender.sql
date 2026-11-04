@@ -56,3 +56,24 @@ begin
 end $$;
 revoke all on function public.lagos_character_slot(text,smallint,text,text,text,text,text,text,text) from public,anon;
 grant execute on function public.lagos_character_slot(text,smallint,text,text,text,text,text,text,text) to authenticated;
+
+create or replace function public.lagos_return_home()
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_player_id uuid; v_location_id uuid; v_location_name text;
+begin
+ if auth.uid() is null then raise exception 'Sign in to return home.'; end if;
+ select p.id into v_player_id from public.players p where p.user_id=(select auth.uid()) for update;
+ if v_player_id is null then raise exception 'Player profile not found.'; end if;
+ perform public.ensure_starter_home();
+ select h.location_id,l.name into v_location_id,v_location_name
+ from public.player_homes ph join public.houses h on h.id=ph.house_id
+ left join public.locations l on l.id=h.location_id
+ where ph.player_id=v_player_id and ph.is_primary
+ order by ph.created_at desc limit 1;
+ if v_location_id is null then raise exception 'Your home does not have a world location yet.'; end if;
+ update public.players set location_id=v_location_id,updated_at=now() where id=v_player_id;
+ return jsonb_build_object('location_id',v_location_id,'location_name',coalesce(v_location_name,'Residential Area'));
+end $$;
+revoke all on function public.lagos_return_home() from public,anon;
+grant execute on function public.lagos_return_home() to authenticated;
