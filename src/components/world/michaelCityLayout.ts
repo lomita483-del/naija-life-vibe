@@ -126,8 +126,6 @@ export function michaelCanStand(x:number,z:number,pad=0.5):boolean {
     const onBridge=mx>=7&&mx<=19&&my>=27&&my<=31;
     if(!onBridge)return false;
   }
-  const p=MICHAEL_LANDMARKS.find(l=>l.kind==="landmark"||l.kind==="terminal"||l.kind==="residential");
-  void p;
   for(const l of MICHAEL_LANDMARKS){
     if(l.kind==="recreation"||l.slug==="michael-city-roundabout")continue;
     const dx=Math.abs(mx-l.x),dy=Math.abs(my-l.y);
