@@ -116,20 +116,11 @@ function applyClothes(mat:THREE.MeshStandardMaterial,colors:{top:string;bottom:s
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=shader.vertexShader
-   .replace("#include <common>","#include <common>
-attribute vec3 clothMask;
-varying vec3 vCloth;")
-   .replace("#include <begin_vertex>","#include <begin_vertex>
-vCloth = clothMask;");
+   .replace("#include <common>",`#include <common>\nattribute vec3 clothMask;\nvarying vec3 vCloth;`)
+   .replace("#include <begin_vertex>",`#include <begin_vertex>\nvCloth = clothMask;`);
   shader.fragmentShader=shader.fragmentShader
-   .replace("#include <common>","#include <common>
-varying vec3 vCloth;
-uniform vec3 uTop;
-uniform vec3 uBottom;
-uniform vec3 uShoes;")
-   .replace("#include <map_fragment>","#include <map_fragment>
-float clothSum = vCloth.x + vCloth.y + vCloth.z;
-diffuseColor.rgb = diffuseColor.rgb * (1.0 - clothSum) + uTop * vCloth.x + uBottom * vCloth.y + uShoes * vCloth.z;");
+   .replace("#include <common>",`#include <common>\nvarying vec3 vCloth;\nuniform vec3 uTop;\nuniform vec3 uBottom;\nuniform vec3 uShoes;`)
+   .replace("#include <map_fragment>",`#include <map_fragment>\nfloat clothSum = vCloth.x + vCloth.y + vCloth.z;\ndiffuseColor.rgb = diffuseColor.rgb * (1.0 - clothSum) + uTop * vCloth.x + uBottom * vCloth.y + uShoes * vCloth.z;`);
  };
  mat.customProgramCacheKey=()=>"character-clothes-v1";
  mat.needsUpdate=true;
