@@ -115,14 +115,35 @@ begin
   if origin_terminal is null or destination_terminal is null then raise exception 'Your employee shuttle is unavailable. Please travel to your workplace city first.'; end if;
   insert into public.city_transport_bookings(player_id,request_id,origin_city_id,destination_city_id,mode,origin_location_id,destination_location_id,fare,eta_minutes,status)
   values(pid,gen_random_uuid(),origin_city,work_city,'transit',origin_terminal,destination_terminal,0,25,'arrived');
+  update public.players set location_id=destination_terminal,updated_at=now() where id=pid;
  elsif origin_city is distinct from work_city then raise exception 'Your job is in a different city. Please travel there before your shift.'; end if;
- v_started:=now()+interval '7 seconds';v_end:=v_started+interval '30 minutes';
+ v_started:=now()+interval '10 seconds';v_end:=v_started+interval '30 minutes';
  insert into public.player_job_shifts(player_id,job_code,work_date,started_at,scheduled_end_at,home_location_id,workplace_location_id)
  values(pid,j.job_code,today,v_started,v_end,home_id,j.workplace_location_id) returning id into sid;
- update public.players set location_id=j.workplace_location_id,updated_at=now() where id=pid;
  select name into workplace_name from public.locations where id=j.workplace_location_id;
- return json_build_object('started',true,'shift_id',sid,'job_code',j.job_code,'job_title',j.job_title,'workplace_location_id',j.workplace_location_id,'workplace_name',workplace_name,'home_location_id',home_id,'started_at',v_started,'scheduled_end_at',v_end,'duration_seconds',1800,'base_pay',j.base_pay,'cross_city_commute',cross_city);
+ return json_build_object('started',true,'shift_id',sid,'job_code',j.job_code,'job_title',j.job_title,'workplace_location_id',j.workplace_location_id,'workplace_name',workplace_name,'home_location_id',home_id,'started_at',v_started,'scheduled_end_at',v_end,'duration_seconds',1800,'base_pay',j.base_pay,'cross_city_commute',cross_city,'eta_seconds',10);
 end $$;
+revoke all on function public.lagos_job_start_shift() from public,anon;
+grant execute on function public.lagos_job_start_shift() to authenticated;
+
+create or replace function public.lagos_job_arrive_at_work(_location_id uuid)
+returns json language plpgsql security definer set search_path='' as $$
+declare pid uuid; s public.player_job_shifts; p public.players; current_city text; target_city text;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ select id into pid from public.players where user_id=auth.uid() for update;
+ if pid is null then raise exception 'Player not found'; end if;
+ select * into s from public.player_job_shifts where player_id=pid and work_date=(now() at time zone 'Africa/Lagos')::date and status='working' for update;
+ if s.player_id is null or s.workplace_location_id is distinct from _location_id then raise exception 'This is not your assigned workplace.'; end if;
+ select * into p from public.players where id=pid;
+ select coalesce(city_id,'oasis') into current_city from public.locations where id=p.location_id;
+ select coalesce(city_id,'oasis') into target_city from public.locations where id=_location_id;
+ if current_city is distinct from target_city then raise exception 'Your employee shuttle has not reached this city yet.'; end if;
+ update public.players set location_id=_location_id,updated_at=now() where id=pid;
+ return json_build_object('arrived',true,'location_id',_location_id);
+end $$;
+revoke all on function public.lagos_job_arrive_at_work(uuid) from public,anon;
+grant execute on function public.lagos_job_arrive_at_work(uuid) to authenticated;
 
 create or replace function public.lagos_job_skip_today()
 returns json language plpgsql security definer set search_path='' as $$
