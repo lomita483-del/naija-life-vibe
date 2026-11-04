@@ -114,7 +114,7 @@ function BungalowShell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,
   {box(0,1.55,-10,26,.22,.25,"back")}{box(-13,1.55,0,.25,3.1,20,"left")}{box(13,1.55,0,.25,3.1,20,"right")}
   {box(-9,1.55,10,8,.22,.25,"frontL")}{box(9,1.55,10,8,.22,.25,"frontR")}
   {box(-6.5,1.45,0,13,.2,.18,"dividerL")}{box(6.5,1.45,0,13,.2,.18,"dividerR")}
-  {box(0,1.45,-6,.18,2.9,8,"dividerBack")}{box(0,1.45,6,.18,2.9,8,"dividerFront")}
+  {box(0,1.45,-6,.18,2.9,8,"dividerBack")}{box(0,1.45,6,.18,2.9,8,"dividerFront")}{box(7.2,1.25,6.2,.16,2.5,6.8,"wcDivider")}
   {box(0,1.1,9.86,2.2,2.2,.12,"frontDoor","#74472d")}
   {box(-7,.55,-8.7,10,.95,1.2,"kitchenCounter","#7a5237")}{box(-7,1.05,-8.7,10,.12,1.3,"kitchenTop","#ded6c6")}
   {[-10,-7,-4].map(x=>box(x,2.15,-9.72,2.4,1.25,.35,"cab"+x,"#18594e"))}
