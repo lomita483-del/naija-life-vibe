@@ -168,8 +168,8 @@ function MapsApp({locations,here,markedId,onMark,onRide}:{locations:Location[];h
   </div>;
 }
 
-function RidesApp({locations,here,onBooked}:{locations:Location[];here:Location|null;onBooked:()=>void}){
-  const[dest,setDest]=useState<Location|null>(null);
+function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];here:Location|null;initialDest:Location|null;onBooked:()=>void}){
+  const[dest,setDest]=useState<Location|null>(initialDest);
   const[mode,setMode]=useState<Mode>("uber");
   const[q,setQ]=useState("");
   const from:[number,number]=here?locationPoint(here) as [number,number]:[30,30];
@@ -192,7 +192,7 @@ function RidesApp({locations,here,onBooked}:{locations:Location[];here:Location|
       </div>
       <button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:String(dest.id),mode}}));onBooked();}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-black text-white"><Navigation size={16}/>Confirm {MODES.find(m=>m.id===mode)?.label??(mode==="walk"?"Walk": "Drive my car")}</button>
       <button type="button" onClick={()=>setDest(null)} className="mt-2 w-full py-2 text-xs font-bold text-black/50">Change destination</button>
-      <p className="text-center text-[10px] text-black/40">Fare is charged when the ride is confirmed.</p>
+      <p className="text-center text-[10px] text-black/40">{mode==="walk"?"Walking is free.":mode==="car"?"No ride fare. Your owned vehicle is required.":"Ride fare is charged when confirmed."}</p>
     </>}
   </div>;
 }
