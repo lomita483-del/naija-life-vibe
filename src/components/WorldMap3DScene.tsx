@@ -334,7 +334,7 @@ function MichaelAmbientNPCs({lite}:{lite:boolean}){
   {name:"Commuter",x:53,y:73,gender:"female",shirt:"#467e82"},
   {name:"Shopper",x:30,y:56,gender:"male",shirt:"#8e6849"},
  ];
- return <>{people.slice(0,lite?5:10).map((p,i)=>{const [x,z]=michaelWorldPoint(p.x,p.y);return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
+ return <>{people.slice(0,lite?5:10).map((p,i)=>{const [x,z]=michaelWorldPoint(p.x,p.y);return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
 }
 function MichaelLandmarkSigns(){
  return <>{MICHAEL_LANDMARKS.map(l=>{const [x,z]=michaelWorldPoint(l.x,l.y);return <Html key={l.slug} position={[x,l.slug==="michael-stadium"?18:l.slug==="michael-airport"?10:Math.max(5,l.height*2.5),z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="whitespace-nowrap rounded-md border border-white/20 bg-[#071a22]/85 px-2 py-1 text-[8px] font-black text-white shadow-lg">{l.name}</div></Html>;})}</>;
