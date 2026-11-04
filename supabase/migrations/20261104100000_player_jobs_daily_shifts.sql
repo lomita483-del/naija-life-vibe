@@ -41,7 +41,7 @@ begin
  'job',case when not has_job then null else json_build_object('code',j.job_code,'title',j.job_title,'base_pay',j.base_pay,'workplace_location_id',j.workplace_location_id,'city_id',j.city_id) end,
  'shift',case when s.player_id is null then null else json_build_object('id',s.id,'status',s.status,'started_at',s.started_at,'scheduled_end_at',s.scheduled_end_at,'seconds_worked',greatest(0,least(1800,floor(extract(epoch from (coalesce(s.ended_at,now())-s.started_at)))::int)),'payout',s.payout,'scene_count',s.scene_count) end,
  'local_time',to_char(local_now,'HH24:MI'),'eligible_window',(local_now::time>=time '09:00' and local_now::time<time '11:00'),
- 'already_today',(s.player_id is not null or j.last_worked_on=today or j.skipped_on=today));
+ 'already_today',coalesce(s.player_id is not null or j.last_worked_on=today or j.skipped_on=today,false));
 end $$;
 
 create or replace function public.lagos_hire_job(_job_code text)
