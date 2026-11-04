@@ -144,9 +144,9 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   });
 
   // "Travel" always travels when the selected place is not where the player is.
-  const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"=rideMode)=>{
+  const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"=rideMode)=>{
     if(!target||target.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
-    const selected=target,rideMode=rideBy;
+    const selected=target,rideMode=rideBy==="walk"||rideBy==="car"?"uber":rideBy;
     setDriving(false);moveInput.fwd=0;moveInput.turn=0;
     setMoving(true); setTraveling(true);
     try {
