@@ -1,6 +1,6 @@
 import {
   MICHAEL_CITY, MICHAEL_LANDMARKS, MICHAEL_ROADS, michaelWorldPoint,
-  type MichaelLandmark,
+  type MichaelLandmark, MICHAEL_HILLS,
 } from "./michaelCityLayout";
 
 type RGB=[number,number,number];
@@ -216,7 +216,7 @@ export function buildMichaelCityGeo():MichaelChunk[]{
   // Landmark-specific footprints.
   for(const l of MICHAEL_LANDMARKS)g.landmark(l);
   // Gentle terrain rises in open green spaces; roads and building pads remain level.
-  for(const [mx,my,rx,rz,h] of [[5,69,5,7,2.1],[22,37,5,4,1.4],[32,38,4,3,1.1],[94,42,4,6,1.8],[72,95,5,2,1.2]] as [number,number,number,number,number][]){
+  for(const [mx,my,rx,rz,h] of MICHAEL_HILLS){
     const [hx,hz]=michaelWorldPoint(mx,my);g.hill(hx,hz,rx*1.4,rz*1.4,h,"#729b60");
   }
   // Street trees and park clusters, deterministic and sparse for mobile.
