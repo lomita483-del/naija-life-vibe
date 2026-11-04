@@ -16,7 +16,7 @@ import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
-import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelWorldPoint, MICHAEL_LANDMARKS, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -288,7 +288,8 @@ function Villagers(){
 function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(location:Location)=>void}) {
  const a=anchorFor(location),[x,z]=a.door;
  const color=selected?"#f4c451":"#20a879";
- const h=a.landmark?(a.landmark.kind==="stadium"?16:a.landmark.kind==="airport"?20:a.landmark.kind==="refinery"?24:10):(a.plot?a.plot.floors*2.4+1.6:6);
+ const michael=String(location.city_id??"")==="michael_city"?getMichaelLandmark(String(location.slug??"")):undefined;
+ const h=michael?Math.max(6,michael.height*2.5):a.landmark?(a.landmark.kind==="stadium"?16:a.landmark.kind==="airport"?20:a.landmark.kind==="refinery"?24:10):(a.plot?a.plot.floors*2.4+1.6:6);
  return <group position={[x,PAVE,z]} onClick={(event)=>{event.stopPropagation();onSelect(location);}}>
   <mesh position={[0,.18,0]} castShadow><cylinderGeometry args={[.035,.13,.36,8]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.35:.12}/></mesh>
   <mesh position={[0,.43,0]} castShadow><sphereGeometry args={[selected?.24:.18,12,10]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.45:.18}/></mesh>
@@ -335,9 +336,6 @@ function MichaelAmbientNPCs({lite}:{lite:boolean}){
   {name:"Shopper",x:31,y:54,gender:"male",shirt:"#8e6849"},
  ];
  return <>{people.slice(0,lite?5:10).map((p,i)=>{const [x,z]=michaelWorldPoint(p.x,p.y);return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
-}
-function MichaelLandmarkSigns(){
- return <>{MICHAEL_LANDMARKS.map(l=>{const [x,z]=michaelWorldPoint(l.x,l.y);return <Html key={l.slug} position={[x,l.slug==="michael-stadium"?18:l.slug==="michael-airport"?10:Math.max(5,l.height*2.5),z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="whitespace-nowrap rounded-md border border-white/20 bg-[#071a22]/85 px-2 py-1 text-[8px] font-black text-white shadow-lg">{l.name}</div></Html>;})}</>;
 }
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
@@ -510,7 +508,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
-  {cityId==="michael_city"?<><MichaelLandmarkSigns/><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
