@@ -65,6 +65,15 @@ describe("Michael City master layout", () => {
     expect(michaelCanStand(hospitalX,hospitalZ)).toBe(false);
   });
 
+  it("builds non-empty finite 3D city geometry", () => {
+    const chunks = buildMichaelCityGeo();
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].tris).toBeGreaterThan(5000);
+    expect(chunks[0].pos.length).toBeGreaterThan(45000);
+    expect(chunks[0].pos.every(Number.isFinite)).toBe(true);
+    expect(chunks[0].nor.every(Number.isFinite)).toBe(true);
+  });
+
   it("returns a finite travel duration for local journeys", () => {
     const a = michaelWorldPoint(16,48);
     const b = michaelWorldPoint(83,13);
