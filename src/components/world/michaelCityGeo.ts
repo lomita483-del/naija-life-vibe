@@ -1,0 +1,152 @@
+import {
+  MICHAEL_CITY, MICHAEL_LANDMARKS, MICHAEL_ROADS, michaelWorldPoint,
+  type MichaelLandmark,
+} from "./michaelCityLayout";
+
+type RGB=[number,number,number];
+export type MichaelChunk={key:string;cx:number;cz:number;pos:Float32Array;nor:Float32Array;col:Float32Array;tris:number};
+const rgb=(hex:string):RGB=>{const n=parseInt(hex.replace("#",""),16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];};
+const mul=(c:RGB,k:number):RGB=>[Math.min(1,c[0]*k),Math.min(1,c[1]*k),Math.min(1,c[2]*k)];
+
+class MeshData {
+  pos:number[]=[]; nor:number[]=[]; col:number[]=[];
+  tri(a:number[],b:number[],c:number[],color:RGB){
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const len=Math.hypot(nx,ny,nz)||1;nx/=len;ny/=len;nz/=len;
+    this.pos.push(...a,...b,...c);this.nor.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);this.col.push(...color,...color,...color);
+  }
+  quad(a:number[],b:number[],c:number[],d:number[],color:RGB){this.tri(a,b,c,color);this.tri(a,c,d,color);}
+  box(x:number,z:number,w:number,h:number,d:number,color:string,roof?:string){
+    const c=rgb(color),r=rgb(roof??color),y=.16,y1=y+h,hw=w/2,hd=d/2;
+    const a=[x-hw,y,z-hd],b=[x+hw,y,z-hd],cc=[x+hw,y,z+hd],dd=[x-hw,y,z+hd];
+    const A=[x-hw,y1,z-hd],B=[x+hw,y1,z-hd],C=[x+hw,y1,z+hd],D=[x-hw,y1,z+hd];
+    this.quad(dd,cc,C,D,mul(c,1));this.quad(b,a,A,B,mul(c,.82));this.quad(cc,b,B,C,mul(c,.92));this.quad(a,dd,D,A,mul(c,.74));this.quad(A,D,C,B,r);
+  }
+  disc(x:number,z:number,rx:number,rz:number,y:number,color:string,segments=64){
+    const col=rgb(color);
+    for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;this.tri([x,y,z],[x+Math.cos(b)*rx,y,z+Math.sin(b)*rz],[x+Math.cos(a)*rx,y,z+Math.sin(a)*rz],col);}
+  }
+  ring(x:number,z:number,rx:number,rz:number,width:number,y:number,color:string,segments=72){
+    const col=rgb(color);
+    for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;const p=[x+Math.cos(a)*rx,z+Math.sin(a)*rz],q=[x+Math.cos(b)*rx,z+Math.sin(b)*rz],p2=[x+Math.cos(a)*(rx-width),z+Math.sin(a)*(rz-width)],q2=[x+Math.cos(b)*(rx-width),z+Math.sin(b)*(rz-width)];this.quad([p[0],y,p[1]],[q[0],y,q[1]],[q2[0],y,q2[1]],[p2[0],y,p2[1]],col);}
+  }
+  strip(points:[number,number][],width:number,y:number,color:string){
+    const col=rgb(color);
+    for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1,nx=-dz/len*width/2,nz=dx/len*width/2;this.quad([a[0]+nx,y,a[1]+nz],[b[0]+nx,y,b[1]+nz],[b[0]-nx,y,b[1]-nz],[a[0]-nx,y,a[1]-nz],col);}
+  }
+  line(points:[number,number][],width:number,y:number,color:string){this.strip(points,width,y,color);}
+  landmark(l:MichaelLandmark){
+    const [x,z]=michaelWorldPoint(l.x,l.y),w=l.footprint[0]*3.25,d=l.footprint[1]*3.25,h=l.height*2.1;
+    const colors:Record<string,[string,string]> = {
+      "Airport District":["#cbd4d9","#eef3f5"],"Stadium District":["#687d91","#344b60"],
+      "University District":["#d8c49b","#9d6b3e"],"Civic District":["#d9d3c2","#b49b68"],
+      "Legal District":["#d8d4c7","#887d6b"],"Island District":["#d6b77c","#438e55"],
+      "Nightlife District":["#34334f","#8c4ac4"],"Residential District":["#d6c3a6","#9e6547"],
+      "Commercial District":["#c8d5d4","#397e7c"],"Healthcare District":["#e8eceb","#3b9d83"],
+      "Security District":["#b7c4c7","#344d64"],"Market District":["#d8a66e","#b55d38"],
+      "Entertainment District":["#45435c","#bd6cce"],"Transport District":["#c5d3d9","#3977a8"],
+      "Port District":["#9babb0","#53646a"],"Beachfront District":["#b9cda4","#4e9362"],
+    };
+    const [wall,roof]=colors[l.district]??["#c9c5b6","#8a8375"];
+    if(l.slug==="michael-city-roundabout")return;
+    if(l.slug==="michael-island"){
+      this.disc(x,z,w*.56,d*.52,.02,"#d7c18b",48);this.disc(x,z,w*.48,d*.44,.08,"#4e9a57",48);
+      for(let i=0;i<9;i++){const a=i/9*Math.PI*2;this.box(x+Math.cos(a)*w*.24,z+Math.sin(a)*d*.22,1.6,1.1,1.6,"#c9ad80","#7b5037");}
+      return;
+    }
+    if(l.slug==="michael-stadium"){
+      this.ring(x,z,w*.54,d*.54,4.5,.25,"#52677a");this.ring(x,z,w*.47,d*.47,4,.8,"#c4cbd0");this.ring(x,z,w*.38,d*.38,3.5,1.35,"#8a9ba6");
+      this.disc(x,z,w*.31,d*.31,1.8,"#3d9a55",48);this.disc(x,z,w*.23,d*.23,1.84,"#2e8747",48);
+      this.line([[x-w*.19,z],[x+w*.19,z]],.16,1.9,"#f2f4ec");
+      this.box(x,z-d*.62,w*.35,2.4,2,"#7d8a91","#d7dfe3");
+      return;
+    }
+    if(l.slug==="michael-airport"){
+      this.box(x,z,w*.94,.55,d*.92,"#9ba8af","#737f87");
+      this.box(x-w*.16,z,w*.48,4,d*.48,"#c7d4db","#e6edf1");
+      this.box(x+w*.2,z,w*.22,2.6,d*.62,"#a7bac4","#e1e8eb");
+      this.box(x+w*.34,z-d*.12,2.2,12,2.2,"#8498a5","#dce4e9");
+      this.line([[x-w*.45,z+d*.2],[x+w*.45,z+d*.2]],.18,1,"#f6f2dd");
+      return;
+    }
+    if(l.slug==="michael-seaport"){
+      this.box(x,z,w*.9,1.4,d*.82,"#a5b1b4","#69777d");
+      for(let i=0;i<4;i++)for(let j=0;j<3;j++)this.box(x-w*.28+i*w*.18,z-d*.22+j*d*.2,w*.14,1.5+(i%2)*.5,d*.13,i%2?"#c45b43":"#426f91","#d3b17a");
+      for(let i=0;i<2;i++){this.box(x-w*.2+i*w*.45,z-d*.52,.8,9,.8,"#59676c","#e4a84d");this.line([[x-w*.2+i*w*.45,z-d*.52],[x-w*.2+i*w*.45+4,z-d*.52+4]],.5,8,"#e4a84d");}
+      return;
+    }
+    if(l.slug==="michael-train-station"||l.slug==="michael-transit-hub"){
+      this.box(x,z,w*.95,1,d*.75,"#607f98","#d5e0e4");
+      this.box(x,z-d*.08,w*.7,3.6,d*.32,"#d6e1e4","#3978a8");
+      this.line([[x-w*.48,z+d*.48],[x+w*.48,z+d*.48]],.65,.1,"#252d33");
+      return;
+    }
+    if(l.slug==="michael-beach"){
+      this.disc(x,z,w*.85,d*.5,.02,"#dfc58d",48);
+      for(let i=0;i<8;i++){const px=x-w*.4+i*w*.11;this.box(px,z-d*.25,1.1,.6,1.1,"#e0e0d3","#397e56");}
+      return;
+    }
+    this.box(x,z,w,h,d,wall,roof);
+    // Unique secondary massing, roof shapes and entrance canopies by function.
+    if(l.slug.includes("hospital")){this.box(x+w*.2,z,w*.26,h*.72,d*.7,"#eef3f2","#d1dce1");this.box(x,z-d*.53,w*.3,1.4,1.1,"#ce4545","#f4f4f0");}
+    else if(l.slug.includes("court")){for(let i=-2;i<=2;i++)this.box(x+i*w*.13,z-d*.52,.45,h*.82,.55,"#e8e2d5","#f0ece3");}
+    else if(l.slug.includes("university")){this.box(x,z-d*.6,w*.32,1.1,d*.16,"#a36d3e","#e6d7ba");this.box(x-w*.34,z,w*.18,h*.7,d*.65,"#d8c49b","#9c693f");this.box(x+w*.34,z,w*.18,h*.7,d*.65,"#d8c49b","#9c693f");}
+    else if(l.slug.includes("club")||l.slug.includes("nightlife")||l.slug.includes("casino")){this.box(x,z-d*.55,w*.48,1.1,.8,"#e3a7ff","#d7a9ff");}
+    else if(l.slug.includes("market")||l.slug.includes("food-stalls")){for(let i=-2;i<=2;i++)this.box(x+i*w*.15,z+d*.12,w*.12,1.8,d*.34,"#d6a05e",i%2?"#b44e35":"#397b79");}
+    else if(l.slug.includes("police")||l.slug.includes("efcc")){this.box(x,z-d*.55,w*.45,1.3,.8,"#3b536b","#c5d4de");}
+    else if(l.slug.includes("city-hall")||l.slug.includes("government")){this.box(x,z-d*.55,w*.5,1.4,.8,"#b49b68","#e5dfd0");}
+    else if(l.slug.includes("gas-station")){this.box(x,z,w*.95,.5,d*.8,"#d5d8d4","#c9d4d2");this.box(x,z-d*.2,w*.72,.3,d*.22,"#d43f36","#e5e8e6");}
+    else if(l.slug.includes("car-dealership")){this.box(x,z,w*.72,.45,d*.72,"#a4c6cc","#dce9ec");}
+    // front entrance apron and steps
+    this.box(x,z+d*.54,w*.36,.22,.9,"#a7aaa5","#deded5");
+  }
+}
+let cache:MichaelChunk[]|null=null;
+export function buildMichaelCityGeo():MichaelChunk[]{
+  if(cache)return cache;
+  const g=new MeshData();
+  // Main island: shallow sand shelf, green elevated land and a separate offshore island.
+  const [cx,cz]=michaelWorldPoint(50,51);
+  g.disc(cx,cz,163,151,-.12,"#d5bf8c",112);
+  g.disc(cx,cz,156,144,.02,"#6f9b63",112);
+  const [ix,iz]=michaelWorldPoint(7,28);
+  g.disc(ix,iz,25,27,-.1,"#d6c18e",64);g.disc(ix,iz,21,23,.04,"#5d9a58",64);
+  // Southern sand beach / continuous coastal promenade.
+  const beach=michaelWorldPoint(56,97);g.disc(beach[0],beach[1],92,10,.07,"#e4cc98",64);
+  // Road graph from the approved map. Widths are world metres; bridge is slightly elevated.
+  for(const r of MICHAEL_ROADS){
+    const pts=r.points.map(p=>michaelWorldPoint(p[0],p[1]));
+    const width=r.kind==="highway"?9.5:r.kind==="arterial"?7.2:r.kind==="bridge"?7.5:r.kind==="promenade"?4.5:5.2;
+    g.strip(pts,width,.13,r.kind==="promenade"?"#b9a987":"#3b4147");
+    // Lane markings follow each segment. Local streets receive broken centre lines.
+    if(r.kind==="highway"||r.kind==="arterial"||r.kind==="bridge"){
+      g.line(pts,.12,.17,"#e9e4d4");
+      if(r.kind!=="bridge")for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.floor(len/7));for(let j=0;j<n;j+=2){const t0=j/n,t1=Math.min(1,(j+.8)/n);g.line([[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0],[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1]],.1,.18,"#f2dca2");}}
+    }else if(r.kind==="street"){g.line(pts,.07,.17,"#c8c5b9");}
+    if(r.kind==="bridge"){const p=pts[Math.floor(pts.length/2)];g.box(p[0],p[1],2.2,2.4,2.2,"#9aa6aa","#d4dadd");}
+  }
+  // Roundabout ring, landscaped centre and central monument.
+  const rb=michaelWorldPoint(MICHAEL_CITY.roundabout.x,MICHAEL_CITY.roundabout.y);
+  g.ring(rb[0],rb[1],22,22,6,.2,"#41484c",96);g.disc(rb[0],rb[1],14.5,14.5,.23,"#4d965b",72);
+  g.ring(rb[0],rb[1],11.5,11.5,.35,.27,"#d8c69b",72);
+  g.box(rb[0],rb[1],2.4,7,2.4,"#c5c8c4","#e8dfc5");
+  // Runway and taxiway/apron; terminal building is modelled separately.
+  const ap=michaelWorldPoint(48,8);
+  g.strip([[ap[0]-42,ap[1]-9],[ap[0]+42,ap[1]-9]],10,.15,"#343a3f");
+  g.line([[ap[0]-39,ap[1]-9],[ap[0]+39,ap[1]-9]],.18,.2,"#eee9d7");
+  for(let x=-30;x<=30;x+=8)g.line([[ap[0]+x,ap[1]-13],[ap[0]+x,ap[1]-5]],.1,.21,"#eee9d7");
+  // Railway track from train station toward the airport and civic district.
+  const rail=[michaelWorldPoint(25,85),michaelWorldPoint(35,85),michaelWorldPoint(49,84),michaelWorldPoint(61,83),michaelWorldPoint(73,82),michaelWorldPoint(85,83)];
+  g.line(rail,2.2,.22,"#55595b");g.line(rail,2.2,.22,"#55595b");
+  // Landmark-specific footprints.
+  for(const l of MICHAEL_LANDMARKS)g.landmark(l);
+  // Street trees and park clusters, deterministic and sparse for mobile.
+  for(let i=0;i<170;i++){
+    const x=(i*37%97)+1,y=(i*61%91)+4,[tx,tz]=michaelWorldPoint(x,y);
+    if(MICHAEL_LANDMARKS.some(l=>Math.abs(l.x-x)<l.footprint[0]*.8&&Math.abs(l.y-y)<l.footprint[1]*.8))continue;
+    g.box(tx,tz,.38,2.3,.38,"#76533b","#5a9b4e");
+    g.disc(tx,tz,1.6,1.6,2.2,"#4d8e4d",8);
+  }
+  cache=[{key:"michael-city",cx:0,cz:0,pos:new Float32Array(g.pos),nor:new Float32Array(g.nor),col:new Float32Array(g.col),tris:g.pos.length/9}];
+  return cache;
+}
