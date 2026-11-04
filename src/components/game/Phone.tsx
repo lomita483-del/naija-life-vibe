@@ -28,10 +28,9 @@ const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60)
 
 function useClock(){const[now,setNow]=useState(new Date());useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),15000);return()=>window.clearInterval(t);},[]);return now;}
 
-export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStartJob,onShowOnMap,onPlayerUpdate}:{
+export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShowOnMap,onPlayerUpdate}:{
   player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;
   onTransfer:(id:string,amount:number)=>Promise<void>;
-  onStartJob:(action:string,label:string,seconds:number)=>void;
   onShowOnMap:(locationId:string)=>void;
   onPlayerUpdate:(player:Player)=>void;
 }){
