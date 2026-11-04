@@ -41,7 +41,8 @@ function useSharedClips(){
 function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string}) {
  const ref=useRef<THREE.Group>(null);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
- const shirt=colorNames[style.shirt??"blue"]??"#2863a4";\n const hairStyle=style.hair??"short";
+ const shirt=colorNames[style.shirt??"blue"]??"#2863a4";
+ const hairStyle=style.hair??"short";
  return <group ref={ref} scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}>
   <mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.28,.78,5,9]}/><meshStandardMaterial color={shirt}/></mesh>
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
@@ -163,7 +164,8 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
    const mats=(Array.isArray(mesh.material)?mesh.material:[mesh.material]).map(m=>{
     const c=m.clone() as THREE.MeshStandardMaterial;
     const n=(mesh.name+" "+c.name).toLowerCase();
-    if(/hair|beard|eyebrow|brow/.test(n)&&c.color)c.color.copy(targets.hair);\n    if(/hair/.test(n)){const s=targets.hairStyle==="afro"?1.22:targets.hairStyle==="fade"?.88:targets.hairStyle==="long"?1.12:1;mesh.scale.set(s,targets.hairStyle==="long"?1.35:s,s);}
+    if(/hair|beard|eyebrow|brow/.test(n)&&c.color)c.color.copy(targets.hair);
+    if(/hair/.test(n)){const s=targets.hairStyle==="afro"?1.22:targets.hairStyle==="fade"?.88:targets.hairStyle==="long"?1.12:1;mesh.scale.set(s,targets.hairStyle==="long"?1.35:s,s);}
     else if(skinTint&&/superhero|body|skin/.test(n)&&c.color)c.color.set(skinTint);
     if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh))applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
     return c;
