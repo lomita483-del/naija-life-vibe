@@ -115,3 +115,40 @@ export function michaelMapPoint(x:number,z:number):[number,number] {
   return [Math.max(0,Math.min(100,50+x/3.25)),Math.max(0,Math.min(100,50+z/3.25))];
 }
 export function getMichaelLandmark(slug:string){return MICHAEL_LANDMARKS.find(l=>l.slug===slug);}
+
+/** Collision boundary for Michael City's mainland and bridge-linked offshore island. */
+export function michaelCanStand(x:number,z:number,pad=0.5):boolean {
+  const mx=50+x/3.25,my=50+z/3.25;
+  const main=((mx-50)/49)**2+((my-51)/46)**2<=1;
+  const island=((mx-7)/8)**2+((my-28)/9)**2<=1;
+  if(!main&&!island){
+    // The bridge corridor is the only traversable connection across the water.
+    const onBridge=mx>=7&&mx<=19&&my>=27&&my<=31;
+    if(!onBridge)return false;
+  }
+  const p=MICHAEL_LANDMARKS.find(l=>l.kind==="landmark"||l.kind==="terminal"||l.kind==="residential");
+  void p;
+  for(const l of MICHAEL_LANDMARKS){
+    if(l.kind==="recreation"||l.slug==="michael-city-roundabout")continue;
+    const dx=Math.abs(mx-l.x),dy=Math.abs(my-l.y);
+    if(dx<l.footprint[0]/2+pad/3.25&&dy<l.footprint[1]/2+pad/3.25)return false;
+  }
+  return true;
+}
+export function michaelSurfaceY(x:number,z:number):number {
+  const mx=50+x/3.25,my=50+z/3.25;
+  for(const road of MICHAEL_ROADS){
+    for(let i=1;i<road.points.length;i++){
+      const a=road.points[i-1],b=road.points[i],dx=b[0]-a[0],dy=b[1]-a[1];
+      const t=Math.max(0,Math.min(1,((mx-a[0])*dx+(my-a[1])*dy)/(dx*dx+dy*dy||1)));
+      const d=Math.hypot(mx-a[0]-t*dx,my-a[1]-t*dy)*3.25;
+      if(d<(road.kind==="highway"?4.8:road.kind==="arterial"?3.6:road.kind==="bridge"?3.8:road.kind==="promenade"?2.3:2.6))return road.kind==="bridge"?.24:.04;
+    }
+  }
+  return .14;
+}
+export function michaelTripSeconds(from:[number,number],to:[number,number],mode:string):number {
+  const distance=Math.hypot(to[0]-from[0],to[1]-from[1]);
+  const speed=mode==="suv"?20:mode==="uber"||mode==="indrive"?17:13;
+  return Math.max(7,Math.min(48,distance/speed*1.8+5));
+}
