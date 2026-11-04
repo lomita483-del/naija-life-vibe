@@ -100,3 +100,40 @@ insert into public.city_npcs(name,role,location_id,personality,avatar,gender) va
 ('Bola Martins','Resident','149b4127-8c96-4d9f-aefc-04d91a1a0851','friendly','female','female'),
 ('Chioma Nwankwo','Business owner','98f76c60-fa76-4c44-9c52-76249a487a66','ambitious','female','female')
 on conflict(name,location_id) do nothing;
+
+create or replace function public.ensure_starter_home()
+returns void language plpgsql security definer set search_path='public'
+as $$
+declare v_player public.players; v_origin text; v_house uuid; v_home uuid; v_item uuid;
+begin
+ select p.* into v_player from public.players p where p.user_id=auth.uid();
+ if v_player.id is null then raise exception 'Create a character first'; end if;
+ select lo.slug into v_origin from public.player_life_origins plo
+ join public.life_origins lo on lo.id=plo.origin_id where plo.player_id=v_player.id;
+ if exists(select 1 from public.player_homes where player_id=v_player.id and is_primary=true) then return; end if;
+ if v_origin='debtor' then select id into v_house from public.houses where slug='debtor-room';
+ elsif v_origin='napo-baby' then select id into v_house from public.houses where slug='ikeja-apartment';
+ elsif v_origin='family-home' then select id into v_house from public.houses where slug='surulere-two-bed';
+ else select id into v_house from public.houses where slug='yaba-self-contained';
+ end if;
+ if v_house is null then raise exception 'No starter home is configured for this life origin.'; end if;
+ insert into public.player_homes(player_id,house_id,rent_paid_until,free_reason)
+ values(v_player.id,v_house,now()+interval '7 days',
+  case when v_origin='napo-baby' then 'Napo Baby housing benefit'
+       when v_origin='debtor' then 'New Debtor starter home'
+       else 'Starter home assignment' end)
+ returning id into v_home;
+ if v_origin='debtor' then
+  foreach v_item in array array[
+   (select id from public.home_catalog where name='Small Local Mat' limit 1),
+   (select id from public.home_catalog where name='Plastic Bucket' limit 1),
+   (select id from public.home_catalog where name='Water Rubber' limit 1),
+   (select id from public.home_catalog where name='NEPA Rechargeable Light' limit 1),
+   (select id from public.home_catalog where name='Clothes Hanger' limit 1)
+  ] loop
+   if v_item is not null then insert into public.home_furniture(player_home_id,item_id) values(v_home,v_item); end if;
+  end loop;
+ end if;
+end $$;
+revoke all on function public.ensure_starter_home() from public,anon;
+grant execute on function public.ensure_starter_home() to authenticated;
