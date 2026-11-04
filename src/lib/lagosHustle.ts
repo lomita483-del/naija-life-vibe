@@ -127,3 +127,11 @@ export async function completeVenueGroupSession(sessionId:string){
   if(error)throw asError(error);
   return data as {completed:boolean;already_completed?:boolean;expired?:boolean;kind?:VenueGroupKind;participant_count:number;eligible_participants?:number;total_participants?:number};
 }
+
+export type PlayerJobStatus={hired:boolean;job:null|{code:string;title:string;base_pay:number;workplace_location_id:string|null;city_id:string};shift:null|{id:string;status:string;started_at:string;scheduled_end_at:string;seconds_worked:number;payout:number;scene_count:number};local_time:string;eligible_window:boolean;already_today:boolean};
+export async function getPlayerJobStatus(){const{data,error}=await db.rpc("lagos_job_status");if(error)throw asError(error);return data as PlayerJobStatus;}
+export async function hirePlayerJob(code:string){const{data,error}=await db.rpc("lagos_hire_job",{_job_code:code});if(error)throw asError(error);return data;}
+export async function startPlayerJobShift(){const{data,error}=await db.rpc("lagos_job_start_shift");if(error)throw asError(error);return data as {started:boolean;shift_id:string;job_code:string;job_title:string;workplace_location_id:string;workplace_name:string;home_location_id:string|null;started_at:string;scheduled_end_at:string;duration_seconds:number;base_pay:number};}
+export async function skipPlayerJobToday(){const{data,error}=await db.rpc("lagos_job_skip_today");if(error)throw asError(error);return data;}
+export async function completePlayerJobInteraction(choice:"careful"|"quick"|"collaborate"){const{data,error}=await db.rpc("lagos_job_interaction",{_choice:choice});if(error)throw asError(error);return data;}
+export async function endPlayerJobShift(early:boolean){const{data,error}=await db.rpc("lagos_job_end_shift",{_early:early});if(error)throw asError(error);return data as {ended:boolean;seconds_worked:number;payout:number;full_pay:number;returned_home:string|null;home_name:string|null;status:string};}
