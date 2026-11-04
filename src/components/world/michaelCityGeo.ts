@@ -117,7 +117,7 @@ export function buildMichaelCityGeo():MichaelChunk[]{
   // Main island: shallow sand shelf, green elevated land and a separate offshore island.
   const [cx,cz]=michaelWorldPoint(50,51);
   g.disc(cx,cz,173,166,-.12,"#d5bf8c",112);
-  g.disc(cx,cz,171,164,-.02,"#d5bf8c",112);\n  g.disc(cx,cz,165,158,.02,"#6f9b63",112);
+  g.disc(cx,cz,165,158,.02,"#6f9b63",112);
   const [ix,iz]=michaelWorldPoint(7,28);
   g.disc(ix,iz,25,27,-.1,"#d6c18e",64);g.disc(ix,iz,21,23,.04,"#5d9a58",64);
   // Southern sand beach / continuous coastal promenade.
