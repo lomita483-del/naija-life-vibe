@@ -46,10 +46,11 @@ end $$;
 
 create or replace function public.lagos_hire_job(_job_code text)
 returns json language plpgsql security definer set search_path=public as $$
-declare p public.players; city text; workplace uuid; title text; pay bigint;
+declare p public.players; st public.lagos_hustle_state; city text; workplace uuid; title text; pay bigint;
 begin
  select * into p from public.players where user_id=auth.uid() for update;
  if p.id is null then raise exception 'Player not found'; end if;
+ select * into st from public.lagos_hustle_state where player_id=p.id;
  select coalesce(l.city_id,'oasis') into city from public.locations l where l.id=p.location_id; city:=coalesce(city,'oasis');
  case _job_code
  when 'tech_shift' then title:='Tech Intern';pay:=12100;
@@ -64,6 +65,14 @@ begin
  when 'creator' then title:='Content Creator';pay:=8400;
  when 'brand_deal' then title:='Brand Partnerships Executive';pay:=19000;
  else raise exception 'This job is not available'; end case;
+ if _job_code='frontend_dev' and coalesce(st.tech_skill,0)<25 then raise exception 'Frontend Developer requires Tech Skill 25.'; end if;
+ if _job_code='tech_lead' and coalesce(st.tech_skill,0)<70 then raise exception 'Senior Tech Lead requires Tech Skill 70.'; end if;
+ if _job_code='wholesale' and coalesce(st.haggling,0)<30 then raise exception 'Wholesale Distributor requires Haggling 30.'; end if;
+ if _job_code='import_export' and (coalesce(st.street_smarts,0)<60 or coalesce(st.haggling,0)<60) then raise exception 'Import / Export requires Street Smarts 60 and Haggling 60.'; end if;
+ if _job_code='management' and coalesce(st.corporate_influence,0)<15 then raise exception 'Management Trainee requires Corporate Influence 15.'; end if;
+ if _job_code='bank_manager' and coalesce(st.corporate_influence,0)<50 then raise exception 'Bank Manager requires Corporate Influence 50.'; end if;
+ if _job_code='md' and coalesce(st.corporate_influence,0)<80 then raise exception 'Managing Director requires Corporate Influence 80.'; end if;
+ if _job_code='brand_deal' and coalesce(st.social_status,0)<70 then raise exception 'Brand Partnerships requires Social Status 70.'; end if;
  if _job_code in ('tech_shift','frontend_dev','tech_lead') then
   select id into workplace from public.locations where city_id=city and slug=case city when 'michael_city' then 'michael-ccyaba-center-office' when 'downtown' then 'downtown-financial-district' else 'city-centre' end limit 1;
  elsif _job_code in ('market_shift','wholesale','import_export') then
