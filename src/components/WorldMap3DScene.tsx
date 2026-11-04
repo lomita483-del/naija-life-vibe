@@ -326,14 +326,15 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   dt=Math.min(dt,.05);
   const me=pos.current;
   if(moving){
-   oc.visible=false;
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
     const from=anchorOfPoint(lastIdle.current);
     planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
    }
    const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
-   c.visible=s.car.visible;c.position.set(s.car.x,s.car.y+.04,s.car.z);c.rotation.y=s.car.yaw;
+   const personalCar=rideMode==="car";
+   c.visible=!personalCar&&s.car.visible;oc.visible=personalCar&&s.car.visible;
+   const activeCar=personalCar?oc:c;activeCar.position.set(s.car.x,s.car.y+.04,s.car.z);activeCar.rotation.y=s.car.yaw;
    p.visible=s.person.visible;p.position.set(s.person.x,PAVE,s.person.z);
    faceAngle(p,s.person.yaw,dt,12);
    speedRef.current=s.person.walking?WALK_SPEED:0;
