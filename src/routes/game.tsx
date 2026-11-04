@@ -91,11 +91,11 @@ function Game(){
  const startDailyJob=async()=>{
   try{
    const s=await startPlayerJobShift();
-   setJobShift({jobTitle:s.job_title,startedAt:s.started_at,scheduledEndAt:s.scheduled_end_at,sceneCount:0});
+   setJobShift(null);
    setJobPrompt(false);setPhoneOpen(false);setHomeSceneOpen(false);setJobCommute("to-work");
    const p=await getMyPlayer();if(p)setPlayer(p);
-   window.setTimeout(()=>setJobCommute(v=>v==="to-work"?null:v),7000);
-   toast.success("Your ride is here",{description:"Heading to "+(s.workplace_name||"your workplace")+". Your 30-minute shift has started."});
+   window.setTimeout(()=>{setJobCommute(v=>v==="to-work"?null:v);void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working")setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});}).catch(()=>{});},7000);
+   toast.success("Your ride is here",{description:"Heading to "+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to start today's shift.");}
  };
  const skipDailyJob=async()=>{
