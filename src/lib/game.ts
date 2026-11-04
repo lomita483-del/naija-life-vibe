@@ -18,6 +18,7 @@ export type CityNpc = {
   location_id: string;
   personality: string;
   avatar: string | null;
+  gender?: "male" | "female";
 };
 
 export type LifeIdentity = {
@@ -206,7 +207,7 @@ export async function attemptCrime(crimeType: "pickpocket" | "bank_robbery" | "v
 }
 
 export async function getCityNpcs(locationId?: string): Promise<CityNpc[]> {
-  let query = (supabase.from as any)("city_npcs").select("id,name,role,location_id,personality,avatar").order("name");
+  let query = (supabase.from as any)("city_npcs").select("id,name,role,location_id,personality,avatar,gender").order("name");
   if (locationId) query = query.eq("location_id", locationId);
   const { data, error } = await query;
   if (error) throw error;
