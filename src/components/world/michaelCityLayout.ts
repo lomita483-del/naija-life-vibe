@@ -145,7 +145,7 @@ export function michaelCanStand(x:number,z:number,pad=0.5):boolean {
     if(!onBridge)return false;
   }
   for(const l of MICHAEL_LANDMARKS){
-    if(l.kind==="recreation"||l.slug==="michael-city-roundabout")continue;
+    if(l.kind==="recreation"||l.kind==="residential"||l.slug==="michael-city-roundabout")continue;
     const dx=Math.abs(mx-l.x),dy=Math.abs(my-l.y);
     if(dx<l.footprint[0]/2+pad/3.25&&dy<l.footprint[1]/2+pad/3.25)return false;
   }
