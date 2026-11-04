@@ -223,9 +223,9 @@ class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNod
 }
 
 export function PlayerAvatar3D(props:RigProps){
- // If the requested model is missing (for example player_female.glb) try the default character before the capsule fallback.
+ // Keep the requested gender and use a gender-aware fallback if its rigged model is unavailable.
  const[url,setUrl]=useState(props.url);
  useEffect(()=>{setUrl(props.url);},[props.url]);
  const fallback=<FallbackAvatar name={props.name} selected={props.selected} onClick={props.onClick} scale={props.scale} style={props.style} gender={props.gender}/>;
- return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url} skinTint={props.skinTint??skinColors[props.style?.skin??"brown"]}/></Suspense></AvatarLoadBoundary>;
+ return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url} skinTint={props.skinTint??skinColors[props.style?.skin??"brown"]??"#805239"}/></Suspense></AvatarLoadBoundary>;
 }
