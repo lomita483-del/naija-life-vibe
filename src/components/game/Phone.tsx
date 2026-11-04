@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
-import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Radio, Search, Send, Signal, UserRoundCog, Users, Wifi } from "lucide-react";
+import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import type { Location } from "@/lib/game";
-import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
+import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, bookCityTransport, type CityTransportMode, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
 import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile"|"travel";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -20,7 +20,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"maps",label:"Maps",icon:<MapPin size={26}/>,grad:"from-sky-400 to-blue-600"},
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
   {id:"gigs",label:"Gigs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
-  {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
+  {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},\n  {id:"travel",label:"City Travel",icon:<Plane size={26}/>,grad:"from-sky-500 to-indigo-700"},
 ];
 const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Danfo",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
 const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
@@ -94,7 +94,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
             {app==="maps"&&<MapsApp locations={locations} here={here??null} markedId={gpsTarget?.id??null} onMark={setGpsTarget} onRide={()=>setApp("rides")}/>}
             {app==="rides"&&<RidesApp locations={locations} here={here??null} initialDest={gpsTarget} onBooked={onClose}/>}
             {app==="gigs"&&<GigsApp onStart={(a,l,s)=>{onStartJob(a,l,s);onClose();}}/>}
-            {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
+            {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}\n            {app==="travel"&&<CityTravelApp here={here??null} locations={locations} onShowOnMap={onShowOnMap} onBooked={p=>{onPlayerUpdate(p);onClose();}}/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
           </div>
         </div>}
@@ -215,6 +215,55 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
       <p className="text-center text-[10px] text-black/40">{mode==="walk"?"Walking is free.":mode==="car"?"No ride fare. Your owned vehicle is required.":"Ride fare is charged when confirmed."}</p>
     </>}
   </div>;
+}
+
+function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null;locations:Location[];onShowOnMap:(id:string)=>void;onBooked:(player:Player)=>void}){
+ const city=String(here?.city_id??"oasis");
+ const supported=city==="oasis"||city==="michael_city";
+ const destination=city==="oasis"?"michael_city":"oasis";
+ const destinationName=destination==="michael_city"?"MICHAEL CITY":"OASIS CITY";
+ const[mode,setMode]=useState<CityTransportMode>("flight");
+ const[busy,setBusy]=useState(false);
+ const terminalSlug=mode==="flight"?(city==="oasis"?"oasis-airport":"michael-airport"):mode==="transit"?(city==="oasis"?"bus-terminal":"michael-transit-hub"):(city==="oasis"?"oasis-train-station":"michael-train-station");
+ const terminal=locations.find(l=>String(l.slug)===terminalSlug&&String(l.city_id??"oasis")===city)??null;
+ const atTerminal=!!terminal&&String(terminal.id)===String(here?.id);
+ const options:[CityTransportMode,string,string,string][]=[
+  ["flight","Flight","₦18,000","5 min"],
+  ["transit","Intercity Transit","₦8,500","25 min"],
+  ["train","Train","₦12,000","15 min"],
+ ];
+ const book=async()=>{
+  if(!terminal){toast.error("The departure terminal is not available yet.");return;}
+  if(!atTerminal){toast.info("Travel to "+terminal.name+" before booking.");onShowOnMap(String(terminal.id));return;}
+  setBusy(true);
+  try{
+   const result=await bookCityTransport(destination,mode);
+   const updated=await getMyPlayer();
+   if(!updated)throw new Error("Your character could not be refreshed after booking.");
+   toast.success("Ticket booked · "+destinationName,{description:formatNaira(Number(result.fare))+" · "+result.eta_minutes+" min"});
+   onBooked(updated);
+  }catch(e){toast.error(e instanceof Error?e.message:"Unable to book this trip.");}
+  finally{setBusy(false);}
+ };
+ if(!supported)return <div className="p-4"><h3 className="text-base font-black">Intercity travel</h3><p className="mt-2 text-sm text-slate-500">Direct booking currently connects Oasis City and Michael City. Travel to either city terminal to use this service.</p></div>;
+ return <div className="p-3">
+  <div className="rounded-2xl bg-gradient-to-br from-[#102e45] to-[#254c73] p-4 text-white">
+   <div className="text-[10px] font-black uppercase tracking-widest text-sky-200">Intercity booking</div>
+   <div className="mt-2 flex items-center justify-between gap-2"><div><div className="text-[9px] text-white/55">FROM</div><b className="text-sm">{city==="oasis"?"OASIS CITY":"MICHAEL CITY"}</b></div><Plane size={20}/><div className="text-right"><div className="text-[9px] text-white/55">TO</div><b className="text-sm">{destinationName}</b></div></div>
+  </div>
+  <h3 className="mb-2 mt-4 text-[11px] font-black uppercase tracking-wider text-slate-500">Choose your transport</h3>
+  <div className="space-y-2">{options.map(([id,label,fare,eta])=><button key={id} type="button" onClick={()=>setMode(id)} className={"flex w-full items-center gap-3 rounded-xl border p-3 text-left "+(mode===id?"border-sky-600 bg-sky-50":"border-slate-200 bg-white")}>
+   <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-700">{id==="flight"?<Plane size={20}/>:id==="train"?<TrainFront size={20}/>:<Bus size={20}/>}</span>
+   <span className="min-w-0 flex-1"><b className="block text-sm">{label}</b><span className="text-[10px] text-slate-500">Estimated travel · {eta}</span></span><b className="text-sm">{fare}</b><span className={"h-4 w-4 rounded-full border "+(mode===id?"border-sky-600 bg-sky-600 ring-2 ring-sky-200":"border-slate-300")}/>
+  </button>)}</div>
+  <div className="mt-3 rounded-xl bg-slate-100 p-3">
+   <div className="text-[10px] font-bold text-slate-500">DEPARTURE TERMINAL</div>
+   <b className="mt-1 block text-sm">{terminal?.name??"Terminal not found"}</b>
+   <p className="mt-1 text-[10px] text-slate-500">{atTerminal?"You are at the correct departure terminal.":"You must be physically at this terminal before the server accepts a booking."}</p>
+  </div>
+  <button type="button" disabled={busy||!terminal} onClick={()=>void book()} className="mt-3 w-full rounded-xl bg-sky-700 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"Booking…":atTerminal?"Book ticket to "+destinationName:"Go to "+(terminal?.name??"terminal")}</button>
+  <p className="mt-2 text-center text-[9px] text-slate-400">Tickets are charged securely by the game server. Your character and inventory are preserved.</p>
+ </div>;
 }
 
 function ProfileApp({player,onPlayerUpdate}:{player:Player;onPlayerUpdate:(p:Player)=>void}){
