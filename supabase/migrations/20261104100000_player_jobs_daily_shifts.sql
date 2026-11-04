@@ -91,10 +91,11 @@ end $$;
 
 create or replace function public.lagos_job_start_shift()
 returns json language plpgsql security definer set search_path=public as $$
-declare pid uuid; j public.player_jobs; home_id uuid; sid uuid; today date; local_now timestamp; workplace_name text; v_started timestamptz; v_end timestamptz;
+declare pid uuid; j public.player_jobs; p public.players; home_id uuid; sid uuid; today date; local_now timestamp; workplace_name text; v_started timestamptz; v_end timestamptz; origin_city text; work_city text; origin_terminal uuid; destination_terminal uuid; cross_city boolean:=false;
 begin
  select id into pid from public.players where user_id=auth.uid() for update;
  if pid is null then raise exception 'Player not found'; end if;
+ select * into p from public.players where id=pid;
  local_now:=now() at time zone 'Africa/Lagos';today:=local_now::date;
  if local_now::time<time '09:00' or local_now::time>=time '11:00' then raise exception 'Your work start window is 9:00 AM–11:00 AM Lagos time.'; end if;
  select * into j from public.player_jobs where player_id=pid and active for update;
@@ -102,12 +103,22 @@ begin
  if j.last_worked_on=today or j.skipped_on=today then raise exception 'You have already handled today’s shift.'; end if;
  if exists(select 1 from public.player_job_shifts where player_id=pid and work_date=today) then raise exception 'You already started a shift today.'; end if;
  select h.location_id into home_id from public.player_homes ph join public.houses h on h.id=ph.house_id where ph.player_id=pid and ph.is_primary order by ph.created_at desc limit 1;
+ select coalesce(city_id,'oasis') into origin_city from public.locations where id=coalesce(p.location_id,home_id);
+ select coalesce(city_id,'oasis') into work_city from public.locations where id=j.workplace_location_id;
+ if origin_city is distinct from work_city and origin_city in ('oasis','michael_city') and work_city in ('oasis','michael_city') then
+  cross_city:=true;
+  select id into origin_terminal from public.locations where city_id=origin_city and slug=case origin_city when 'oasis' then 'bus-terminal' else 'michael-transit-hub' end and enabled=true limit 1;
+  select id into destination_terminal from public.locations where city_id=work_city and slug=case work_city when 'oasis' then 'bus-terminal' else 'michael-transit-hub' end and enabled=true limit 1;
+  if origin_terminal is null or destination_terminal is null then raise exception 'Your employee shuttle is unavailable. Please travel to your workplace city first.'; end if;
+  insert into public.city_transport_bookings(player_id,request_id,origin_city_id,destination_city_id,mode,origin_location_id,destination_location_id,fare,eta_minutes,status)
+  values(pid,gen_random_uuid(),origin_city,work_city,'transit',origin_terminal,destination_terminal,0,25,'arrived');
+ elsif origin_city is distinct from work_city then raise exception 'Your job is in a different city. Please travel there before your shift.'; end if;
  v_started:=now()+interval '7 seconds';v_end:=v_started+interval '30 minutes';
  insert into public.player_job_shifts(player_id,job_code,work_date,started_at,scheduled_end_at,home_location_id,workplace_location_id)
  values(pid,j.job_code,today,v_started,v_end,home_id,j.workplace_location_id) returning id into sid;
  update public.players set location_id=j.workplace_location_id,updated_at=now() where id=pid;
  select name into workplace_name from public.locations where id=j.workplace_location_id;
- return json_build_object('started',true,'shift_id',sid,'job_code',j.job_code,'job_title',j.job_title,'workplace_location_id',j.workplace_location_id,'workplace_name',workplace_name,'home_location_id',home_id,'started_at',v_started,'scheduled_end_at',v_end,'duration_seconds',1800,'base_pay',j.base_pay);
+ return json_build_object('started',true,'shift_id',sid,'job_code',j.job_code,'job_title',j.job_title,'workplace_location_id',j.workplace_location_id,'workplace_name',workplace_name,'home_location_id',home_id,'started_at',v_started,'scheduled_end_at',v_end,'duration_seconds',1800,'base_pay',j.base_pay,'cross_city_commute',cross_city);
 end $$;
 
 create or replace function public.lagos_job_skip_today()
