@@ -195,18 +195,18 @@ const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"];
 const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"];
 const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"];
 const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"];
-type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean};
+type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean;gender:"male"|"female"};
 const WALKERS:Walker[]=(()=>{
  const out:Walker[]=[];
  const side=EDGES.filter(e=>e.sidewalk&&e.poly.len>30&&e.kind!=="flyover");
  const jam=EDGES.filter(e=>e.jam&&e.poly.len>30);
  for(let i=0;i<16;i++){
   const e=side[(i*5+2)%side.length];
-  out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false});
+  out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false,gender:i%2===0?"female":"male"});
  }
  for(let i=0;i<6&&jam.length;i++){
   const e=jam[i%jam.length];
-  out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true});
+  out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true,gender:i%2===0?"female":"male"});
  }
  return out;
 })();
@@ -234,8 +234,8 @@ function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
  const{ref,speedRef,walking}=useEdgeWalker(w);
  return <group ref={ref}>{w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
   {simple
-  ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></>
-   :<PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
+  ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh>{w.gender==="female"&&<><mesh position={[0,1.28,-.08]}><sphereGeometry args={[.2,8,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[-.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh></>}</>
+   :<PlayerAvatar3D url={avatarUrlFor(w.gender)} gender={w.gender} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
  </group>;
 }
 function People({lite}:{lite:boolean}){
