@@ -78,6 +78,8 @@ end $$;
 revoke all on function public.lagos_return_home() from public,anon;
 grant execute on function public.lagos_return_home() to authenticated;
 grant select on public.lagos_character_slots to authenticated;
+create unique index if not exists city_npcs_name_location_uidx on public.city_npcs(name,location_id);
+
 insert into public.city_npcs(name,role,location_id,personality,avatar,gender) values
 ('Amara Okafor','Cafe owner','a1000000-0000-4000-8000-000000000001','warm and ambitious','female','female'),
 ('Tobi Adebayo','Security officer','a1000000-0000-4000-8000-000000000001','observant','male','male'),
@@ -97,4 +99,4 @@ insert into public.city_npcs(name,role,location_id,personality,avatar,gender) va
 ('Nneka Umeh','Creative director','93cba4ae-a07e-44ab-afdc-f58f67b65ee6','artistic','female','female'),
 ('Bola Martins','Resident','149b4127-8c96-4d9f-aefc-04d91a1a0851','friendly','female','female'),
 ('Chioma Nwankwo','Business owner','98f76c60-fa76-4c44-9c52-76249a487a66','ambitious','female','female')
-on conflict do nothing;
+on conflict(name,location_id) do nothing;
