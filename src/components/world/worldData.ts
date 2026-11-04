@@ -648,9 +648,9 @@ export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
 }
 function cumLen(p:Vec[]){let l=0;for(let i=1;i<p.length;i++)l+=dist(p[i],p[i-1]);return l;}
 export function pathAt(p:RidePath,s:number){
- const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]<c)k++;
- const a=p.pts[k-1],b=p.pts[k],seg=p.cum[k]-p.cum[k-1]||1,u=(c-p.cum[k-1])/seg;
- return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1],p.ys[k],u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
+ const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]!&&p.cum[k]!<c)k++;
+ const a=p.pts[k-1]!,b=p.pts[k]!,seg=p.cum[k]!-p.cum[k-1]!||1,u=(c-p.cum[k-1]!)/seg;
+ return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1]!,p.ys[k]!,u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
 }
 
 export const WALK_SPEED=2.4;

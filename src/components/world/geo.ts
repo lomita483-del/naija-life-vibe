@@ -620,7 +620,7 @@ export function buildWorldGeo():Chunk[]{
  for(const l of LANDMARKS){
   if(l.kind==="stadium")stadium(l);else if(l.kind==="airport")airport(l);else if(l.kind==="refinery")refinery(l);
   else if(l.kind==="station")station(l);else if(l.kind==="bus")bus(l);else if(l.kind==="gas")gas(l);
-  else if(l.kind==="beach")beach(l);else if(l.kind==="village")village(l);else if(l.id==="v_fish")fishing(l);
+  else if(l.kind==="beach")beach(l);else if(l.kind==="village"){village(l);if(l.id==="v_fish")fishing(l);}
  }
  churchMosque();trees();lamps();
  built=[...chunks.entries()].map(([key,g])=>{
