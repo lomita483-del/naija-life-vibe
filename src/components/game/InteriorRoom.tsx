@@ -58,7 +58,7 @@ function Shell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,z:number
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color={palette[0]}/></mesh>
   {[[0,7.4,19,.18],[0,-7.4,19,.18],[-9.4,0,.18,15],[9.4,0,.18,15]].map(([x,z,w,d],i)=><mesh key={i} position={[x,1.6,z]}><boxGeometry args={[w,3.2,d]}/><meshStandardMaterial color={palette[1]}/></mesh>)}
-  <mesh position={[0,3.15,0]}><boxGeometry args={[18.8,.12,14.8]}/><meshStandardMaterial color={palette[2]} transparent opacity={.35}/></mesh>
+  <mesh position={[0,3.15,0]}><boxGeometry args={[18.8,.12,14.8]}/><meshStandardMaterial color={palette[2]} transparent opacity={.35} side={THREE.BackSide}/></mesh>
   {/* rug, sofa and coffee table so the room reads as a lived-in home */}
   <mesh position={[0,.0,.8]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[5,3.2]}/><meshStandardMaterial color={tier>=3?"#8a5a44":"#6b4a3a"}/></mesh>
   <mesh position={[0,.45,2.2]}><boxGeometry args={[3.4,.9,1.1]}/><meshStandardMaterial color="#526c58"/></mesh>

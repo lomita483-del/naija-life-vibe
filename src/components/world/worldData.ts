@@ -66,7 +66,7 @@ function road(id:string,kind:RoadKind,a:string,b:string,mid:Vec[],o:{name?:strin
  const pts=o.pts??catmull(ctrl,o.per??6);
  const width=WIDTH[kind],poly=makePoly(pts);
  const y=pts.map(()=>0);
- if(kind==="flyover"){const H=5.4,R=34;pts.forEach((_,i)=>{const s=poly.cum[i];y[i]=H*smooth(0,R,s)*smooth(0,R,poly.len-s);});}
+ if(kind==="flyover"){const H=6.4,R=Math.min(26,poly.len/2-1);pts.forEach((_,i)=>{const s=poly.cum[i];y[i]=H*smooth(0,R,s)*smooth(0,R,poly.len-s);});}
  if(kind==="bridge")pts.forEach((_,i)=>{y[i]=.22*smooth(0,5,poly.cum[i])*smooth(0,5,poly.len-poly.cum[i]);});
  const off=laneOffset(kind,width);
  const f=makePoly(offsetPts(pts,off));
@@ -89,7 +89,75 @@ function roundabout(id:string,cx:number,cz:number,R:number,angles:number[]){
 /** Spoke leaving a roundabout node radially before it bends away. */
 const radial=(cx:number,cz:number,R:number,ang:number,out=10):Vec=>[cx+Math.cos(ang)*(R+out),cz+Math.sin(ang)*(R+out)];
 
+// ---- helpers that build roads and split them wherever they cross ---------------------------------
+let tee=0;
+function splitEdge(id:string,at:string){
+ const e=EDGE_BY_ID[id],n=NODES[at];
+ const hit=nearestOnPoly(e.poly,n.x,n.z);
+ const ptsA:Vec[]=[],ptsB:Vec[]=[];
+ e.pts.forEach((p,i)=>{if(e.poly.cum[i]<hit.s-.01)ptsA.push(p);else if(e.poly.cum[i]>hit.s+.01)ptsB.push(p);});
+ ptsA.push([n.x,n.z]);ptsB.unshift([n.x,n.z]);
+ EDGES.splice(EDGES.indexOf(e),1);delete EDGE_BY_ID[id];
+ NODES[e.a].edges=NODES[e.a].edges.filter(x=>x!==id);NODES[e.b].edges=NODES[e.b].edges.filter(x=>x!==id);
+ const o={name:e.name,jam:e.jam};
+ road(id+"a",e.kind,e.a,at,[],{...o,pts:ptsA});road(id+"b",e.kind,at,e.b,[],{...o,pts:ptsB});
+}
+/** Node at (or next to) a point: reuse a close node, else split the nearest ordinary road there. */
+function snap(p:Vec,tol=18):string{
+ for(const n of Object.values(NODES))if(n.kind!=="ring"&&Math.hypot(n.x-p[0],n.z-p[1])<9)return n.id;
+ let best:{e:Edge;h:ReturnType<typeof nearestOnPoly>}|null=null;
+ for(const e of EDGES){
+  if(e.kind==="ring"||e.kind==="flyover"||e.kind==="bridge")continue;
+  const h=nearestOnPoly(e.poly,p[0],p[1]);
+  if(h.d<tol&&(!best||h.d<best.h.d))best={e,h};
+ }
+ if(!best)throw new Error("street end is not near any road: "+p);
+ const{e,h}=best;
+ if(h.s<9)return e.a;if(h.s>e.poly.len-9)return e.b;
+ const id="T"+(++tee);node(id,h.x,h.z);splitEdge(e.id,id);return id;
+}
+function segHit(a:Vec,b:Vec,c:Vec,d:Vec):Vec|null{
+ const r=(b[0]-a[0])*(d[1]-c[1])-(b[1]-a[1])*(d[0]-c[0]);if(Math.abs(r)<1e-9)return null;
+ const t=((c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0]))/r,u=((c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0]))/r;
+ return t>0&&t<1&&u>0&&u<1?[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]:null;
+}
+/** A street along a curve: its ends snap onto roads (or stay loose with `free`), and it is cut into separate
+ *  edges with a real junction wherever it crosses another road. */
+function street(id:string,kind:RoadKind,ctrl:Vec[],o:{free?:"a"|"b"|"ab";name?:string}={}){
+ const first=ctrl[0],last=ctrl[ctrl.length-1];
+ const na=o.free==="a"||o.free==="ab"?node(id+"_a",first[0],first[1],"end"):snap(first);
+ const nb=o.free==="b"||o.free==="ab"?node(id+"_b",last[0],last[1],"end"):snap(last);
+ const pts=catmull([[NODES[na].x,NODES[na].z],...ctrl.slice(1,-1),[NODES[nb].x,NODES[nb].z]],6);
+ const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i],pts[i-1]));
+ // crossings with existing roads (flyovers pass overhead, bridges are over water)
+ const cuts:{s:number;p:Vec;edge:string}[]=[];
+ for(const e of EDGES){
+  if(e.kind==="flyover"||e.kind==="bridge"||e.kind==="ring")continue;
+  for(let i=1;i<pts.length;i++)for(let j=1;j<e.pts.length;j++){
+   const h=segHit(pts[i-1],pts[i],e.pts[j-1],e.pts[j]);
+   if(h&&!cuts.some(c=>Math.hypot(c.p[0]-h[0],c.p[1]-h[1])<6))cuts.push({s:cum[i-1]+dist(pts[i-1],h),p:h,edge:e.id});
+  }
+ }
+ cuts.sort((p,q)=>p.s-q.s);
+ const ids=[na];const at:number[]=[0];
+ for(const c of cuts){
+  if(c.s<10||c.s>cum[cum.length-1]-10)continue;
+  let nid=Object.values(NODES).find(n=>n.kind!=="ring"&&Math.hypot(n.x-c.p[0],n.z-c.p[1])<6)?.id;
+  if(!nid){nid="T"+(++tee);node(nid,c.p[0],c.p[1]);splitEdge(c.edge,nid);}
+  if(ids[ids.length-1]===nid)continue;
+  ids.push(nid);at.push(c.s);
+ }
+ ids.push(nb);at.push(cum[cum.length-1]);
+ for(let k=0;k<ids.length-1;k++){
+  const sl:Vec[]=[[NODES[ids[k]].x,NODES[ids[k]].z]];
+  for(let i=0;i<pts.length;i++)if(cum[i]>at[k]+.5&&cum[i]<at[k+1]-.5)sl.push(pts[i]);
+  sl.push([NODES[ids[k+1]].x,NODES[ids[k+1]].z]);
+  road(ids.length>2?`${id}_${k}`:id,kind,ids[k],ids[k+1],[],{pts:sl,name:o.name??id});
+ }
+}
+
 // ---- the network -------------------------------------------------------------------------------
+// A few long arterials cross at one roundabout; a ring road round the centre; short suburban streets leave the ring.
 export const RB={x:30,z:0,R:14};
 const rb=roundabout("unity",RB.x,RB.z,RB.R,[0,-Math.PI/2,Math.PI,Math.PI/2]);
 const rbE=rb.at(0),rbN=rb.at(-Math.PI/2),rbW=rb.at(Math.PI),rbS=rb.at(Math.PI/2);
@@ -103,13 +171,6 @@ road("E3","arterial","F2","SG",[[118,-60]],{name:"Stadium Road"});
 node("NJ",34,-64);node("AJ",36,-104);
 road("N1","arterial",rbN,"NJ",[radial(RB.x,RB.z,RB.R,-Math.PI/2,10),[36,-34]],{name:"North Boulevard"});
 road("N2","arterial","NJ","AJ",[[30,-86]],{name:"Airport Road"});
-// Ring road East (passes under the flyover)
-node("X0",60,-58);node("XA",92,-26);node("XB",80,22);node("XC",58,56);node("XJ",40,72);
-road("X1","arterial","NJ","X0",[[46,-66]],{name:"Ring Road"});
-road("X2","arterial","X0","XA",[[80,-50]],{name:"Ring Road"});
-road("X3","arterial","XA","XB",[[90,-2]],{name:"Ring Road"});
-road("X4","arterial","XB","XC",[[72,40]],{name:"Ring Road"});
-road("X5","arterial","XC","XJ",[[50,66]],{name:"Ring Road"});
 // South Avenue to the station and the beach
 node("SJ1",40,40);node("SJ2",32,56);node("SJ3",30,74);node("STJ",32,100);node("BCH",44,166,"end");
 road("S1","arterial",rbS,"SJ1",[radial(RB.x,RB.z,RB.R,Math.PI/2,10),[36,26]],{name:"South Avenue",jam:true});
@@ -117,33 +178,12 @@ road("S2","arterial","SJ1","SJ2",[[38,48]],{name:"South Avenue"});
 road("S3","arterial","SJ2","SJ3",[[29,66]],{name:"South Avenue"});
 road("S4","arterial","SJ3","STJ",[[28,88]],{name:"South Avenue"});
 road("S5","arterial","STJ","BCH",[[34,130],[40,150]],{name:"Beach Road"});
-road("XJ_S","arterial","XJ","SJ3",[],{name:"Link Road"});
-// Station, refinery and beach branches
-node("STN",64,104,"end");
-road("ST1","street","STJ","STN",[[46,98]],{name:"Station Road"});
-node("RG",156,92,"end");node("RJ",110,80);
-road("C1","arterial","XC","RJ",[[84,62]],{name:"Refinery Road"});
-road("C2","arterial","RJ","RG",[[134,90]],{name:"Refinery Road"});
 // West road across the river to the villages
 node("WJ",-34,0);node("WB1",-70,1);node("WB2",-118,-2);node("VJ",-140,-6);
 road("W1","arterial",rbW,"WJ",[radial(RB.x,RB.z,RB.R,Math.PI,10),[-6,6]],{name:"Western Avenue"});
 road("W2","arterial","WJ","WB1",[[-52,-4]],{name:"Western Avenue"});
 road("WB","bridge","WB1","WB2",[[-94,0]],{name:"Carter Bridge"});
 road("W3","arterial","WB2","VJ",[[-128,-5]],{name:"Western Avenue"});
-// Market, bus station and links
-node("MJ",-40,44);node("MKT",-86,84,"end");node("BSJ",-8,60,"end");node("SBJ",29,66);
-road("M1","street","WJ","MJ",[[-36,22]],{name:"Market Road"});
-road("M2","street","MJ","MKT",[[-60,62],[-72,76]],{name:"Market Road"});
-road("B1","street","SBJ","BSJ",[[12,63]],{name:"Bus Link"});
-road("B2","street","MJ","BSJ",[[-26,52]],{name:"Bus Link"});
-// connect S3 at SBJ position by splitting S2/S3 junction: SBJ sits on S3 (see below)
-// Residential streets
-node("EJ",36,26);
-road("L1","street","EJ","XB",[[56,30]],{name:"Lekki Close"});
-node("NE1",36,-32);
-road("L2","street","NE1","XA",[[66,-40],[82,-34]],{name:"Ikoyi Close"});
-node("NW1",-6,-30,"end");
-road("L3","street","WJ","NW1",[[-24,-14]],{name:"Yaba Street"});
 // Villages (dirt roads)
 node("V2",-182,-14,"end");node("V3",-136,-64,"end");node("V4",-168,26,"end");
 road("V1","dirt","VJ","V2",[[-158,-26],[-176,-24]],{name:"Village Loop"});
@@ -157,85 +197,30 @@ road("F_W","dirt","BCH","FV2",[[20,166],[4,160]],{name:"Beach Road"});
 node("AP1",78,-104,"end");
 road("A1","street","AJ","AP1",[[56,-100]],{name:"Terminal Loop"});
 
-function splitEdge(id:string,at:string){
- const e=EDGE_BY_ID[id],n=NODES[at];
- const hit=nearestOnPoly(e.poly,n.x,n.z);
- const ptsA:Vec[]=[],ptsB:Vec[]=[];
- e.pts.forEach((p,i)=>{if(e.poly.cum[i]<hit.s-.01)ptsA.push(p);else if(e.poly.cum[i]>hit.s+.01)ptsB.push(p);});
- ptsA.push([n.x,n.z]);ptsB.unshift([n.x,n.z]);
- EDGES.splice(EDGES.indexOf(e),1);delete EDGE_BY_ID[id];
- NODES[e.a].edges=NODES[e.a].edges.filter(x=>x!==id);NODES[e.b].edges=NODES[e.b].edges.filter(x=>x!==id);
- const o={name:e.name,jam:e.jam};
- road(id+"a",e.kind,e.a,at,[],{...o,pts:ptsA});road(id+"b",e.kind,at,e.b,[],{...o,pts:ptsB});
-}
-splitEdge("S3","SBJ");
-splitEdge("N1","NE1");
-
-// ---- more streets, snapped onto the roads that already exist ------------------------------------------
-let tee=0;
-/** Node at (or next to) a point: reuse a close node, else split the nearest ordinary road there. */
-function snap(p:Vec,tol=18):string{
- for(const n of Object.values(NODES))if(n.kind!=="ring"&&Math.hypot(n.x-p[0],n.z-p[1])<7)return n.id;
- let best:{e:Edge;h:ReturnType<typeof nearestOnPoly>}|null=null;
- for(const e of EDGES){
-  if(e.kind==="ring"||e.kind==="flyover"||e.kind==="bridge")continue;
-  const h=nearestOnPoly(e.poly,p[0],p[1]);
-  if(h.d<tol&&(!best||h.d<best.h.d))best={e,h};
- }
- if(!best)throw new Error("street end is not near any road: "+p);
- const{e,h}=best;
- if(h.s<9)return e.a;if(h.s>e.poly.len-9)return e.b;
- const id="T"+(++tee);node(id,h.x,h.z);splitEdge(e.id,id);return id;
-}
-/** Street between two existing roads (or a cul-de-sac when `free` names a loose end). */
-function street(id:string,kind:RoadKind,ctrl:Vec[],o:{free?:"a"|"b"|"ab";name?:string}={}){
- const first=ctrl[0],last=ctrl[ctrl.length-1];
- const a=o.free==="a"||o.free==="ab"?node(id+"_a",first[0],first[1],"end"):snap(first);
- const b=o.free==="b"||o.free==="ab"?node(id+"_b",last[0],last[1],"end"):snap(last);
- road(id,kind,a,b,ctrl.slice(1,-1),{name:o.name??id});
-}
-// downtown
-street("D1","street",[[35,-30],[14,-32],[-8,-26],[-22,-6]],{name:"Marina Street"});
-street("D2","street",[[-12,8],[-6,28],[14,40],[38,40]],{name:"Broad Street"});
-street("D3","street",[[40,50],[56,52],[72,44]],{name:"Allen Avenue"});
-street("D4","street",[[58,-4],[66,10],[74,20]],{name:"Gbagada Road"});
-street("D5","street",[[36,-48],[52,-52],[64,-56]],{name:"Ikoyi Road"});
-street("D6","street",[[8,-13],[3,-20],[3,-30]],{name:"Tafawa Street"});
-street("D7","street",[[-26,0],[-26,-24],[-32,-40]],{free:"b",name:"Surulere Street"});
-street("D8","street",[[-52,0],[-60,12],[-52,24],[-40,28]],{name:"Obalende Street"});
-street("D9","street",[[-52,-4],[-58,-24],[-48,-42],[-30,-52]],{free:"b",name:"Ebute Street"});
-street("D10","street",[[38,-2],[44,10],[47,28]],{name:"Awolowo Road"});
-// north / airport side
-street("N3","street",[[32,-90],[52,-90],[70,-80],[88,-60]],{name:"Ikeja Road"});
-street("N4","street",[[34,-72],[16,-76],[-4,-84]],{free:"b",name:"Maryland Street"});
-street("N5","street",[[60,-60],[64,-70],[67,-81]],{name:"Alausa Street"});
-// south / west of the avenue
-street("S6","street",[[28,84],[8,88],[-16,94],[-40,100]],{free:"b",name:"Mushin Road"});
-street("S7","street",[[-36,44],[-48,56],[-60,66]],{name:"Itire Street"});
-street("S8","street",[[31,68],[48,74],[60,66]],{name:"Surulere Close"});
-street("S9","street",[[30,100],[10,104],[-12,108]],{free:"b",name:"Oshodi Street"});
-// market quarter
-street("K1","street",[[-74,76],[-88,62],[-106,68],[-110,86],[-96,94]],{free:"b",name:"Balogun Street"});
-street("K2","street",[[-64,64],[-70,50],[-86,44]],{free:"b",name:"Idumota Street"});
-// east / refinery side
-street("E4","street",[[84,64],[94,50],[104,38]],{free:"b",name:"Apapa Road"});
-street("E5","street",[[100,82],[96,98],[80,110]],{free:"b",name:"Port Road"});
-street("E6","street",[[78,22],[96,30],[112,24],[126,10]],{free:"b",name:"Victoria Island Road"});
-// newer quarters on the empty flat land
-street("E7","street",[[104,38],[116,52],[130,58],[146,52]],{free:"b",name:"Lekki Road"});
-street("E8","street",[[112,24],[128,-2],[144,-18],[158,-34]],{free:"b",name:"Stadium Link"});
-street("NW1","street",[[-30,-52],[-44,-68],[-58,-82],[-58,-90]],{free:"b",name:"Yaba Road"});
-street("NW2","street",[[-4,-84],[-14,-96],[-24,-104]],{free:"b",name:"Agege Street"});
-// villages: lanes
-street("VL1","dirt",[[-152,14],[-160,34],[-176,40]],{free:"b",name:"Village Lane"});
-street("VL2","dirt",[[-158,-26],[-150,-44],[-146,-62]],{free:"b",name:"Village Lane"});
-street("VL3","dirt",[[-134,-50],[-120,-60],[-114,-76]],{free:"b",name:"Village Lane"});
-street("VL4","dirt",[[104,150],[112,138],[124,132]],{free:"b",name:"Fisher Lane"});
-street("VL5","dirt",[[70,164],[74,148],[88,142]],{free:"b",name:"Fisher Lane"});
+// Ring Road: one smooth loop round the centre, crossing each arterial at a junction
+street("R1","arterial",[[-34,0],[-38,-24],[-26,-44],[0,-50],[34,-48],[56,-44],[66,-28],[64,-6]],{name:"Ring Road"});
+street("R2","arterial",[[64,-6],[66,18],[58,38],[38,48],[4,48],[-24,44],[-37,24],[-34,0]],{name:"Ring Road"});
+// Refinery Road, Station Road and the bus, market and beach spurs
+node("RG",156,92,"end");node("RJ",110,80);node("STN",64,104,"end");node("MKT",-86,84,"end");node("BSJ",-8,62,"end");
+street("C1","arterial",[[60,42],[84,62],[110,80]],{name:"Refinery Road"});
+road("C2","arterial","RJ","RG",[[134,90]],{name:"Refinery Road"});
+street("ST1","street",[[32,100],[46,98],[64,104]],{free:"b",name:"Station Road"});
+street("M2","street",[[-30,45],[-50,58],[-70,74],[-86,84]],{free:"b",name:"Market Road"});
+street("B1","street",[[-8,48],[-8,62]],{free:"b",name:"Bus Link"});
+// Suburban streets: a few long, gently curved roads that end in cul-de-sacs
+street("O1","street",[[-12,-50],[-16,-72],[-28,-94]],{free:"b",name:"Maryland Street"});
+street("O2","street",[[33,-80],[54,-86],[76,-82]],{free:"b",name:"Ikeja Road"});
+street("O3","street",[[64,18],[88,24],[110,20],[130,8]],{free:"b",name:"Lekki Road"});
+street("O4","street",[[-37,22],[-58,16],[-80,20]],{free:"b",name:"Obalende Street"});
+street("O5","street",[[-36,-22],[-58,-26],[-78,-40],[-86,-62]],{free:"b",name:"Ebute Street"});
+street("O6","street",[[28,82],[6,88],[-20,92],[-44,100]],{free:"b",name:"Mushin Road"});
+street("O7","street",[[31,70],[52,76],[70,70]],{free:"b",name:"Surulere Close"});
+street("O8","street",[[100,66],[116,48],[134,36]],{free:"b",name:"Apapa Road"});
+street("O9","street",[[104,150],[112,138],[124,132]],{free:"b",name:"Fisher Lane"});
 
 // ---- generated side streets: curved cul-de-sacs grow off the main roads wherever there is flat dry land ------
 export function clearFromRoads(x:number,z:number,min:number,skip?:string){
- for(const e of EDGES){if(e.id===skip)continue;if(nearestOnPoly(e.poly,x,z).d<min+e.width/2){(GROW_STATS as any)['by_'+e.id]=((GROW_STATS as any)['by_'+e.id]||0)+1;return false;}}
+ for(const e of EDGES){if(e.id===skip)continue;if(nearestOnPoly(e.poly,x,z).d<min+e.width/2)return false;}
  return true;
 }
 export function clearOfSetPieces(x:number,z:number,pad:number){
@@ -243,40 +228,6 @@ export function clearOfSetPieces(x:number,z:number,pad:number){
  if(nearestOnPoly(RAIL,x,z).d<12+pad)return false;
  if(nearestOnPoly(makePoly([[RUNWAY.x0,RUNWAY.z0],[RUNWAY.x1,RUNWAY.z1]]),x,z).d<RUNWAY.w/2+16+pad)return false;
  return true;
-}
-export const GROW_STATS:Record<string,number>={};
-function growStreets(){
- let made=0;
- const parents=EDGES.filter(e=>e.kind==="arterial"||e.kind==="street").sort((a,b)=>a.id<b.id?-1:1);
- for(const par of parents){
-  const L=par.poly.len;
-  for(let s=par.trimA+8;s<L-par.trimB-8;s+=11)for(const side of [1,-1] as const){
-   if(made>=190)break;
-   if(rnd(`grow:${par.id}:${Math.round(s)}:${side}`)<.25)continue;
-   const at=polyAt(par.poly,s),n=rightOf(at.tx,at.tz);
-   // try a few headings / lengths until one fits on the land
-   for(let attempt=0;attempt<4;attempt++){
-    const key=`grow:${par.id}:${Math.round(s)}:${side}:${attempt}`;
-    const ang=(rnd(key+"a")-.5)*.9,ca=Math.cos(ang),sa=Math.sin(ang);
-    const dx=(n[0]*ca-n[1]*sa)*side,dz=(n[0]*sa+n[1]*ca)*side;
-    const len=(34-attempt*5)+rnd(key+"l")*30,bend=(rnd(key+"b")-.5)*24;
-    const start:Vec=[at.x,at.z],ctrl:Vec[]=[start];
-    let why="";
-    for(let k=1;k<=3&&!why;k++){
-     const t=k/3,x=start[0]+dx*len*t+(-dz)*bend*t*t,z=start[1]+dz*len*t+dx*bend*t*t;
-     why=!isBuildable(x,z,4)?"terrain":!clearOfSetPieces(x,z,4)?"setpiece":!clearFromRoads(x,z,k===1?9:12,k===1?par.id:undefined)?"road":"";
-     ctrl.push([x,z]);
-    }
-    if(why){GROW_STATS[why]=(GROW_STATS[why]||0)+1;continue;}
-    // also keep the whole spline clear of every other road
-    const sp=catmull(ctrl,6);
-    if(sp.slice(3).some(q=>!clearFromRoads(q[0],q[1],9,par.id))){GROW_STATS.spline=(GROW_STATS.spline||0)+1;continue;}
-    const vil=LANDMARKS.some(l=>l.kind==="village"&&Math.hypot(at.x-l.x,at.z-l.z)<l.r+22);
-    street(`G${++made}`,vil?"dirt":"street",ctrl,{free:"b",name:"Close "+made});
-    break;
-   }
-  }
- }
 }
 export const EDGE_LIST=EDGES;
 export const nodeDegree=(id:string)=>NODES[id].edges.length;
@@ -353,7 +304,6 @@ function applyTrims(){
  }
 }
 applyTrims();
-growStreets();
 // ---- derived: trims at junctions, node kinds ---------------------------------------------------
 applyTrims();
 for(const n of Object.values(NODES))if(n.kind==="junction"&&n.edges.length===1)n.kind="end";
@@ -387,7 +337,7 @@ const rej=(k:string)=>{PLOT_STATS[k]=(PLOT_STATS[k]||0)+1;};
  const taken:{x:number;z:number;r:number}[]=[];
  for(const e of EDGES){
   if(e.kind!=="arterial"&&e.kind!=="street"&&e.kind!=="dirt")continue;
-  const pitch=e.kind==="dirt"?8.6:e.kind==="street"?9:9.6;
+  const pitch=e.kind==="dirt"?8.4:e.kind==="street"?8.8:9.2;
   for(let s=e.trimA+4;s<e.poly.len-e.trimB-4;s+=pitch)for(const side of [1,-1] as const){
    const key=`${e.id}:${Math.round(s)}:${side}`,rr=rnd(key);
    const at=polyAt(e.poly,s),n=rightOf(at.tx,at.tz);
@@ -434,7 +384,7 @@ export const FILLERS:Filler[]=(function(){
  };
  // second row
  for(const p of PLOTS){
-  if(p.type==="market"||rnd(p.id+"f")<.25)continue;
+  if(p.type==="market"||rnd(p.id+"f")<.1)continue;
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),back=p.d/2+6.2;
   const x=p.x-fx*back,z=p.z-fz*back,hut=p.zone==="village";
   tryAdd("f"+p.id,x,z,hut?4.4:8,hut?4.4:7,p.yaw,hut?"hut":p.zone==="downtown"&&rnd(p.id+"t")<.5?"mid":"house",hut?1:p.zone==="downtown"?2+Math.floor(rnd(p.id+"h")*3):1+Math.floor(rnd(p.id+"h")*2),p.zone);
@@ -449,9 +399,9 @@ export const FILLERS:Filler[]=(function(){
   }
  }
  // loose suburbs on the flat land between the roads
- for(let i=0;i<700;i++){
+ for(let i=0;i<2200;i++){
   const x=(rnd(`sx${i}`)-.5)*WORLD.rx*1.7,z=(rnd(`sz${i}`)-.5)*WORLD.rz*1.7;
-  const near=Math.hypot(x-RB.x,z-RB.z);if(near>150||near<48)continue;
+  const near=Math.hypot(x-RB.x,z-RB.z);if(near>185||near<40)continue;
   if(!isBuildable(x,z,6))continue;
   // face the nearest road
   let best:{d:number;x:number;z:number}|null=null;
@@ -648,9 +598,9 @@ export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
 }
 function cumLen(p:Vec[]){let l=0;for(let i=1;i<p.length;i++)l+=dist(p[i],p[i-1]);return l;}
 export function pathAt(p:RidePath,s:number){
- const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]!&&p.cum[k]!<c)k++;
- const a=p.pts[k-1]!,b=p.pts[k]!,seg=p.cum[k]!-p.cum[k-1]!||1,u=(c-p.cum[k-1]!)/seg;
- return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1]!,p.ys[k]!,u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
+ const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]<c)k++;
+ const a=p.pts[k-1],b=p.pts[k],seg=p.cum[k]-p.cum[k-1]||1,u=(c-p.cum[k-1])/seg;
+ return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1],p.ys[k],u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
 }
 
 export const WALK_SPEED=2.4;
@@ -694,9 +644,6 @@ export function anchorOfPoint(p:Vec):Anchor{
 }
 export const tripSeconds=(from:Vec,to:Vec,mode:string)=>ridePlan(anchorOfPoint(from),anchorOfPoint(to),mode).total;
 
-// ===================================================================================================
-// Walking and driving freely: where may a person (or a car) stand?
-// ===================================================================================================
 const SOLIDS=[...PLOTS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw})),...FILLERS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw}))];
 function insideSolid(x:number,z:number,pad:number){
  for(const b of SOLIDS){
@@ -720,17 +667,23 @@ export function canStand(x:number,z:number,pad=.5):boolean{
  return true;
 }
 /** Height of the surface a person stands on at (x,z): pavement, asphalt, or grass. */
-export function surfaceY(x:number,z:number):number{
- let best=.0;
- for(const e of EDGES){
-  if(e.kind==="flyover")continue;
-  const h=nearestOnPoly(e.poly,x,z);
-  if(h.d<e.width/2)return e.kind==="bridge"?.26:ROAD_Y;
-  if(h.d<e.width/2+SIDEWALK_W&&e.sidewalk)best=PAVE_Y;
- }
- return best;
-}
+/** Height of the walkable surface at x,z. `cur` is the height you are already at: it decides between the deck of a flyover
+ * and the road underneath it (the ring road runs straight under the Eko Flyover). */
 const ROAD_Y=.04,PAVE_Y=.14;
+export function surfaceY(x:number,z:number,cur=0):number{
+ let ground=0,deck:number|null=null,bridge=false;
+ for(const e of EDGES){
+  const h=nearestOnPoly(e.poly,x,z);
+  if(e.kind==="flyover"||e.kind==="bridge"){
+   if(h.d<e.width/2){const y=edgeY(e,h.s)+ROAD_Y;if(e.kind==="bridge"){deck=y;bridge=true;}else if(deck===null||Math.abs(y-cur)<Math.abs(deck-cur))deck=y;}
+   continue;
+  }
+  if(h.d<e.width/2)ground=Math.max(ground,ROAD_Y);
+  else if(h.d<e.width/2+SIDEWALK_W&&e.sidewalk)ground=Math.max(ground,PAVE_Y);
+ }
+ if(deck!==null&&(bridge||Math.abs(deck-cur)<1.7))return deck;
+ return ground;
+}
 /** Nearest location door within `r` of a point (for "Enter" prompts). */
 export function nearestDoor(x:number,z:number,doors:{id:string;p:Vec}[],r=7){
  let best:{id:string;d:number}|null=null;
