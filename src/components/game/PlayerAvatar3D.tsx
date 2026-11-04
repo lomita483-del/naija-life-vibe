@@ -45,7 +45,8 @@ function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:st
  return <group ref={ref} scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}>
   <mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.28,.78,5,9]}/><meshStandardMaterial color={shirt}/></mesh>
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
-  <mesh position={[0,1.62,0]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>\n  {gender==="female"&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}
+  <mesh position={[0,1.62,0]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
+  {gender==="female"&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}
   {name&&<Html position={[0,2,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}
   {selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}
  </group>;
@@ -114,11 +115,20 @@ function applyClothes(mat:THREE.MeshStandardMaterial,colors:{top:string;bottom:s
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=shader.vertexShader
-   .replace("#include <common>","#include <common>\nattribute vec3 clothMask;\nvarying vec3 vCloth;")
-   .replace("#include <begin_vertex>","#include <begin_vertex>\nvCloth = clothMask;");
+   .replace("#include <common>","#include <common>
+attribute vec3 clothMask;
+varying vec3 vCloth;")
+   .replace("#include <begin_vertex>","#include <begin_vertex>
+vCloth = clothMask;");
   shader.fragmentShader=shader.fragmentShader
-   .replace("#include <common>","#include <common>\nvarying vec3 vCloth;\nuniform vec3 uTop;\nuniform vec3 uBottom;\nuniform vec3 uShoes;")
-   .replace("#include <map_fragment>","#include <map_fragment>\nfloat clothSum = vCloth.x + vCloth.y + vCloth.z;\ndiffuseColor.rgb = diffuseColor.rgb * (1.0 - clothSum) + uTop * vCloth.x + uBottom * vCloth.y + uShoes * vCloth.z;");
+   .replace("#include <common>","#include <common>
+varying vec3 vCloth;
+uniform vec3 uTop;
+uniform vec3 uBottom;
+uniform vec3 uShoes;")
+   .replace("#include <map_fragment>","#include <map_fragment>
+float clothSum = vCloth.x + vCloth.y + vCloth.z;
+diffuseColor.rgb = diffuseColor.rgb * (1.0 - clothSum) + uTop * vCloth.x + uBottom * vCloth.y + uShoes * vCloth.z;");
  };
  mat.customProgramCacheKey=()=>"character-clothes-v1";
  mat.needsUpdate=true;
