@@ -79,6 +79,6 @@ export function NeedsSheet({state,players,initialTab="Needs",busy,onClose,onStar
 }
 
 /** The smartphone: lock screen, home screen and apps (bank, messages, maps, rides, gigs, contacts). */
-export function PhoneSheet({player,locations,nearby,balance,onClose,onTransfer,onStartJob,onShowOnMap,onPlayerUpdate}:{player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;onTransfer:(id:string,amount:number)=>Promise<void>;onStartJob:(action:string,label:string,seconds:number)=>void;onShowOnMap:(locationId:string)=>void;onPlayerUpdate:(player:Player)=>void}){
-  return <Phone player={player} locations={locations} nearby={nearby} balance={balance} onClose={onClose} onTransfer={onTransfer} onStartJob={onStartJob} onShowOnMap={onShowOnMap} onPlayerUpdate={onPlayerUpdate}/>;
+export function PhoneSheet({player,locations,nearby,balance,onClose,onTransfer,onShowOnMap,onPlayerUpdate}:{player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;onTransfer:(id:string,amount:number)=>Promise<void>;onShowOnMap:(locationId:string)=>void;onPlayerUpdate:(player:Player)=>void}){
+  return <Phone player={player} locations={locations} nearby={nearby} balance={balance} onClose={onClose} onTransfer={onTransfer} onShowOnMap={onShowOnMap} onPlayerUpdate={onPlayerUpdate}/>;
 }
