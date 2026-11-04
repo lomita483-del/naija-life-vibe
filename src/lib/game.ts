@@ -18,6 +18,7 @@ export type CityNpc = {
   location_id: string;
   personality: string;
   avatar: string | null;
+  gender?: "male" | "female";
 };
 
 export type LifeIdentity = {
@@ -206,7 +207,7 @@ export async function attemptCrime(crimeType: "pickpocket" | "bank_robbery" | "v
 }
 
 export async function getCityNpcs(locationId?: string): Promise<CityNpc[]> {
-  let query = (supabase.from as any)("city_npcs").select("id,name,role,location_id,personality,avatar").order("name");
+  let query = (supabase.from as any)("city_npcs").select("id,name,role,location_id,personality,avatar,gender").order("name");
   if (locationId) query = query.eq("location_id", locationId);
   const { data, error } = await query;
   if (error) throw error;
@@ -310,3 +311,15 @@ export async function payWeeklyRent() {
   if (error) throw error;
   return data as { paid: boolean; amount: number; paid_until?: string; message: string };
 }
+
+
+export async function saveCharacterSlot(slot:number,input:{displayName:string;gender:string;skin:string;hairStyle:string;hairColor:string;shirtColor:string;outfitStyle:string}){
+ const{data,error}=await (supabase.rpc as any)("lagos_character_slot",{_action:"save",_slot:slot,_display_name:input.displayName,_gender:input.gender,_skin_tone:input.skin,_hair_style:input.hairStyle,_hair_color:input.hairColor,_shirt_color:input.shirtColor,_outfit_style:input.outfitStyle});
+ if(error)throw error;return data;
+}
+export async function loadCharacterSlot(slot:number){
+ const{data,error}=await (supabase.rpc as any)("lagos_character_slot",{_action:"load",_slot:slot});
+ if(error)throw error;return data;
+}
+
+export async function returnHome(){const{data,error}=await (supabase.rpc as any)("lagos_return_home");if(error)throw error;return data as {location_id:string;location_name:string};}

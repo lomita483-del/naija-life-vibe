@@ -195,18 +195,18 @@ const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"];
 const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"];
 const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"];
 const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"];
-type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean};
+type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean;gender:"male"|"female"};
 const WALKERS:Walker[]=(()=>{
  const out:Walker[]=[];
  const side=EDGES.filter(e=>e.sidewalk&&e.poly.len>30&&e.kind!=="flyover");
  const jam=EDGES.filter(e=>e.jam&&e.poly.len>30);
  for(let i=0;i<16;i++){
   const e=side[(i*5+2)%side.length];
-  out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false});
+  out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false,gender:i%2===0?"female":"male"});
  }
  for(let i=0;i<6&&jam.length;i++){
   const e=jam[i%jam.length];
-  out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true});
+  out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true,gender:i%2===0?"female":"male"});
  }
  return out;
 })();
@@ -234,8 +234,8 @@ function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
  const{ref,speedRef,walking}=useEdgeWalker(w);
  return <group ref={ref}>{w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
   {simple
-  ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></>
-   :<PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
+  ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh>{w.gender==="female"&&<><mesh position={[0,1.28,-.08]}><sphereGeometry args={[.2,8,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[-.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh></>}</>
+   :<PlayerAvatar3D url={avatarUrlFor(w.gender)} gender={w.gender} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
  </group>;
 }
 function People({lite}:{lite:boolean}){
@@ -248,7 +248,7 @@ function People({lite}:{lite:boolean}){
 // Villagers: procedurally dressed figures going about the village lanes —
 // wrappers, head ties, baskets and bundles, elders with walking sticks.
 // ---------------------------------------------------------------------------
-type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean};
+type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean;gender:"male"|"female";hair:string};
 const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"];
 const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"];
 const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"];
@@ -257,7 +257,7 @@ const VILLAGERS:Villager[]=(()=>{
  const lanes=EDGES.filter(e=>e.kind==="dirt"&&e.poly.len>18&&LANDMARKS.some(l=>l.kind==="village"&&nearestOnPoly(e.poly,l.x,l.z).d<l.r+34));
  for(let i=0;i<18&&lanes.length;i++){
   const e=lanes[i%lanes.length],span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
-  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0});
+  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0,gender:i%2===0?"female":"male",hair:["#171513","#38251d","#5a3325"][i%3]});
  }
  return out;
 })();
@@ -268,6 +268,7 @@ function VillagerFigure({v}:{v:Villager}){
   <mesh castShadow position={[0,.72*h,0]}><coneGeometry args={[.4,1,8,1,true]}/><meshStandardMaterial color={v.wrap} side={THREE.DoubleSide} roughness={.9}/></mesh>
   <mesh position={[0,1.26*h,0]}><capsuleGeometry args={[.16,.48,4,8]}/><meshStandardMaterial color={v.top}/></mesh>
   <mesh position={[0,1.64*h,0]}><sphereGeometry args={[.155,10,8]}/><meshStandardMaterial color={v.skin}/></mesh>
+  {v.gender==="female"&&<><mesh position={[0,1.53*h,-.08]}><sphereGeometry args={[.18,9,7]}/><meshStandardMaterial color={v.hair}/></mesh><mesh position={[-.14,1.53*h,0]}><capsuleGeometry args={[.055,.3,4,7]}/><meshStandardMaterial color={v.hair}/></mesh><mesh position={[.14,1.53*h,0]}><capsuleGeometry args={[.055,.3,4,7]}/><meshStandardMaterial color={v.hair}/></mesh></>}
   <mesh position={[0,1.76*h,0]}><cylinderGeometry args={[.185,.19,.13,8]}/><meshStandardMaterial color="#1c1b1a"/></mesh>
   <mesh position={[.04,1.86*h,0]}><sphereGeometry args={[.07,6,5]}/><meshStandardMaterial color={v.wrap}/></mesh>
   {v.elder&&<mesh position={[0,1.6*h,.42]}><boxGeometry args={[.05,.9,.05]}/><meshStandardMaterial color="#6a5438"/></mesh>}
@@ -325,14 +326,15 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   dt=Math.min(dt,.05);
   const me=pos.current;
   if(moving){
-   oc.visible=false;
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
     const from=anchorOfPoint(lastIdle.current);
     planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
    }
    const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
-   c.visible=s.car.visible;c.position.set(s.car.x,s.car.y+.04,s.car.z);c.rotation.y=s.car.yaw;
+   const personalCar=rideMode==="car";
+   c.visible=!personalCar&&s.car.visible;oc.visible=personalCar&&s.car.visible;
+   const activeCar=personalCar?oc:c;activeCar.position.set(s.car.x,s.car.y+.04,s.car.z);activeCar.rotation.y=s.car.yaw;
    p.visible=s.person.visible;p.position.set(s.person.x,PAVE,s.person.z);
    faceAngle(p,s.person.yaw,dt,12);
    speedRef.current=s.person.walking?WALK_SPEED:0;
@@ -396,7 +398,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
   <group ref={ownCar} visible={false}><Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/></group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
-   <PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
+   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
   </group>
  </>;
 }

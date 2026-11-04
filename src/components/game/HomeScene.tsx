@@ -67,8 +67,8 @@ function HomeWorld({player,tier,position,setPosition,selected,setSelected,camera
  </>;
 }
 
-export function HomeScene({player,housingTier,onExit,onAction,action,progress,onCancel}:{player:Player;housingTier:number;onExit:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:Activity|null;progress:number;onCancel:()=>void}){
- const[position,setPosition]=useState<[number,number]>([0,0]);
+export function HomeScene({player,housingTier,onExit,onOpenPhone,onAction,action,progress,onCancel}:{player:Player;housingTier:number;onExit:()=>void;onOpenPhone:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:Activity|null;progress:number;onCancel:()=>void}){
+ const[position,setPosition]=useState<[number,number]>([0,1.5]);
  const[selected,setSelected]=useState<InteriorObjectKey|null>(null);
  const[cameraMode,setCameraMode]=useState<CamMode>("Above");
  const facing=useRef(Math.PI);
@@ -76,6 +76,8 @@ export function HomeScene({player,housingTier,onExit,onAction,action,progress,on
  const[lite,setLite]=useState(false);
  const[homeName,setHomeName]=useState("Your Home");
  const[homeItems,setHomeItems]=useState(0);
+ const[rideWalking,setRideWalking]=useState(false);
+ const[rideMessage,setRideMessage]=useState("");
  useEffect(()=>{setLite(isLiteGraphics());},[]);
  useEffect(()=>{let alive=true;void import("@/lib/game").then(async m=>{try{const h=await m.getMyHome();if(alive){setHomeName(h.home?.name||"Your Home");setHomeItems(h.items.length);}}catch{}});return()=>{alive=false;};},[]);
  // Keyboard walking (WASD / arrows) on desktop.
@@ -93,7 +95,8 @@ export function HomeScene({player,housingTier,onExit,onAction,action,progress,on
  },[]);
  const nearest=INTERIOR_OBJECTS.map(o=>({...o,d:Math.hypot(position[0]-o.position[0],position[1]-o.position[2])})).sort((a,b)=>a.d-b.d)[0];
  const prompt=nearest&&nearest.d<2.6?nearest:null;
- const mode:AvatarMode=animationForActivity(action?.id);
+ const mode:AvatarMode=rideWalking?"walk":animationForActivity(action?.id);
+ useEffect(()=>{const arriving=(e:Event)=>{const d=(e as CustomEvent).detail as {mode?:string}|undefined;setRideMessage(d?.mode==="walk"?"Walking out to your destination…":d?.mode==="car"?"Heading to your car outside…":"Your driver is on the way. Walking out to meet your ride…");setPosition([0,8.7]);setRideWalking(true);const t=window.setTimeout(()=>setRideWalking(false),2600);return()=>window.clearTimeout(t);};window.addEventListener("lagos-ride-arriving",arriving);return()=>window.removeEventListener("lagos-ride-arriving",arriving);},[]);
  return <div className="fixed inset-0 z-[120] bg-[#101511] text-white">
   <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">← City</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Above","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-2 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m}</button>)}</div></div>
   <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,23,8.5],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=INTERIOR_OBJECTS.find(x=>x.id===id);if(o)setPosition(clampInterior(o.position[0]+(o.position[0]>0?-1.4:1.4),o.position[2]+1.2));}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing}/></Canvas></div>

@@ -4,7 +4,7 @@ import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode, type PointerEvent as RPointerEvent } from "react";
 import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, Eye, Map as MapIcon, Footprints, LogOut, DoorOpen, Gauge } from "lucide-react";
 import { toast } from "sonner";
-import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
+import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, travelWithTransport, type Location, type Player } from "@/lib/game";
 import { getLagosBillboards, travelHustle, getNearbyPlayers, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
@@ -53,7 +53,7 @@ export type WorldMapProps={
 };
 
 // A location is only enterable if it is a real building type.
-const ENTERABLE=/\b(house|home|shop|market|bank|hospital|clinic|school|club|office|apartment|studio|hotel|mall|church|mosque|gym|library|restaurant|salon|bar|stadium|arena|pitch)\b/;
+const ENTERABLE=/\b(house|home|shop|market|bank|hospital|clinic|school|clubhouse|nightclub|club|office|apartment|studio|hotel|mall|church|mosque|gym|fitness|library|restaurant|salon|bar|stadium|arena|pitch)\b/;
 export function isEnterableLocation(location:Location|null){
   if(!location)return false;
   const icon=String(location.icon??"").toLowerCase();
@@ -74,7 +74,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [interiorOpen,setInteriorOpen]=useState(false);
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
   const [traveling,setTraveling]=useState(false);
-  const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv">("danfo");
+  const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv"|"walk"|"car">("danfo");
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
   const [lite]=useState(()=>isLiteGraphics());
@@ -133,14 +133,20 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   },[mode,moving,driving,doors]);
   // the phone and other screens can ask for the map or a ride
   useEffect(()=>{
-    const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"}|undefined;const l=d?.locationId?locations.find(x=>String(x.id)===String(d.locationId)):null;if(l){setSelected(l);setRideMode(d?.mode??rideMode);void travel(l,d?.mode??rideMode);}};
+    const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"}|undefined;const l=d?.locationId?locations.find(x=>String(x.id)===String(d.locationId)):null;if(!l)return;
+      setSelected(l);setRideMode(d?.mode??"uber");window.dispatchEvent(new CustomEvent("lagos-ride-arriving",{detail:{locationId:l.id,mode:d?.mode??"uber"}}));
+      if(d?.mode==="walk"||d?.mode==="car"){
+        setDriving(false);moveInput.fwd=0;moveInput.turn=0;setMoving(true);setTraveling(true);setTravelTarget(locationPoint(l));
+        void (async()=>{try{const result=await travelWithTransport(l.id,d.mode as "walk"|"car");await new Promise(resolve=>window.setTimeout(resolve,Math.min(40000,Math.max(0,Number(result.eta_seconds??0)*1000))));const updated=await getMyPlayer();if(updated)onPlayerChange(updated);setSelected(updated?(locations.find(x=>x.id===updated.location_id)??l):l);if(updated){const target=locations.find(x=>x.id===updated.location_id);if(target)panTo(target);}window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:"Arrived at "+l.name}));}catch(error){toast.error(error instanceof Error?error.message:"Trip failed.");}finally{setDriving(false);setMoving(false);setTraveling(false);}})();
+      }else{setRideMode(d?.mode??"uber");void travel(l,d?.mode??"uber");}
+    };
     window.addEventListener("lagos-book-ride",book);return()=>window.removeEventListener("lagos-book-ride",book);
   });
 
   // "Travel" always travels when the selected place is not where the player is.
-  const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"=rideMode)=>{
+  const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"=rideMode)=>{
     if(!target||target.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
-    const selected=target,rideMode=rideBy;
+    const selected=target,rideMode=rideBy==="walk"||rideBy==="car"?"uber":rideBy;
     setDriving(false);moveInput.fwd=0;moveInput.turn=0;
     setMoving(true); setTraveling(true);
     try {

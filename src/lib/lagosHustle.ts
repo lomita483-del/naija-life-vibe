@@ -88,3 +88,34 @@ export async function getBillboards(locationId?:string){let q=db.from("billboard
 export async function offerPlayerTrade(buyerId:string,inventoryId:string,price:number){const{data,error}=await db.rpc("lagos_offer_trade",{_buyer:buyerId,_inventory:inventoryId,_price:Math.floor(price)});if(error)throw error;return data;}
 export async function resolvePlayerTrade(tradeId:string,accept:boolean){const{data,error}=await db.rpc("lagos_resolve_trade",{_trade:tradeId,_accept:accept});if(error)throw error;return data;}
 export async function getIncomingTrades(){const u=(await db.auth.getUser()).data.user; if(!u)return[];const{data,error}=await db.from("trades").select("*").eq("buyer_id",u.id).eq("status","pending").order("created_at",{ascending:false});if(error)throw error;return data??[];}
+
+
+export type VenueGroupKind = "gym" | "football" | "club";
+export type VenueGroupSession = {
+  session_id: string;
+  kind: VenueGroupKind;
+  ready_at: string;
+  participant_count: number;
+  host_name: string;
+  joined: boolean;
+};
+export async function getVenueGroupSessions(locationId:string,kind:VenueGroupKind){
+  const{data,error}=await db.rpc("lagos_venue_group_list",{_location_id:locationId,_kind:kind});
+  if(error)throw asError(error);
+  return (data??[]) as VenueGroupSession[];
+}
+export async function startVenueGroupSession(locationId:string,kind:VenueGroupKind){
+  const{data,error}=await db.rpc("lagos_venue_group_start",{_location_id:locationId,_kind:kind});
+  if(error)throw asError(error);
+  return data as {session_id:string;kind:VenueGroupKind;ready_at:string;participant_count:number};
+}
+export async function joinVenueGroupSession(sessionId:string){
+  const{data,error}=await db.rpc("lagos_venue_group_join",{_session_id:sessionId});
+  if(error)throw asError(error);
+  return data as {session_id:string;kind:VenueGroupKind;ready_at:string;participant_count:number};
+}
+export async function completeVenueGroupSession(sessionId:string){
+  const{data,error}=await db.rpc("lagos_venue_group_complete",{_session_id:sessionId});
+  if(error)throw asError(error);
+  return data as {completed:boolean;already_completed?:boolean;expired?:boolean;kind?:VenueGroupKind;participant_count:number;eligible_participants?:number;total_participants?:number};
+}

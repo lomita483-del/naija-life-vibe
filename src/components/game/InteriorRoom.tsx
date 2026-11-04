@@ -5,16 +5,17 @@ import * as THREE from "three";
 // and the enterable public interiors on the map.
 export type InteriorObjectKey="fridge"|"stove"|"bed"|"shower"|"toilet"|"tv"|"laptop";
 export type InteriorObject={id:InteriorObjectKey;label:string;action:string;duration:number;position:[number,number,number];color:string;icon:string};
-export const INTERIOR_BOUNDS={x:8,z:6};
+export const INTERIOR_BOUNDS={x:12.5,z:9.5};
 export const INTERIOR_OBJECTS:InteriorObject[]=[
- {id:"fridge",label:"Fridge · Grab a meal",action:"eat_amala",duration:8,position:[-5,0,2],color:"#b8c8c4",icon:"🧊"},
- {id:"stove",label:"Stove · Prepare food",action:"eat_amala",duration:8,position:[-3,0,2],color:"#555b58",icon:"🍳"},
- {id:"bed",label:"Bed · Get some sleep",action:"sleep",duration:30,position:[5,0,-3],color:"#70533f",icon:"🛏️"},
- {id:"shower",label:"Shower · Freshen up",action:"bath",duration:12,position:[5,0,3],color:"#7eb7bd",icon:"🚿"},
- {id:"toilet",label:"Toilet · Restroom",action:"restroom",duration:5,position:[7,0,3],color:"#e6e6dc",icon:"🚽"},
- {id:"tv",label:"TV · Watch something",action:"watch_tv",duration:10,position:[-5,0,-3],color:"#202927",icon:"📺"},
- {id:"laptop",label:"Laptop · Work a shift",action:"tech_shift",duration:30,position:[0,0,-3],color:"#9b9c99",icon:"💻"}
+ {id:"fridge",label:"Fridge · Grab a meal",action:"eat_amala",duration:8,position:[-9,0,-5],color:"#b8c8c4",icon:"🧊"},
+ {id:"stove",label:"Stove · Prepare food",action:"eat_amala",duration:8,position:[-6,0,-5],color:"#555b58",icon:"🍳"},
+ {id:"bed",label:"Bed · Get some sleep",action:"sleep",duration:30,position:[7,0,-5],color:"#70533f",icon:"🛏️"},
+ {id:"shower",label:"Shower · Freshen up",action:"bath",duration:12,position:[5,0,5],color:"#7eb7bd",icon:"🚿"},
+ {id:"toilet",label:"Toilet · Restroom",action:"restroom",duration:5,position:[9,0,5],color:"#e6e6dc",icon:"🚽"},
+ {id:"tv",label:"TV · Watch something",action:"watch_tv",duration:10,position:[-9,0,5],color:"#202927",icon:"📺"},
+ {id:"laptop",label:"Laptop · Work a shift",action:"tech_shift",duration:30,position:[-4,0,5],color:"#9b9c99",icon:"💻"}
 ];
+const PUBLIC_INTERIOR_POSITIONS:Record<InteriorObjectKey,[number,number,number]>={fridge:[-5,0,2],stove:[-3,0,2],bed:[5,0,-3],shower:[5,0,3],toilet:[7,0,3],tv:[-5,0,-3],laptop:[0,0,-3]};
 export const clampInterior=(x:number,z:number,bounds:{x:number;z:number}=INTERIOR_BOUNDS):[number,number]=>[THREE.MathUtils.clamp(x,-bounds.x,bounds.x),THREE.MathUtils.clamp(z,-bounds.z,bounds.z)];
 /** Walkable area on the stadium pitch: wider than the home interiors. */
 export const STADIUM_BOUNDS={x:12.5,z:8.5};
@@ -53,7 +54,86 @@ export function StadiumRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>v
  </group>;
 }
 
-function Shell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,z:number)=>void}){
+
+/** Fitness centre floor: cardio machines, free weights, benches, mirrors and lockers. */
+export function GymRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void}){
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color="#343b3a"/></mesh>
+  {[-5,-2.5,0,2.5,5].map(x=><mesh key={x} position={[x,.005,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[.06,14]}/><meshStandardMaterial color="#59615d"/></mesh>)}
+  {/* wall mirrors */}
+  {[-5,0,5].map(x=><group key={"mirror"+x} position={[x,2.3,-7.15]}><mesh><boxGeometry args={[3.8,3.5,.12]}/><meshStandardMaterial color="#111b1c"/></mesh><mesh position={[0,0,.075]}><planeGeometry args={[3.55,3.25]}/><meshStandardMaterial color="#8ab9bd" metalness={.75} roughness={.18}/></mesh></group>)}
+  {/* treadmills */}
+  {[-5.6,-2.8,0].map((x,i)=><group key={"tread"+i} position={[x,0,-3.8]}>
+   <mesh position={[0,.25,0]} rotation={[-.18,0,0]}><boxGeometry args={[1.35,.16,2.6]}/><meshStandardMaterial color="#151a1a" metalness={.45}/></mesh>
+   {[-.55,.55].map(dx=><mesh key={dx} position={[dx,.9,-.9]}><cylinderGeometry args={[.055,.055,1.55,8]}/><meshStandardMaterial color="#aeb6b3" metalness={.7}/></mesh>)}
+   <mesh position={[0,1.55,-1.5]}><boxGeometry args={[.75,.45,.18]}/><meshStandardMaterial color="#202a2a"/></mesh>
+   <mesh position={[0,1.56,-1.39]}><planeGeometry args={[.48,.23]}/><meshStandardMaterial color="#40d5a0" emissive="#1c8c68" emissiveIntensity={.5}/></mesh>
+  </group>)}
+  {/* weight benches and barbell rack */}
+  {[-4,0,4].map(x=><group key={"bench"+x} position={[x,0,3.1]}>
+   <mesh position={[0,.55,0]}><boxGeometry args={[2.1,.22,.8]}/><meshStandardMaterial color="#b5b9b4"/></mesh>
+   <mesh position={[-.7,.28,0]}><boxGeometry args={[.12,.55,.55]}/><meshStandardMaterial color="#202627"/></mesh>
+   <mesh position={[.7,.28,0]}><boxGeometry args={[.12,.55,.55]}/><meshStandardMaterial color="#202627"/></mesh>
+   <mesh position={[0,1.35,-.65]}><cylinderGeometry args={[.06,.06,2.9,10]}/><meshStandardMaterial color="#c4c9c6" metalness={.8}/></mesh>
+   {[-1.15,1.15].map(dx=><mesh key={dx} position={[dx,1.35,-.65]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.3,.3,.2,12]}/><meshStandardMaterial color="#252b2c"/></mesh>)}
+  </group>)}
+  {/* lockers and water station */}
+  <group position={[7.5,0,-3]}>{[0,1,2,3].map(i=><group key={i} position={[0,1.1,i*1.05]}><mesh><boxGeometry args={[1.1,2.1,.85]}/><meshStandardMaterial color="#58716a" metalness={.25}/></mesh><mesh position={[.35,0,.44]}><boxGeometry args={[.06,.1,.04]}/><meshStandardMaterial color="#e2c36b" metalness={.6}/></mesh></group>)}</group>
+  <group position={[7,0,4]}><mesh position={[0,.7,0]}><boxGeometry args={[.8,1.4,.8]}/><meshStandardMaterial color="#9cc4c8"/></mesh><mesh position={[0,1.48,0]}><boxGeometry args={[.9,.16,.9]}/><meshStandardMaterial color="#dce7e3"/></mesh></group>
+  <mesh position={[0,.02,6.9]}><boxGeometry args={[18,.05,.08]}/><meshStandardMaterial color="#d8bd73"/></mesh>
+ </group>;
+}
+
+/** Nightclub floor with a lit dance floor, DJ booth, speakers, lounge seating and soft-drink bar. */
+export function ClubRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void}){
+ const tiles=Array.from({length:16},(_,i)=>i);
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color="#171b24"/></mesh>
+  {tiles.map(i=><mesh key={i} position={[-3.75+(i%4)*2.5,.015,-2.1+Math.floor(i/4)*1.4]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[2.35,1.3]}/><meshStandardMaterial color={["#213c43","#3a2850","#23483d","#44304a"][i%4]} emissive={["#173b44","#2d1640","#16432d","#32193d"][i%4]} emissiveIntensity={.8}/></mesh>)}
+  {/* raised DJ stage and decks */}
+  <mesh position={[0,.28,-6]}><boxGeometry args={[7, .55, 1.8]}/><meshStandardMaterial color="#272d35"/></mesh>
+  <mesh position={[0,.78,-6]}><boxGeometry args={[4.2,.45,1.1]}/><meshStandardMaterial color="#0b1014" metalness={.5}/></mesh>
+  {[-1.2,1.2].map(x=><mesh key={x} position={[x,1.05,-6]}><cylinderGeometry args={[.32,.32,.12,20]}/><meshStandardMaterial color="#3ee0b2" emissive="#20a77e" emissiveIntensity={1.3}/></mesh>)}
+  {/* speakers and coloured light columns */}
+  {[-7.8,7.8].map(x=><group key={x} position={[x,0,-5.4]}><mesh position={[0,1.5,0]}><boxGeometry args={[1.1,3,.8]}/><meshStandardMaterial color="#090d11"/></mesh>{[.8,2].map(y=><mesh key={y} position={[0,y,.43]}><circleGeometry args={[.28,18]}/><meshStandardMaterial color="#3fd7b0" emissive="#1ca57d" emissiveIntensity={1}/></mesh>)}</group>)}
+  {[-5,0,5].map(x=><mesh key={x} position={[x,3.2,-6]}><cylinderGeometry args={[.08,.08,5.8,8]}/><meshStandardMaterial color={x===0?"#b78aff":"#54d9c0"} emissive={x===0?"#9a62f0":"#32a995"} emissiveIntensity={.75} transparent opacity={.65}/></mesh>)}
+  {/* lounge sofas */}
+  {[-5.8,5.8].map(x=><group key={"sofa"+x} position={[x,0,3.8]}><mesh position={[0,.45,0]}><boxGeometry args={[3,.8,1.4]}/><meshStandardMaterial color="#55405d"/></mesh><mesh position={[0,1,.48]}><boxGeometry args={[3,.9,.35]}/><meshStandardMaterial color="#72517a"/></mesh><mesh position={[-1.15,.85,0]}><boxGeometry args={[.35,1.1,1.4]}/><meshStandardMaterial color="#72517a"/></mesh><mesh position={[1.15,.85,0]}><boxGeometry args={[.35,1.1,1.4]}/><meshStandardMaterial color="#72517a"/></mesh></group>)}
+  {/* refreshments counter */}
+  <mesh position={[0,.62,6.5]}><boxGeometry args={[7,1.2,1.1]}/><meshStandardMaterial color="#7b5b42"/></mesh>
+  <mesh position={[0,1.26,6.5]}><boxGeometry args={[7.2,.12,1.2]}/><meshStandardMaterial color="#d7bd78" metalness={.4}/></mesh>
+  {[-2.2,-.8,.8,2.2].map(x=><mesh key={x} position={[x,1.65,6.45]}><cylinderGeometry args={[.12,.12,.55,10]}/><meshStandardMaterial color="#a7d9d0" transparent opacity={.75}/></mesh>)}
+  <mesh position={[0,.02,-.1]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[4.6,4.75,48]}/><meshBasicMaterial color="#d6b56d"/></mesh>
+ </group>;
+}
+
+function BungalowShell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,z:number)=>void}){
+ const wall=tier>=3?"#d8d0c0":"#c9b99f";
+ const box=(x:number,y:number,z:number,w:number,h:number,d:number,key:string,color=wall)=><mesh key={key} position={[x,y,z]} castShadow receiveShadow><boxGeometry args={[w,h,d]}/><meshStandardMaterial color={color} roughness={.86}/></mesh>;
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[26,20]}/><meshStandardMaterial color="#e8e1d4"/></mesh>
+  {box(0,1.55,-10,26,.22,.25,"back")}{box(-13,1.55,0,.25,3.1,20,"left")}{box(13,1.55,0,.25,3.1,20,"right")}
+  {box(-9,1.55,10,8,.22,.25,"frontL")}{box(9,1.55,10,8,.22,.25,"frontR")}
+  {box(-6.5,1.45,0,13,.2,.18,"dividerL")}{box(6.5,1.45,0,13,.2,.18,"dividerR")}
+  {box(0,1.45,-6,.18,2.9,8,"dividerBack")}{box(0,1.45,6,.18,2.9,8,"dividerFront")}{box(7.2,1.25,6.2,.16,2.5,6.8,"wcDivider")}
+  {box(0,1.1,9.86,2.2,2.2,.12,"frontDoor","#74472d")}
+  {box(-7,.55,-8.7,10,.95,1.2,"kitchenCounter","#7a5237")}{box(-7,1.05,-8.7,10,.12,1.3,"kitchenTop","#ded6c6")}
+  {[-10,-7,-4].map(x=>box(x,2.15,-9.72,2.4,1.25,.35,"cab"+x,"#18594e"))}
+  {box(10,.95,-8.8,3.8,1.9,1,"wardrobe","#704b31")}
+  {box(7,.02,6,11,.08,7,"bathTile","#a9c5c2")}{box(11,.7,8.7,1.3,1.4,.8,"vanity","#e8ece8")}{box(11,1.9,8.25,1.4,1,.1,"mirror","#7fa9aa")}
+  {box(-7,.28,2.2,4.8,.12,3.2,"rug","#92714e")}{box(-6,.55,2.2,3.8,.85,1.15,"sofa","#23624e")}
+  {box(-11,.55,6.5,2.4,1.1,.35,"tvConsole","#79543a")}{box(-11,1.65,6.42,2.1,1.25,.12,"tv","#111b20")}
+  {[-8,0,8].flatMap(x=>[-7,2,8].map(z=><group key={x+":"+z} position={[x,2.92,z]}><mesh><cylinderGeometry args={[.32,.32,.08,16]}/><meshStandardMaterial color="#f4d99d" emissive="#f4d99d" emissiveIntensity={.8}/></mesh><pointLight position={[0,-.15,0]} intensity={.35} distance={6} color="#ffe4b5"/></group>))}
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.1,16]} receiveShadow><planeGeometry args={[36,12]}/><meshStandardMaterial color="#66864d"/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.075,13]}><planeGeometry args={[5,6]}/><meshStandardMaterial color="#b7a991"/></mesh>
+  {[-17,17].map(x=>box(x,1,16,.18,2,12,"fence"+x,"#5b5144"))}{box(0,1,22,34,.18,.18,"rearFence","#5b5144")}
+  {[-12,-7,7,12].map(x=><group key={"tree"+x} position={[x,0,17]}><mesh position={[0,.5,0]}><cylinderGeometry args={[.45,.6,.9,8]}/><meshStandardMaterial color="#9c704b"/></mesh><mesh position={[0,1.55,0]}><sphereGeometry args={[1.2,9,7]}/><meshStandardMaterial color="#397347"/></mesh></group>)}
+  <mesh position={[0,.18,11.5]}><boxGeometry args={[3,.36,1.1]}/><meshStandardMaterial color="#d7c8aa"/></mesh>
+  {[[-7,4,"LIVING ROOM"],[-7,-5,"KITCHEN"],[7,-5,"BEDROOM"],[7,4,"BATHROOM + WC"]].map(([x,z,label])=><Html key={String(label)} position={[Number(x),2.8,Number(z)]} center distanceFactor={18} pointerEvents="none"><span style={{padding:"4px 9px",borderRadius:8,background:"#143e36",border:"1px solid #d5b66b",color:"#fff7e8",fontSize:10,fontWeight:900,letterSpacing:1,whiteSpace:"nowrap"}}>{String(label)}</span></Html>)}
+ </group>;
+}
+function Shell({tier,onFloorClick,layout}:{tier:number;onFloorClick?:(x:number,z:number)=>void;layout?:"home"|"public"}){
+ if(layout==="home")return <BungalowShell tier={tier} onFloorClick={onFloorClick}/>;
  const palette=tier>=3?["#d7d1c5","#76523a","#e9e2d5"]:tier===2?["#c8b99f","#795b40","#ded1bd"]:["#b9a78d","#66452f","#c9b99f"];
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color={palette[0]}/></mesh>
@@ -73,15 +153,19 @@ function Shell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,z:number
 
 function Furniture({item,onSelect,active,interactive}:{item:InteriorObject;onSelect?:(id:InteriorObjectKey)=>void;active:boolean;interactive:boolean}){
  return <group position={item.position} onClick={e=>{if(!interactive)return;e.stopPropagation();onSelect?.(item.id);}}>
-  <mesh position={[0,.75,0]} castShadow><boxGeometry args={item.id==="bed"?[3,.6,3.2]:item.id==="tv"?[1.8,1.2,.18]:[1.2,1.5,1]}/><meshStandardMaterial color={item.color} roughness={.75}/></mesh>
-  {item.id==="bed"&&<mesh position={[0,1.12,.1]}><boxGeometry args={[2.8,.25,2.8]}/><meshStandardMaterial color="#e8e2d8"/></mesh>}
-  {item.id==="laptop"&&<mesh position={[0,1.6,0]}><boxGeometry args={[.8,.05,.6]}/><meshStandardMaterial color="#252a2b" metalness={.6}/></mesh>}
-  {item.id==="stove"&&[-.3,.3].map(x=><mesh key={x} position={[x,1.52,0]}><cylinderGeometry args={[.18,.18,.04,16]}/><meshStandardMaterial color="#1b1d1c"/></mesh>)}
+  {item.id==="bed"&&<group><mesh position={[0,.28,0]} castShadow><boxGeometry args={[3.2,.5,4]}/><meshStandardMaterial color="#704b31"/></mesh><mesh position={[0,.62,.12]}><boxGeometry args={[3.05,.22,3.8]}/><meshStandardMaterial color="#eee9df"/></mesh><mesh position={[-.85,.79,-1.25]}><boxGeometry args={[1.05,.2,.8]}/><meshStandardMaterial color="#fffaf0"/></mesh><mesh position={[.85,.79,-1.25]}><boxGeometry args={[1.05,.2,.8]}/><meshStandardMaterial color="#fffaf0"/></mesh><mesh position={[0,.8,-1.85]}><boxGeometry args={[3.2,1.2,.2]}/><meshStandardMaterial color="#573c2b"/></mesh></group>}
+  {item.id==="fridge"&&<group><mesh position={[0,1,0]} castShadow><boxGeometry args={[1.15,2,.9]}/><meshStandardMaterial color="#dfe7e5" metalness={.25} roughness={.35}/></mesh><mesh position={[.42,1,.47]}><boxGeometry args={[.045,.55,.04]}/><meshStandardMaterial color="#78817d" metalness={.7}/></mesh><mesh position={[0,1.8,.47]}><boxGeometry args={[1.08,.035,.025]}/><meshStandardMaterial color="#8b9692"/></mesh></group>}
+  {item.id==="stove"&&<group><mesh position={[0,.58,0]}><boxGeometry args={[1.5,1.05,1.1]}/><meshStandardMaterial color="#5b625f" metalness={.4}/></mesh><mesh position={[0,1.13,0]}><boxGeometry args={[1.52,.08,1.12]}/><meshStandardMaterial color="#d5d9d6" metalness={.5}/></mesh>{[-.42,.42].flatMap(x=>[-.28,.28].map(z=><mesh key={x+":"+z} position={[x,1.19,z]}><cylinderGeometry args={[.18,.18,.035,16]}/><meshStandardMaterial color="#171b1b"/></mesh>))}</group>}
+  {item.id==="shower"&&<group><mesh position={[0,.08,0]}><boxGeometry args={[1.8,.16,1.8]}/><meshStandardMaterial color="#d7e4e1"/></mesh><mesh position={[-.82,1.25,0]}><boxGeometry args={[.06,2.4,1.8]}/><meshStandardMaterial color="#9bc7ca" transparent opacity={.35}/></mesh><mesh position={[0,2.25,-.72]}><cylinderGeometry args={[.055,.055,.9,8]}/><meshStandardMaterial color="#aab6b5" metalness={.65}/></mesh><mesh position={[0,1.85,-.72]}><sphereGeometry args={[.16,10,8]}/><meshStandardMaterial color="#aab6b5" metalness={.65}/></mesh></group>}
+  {item.id==="toilet"&&<group><mesh position={[0,.2,0]}><cylinderGeometry args={[.42,.36,.4,16]}/><meshStandardMaterial color="#f0f0e9"/></mesh><mesh position={[0,.5,.08]}><torusGeometry args={[.38,.1,8,18]}/><meshStandardMaterial color="#fafaf4"/></mesh><mesh position={[0,.85,-.38]}><boxGeometry args={[.75,.9,.25]}/><meshStandardMaterial color="#f0f0e9"/></mesh></group>}
+  {item.id==="tv"&&<group><mesh position={[0,.4,0]}><boxGeometry args={[2.1,.8,.65]}/><meshStandardMaterial color="#79543a"/></mesh><mesh position={[0,1.45,-.1]}><boxGeometry args={[2.2,1.45,.12]}/><meshStandardMaterial color="#11191d" metalness={.35}/></mesh><mesh position={[0,1.45,-.025]}><planeGeometry args={[1.95,1.2]}/><meshStandardMaterial color="#234d56" emissive="#193c43" emissiveIntensity={.45}/></mesh></group>}
+  {item.id==="laptop"&&<group><mesh position={[0,.48,0]}><boxGeometry args={[1.8,.12,1.1]}/><meshStandardMaterial color="#79543a"/></mesh><mesh position={[0,1.05,-.32]} rotation={[-.12,0,0]}><boxGeometry args={[.9,1,.07]}/><meshStandardMaterial color="#262d31" metalness={.5}/></mesh><mesh position={[0,.75,.08]} rotation={[-.2,0,0]}><boxGeometry args={[.9,.06,.65]}/><meshStandardMaterial color="#b9c2c3" metalness={.55}/></mesh></group>}
   {active&&<mesh position={[0,.04,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1,1.18,32]}/><meshBasicMaterial color="#f5cb6b"/></mesh>}
-  {interactive&&<Html position={[0,2,0]} center distanceFactor={13}><button onClick={e=>{e.stopPropagation();onSelect?.(item.id);}} className="whitespace-nowrap rounded-full border border-white/20 bg-[#111a15]/90 px-2 py-1 text-[9px] font-bold text-white shadow-lg">{item.icon} {item.id.toUpperCase()}</button></Html>}
+  {interactive&&<Html position={[0,2.3,0]} center distanceFactor={13}><button onClick={e=>{e.stopPropagation();onSelect?.(item.id);}} className="whitespace-nowrap rounded-full border border-white/20 bg-[#111a15]/90 px-2 py-1 text-[9px] font-bold text-white shadow-lg">{item.icon} {item.id.toUpperCase()}</button></Html>}
  </group>;
 }
 
-export function InteriorRoom({tier,selected,onSelect,onFloorClick,interactive=true}:{tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean}){
- return <group><Shell tier={tier} onFloorClick={onFloorClick}/>{INTERIOR_OBJECTS.map(o=><Furniture key={o.id} item={o} onSelect={onSelect} active={selected===o.id} interactive={interactive}/>)}</group>;
+export function InteriorRoom({tier,selected,onSelect,onFloorClick,interactive=true,layout="public"}:{tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public"}){
+ const objects=layout==="home"?INTERIOR_OBJECTS:INTERIOR_OBJECTS.map(o=>({...o,position:PUBLIC_INTERIOR_POSITIONS[o.id]}));
+ return <group><Shell tier={tier} layout={layout} onFloorClick={onFloorClick}/>{objects.map(o=><Furniture key={o.id} item={o} onSelect={onSelect} active={selected===o.id} interactive={interactive}/>)}</group>;
 }

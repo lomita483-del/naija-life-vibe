@@ -10,7 +10,7 @@ import { Bar, Action, ding } from "@/components/game/GamePrimitives";
 import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
 import { TopHud, NeedsStrip, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, ActivityBar, STATS, type Activity } from "@/components/game/GameHud";
-import { getCurrentUser, getMyPlayer, getLocations, type Player, type Location } from "@/lib/game";
+import { getCurrentUser, getMyPlayer, getLocations, getMyHome, returnHome, type Player, type Location } from "@/lib/game";
 import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosPresence, ensureLagosSystems, beginHomeAction, cancelHomeAction, beginWorkShift, cancelWorkShift, getWorkStatus, isWorkJob, WORK_JOBS, type HustleState, type LeaderboardRow, type NearbyPlayer } from "@/lib/lagosHustle";
 
 export const Route=createFileRoute("/game")({component:Game});
@@ -44,8 +44,9 @@ function Game(){
  const[activityProgress,setActivityProgress]=useState(0);
  const[activityBusy,setActivityBusy]=useState(false);
 
- useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);setState(await getHustleState());}catch{await navigate({to:"/login"});}})();},[navigate]);
+ useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);await getMyHome();await returnHome();const homePlayer=await getMyPlayer();setPlayer(homePlayer??p);setState(await getHustleState());setHomeSceneOpen(true);}catch{await navigate({to:"/login"});}})();},[navigate]);
  useEffect(()=>{const t=window.setInterval(()=>setGameClock(new Date()),30000);return()=>window.clearInterval(t);},[]);
+ useEffect(()=>{let departure:number|undefined;const leaving=()=>{departure=window.setTimeout(()=>setHomeSceneOpen(false),2800);};const arrived=()=>{setHomeSceneOpen(false);setPhoneOpen(false);toast.success("You have arrived. Your destination entrance is ready.");};window.addEventListener("lagos-ride-arriving",leaving);window.addEventListener("lagos-ride-arrival",arrived);return()=>{if(departure)window.clearTimeout(departure);window.removeEventListener("lagos-ride-arriving",leaving);window.removeEventListener("lagos-ride-arrival",arrived);};},[]);
  useEffect(()=>{if(!player)return;void getLocations().then(rows=>{setLocations(rows);setLocationName(rows.find(x=>x.id===player.location_id)?.name??"Lagos Hustle");}).catch(()=>setLocationName("Lagos Hustle"));},[player?.location_id]);
 
  // Server presence heartbeat + incoming nearby chat. The live roster itself comes from the single WorldMap (its presence channel).
@@ -158,9 +159,9 @@ function Game(){
    :tab==="housing"?<div className="p-4"><h2 className="mb-2 text-lg font-black">Housing</h2><p className="text-xs text-white/50">{tier} · Rent due in {rentClock}</p></div>:null}
   </div>}
 
-  {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} onExit={()=>setHomeSceneOpen(false)} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
+  {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} onExit={()=>setHomeSceneOpen(false)} onOpenPhone={()=>setPhoneOpen(true)} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
   {needsOpen&&<NeedsSheet key={needsTab} state={state} players={nearby} initialTab={needsTab} busy={activityBusy||!!activity} onClose={()=>setNeedsOpen(false)} onStartJob={startJobFromSheet} onSelectPlayer={p=>{setNeedsOpen(false);setSelectedNearby(p);}}/>}
-  {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onStartJob={(a,l,sec)=>{setPhoneOpen(false);void startActivity(a,l,sec);}} onShowOnMap={id=>{setFocusId(id);setTab("map");}}/>}
+  {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onStartJob={(a,l,sec)=>{setPhoneOpen(false);void startActivity(a,l,sec);}} onShowOnMap={id=>{setFocusId(id);setTab("map");}} onPlayerUpdate={setPlayer}/>}
   {rosterOpen&&<RosterDrawer players={nearby} onSelect={p=>{setRosterOpen(false);setSelectedNearby(p);}} onClose={()=>setRosterOpen(false)}/>}
   {encounter&&<EncounterModal event={encounter} onClose={()=>setEncounter(null)} onResolve={choice=>void resolveEncounter(choice)}/>}
 
