@@ -311,6 +311,14 @@ function stadium(l:Landmark){
   g.quad(P(1.68,a1,8.0),P(1.68,a0,8.0),P(1.7,a0,9.4),P(1.7,a1,9.4),hex("#efece4"));
   g.quad(P(1.7,a1,9.4),P(1.7,a0,9.4),P(1.56,a0,10.2),P(1.56,a1,10.2),hex("#4a5a66"));
  }
+ // canopy roof hanging off the rim so the stands sit in shade
+ for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2;
+  const P=(k:number,a:number,y:number)=>{const q=ring(k,a);return[q[0],y,q[1]];};
+  g.quad(P(1.7,a1,9.6),P(1.7,a0,9.6),P(1.34,a0,7.3),P(1.34,a1,7.3),hex(i%2?"#cdd4d8":"#c2cace"));
+  g.quad(P(1.34,a1,7.3),P(1.34,a0,7.3),P(1.3,a0,7.12),P(1.3,a1,7.12),hex("#eef2f4"));
+ }
+ // support masts outside the facade
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.18,q=ring(1.78,a);cyl(q[0],0,q[1],.4,.3,14,8,hex("#8f959a"),false);cyl(q[0],14,q[1],.5,0,.7,8,hex("#8f959a"),false);}
  // pitch markings
  const R=rot(yaw);void R;
  const line=(x0:number,z0:number,x1:number,z1:number)=>{const dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz),nx=-dz/L*.1,nz=dx/L*.1;g.quad([x0-nx,.12,z0-nz],[x1-nx,.12,z1-nz],[x1+nx,.12,z1+nz],[x0+nx,.12,z0+nz],C.white);};
@@ -319,10 +327,29 @@ function stadium(l:Landmark){
  for(let i=0;i<16;i++){const a0=i/16*Math.PI*2,a1=(i+1)/16*Math.PI*2;line(x+Math.cos(a0)*4,z+Math.sin(a0)*4,x+Math.cos(a1)*4,z+Math.sin(a1)*4);}
  // floodlights
  for(const a of [.6,Math.PI-.6,Math.PI+.6,-.6]){const q=ring(1.82,a);cyl(q[0],0,q[1],.5,.35,26,8,hex("#8f959a"),false);box(q[0],26,q[1],5,2.4,1,a,hex("#f3f1e4"),hex("#fff6c9"));}
- // gate arch and flag poles
- const gx=l.gate[0],gz=l.gate[1];
- for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.3,q=[x+Math.cos(a)*(l.r-5),z+Math.sin(a)*(l.r-5)];cyl(q[0],0,q[1],.15,.1,9,5,hex("#d0d0d0"),false);}
- box(gx,0,gz,6,.6,2,Math.atan2(x-gx,z-gz),hex("#c9a23a"));
+ // goals with crossbars, nets and dugouts on the halfway line
+ for(const sx of [-1,1]){
+  const gx=x+sx*px,hy=pz*.62;
+  for(const sz of [-1,1])cyl(gx,0,z+sz*hy,.08,.08,2.5,6,C.white,false);
+  box(gx,2.42,z,.16,.16,hy*2,0,C.white);
+  box(gx+sx*1.1,1.05,z,1.1,1.8,hy*2,0,hex("#e8e4da"));
+  const sb=x+sx*rx*1.52;
+  for(const so of [-1,1])cyl(sb+so*2.6,0,z,.25,.25,10.5,6,hex("#8f959a"),false);
+  box(sb,10.5,z,6,3.4,.5,Math.PI/2,hex("#1d2124"),hex("#39d29a"));
+ }
+ for(const sz of [-1,1]){const dz=z+sz*(pz*.75+2.4);
+  for(const dx of [-7,7]){box(x+dx,0,dz,3,1.9,2.6,0,hex("#2b2f33"));box(x+dx,1.9,dz,3.4,.22,3,0,hex("#d6d1c4"));}}
+ const vip=ring(1.55,Math.PI/2);box(vip[0],7.6,vip[1],16,2.6,.6,0,hex("#4d7a93"));box(vip[0],7.2,vip[1]+.5,16.4,.5,1.4,0,hex("#2b2f33"));
+ // grand entrance: gate towers, an arch, turnstiles and ticket booths
+ const gx=l.gate[0],gz=l.gate[1],gyaw=Math.atan2(x-gx,z-gz),perp=gyaw+Math.PI/2;
+ for(const s of [-1,1]){const q=[gx+Math.cos(perp)*s*4.6,gz+Math.sin(perp)*s*4.6];cyl(q[0],0,q[1],1.3,1.2,8.5,8,hex("#d6d1c4"));cyl(q[0],8.5,q[1],1.5,1.1,1,8,hex("#c9a23a"));}
+ box(gx,5.4,gz,9.2,1.5,1.7,gyaw,hex("#c9a23a"));
+ box(gx,4.1,gz,7.6,.6,1.3,gyaw,hex("#2b2f33"));
+ for(let i=0;i<3;i++){const q=[gx+Math.cos(perp)*(i-1)*1.9,gz+Math.sin(perp)*(i-1)*1.9];cyl(q[0],0,q[1],.34,.34,1.5,8,hex("#9aa2a6"));}
+ for(const s of [-1,1]){const q=[gx+Math.cos(perp)*s*7.8,gz+Math.sin(perp)*s*7.8];
+  box(q[0],0,q[1],3.2,2.7,3.2,gyaw,hex("#e8e4da"));box(q[0],2.7,q[1],3.6,.35,3.6,gyaw,hex("#c0472f"));
+  box(q[0]-Math.cos(gyaw)*1.7,1.2,q[1]-Math.sin(gyaw)*1.7,1.4,1,.2,gyaw,hex("#2b2f33"));}
+ // flag poles
  // car park lines
  for(let i=0;i<10;i++){const a=-.9+i*.15,q=[x+Math.cos(a)*(l.r-7),z+Math.sin(a)*(l.r-7)];box(q[0],.06,q[1],.1,.02,3,a,C.white);}
 }
@@ -404,6 +431,70 @@ function beach(l:Landmark){
 function fishing(l:Landmark){
  const{x,z}=l;
  for(let i=0;i<4;i++){const bx=x+12+i*6,bz=z+26+(i%2)*4;if(terrainHeight(bx,bz)<-.6){box(bx,-.2,bz,2.2,.8,7,.2*i,hex(i%2?"#3a79a8":"#c46a2c"));box(bx,.6,bz,.2,3.4,.2,.2*i,hex("#6a5438"));}}
+}
+/** Village set pieces: a well, farms, granaries, a cooking fire, washing line, livestock and gate stalls. */
+function village(l:Landmark){
+ const{x,z}=l,gx=l.gate[0],gz=l.gate[1],gyaw=Math.atan2(x-gx,z-gz),pl=Math.hypot(x-gx,z-gz)||1,nx=-(z-gz)/pl,nz=(x-gx)/pl;
+ // a trodden path from the gate to the heart of the village
+ for(let i=1;i<=12;i++){const u=i/12;disc(gx+(x-gx)*u,.045,gz+(z-gz)*u,2.4,9,hex("#a98d63"));}
+ const well:Record<string,[number,number]>={v_west:[x+l.r*.32,z-l.r*.2],v_north:[x-l.r*.3,z+l.r*.22],v_fish:[x,z]};
+ const[wx,wz]=well[l.id]??[x,z];
+ cyl(wx,.02,wz,1.35,1.35,.8,10,hex("#8d8779"),false);disc(wx,.8,wz,1.05,10,hex("#39434a"));
+ for(const s of [-1,1])cyl(wx+s*.95,.8,wz,.08,.08,2.2,5,hex("#6a5438"),false);
+ cyl(wx,1.7,wz,.12,.12,1.2,5,hex("#6a5438"),false);cyl(wx,2.9,wz,1.8,0,.9,8,hex("#a68a4f"),false);
+ // farm plots of tilled soil with young crops on the outskirts
+ for(let i=0;i<Math.round(l.r/11);i++){
+  const a=rnd(l.id+"fa"+i)*Math.PI*2,rr=l.r*(.6+rnd(l.id+"fr"+i)*.3);
+  const fx=x+Math.cos(a)*rr,fz=z+Math.sin(a)*rr;
+  if(!isLevelLand(fx,fz,0)||FILLERS.some(f=>Math.hypot(f.x-fx,f.z-fz)<6))continue;
+  const w=7+rnd(l.id+"fw"+i)*5,d=5+rnd(l.id+"fd"+i)*4,yaw=rnd(l.id+"fy"+i)*Math.PI,fh=chunkAt(fx,fz);
+  const P=(lx:number,lz:number):[number,number]=>{const c=Math.cos(yaw),s=Math.sin(yaw);return[fx+lx*c+lz*s,fz-lx*s+lz*c];};
+  const c1=P(-w/2,-d/2),c2=P(w/2,-d/2),c3=P(w/2,d/2),c4=P(-w/2,d/2);
+  fh.quad([c1[0],.05,c1[1]],[c2[0],.05,c2[1]],[c3[0],.05,c3[1]],[c4[0],.05,c4[1]],hex("#6b4f33"));
+  for(let row=-d/2+1;row<d/2-.6;row+=1.1)for(let k=0;k<Math.round(w/1.3);k++){
+   const p=P(-w/2+.9+k*1.3,row),sway=rnd(l.id+"sw"+row.toFixed(0)+k)*.15-.07;
+   fh.quad([p[0]-.22,.05,p[1]],[p[0]+.22,.05,p[1]],[p[0]+.22+sway,.42,p[1]+.3],[p[0]-.22+sway,.42,p[1]+.3],hex(k%2?"#5f9a45":"#4f8a3f"));
+  }
+ }
+ // granaries on stilts
+ for(let i=0;i<3;i++){
+  const a=rnd(l.id+"ga"+i)*Math.PI*2,rr=l.r*(.45+rnd(l.id+"gr"+i)*.2);
+  const ax=x+Math.cos(a)*rr,az=z+Math.sin(a)*rr;
+  if(!isLevelLand(ax,az,0)||FILLERS.some(f=>Math.hypot(f.x-ax,f.z-az)<4.2))continue;
+  for(const[dx,dz] of [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]])cyl(ax+dx,0,az+dz,.09,.09,1.3,5,hex("#6a5438"),false);
+  cyl(ax,1.3,az,1.0,.92,1.0,9,hex("#b59055"));cyl(ax,2.3,az,1.25,0,.85,9,hex("#a68a4f"),false);
+ }
+ // washing line with clothes drying
+ const ly=z+l.r*.38;
+ if(isLevelLand(x,ly,0)&&!FILLERS.some(f=>Math.hypot(f.x-x,f.z-ly)<4)){
+  for(const s of [-1,1])cyl(x+s*2.3,0,ly,.07,.07,1.9,5,hex("#6a5438"),false);
+  for(let k=0;k<3;k++){const cx2=x-1.3+k*1.3,h=chunkAt(cx2,ly);
+   h.quad([cx2-.45,1.8,ly],[cx2+.45,1.8,ly],[cx2+.38,1.05,ly],[cx2-.38,1.05,ly],hex(k%2?"#ecebe2":"#9fc7d4"));}
+ }
+ // cooking fire circle with pots
+ const fx2=x-l.r*.36,fz2=z-l.r*.28;
+ if(isLevelLand(fx2,fz2,0)&&!FILLERS.some(f=>Math.hypot(f.x-fx2,f.z-fz2)<4)){
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2;cyl(fx2+Math.cos(a)*.95,0,fz2+Math.sin(a)*.95,.22,.22,.35,6,hex("#7d7a72"));}
+  box(fx2,.06,fz2,.8,.3,.55,.4,hex("#3a2c20"));cyl(fx2+.55,.36,fz2+.25,.26,.2,.32,7,hex("#8a4a35"));
+ }
+ // goats grazing and chickens pecking
+ for(let i=0;i<Math.round(l.r/9);i++){
+  const a=rnd(l.id+"an"+i)*Math.PI*2,rr=l.r*(.25+rnd(l.id+"ar"+i)*.55);
+  const ax=x+Math.cos(a)*rr,az=z+Math.sin(a)*rr,yaw=rnd(l.id+"ay"+i)*Math.PI;
+  if(!isLevelLand(ax,az,0)||FILLERS.some(f=>Math.hypot(f.x-ax,f.z-az)<3.5))continue;
+  const col=hex(i%2?"#d8d2c2":"#8a6a4a"),P=(lx:number,lz:number):[number,number]=>{const c=Math.cos(yaw),s=Math.sin(yaw);return[ax+lx*c+lz*s,az-lx*s+lz*c];};
+  if(i%3===2){cyl(ax,.1,az,.16,.12,.26,6,col);const[hx,hz]=P(.22,0);cyl(hx,.24,hz,.07,.07,.16,5,col);}
+  else{const[bx,bz]=P(0,0);box(bx,.2,bz,.7,.42,.34,yaw,col);const[hx,hz]=P(.46,0);box(hx,.42,hz,.26,.24,.2,yaw,col);}
+ }
+ // market stalls flanking the gate path and a signpost
+ for(const s of [-1,1]){
+  const sx=gx+(x-gx)*.28+nx*s*4.2,sz=gz+(z-gz)*.28+nz*s*4.2;
+  if(!isLevelLand(sx,sz,0))continue;
+  for(const[ox,oz] of [[-1.1,-.8],[1.1,-.8],[-1.1,.8],[1.1,.8]])cyl(sx+ox,0,sz+oz,.08,.08,2.1,5,hex("#554632"),false);
+  box(sx,2.1,sz,3.4,.14,2.6,gyaw,hex(s>0?"#e0b13d":"#c0472f"));box(sx,.9,sz,3,.08,2,gyaw,hex("#8b6040"));
+ }
+ cyl(gx+Math.cos(perp)*3.4,0,gz+Math.sin(perp)*3.4,.1,.1,2.6,5,hex("#6a5438"),false);
+ box(gx+Math.cos(perp)*3.4,2.2,gz+Math.sin(perp)*3.4,2.2,.9,.14,gyaw,hex("#d9c9a8"));
 }
 function churchMosque(){
  const v=LANDMARKS.find(q=>q.id==="v_west"),n=LANDMARKS.find(q=>q.id==="v_north");
@@ -529,7 +620,7 @@ export function buildWorldGeo():Chunk[]{
  for(const l of LANDMARKS){
   if(l.kind==="stadium")stadium(l);else if(l.kind==="airport")airport(l);else if(l.kind==="refinery")refinery(l);
   else if(l.kind==="station")station(l);else if(l.kind==="bus")bus(l);else if(l.kind==="gas")gas(l);
-  else if(l.kind==="beach")beach(l);else if(l.id==="v_fish")fishing(l);
+  else if(l.kind==="beach")beach(l);else if(l.kind==="village"){village(l);if(l.id==="v_fish")fishing(l);}
  }
  churchMosque();trees();lamps();
  built=[...chunks.entries()].map(([key,g])=>{
