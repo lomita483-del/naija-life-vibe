@@ -51,7 +51,17 @@ class MeshData {
       "Port District":["#9babb0","#53646a"],"Beachfront District":["#b9cda4","#4e9362"],
     };
     const [wall,roof]=colors[l.district]??["#c9c5b6","#8a8375"];
-    if(l.slug==="michael-city-roundabout")return;\n    if(l.kind==="residential"){\n      for(let row=0;row<2;row++)for(let col=0;col<3;col++){const hx=x+(col-1)*w*.28,hz=z+(row-.5)*d*.42;this.box(hx,hz,w*.22,2.1,d*.24,"#d5c2a5",col%2?"#a35e43":"#7b4d3a");this.box(hx,hz+d*.13,w*.12,.5,.3,"#83b8c5","#c9e2e5");}\n      this.disc(x,z,w*.55,d*.48,.03,"#4c9856",32);return;\n    }\n    if(l.slug==="michael-social-grounds"){\n      this.disc(x,z,w*.56,d*.56,.05,"#4f9858",48);this.ring(x,z,w*.43,d*.43,.35,.08,"#d8c69b",48);\n      for(let i=0;i<6;i++){const a=i/6*Math.PI*2;this.box(x+Math.cos(a)*w*.3,z+Math.sin(a)*d*.3,1.8,.6,.45,"#8b6848","#b38d62");}\n      return;\n    }\n    if(l.slug==="michael-busstop"){this.box(x,z,w*.9,1.1,d*.7,"#8ba4ad","#dce7e8");this.box(x,z-d*.2,w*.85,.25,d*.8,"#3978a8","#e3e8e6");this.box(x,z+d*.22,w*.7,.65,.35,"#806c54","#c9b38a");return;}
+    if(l.slug==="michael-city-roundabout")return;
+    if(l.kind==="residential"){
+      for(let row=0;row<2;row++)for(let col=0;col<3;col++){const hx=x+(col-1)*w*.28,hz=z+(row-.5)*d*.42;this.box(hx,hz,w*.22,2.1,d*.24,"#d5c2a5",col%2?"#a35e43":"#7b4d3a");this.box(hx,hz+d*.13,w*.12,.5,.3,"#83b8c5","#c9e2e5");}
+      this.disc(x,z,w*.55,d*.48,.03,"#4c9856",32);return;
+    }
+    if(l.slug==="michael-social-grounds"){
+      this.disc(x,z,w*.56,d*.56,.05,"#4f9858",48);this.ring(x,z,w*.43,d*.43,.35,.08,"#d8c69b",48);
+      for(let i=0;i<6;i++){const a=i/6*Math.PI*2;this.box(x+Math.cos(a)*w*.3,z+Math.sin(a)*d*.3,1.8,.6,.45,"#8b6848","#b38d62");}
+      return;
+    }
+    if(l.slug==="michael-busstop"){this.box(x,z,w*.9,1.1,d*.7,"#8ba4ad","#dce7e8");this.box(x,z-d*.2,w*.85,.25,d*.8,"#3978a8","#e3e8e6");this.box(x,z+d*.22,w*.7,.65,.35,"#806c54","#c9b38a");return;}
     if(l.slug==="michael-island"){
       this.disc(x,z,w*.56,d*.52,.02,"#d7c18b",48);this.disc(x,z,w*.48,d*.44,.08,"#4e9a57",48);
       for(let i=0;i<9;i++){const a=i/9*Math.PI*2;this.box(x+Math.cos(a)*w*.24,z+Math.sin(a)*d*.22,1.6,1.1,1.6,"#c9ad80","#7b5037");}
