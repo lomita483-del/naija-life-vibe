@@ -105,6 +105,15 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const cityId=String(current?.city_id??"oasis");
   const cityLocations=useMemo(()=>locations.filter(l=>String(l.city_id??"oasis")===cityId),[locations,cityId]);
   const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[cityLocations]);
+  useEffect(()=>{
+    const timer=window.setInterval(()=>{
+      if(!scenePresenceRef.current)return;
+      const activeCity=String(locations.find(l=>l.id===player.location_id)?.city_id??"oasis");
+      const [mx,my]=activeCity==="michael_city"?michaelMapPoint(playerPos.x,playerPos.z):[50+playerPos.x/4.1,50+playerPos.z/3.5];
+      void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});
+    },1000);
+    return()=>window.clearInterval(timer);
+  },[player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,locations]);
   useEffect(()=>{setRegion("All");},[cityId]);
   const atSelected=!!selected&&selected.id===player.location_id;
   const canEnter=atSelected&&isEnterableLocation(selected);
