@@ -190,9 +190,29 @@ export function buildMichaelCityGeo():MichaelChunk[]{
   g.strip([[ap[0]-42,ap[1]-9],[ap[0]+42,ap[1]-9]],10,.15,"#343a3f");
   g.line([[ap[0]-39,ap[1]-9],[ap[0]+39,ap[1]-9]],.18,.2,"#eee9d7");
   for(let x=-30;x<=30;x+=8)g.line([[ap[0]+x,ap[1]-13],[ap[0]+x,ap[1]-5]],.1,.21,"#eee9d7");
+  // Parked passenger aircraft, wings and tail at the airport apron.
+  g.box(ap[0]+18,ap[1]-9,17,.85,1.35,"#e8eceb","#f7f8f4");
+  g.box(ap[0]+18,ap[1]-9,2,.3,15,"#d5e1e6","#47769b");
+  g.box(ap[0]+25,ap[1]-9,3,.4,4,"#d5e1e6","#47769b");
+  g.box(ap[0]+10,ap[1]-9,3,.35,3.4,"#d5e1e6","#47769b");
   // Railway track from train station toward the airport and civic district.
   const rail=[michaelWorldPoint(25,85),michaelWorldPoint(35,85),michaelWorldPoint(49,84),michaelWorldPoint(61,83),michaelWorldPoint(73,82),michaelWorldPoint(85,83)];
   g.line(rail,2.2,.22,"#55595b");g.line(rail,2.2,.22,"#55595b");
+  // Cargo vessel beside the seaport quay.
+  const ship=michaelWorldPoint(11,91);
+  g.box(ship[0],ship[1],19,1.25,5.2,"#314b5c","#526e7f");
+  g.box(ship[0]-3,ship[1],5,2.1,3.6,"#d9e0df","#f1f0e8");
+  for(let i=0;i<3;i++)g.box(ship[0]+4+i*3,ship[1],2.8,1.6,3.4,i%2?"#c75d45":"#426e8e");
+  // A stationary intercity train alongside the rail terminal.
+  const train=michaelWorldPoint(35,88);
+  g.box(train[0],train[1],12,1.5,2.6,"#3d789a","#dce5e7");
+  g.box(train[0]+4,train[1],3,.7,2.5,"#4f8fac","#dce5e7");
+  // Beach umbrellas and palm-fringed leisure frontage.
+  for(let i=0;i<9;i++){
+    const ux=beach[0]-34+i*8,uz=beach[1]+(i%2?3:-2);
+    g.box(ux,uz,.12,2.1,.12,"#9c784f","#9c784f");
+    g.box(ux,uz-0.15,2.5,.22,2.5,i%2?"#e8f0e8":"#d7a75c","#f2e7c7");
+  }
   // Landmark-specific footprints.
   for(const l of MICHAEL_LANDMARKS)g.landmark(l);
   // Gentle terrain rises in open green spaces; roads and building pads remain level.
