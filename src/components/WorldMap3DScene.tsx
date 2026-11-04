@@ -248,7 +248,7 @@ function People({lite}:{lite:boolean}){
 // Villagers: procedurally dressed figures going about the village lanes —
 // wrappers, head ties, baskets and bundles, elders with walking sticks.
 // ---------------------------------------------------------------------------
-type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean};
+type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean;gender:"male"|"female";hair:string};
 const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"];
 const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"];
 const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"];
@@ -257,7 +257,7 @@ const VILLAGERS:Villager[]=(()=>{
  const lanes=EDGES.filter(e=>e.kind==="dirt"&&e.poly.len>18&&LANDMARKS.some(l=>l.kind==="village"&&nearestOnPoly(e.poly,l.x,l.z).d<l.r+34));
  for(let i=0;i<18&&lanes.length;i++){
   const e=lanes[i%lanes.length],span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
-  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0});
+  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0,gender:i%2===0?"female":"male",hair:["#171513","#38251d","#5a3325"][i%3]});
  }
  return out;
 })();
@@ -268,6 +268,7 @@ function VillagerFigure({v}:{v:Villager}){
   <mesh castShadow position={[0,.72*h,0]}><coneGeometry args={[.4,1,8,1,true]}/><meshStandardMaterial color={v.wrap} side={THREE.DoubleSide} roughness={.9}/></mesh>
   <mesh position={[0,1.26*h,0]}><capsuleGeometry args={[.16,.48,4,8]}/><meshStandardMaterial color={v.top}/></mesh>
   <mesh position={[0,1.64*h,0]}><sphereGeometry args={[.155,10,8]}/><meshStandardMaterial color={v.skin}/></mesh>
+  {v.gender==="female"&&<><mesh position={[0,1.53*h,-.08]}><sphereGeometry args={[.18,9,7]}/><meshStandardMaterial color={v.hair}/></mesh><mesh position={[-.14,1.53*h,0]}><capsuleGeometry args={[.055,.3,4,7]}/><meshStandardMaterial color={v.hair}/></mesh><mesh position={[.14,1.53*h,0]}><capsuleGeometry args={[.055,.3,4,7]}/><meshStandardMaterial color={v.hair}/></mesh></>}
   <mesh position={[0,1.76*h,0]}><cylinderGeometry args={[.185,.19,.13,8]}/><meshStandardMaterial color="#1c1b1a"/></mesh>
   <mesh position={[.04,1.86*h,0]}><sphereGeometry args={[.07,6,5]}/><meshStandardMaterial color={v.wrap}/></mesh>
   {v.elder&&<mesh position={[0,1.6*h,.42]}><boxGeometry args={[.05,.9,.05]}/><meshStandardMaterial color="#6a5438"/></mesh>}
