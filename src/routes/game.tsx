@@ -10,7 +10,7 @@ import { Bar, Action, ding } from "@/components/game/GamePrimitives";
 import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
 import { TopHud, NeedsStrip, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, ActivityBar, STATS, type Activity } from "@/components/game/GameHud";
-import { getCurrentUser, getMyPlayer, getLocations, getMyHome, type Player, type Location } from "@/lib/game";
+import { getCurrentUser, getMyPlayer, getLocations, getMyHome, returnHome, type Player, type Location } from "@/lib/game";
 import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosPresence, ensureLagosSystems, beginHomeAction, cancelHomeAction, beginWorkShift, cancelWorkShift, getWorkStatus, isWorkJob, WORK_JOBS, type HustleState, type LeaderboardRow, type NearbyPlayer } from "@/lib/lagosHustle";
 
 export const Route=createFileRoute("/game")({component:Game});
@@ -44,7 +44,7 @@ function Game(){
  const[activityProgress,setActivityProgress]=useState(0);
  const[activityBusy,setActivityBusy]=useState(false);
 
- useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);setState(await getHustleState());await getMyHome();setHomeSceneOpen(true);}catch{await navigate({to:"/login"});}})();},[navigate]);
+ useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);await getMyHome();await returnHome();const homePlayer=await getMyPlayer();setPlayer(homePlayer??p);setState(await getHustleState());setHomeSceneOpen(true);}catch{await navigate({to:"/login"});}})();},[navigate]);
  useEffect(()=>{const t=window.setInterval(()=>setGameClock(new Date()),30000);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{const arrived=()=>{setHomeSceneOpen(false);setPhoneOpen(false);toast.success("You have arrived. Your destination entrance is ready.");};window.addEventListener("lagos-ride-arrival",arrived);return()=>window.removeEventListener("lagos-ride-arrival",arrived);},[]);
  useEffect(()=>{if(!player)return;void getLocations().then(rows=>{setLocations(rows);setLocationName(rows.find(x=>x.id===player.location_id)?.name??"Lagos Hustle");}).catch(()=>setLocationName("Lagos Hustle"));},[player?.location_id]);
