@@ -16,7 +16,7 @@ import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
-import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelWorldPoint, MICHAEL_LANDMARKS } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelWorldPoint, MICHAEL_LANDMARKS, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -303,6 +303,39 @@ function LandmarkSigns(){
   <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}
   {tower&&<Html position={[tower.x,40,tower.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-amber-200 whitespace-nowrap">Unity Tower</div></Html>}</>;
 }
+function MichaelTraffic({lite}:{lite:boolean}){
+ const routes=useMemo(()=>MICHAEL_ROADS.filter(r=>r.kind==="arterial"||r.kind==="highway"||r.kind==="street").map(r=>{
+  const base=r.points.map(p=>michaelWorldPoint(p[0],p[1]));
+  const points=[...base,...base.slice(1,-1).reverse()];
+  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+  return{points,lengths,total:lengths[lengths.length-1]};
+ }).filter(r=>r.total>8),[]);
+ const cars=useMemo(()=>Array.from({length:lite?4:9},(_,i)=>({route:i%routes.length,phase:(i*19.7)%Math.max(1,routes[i%routes.length]?.total??1),speed:5.2+(i%4)*1.25,color:["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b"][i%5]})),[routes,lite]);
+ const refs=useRef<Array<THREE.Group|null>>([]);
+ useFrame(({clock})=>{
+  cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]<d)k++;const a=route.points[k-1],b=route.points[k],span=route.lengths[k]-route.lengths[k-1]||1,t=(d-route.lengths[k-1])/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
+ });
+ return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}>
+  <mesh position={[0,.55,0]} castShadow><boxGeometry args={[1.8,.65,3.3]}/><meshStandardMaterial color={car.color} roughness={.48}/></mesh>
+  <mesh position={[0,1.02,-.25]}><boxGeometry args={[1.42,.42,1.65]}/><meshStandardMaterial color="#9fc4d1" metalness={.22} roughness={.28}/></mesh>
+  <mesh position={[0,.2,1.45]}><boxGeometry args={[1.25,.18,.12]}/><meshStandardMaterial color="#f4e8c6" emissive="#e5d7a8" emissiveIntensity={.35}/></mesh>
+ </group>)}</>;
+}
+function MichaelAmbientNPCs({lite}:{lite:boolean}){
+ const people=[
+  {name:"Market Trader",x:29,y:65,gender:"female",shirt:"#c55a45"},
+  {name:"Food Vendor",x:41,y:66,gender:"male",shirt:"#d6a13f"},
+  {name:"Campus Student",x:38,y:29,gender:"female",shirt:"#4775a0"},
+  {name:"Airport Staff",x:48,y:17,gender:"male",shirt:"#315a76"},
+  {name:"Beach Visitor",x:56,y:94,gender:"female",shirt:"#e28d66"},
+  {name:"Park Visitor",x:95,y:35,gender:"male",shirt:"#4d9367"},
+  {name:"Club Guest",x:14,y:39,gender:"female",shirt:"#8c4db0"},
+  {name:"Port Worker",x:14,y:82,gender:"male",shirt:"#d28b37"},
+  {name:"Commuter",x:53,y:73,gender:"female",shirt:"#467e82"},
+  {name:"Shopper",x:30,y:56,gender:"male",shirt:"#8e6849"},
+ ];
+ return <>{people.slice(0,lite?5:10).map((p,i)=>{const [x,z]=michaelWorldPoint(p.x,p.y);return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
+}
 function MichaelLandmarkSigns(){
  return <>{MICHAEL_LANDMARKS.map(l=>{const [x,z]=michaelWorldPoint(l.x,l.y);return <Html key={l.slug} position={[x,l.slug==="michael-stadium"?18:l.slug==="michael-airport"?10:Math.max(5,l.height*2.5),z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="whitespace-nowrap rounded-md border border-white/20 bg-[#071a22]/85 px-2 py-1 text-[8px] font-black text-white shadow-lg">{l.name}</div></Html>;})}</>;
 }
@@ -477,7 +510,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
-  {cityId==="michael_city"?<MichaelLandmarkSigns/>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><MichaelLandmarkSigns/><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
