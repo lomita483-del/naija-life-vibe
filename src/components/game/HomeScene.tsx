@@ -34,7 +34,7 @@ function Walker({player,position,mode}:{player:Player;position:[number,number];m
  return <group ref={ref}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
 }
 function HomeWorld({player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation}:{player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:"Above"|"Inside"|"Eyes";lite:boolean;animation:AvatarMode}){
- const target=useMemo(()=>cameraMode==="Above"?[0,18,0] as [number,number,number]:cameraMode==="Eyes"?[position[0],1.7,position[1]+.05] as [number,number,number]:[position[0]+8,9,position[1]+9] as [number,number,number],[cameraMode,position]);
+ const target=useMemo(()=>cameraMode==="Above"?[0,0,2] as [number,number,number]:cameraMode==="Eyes"?[position[0],1.7,position[1]+.05] as [number,number,number]:[position[0]+4,3,position[1]+4] as [number,number,number],[cameraMode,position]);
  return <>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
   <InteriorRoom layout="home" tier={tier} selected={selected} onSelect={setSelected} onFloorClick={(x,z)=>{setSelected(null);setPosition(clampInterior(x,z));}}/>
