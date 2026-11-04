@@ -105,6 +105,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const cityId=String(current?.city_id??"oasis");
   const cityLocations=useMemo(()=>locations.filter(l=>String(l.city_id??"oasis")===cityId),[locations,cityId]);
   const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[cityLocations]);
+  useEffect(()=>{setRegion("All");},[cityId]);
   const atSelected=!!selected&&selected.id===player.location_id;
   const canEnter=atSelected&&isEnterableLocation(selected);
 
@@ -219,6 +220,10 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </div>
     </div>}
 
+    {!immersive && <div className={"pointer-events-none absolute left-4 z-40 rounded-xl border border-white/25 bg-[#071a22]/85 px-3 py-2 text-white shadow-xl backdrop-blur-xl "+(embedded?"top-[64px]":"top-[74px]")}>
+      <b className="block text-[11px] font-black tracking-wider">{cityId==="michael_city"?"MICHAEL CITY":cityId==="downtown"?"DOWNTOWN CITY":"OASIS CITY"}</b>
+      <span className="text-[8px] font-semibold text-amber-200">Live · Work · Play · Thrive</span>
+    </div>}
     {!immersive && <div className={"absolute left-1/2 z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1 "+(embedded?"top-[64px]":"top-[74px]")}>
       {regions.map((item)=>(
         <button key={item} type="button" onClick={()=>selectRegion(item)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg backdrop-blur-xl ${region===item?"border-[#1d3935]/10 bg-white/90 text-[#1d3935]":"border-white/30 bg-black/20 text-white/80"}`}>
@@ -265,7 +270,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
               <h2 className="truncate text-base font-black text-[#162b29]">{selected.name}</h2>
               <button type="button" onClick={()=>setSelected(null)} className="rounded-full p-1 text-[#1d3935]/50"><X size={18} /></button>
             </div>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || "Explore this area and continue your day in Oasis City."}</p>
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || `Explore this area and continue your day in ${cityId==="michael_city"?"Michael City":cityId==="downtown"?"Downtown City":"Oasis City"}.`}</p>
           </div>
         </div>
 
