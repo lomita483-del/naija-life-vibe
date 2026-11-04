@@ -396,7 +396,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
   <group ref={ownCar} visible={false}><Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/></group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
-   <PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
+   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
   </group>
  </>;
 }
