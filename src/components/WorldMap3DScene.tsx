@@ -424,7 +424,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=sp;
    const w=sp>0;if(w!==walking)setWalking(w);
-   me.y+=(surfaceY(me.x,me.z,me.y)-me.y)*Math.min(1,dt*14);p.position.set(me.x,me.y,me.z);
+   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);p.position.set(me.x,me.y,me.z);
    faceAngle(p,me.yaw,dt,14);
   }else{
    // map view: stand where the map put us
@@ -476,9 +476,9 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
  });
  return null;
 }
-function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void}){
+function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void;cityId?:string}){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
- const target=useMemo(()=>walkable(position),[position[0],position[1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ const target=useMemo(()=>cityId==="michael_city"?position:walkable(position),[position[0],position[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const[walking,setWalking]=useState(false);
  useFrame((_,dt)=>{
   const g=ref.current;if(!g)return;
@@ -515,7 +515,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
    const [px,pz]=Number.isFinite(Number(p.map_x))&&cityId==="michael_city"?michaelWorldPoint(Number(p.map_x),Number(p.map_y)):[Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius,Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius];
-   return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;
+   return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect} cityId={cityId}/>
   })}
  </>;
 }
