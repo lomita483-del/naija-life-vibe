@@ -15,6 +15,8 @@ import { buildWorldGeo } from "@/components/world/geo";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput } from "@/components/world/playerPos";
+import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
+import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelWorldPoint, MICHAEL_LANDMARKS } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -120,8 +122,8 @@ function RoofBoard({item,x,z,y}:{item:Billboard;x:number;z:number;y:number}){
 // (see world/geo.ts); each chunk is culled and shadow-culled on its own.
 // ---------------------------------------------------------------------------
 const worldMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,side:THREE.DoubleSide});
-function StaticWorld({lite}:{lite:boolean}){
- const meshes=useMemo(()=>buildWorldGeo().map(c=>{
+function StaticWorld({lite,cityId}:{lite:boolean;cityId:string}){
+ const meshes=useMemo(()=> (cityId==="michael_city"?buildMichaelCityGeo():buildWorldGeo()).map(c=>{
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.BufferAttribute(c.pos,3));
   g.setAttribute("normal",new THREE.BufferAttribute(c.nor,3));
@@ -301,6 +303,9 @@ function LandmarkSigns(){
   <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}
   {tower&&<Html position={[tower.x,40,tower.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-amber-200 whitespace-nowrap">Unity Tower</div></Html>}</>;
 }
+function MichaelLandmarkSigns(){
+ return <>{MICHAEL_LANDMARKS.map(l=>{const [x,z]=michaelWorldPoint(l.x,l.y);return <Html key={l.slug} position={[x,l.slug==="michael-stadium"?18:l.slug==="michael-airport"?10:Math.max(5,l.height*2.5),z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="whitespace-nowrap rounded-md border border-white/20 bg-[#071a22]/85 px-2 py-1 text-[8px] font-black text-white shadow-lg">{l.name}</div></Html>;})}</>;
+}
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
  return <>{spots.map((p,i)=><RoofBoard key={p.id} item={billboards[i]} x={p.x} z={p.z} y={p.floors*2.4+.4}/>)}</>;
@@ -309,18 +314,19 @@ function RoofBoards({billboards}:{billboards:Billboard[]}){
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
-function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
+function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false,cityId="oasis"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean;cityId?:string}){
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
- const planRef=useRef<{plan:ReturnType<typeof ridePlan>;t0:number}|null>(null);
+ const planRef=useRef<{plan:any;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK.danfo;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
- const idlePos=useMemo(()=>walkable(end),[end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
- const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:anchorOfPoint(end).yaw,v:0});
+ const idlePos=useMemo(()=>cityId==="michael_city"?end:walkable(end),[end[0],end[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ const startYaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;
+ const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:startYaw,v:0});
  const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
- useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=anchorOfPoint(end).yaw;},[idlePos]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const prevDriving=useRef(false);
- const stand=(x:number,z:number,pad:number)=>canStand(x,z,pad);
+ const stand=(x:number,z:number,pad:number)=>cityId==="michael_city"?michaelCanStand(x,z,pad):canStand(x,z,pad);
  useFrame(({clock},dt)=>{
   const p=person.current,c=car.current,oc=ownCar.current;if(!p||!c||!oc)return;
   dt=Math.min(dt,.05);
@@ -328,8 +334,14 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   if(moving){
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
-    const from=anchorOfPoint(lastIdle.current);
-    planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
+    if(cityId==="michael_city"){
+     const from=lastIdle.current,to=end,total=michaelTripSeconds(from,to,rideMode??"danfo"),dx=to[0]-from[0],dz=to[1]-from[1],yaw=Math.atan2(dx,dz);
+     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),x=from[0]+dx*u,z=from[1]+dz*u,carVisible=u>.18&&u<.86;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
+     planRef.current={plan,t0:clock.elapsedTime};
+    }else{
+     const from=anchorOfPoint(lastIdle.current);
+     planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
+    }
    }
    const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
    const personalCar=rideMode==="car";
@@ -363,7 +375,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/5));
    const nx=me.x+Math.sin(me.yaw)*me.v*dt,nz=me.z+Math.cos(me.yaw)*me.v*dt;
    if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else me.v*=-.25;
-   me.y+=(Math.max(.04,surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.y=me.yaw;
+   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):Math.max(.04,surfaceY(me.x,me.z,me.y)))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.y=me.yaw;
    if(walking)setWalking(false);
    playerPos.inCar=true;playerPos.x=me.x;playerPos.y=me.y;playerPos.z=me.z;playerPos.yaw=me.yaw;
    lastIdle.current=[me.x,me.z];
@@ -454,7 +466,7 @@ function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:V
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
- const current=locations.find(l=>l.id===player.location_id),start:Vec=current?locationPoint(current):[30,30];
+ const current=locations.find(l=>l.id===player.location_id),cityId=String(current?.city_id??"oasis"),cityLocations=locations.filter(l=>String(l.city_id??"oasis")===cityId),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
@@ -463,17 +475,11 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#bcd3e0",190,520]}/>
   <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
   <Sun focus={focus} lite={lite}/>
-  <StaticWorld lite={lite}/>
+  <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
-  {!lite&&<Train/>}
-  {!lite&&<Flare/>}
-  <LandmarkSigns/>
-  <RoofBoards billboards={billboards}/>
-  <Traffic lite={lite}/>
-  <People lite={lite}/>
-  <Villagers/>
-  {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
-  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving}/>
+  {cityId==="michael_city"?<MichaelLandmarkSigns/>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
+  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
