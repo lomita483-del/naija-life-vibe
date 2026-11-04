@@ -126,7 +126,7 @@ export const MICHAEL_ROADS: MichaelRoad[] = [
   {id:"beach-access-east",name:"East Beach Access",kind:"street",points:[[72,92],[72,97],[83,97],[91,96]]},
 ];
 
-export function michaelWorldPoint(x:number,y:number):[number,number] {
+export const MICHAEL_HILLS:[number,number,number,number,number][] = [[5,69,5,7,2.1],[22,37,5,4,1.4],[32,38,4,3,1.1],[94,42,4,6,1.8],[72,95,5,2,1.2]];\n\nexport function michaelWorldPoint(x:number,y:number):[number,number] {
   return [(x-50)*3.25,(y-50)*3.25];
 }
 export function michaelMapPoint(x:number,z:number):[number,number] {
