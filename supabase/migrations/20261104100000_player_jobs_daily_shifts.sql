@@ -20,6 +20,9 @@ create table if not exists public.player_job_shifts (
  unique(player_id,work_date)
 );
 create index if not exists player_job_shifts_player_date_idx on public.player_job_shifts(player_id,work_date desc);
+create index if not exists player_jobs_workplace_location_idx on public.player_jobs(workplace_location_id);
+create index if not exists player_job_shifts_home_location_idx on public.player_job_shifts(home_location_id);
+create index if not exists player_job_shifts_workplace_location_idx on public.player_job_shifts(workplace_location_id);
 alter table public.player_jobs enable row level security;
 alter table public.player_job_shifts enable row level security;
 drop policy if exists "players read own job" on public.player_jobs;
@@ -29,7 +32,7 @@ create policy "players read own job shifts" on public.player_job_shifts for sele
 grant select on public.player_jobs,public.player_job_shifts to authenticated;
 
 create or replace function public.lagos_job_status()
-returns json language plpgsql security definer set search_path=public as $$
+returns json language plpgsql security definer set search_path='' as $$
 declare pid uuid; j public.player_jobs; s public.player_job_shifts; today date; local_now timestamp; has_job boolean:=false;
 begin
  select id into pid from public.players where user_id=auth.uid();
@@ -45,7 +48,7 @@ begin
 end $$;
 
 create or replace function public.lagos_hire_job(_job_code text)
-returns json language plpgsql security definer set search_path=public as $$
+returns json language plpgsql security definer set search_path='' as $$
 declare p public.players; st public.lagos_hustle_state; city text; workplace uuid; title text; pay bigint;
 begin
  select * into p from public.players where user_id=auth.uid() for update;
@@ -90,7 +93,7 @@ begin
 end $$;
 
 create or replace function public.lagos_job_start_shift()
-returns json language plpgsql security definer set search_path=public as $$
+returns json language plpgsql security definer set search_path='' as $$
 declare pid uuid; j public.player_jobs; p public.players; home_id uuid; sid uuid; today date; local_now timestamp; workplace_name text; v_started timestamptz; v_end timestamptz; origin_city text; work_city text; origin_terminal uuid; destination_terminal uuid; cross_city boolean:=false;
 begin
  select id into pid from public.players where user_id=auth.uid() for update;
@@ -122,7 +125,7 @@ begin
 end $$;
 
 create or replace function public.lagos_job_skip_today()
-returns json language plpgsql security definer set search_path=public as $$
+returns json language plpgsql security definer set search_path='' as $$
 declare pid uuid; today date;
 begin
  select id into pid from public.players where user_id=auth.uid() for update;
@@ -134,7 +137,7 @@ begin
 end $$;
 
 create or replace function public.lagos_job_interaction(_choice text)
-returns json language plpgsql security definer set search_path=public as $$
+returns json language plpgsql security definer set search_path='' as $$
 declare pid uuid; s public.player_job_shifts; n integer;
 begin
  select id into pid from public.players where user_id=auth.uid() for update;
@@ -152,7 +155,7 @@ begin
 end $$;
 
 create or replace function public.lagos_job_end_shift(_early boolean default false)
-returns json language plpgsql security definer set search_path=public as $$
+returns json language plpgsql security definer set search_path='' as $$
 declare pid uuid; s public.player_job_shifts; j public.player_jobs; p public.players; elapsed integer; earned bigint; home_name text; origin_city text; home_city text; origin_terminal uuid; destination_terminal uuid; destination_name text; cross_city boolean:=false;
 begin
  select id into pid from public.players where user_id=auth.uid() for update;
