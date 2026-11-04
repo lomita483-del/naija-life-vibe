@@ -110,7 +110,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
     c.width=Math.round(c.clientWidth*Math.min(2,window.devicePixelRatio||1));c.height=c.width;
     const tick=()=>{const L=live.current;draw(c,{cx:playerPos.x,cz:playerPos.z,scale:1.15},L.pins,L.currentId,L.selectedId,true,true,cityId);};
     tick();const id=window.setInterval(tick,110);return()=>window.clearInterval(id);
-  },[open]);
+  },[open,cityId]);
 
   // big map: whole island, pan with a drag, tap a pin to pick it
   useEffect(()=>{
