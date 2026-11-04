@@ -19,6 +19,14 @@ export async function getHustleState(){const{data,error}=await db.rpc("get_lagos
 export async function tickHustle(){const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
 export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
 export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
+export type CityTransportMode="flight"|"transit"|"train";
+export type CityTransportBooking={booking_id:string;mode:CityTransportMode;fare:number;eta_minutes:number;origin_city_id:string;destination_city_id:string;destination_location_id:string;already_booked:boolean};
+export async function bookCityTransport(destinationCityId:"oasis"|"michael_city",mode:CityTransportMode,requestId?:string){
+ const request=requestId??(typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2));
+ const{data,error}=await db.rpc("book_city_transport",{_destination_city_id:destinationCityId,_mode:mode,_request_id:request});
+ if(error)throw asError(error);
+ return data as CityTransportBooking;
+}
 export async function getLagosLeaderboard(){const{data,error}=await db.rpc("lagos_forbes_leaderboard");if(error)throw error;return(data??[]) as LeaderboardRow[];}
 export async function getLagosBillboards(){const{data,error}=await db.rpc("lagos_hustle_billboards");if(error)throw error;return(data??[]) as Billboard[];}
 export async function sendLagosChat(playerId:string,displayName:string,message:string,locationId?:string|null){const clean=message.trim().slice(0,300);if(!clean)return;const{error}=await db.from("lagos_hustle_chat").insert({player_id:playerId,display_name:displayName,message:clean,location_id:locationId??null});if(error)throw error;}
