@@ -434,7 +434,7 @@ function fishing(l:Landmark){
 }
 /** Village set pieces: a well, farms, granaries, a cooking fire, washing line, livestock and gate stalls. */
 function village(l:Landmark){
- const{x,z}=l,gx=l.gate[0],gz=l.gate[1],gyaw=Math.atan2(x-gx,z-gz),pl=Math.hypot(x-gx,z-gz)||1,nx=-(z-gz)/pl,nz=(x-gx)/pl;
+ const{x,z}=l,gx=l.gate[0],gz=l.gate[1],gyaw=Math.atan2(x-gx,z-gz),perp=gyaw+Math.PI/2,pl=Math.hypot(x-gx,z-gz)||1,nx=-(z-gz)/pl,nz=(x-gx)/pl;
  // a trodden path from the gate to the heart of the village
  for(let i=1;i<=12;i++){const u=i/12;disc(gx+(x-gx)*u,.045,gz+(z-gz)*u,2.4,9,hex("#a98d63"));}
  const well:Record<string,[number,number]>={v_west:[x+l.r*.32,z-l.r*.2],v_north:[x-l.r*.3,z+l.r*.22],v_fish:[x,z]};
