@@ -31,9 +31,9 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
   if(isMoving)g.rotation.y=Math.atan2(dx,dz);
   if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
  });
- return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
+ return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
 }
-type CamMode="Above"|"Inside"|"Eyes";
+type CamMode="Above"|"Inside"|"Eyes"|"Yard";
 /** Camera for the player's room. Above = high and slightly tilted over the whole room, Inside = front-on view into the room,
  * Eyes = first person at head height, looking where you walk. */
 function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number];facing:{current:number}}){
@@ -42,10 +42,11 @@ function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number
  const head=useRef<[number,number]>([position[0],position[1]]);
  useEffect(()=>{
   const c=camera as THREE.PerspectiveCamera;
-  if(mode==="Above")camera.position.set(0,23,8.5);
+  if(mode==="Above")camera.position.set(0,25,9);
+  else if(mode==="Yard")camera.position.set(0,31,18);
   else if(mode==="Inside")camera.position.set(0,9.5,16);
-  c.fov=mode==="Eyes"?72:44;c.near=.1;c.updateProjectionMatrix();
-  if(ctl.current){ctl.current.target.set(0,mode==="Above"?0:1,0);ctl.current.update();}
+  c.fov=mode==="Eyes"?72:mode==="Yard"?50:44;c.near=.1;c.updateProjectionMatrix();
+  if(ctl.current){ctl.current.target.set(0,mode==="Yard"?0:mode==="Above"?0:1,mode==="Yard"?6:0);ctl.current.update();}
   if(mode==="Eyes"){head.current=[position[0],position[1]];}
  },[mode]);// eslint-disable-line react-hooks/exhaustive-deps
  useFrame((_,dt)=>{
@@ -56,7 +57,7 @@ function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number
   camera.position.set(x,1.65,z);camera.lookAt(x+Math.sin(f)*4,1.45,z+Math.cos(f)*4);
  });
  if(mode==="Eyes")return null;
- return <OrbitControls ref={ctl} enablePan={false} enableZoom minDistance={mode==="Above"?10:7} maxDistance={mode==="Above"?30:22} minPolarAngle={mode==="Above"?.05:.35} maxPolarAngle={mode==="Above"?1.1:1.45}/>;
+ return <OrbitControls ref={ctl} enablePan={false} enableZoom minDistance={mode==="Yard"?18:mode==="Above"?10:7} maxDistance={mode==="Yard"?38:mode==="Above"?30:22} minPolarAngle={mode==="Above"||mode==="Yard"?.05:.35} maxPolarAngle={mode==="Above"||mode==="Yard"?1.1:1.45}/>;
 }
 function HomeWorld({player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing}:{player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number}}){
  return <>
@@ -98,7 +99,7 @@ export function HomeScene({player,housingTier,onExit,onOpenPhone,onAction,action
  const mode:AvatarMode=rideWalking?"walk":animationForActivity(action?.id);
  useEffect(()=>{const arriving=(e:Event)=>{const d=(e as CustomEvent).detail as {mode?:string}|undefined;setRideMessage(d?.mode==="walk"?"Walking out to your destination…":d?.mode==="car"?"Heading to your car outside…":"Your driver is on the way. Walking out to meet your ride…");setPosition([0,8.7]);setRideWalking(true);const t=window.setTimeout(()=>setRideWalking(false),2600);return()=>window.clearTimeout(t);};window.addEventListener("lagos-ride-arriving",arriving);return()=>window.removeEventListener("lagos-ride-arriving",arriving);},[]);
  return <div className="fixed inset-0 z-[120] bg-[#101511] text-white">
-  <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">← City</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Above","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-2 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m}</button>)}</div></div>
+  <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">🚪 Go Outside</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Above","Yard","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-2 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m}</button>)}</div></div>
   <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,23,8.5],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=INTERIOR_OBJECTS.find(x=>x.id===id);if(o)setPosition(clampInterior(o.position[0]+(o.position[0]>0?-1.4:1.4),o.position[2]+1.2));}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing}/></Canvas></div>
   <div className="absolute bottom-4 left-4 z-30 grid h-28 w-28 touch-none place-items-center rounded-full border border-white/20 bg-[#111a15]/75 shadow-xl backdrop-blur" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(e.buttons===0)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/(r.width/2);const dz=(e.clientY-r.top-r.height/2)/(r.height/2);if(cameraMode==="Eyes"){facing.current-=dx*.06;const f=facing.current,fw=-dz*.12;setPosition(([x,z])=>clampInterior(x+Math.sin(f)*fw,z+Math.cos(f)*fw));}else setPosition(([x,z])=>clampInterior(x+dx*.12,z+dz*.12));setSelected(null);}}><div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-400/90 text-xs font-black text-black">MOVE</div></div>
   {prompt&&!action&&<div className="absolute bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-2xl border border-emerald-300/30 bg-[#101a14]/95 p-3 shadow-2xl"><p className="mb-2 text-xs font-bold">{prompt.icon} {prompt.label}</p><button onClick={()=>onAction(prompt.action,prompt.label,prompt.duration)} className="rounded-xl bg-emerald-400 px-5 py-2 text-xs font-black text-black">Confirm activity</button></div>}
