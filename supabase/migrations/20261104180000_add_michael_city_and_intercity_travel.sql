@@ -96,7 +96,9 @@ declare
   v_origin_city text;
   v_fare bigint;
   v_eta integer;
-  v_terminal_slug text;\n  v_origin_slug text;\n  v_destination_slug text;
+  v_terminal_slug text;
+  v_origin_slug text;
+  v_destination_slug text;
   v_existing public.city_transport_bookings;
 begin
   if (select auth.uid()) is null then raise exception 'Authentication required'; end if;
@@ -115,16 +117,20 @@ begin
   v_origin_city := coalesce(v_origin.city_id,'oasis');
   if v_origin.id is null then raise exception 'Current city location not found'; end if;
   if v_origin_city = _destination_city_id then raise exception 'You are already in that city'; end if;
-  v_terminal_slug := case _mode when 'flight' then 'airport' when 'transit' then 'transit-hub' else 'train-station' end;
-  if v_origin.slug <> v_terminal_slug then
-    raise exception 'Travel to the % terminal in your current city before booking', replace(v_terminal_slug,'-',' ');
+  v_terminal_slug := case _mode when 'flight' then 'Airport' when 'transit' then 'Transit Hub' else 'Train Station' end;
+  v_origin_slug := case _mode
+    when 'flight' then case v_origin_city when 'oasis' then 'oasis-airport' else 'michael-airport' end
+    when 'transit' then case v_origin_city when 'oasis' then 'bus-terminal' else 'michael-transit-hub' end
+    else case v_origin_city when 'oasis' then 'oasis-train-station' else 'michael-train-station' end end;
+  if v_origin.slug <> v_origin_slug then
+    raise exception 'Travel to the % terminal in your current city before booking', v_terminal_slug;
   end if;
+  v_destination_slug := case _mode
+    when 'flight' then case _destination_city_id when 'oasis' then 'oasis-airport' else 'michael-airport' end
+    when 'transit' then case _destination_city_id when 'oasis' then 'bus-terminal' else 'michael-transit-hub' end
+    else case _destination_city_id when 'oasis' then 'oasis-train-station' else 'michael-train-station' end end;
   select * into v_destination from public.locations
-    where city_id=_destination_city_id and slug=case _mode
-      when 'flight' then case _destination_city_id when 'michael_city' then 'michael-airport' else 'airport' end
-      when 'transit' then case _destination_city_id when 'michael_city' then 'michael-transit-hub' else 'transit-hub' end
-      else case _destination_city_id when 'michael_city' then 'michael-train-station' else 'train-station' end
-    end and enabled=true limit 1;
+    where city_id=_destination_city_id and slug=v_destination_slug and enabled=true limit 1;
   if v_destination.id is null then raise exception 'The selected transport terminal is not available in the destination city'; end if;
   if _mode='flight' then v_fare:=18000;v_eta:=5;
   elsif _mode='transit' then v_fare:=8500;v_eta:=25;
