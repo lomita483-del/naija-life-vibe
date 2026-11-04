@@ -4,7 +4,7 @@ import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
 import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Radio, Search, Send, Signal, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
-import type { Location, Player } from "@/lib/game";
+import type { Location } from "@/lib/game";
 import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
 import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
@@ -19,7 +19,8 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"maps",label:"Maps",icon:<MapPin size={26}/>,grad:"from-sky-400 to-blue-600"},
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
   {id:"gigs",label:"Gigs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
-  {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},\n  {id:"profile",label:"Profile",icon:<Users size={26}/>,grad:"from-violet-500 to-fuchsia-700"},
+  {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
+  {id:"profile",label:"Profile",icon:<Users size={26}/>,grad:"from-violet-500 to-fuchsia-700"},
 ];
 const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Danfo",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
 const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
@@ -31,6 +32,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
   onTransfer:(id:string,amount:number)=>Promise<void>;
   onStartJob:(action:string,label:string,seconds:number)=>void;
   onShowOnMap:(locationId:string)=>void;
+  onPlayerUpdate:(player:Player)=>void;
 }){
   const now=useClock();
   const[locked,setLocked]=useState(true);
@@ -84,7 +86,8 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
             {app==="maps"&&<MapsApp locations={locations} here={here??null} onShow={(id)=>{onShowOnMap(id);onClose();}} onRide={()=>setApp("rides")}/>}
             {app==="rides"&&<RidesApp locations={locations} here={here??null} onBooked={onClose}/>}
             {app==="gigs"&&<GigsApp onStart={(a,l,s)=>{onStartJob(a,l,s);onClose();}}/>}
-            {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}\n            {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
+            {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
+            {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
           </div>
         </div>}
       </>}
