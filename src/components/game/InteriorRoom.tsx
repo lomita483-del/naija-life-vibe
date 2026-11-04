@@ -132,7 +132,7 @@ function BungalowShell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,
  </group>;
 }
 function Shell({tier,onFloorClick,layout}:{tier:number;onFloorClick?:(x:number,z:number)=>void;layout?:"home"|"public"}){
- if(layout==="home")return <BungalowShell tier={tier} onFloorClick={onFloorClick}>
+ if(layout==="home")return <BungalowShell tier={tier} onFloorClick={onFloorClick}/>;
  const palette=tier>=3?["#d7d1c5","#76523a","#e9e2d5"]:tier===2?["#c8b99f","#795b40","#ded1bd"]:["#b9a78d","#66452f","#c9b99f"];
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color={palette[0]}/></mesh>
