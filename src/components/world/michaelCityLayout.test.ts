@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildMichaelCityGeo } from "./michaelCityGeo";
 import {
   MICHAEL_LANDMARKS,
   MICHAEL_ROADS,
