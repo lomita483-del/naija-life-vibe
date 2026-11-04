@@ -91,7 +91,7 @@ end $$;
 
 create or replace function public.lagos_job_start_shift()
 returns json language plpgsql security definer set search_path=public as $$
-declare pid uuid; j public.player_jobs; home_id uuid; sid uuid; today date; local_now timestamp; workplace_name text;
+declare pid uuid; j public.player_jobs; home_id uuid; sid uuid; today date; local_now timestamp; workplace_name text; v_started timestamptz; v_end timestamptz;
 begin
  select id into pid from public.players where user_id=auth.uid() for update;
  if pid is null then raise exception 'Player not found'; end if;
@@ -101,13 +101,13 @@ begin
  if j.player_id is null then raise exception 'Get hired in the Jobs app first.'; end if;
  if j.last_worked_on=today or j.skipped_on=today then raise exception 'You have already handled today’s shift.'; end if;
  if exists(select 1 from public.player_job_shifts where player_id=pid and work_date=today) then raise exception 'You already started a shift today.'; end if;
- select ph.house_id into home_id from public.player_homes ph where ph.player_id=pid and ph.is_primary order by ph.created_at desc limit 1;
- select h.location_id into home_id from public.houses h where h.id=home_id;
+ select h.location_id into home_id from public.player_homes ph join public.houses h on h.id=ph.house_id where ph.player_id=pid and ph.is_primary order by ph.created_at desc limit 1;
+ v_started:=now()+interval '7 seconds';v_end:=v_started+interval '30 minutes';
  insert into public.player_job_shifts(player_id,job_code,work_date,started_at,scheduled_end_at,home_location_id,workplace_location_id)
- values(pid,j.job_code,today,now(),now()+interval '30 minutes',home_id,j.workplace_location_id) returning id into sid;
+ values(pid,j.job_code,today,v_started,v_end,home_id,j.workplace_location_id) returning id into sid;
  update public.players set location_id=j.workplace_location_id,updated_at=now() where id=pid;
  select name into workplace_name from public.locations where id=j.workplace_location_id;
- return json_build_object('started',true,'shift_id',sid,'job_code',j.job_code,'job_title',j.job_title,'workplace_location_id',j.workplace_location_id,'workplace_name',workplace_name,'home_location_id',home_id,'started_at',now(),'scheduled_end_at',now()+interval '30 minutes','duration_seconds',1800,'base_pay',j.base_pay);
+ return json_build_object('started',true,'shift_id',sid,'job_code',j.job_code,'job_title',j.job_title,'workplace_location_id',j.workplace_location_id,'workplace_name',workplace_name,'home_location_id',home_id,'started_at',v_started,'scheduled_end_at',v_end,'duration_seconds',1800,'base_pay',j.base_pay);
 end $$;
 
 create or replace function public.lagos_job_skip_today()
