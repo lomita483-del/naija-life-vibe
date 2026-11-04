@@ -130,7 +130,7 @@ function StaticWorld({lite,cityId}:{lite:boolean;cityId:string}){
   g.setAttribute("color",new THREE.BufferAttribute(c.col,3));
   g.computeBoundingSphere();
   return{key:c.key,g};
- }),[]);
+ }),[cityId]);
  useEffect(()=>()=>meshes.forEach(m=>m.g.dispose()),[meshes]);
  return <group>{meshes.map(m=><mesh key={m.key} geometry={m.g} material={worldMat} castShadow={!lite} receiveShadow={!lite}/>)}</group>;
 }
