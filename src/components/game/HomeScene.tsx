@@ -7,6 +7,7 @@ import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, type In
 import { isWorkJob } from "@/lib/lagosHustle";
 import { isLiteGraphics } from "@/lib/graphics";
 import type { Player } from "@/lib/game";
+import { formatNaira, type HustleState } from "@/lib/lagosHustle";
 
 export type AvatarMode="idle"|"walk"|"eat"|"sleep"|"bathe"|"sit"|"work";
 export function animationForActivity(id?:string|null):AvatarMode{
@@ -59,8 +60,29 @@ function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number
  if(mode==="Eyes")return null;
  return <OrbitControls ref={ctl} enablePan={false} enableZoom minDistance={mode==="Yard"?18:mode==="Above"?10:7} maxDistance={mode==="Yard"?38:mode==="Above"?30:22} minPolarAngle={mode==="Above"||mode==="Yard"?.05:.35} maxPolarAngle={mode==="Above"||mode==="Yard"?1.1:1.45}/>;
 }
+
+function HomeYard({player,position,setPosition,animation,lite}:{player:Player;position:[number,number];setPosition:(p:[number,number])=>void;animation:AvatarMode;lite:boolean}){
+ return <group>
+  <ambientLight intensity={lite?1.2:1.5}/><directionalLight position={[-10,18,10]} intensity={lite?1.2:2.2} castShadow={!lite}/>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.12,0]} receiveShadow onClick={e=>{e.stopPropagation();setPosition([THREE.MathUtils.clamp(e.point.x,-20,20),THREE.MathUtils.clamp(e.point.z,-16,18)]);}}><planeGeometry args={[44,38]}/><meshStandardMaterial color="#477d43"/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.04,7]}><planeGeometry args={[12,15]}/><meshStandardMaterial color="#b8b1a1"/></mesh>
+  {Array.from({length:7},(_,i)=><mesh key={i} rotation={[-Math.PI/2,0,0]} position={[0,-.01,1+i*1.8]}><planeGeometry args={[3.4,1.2]}/><meshStandardMaterial color={i%2?"#d5cbb7":"#9d9b91"}/></mesh>)}
+  <mesh position={[0,2,-10]}><boxGeometry args={[19,5.5,8]}/><meshStandardMaterial color="#d9c9a8"/></mesh><mesh position={[0,5,-10]}><boxGeometry args={[19.6,.5,8.5]}/><meshStandardMaterial color="#543b2e"/></mesh>
+  <mesh position={[0,2.6,-5.85]}><boxGeometry args={[4.2,4.5,.18]}/><meshStandardMaterial color="#654a35"/></mesh><mesh position={[0,1.15,-5.72]}><boxGeometry args={[1.35,2.3,.12]}/><meshStandardMaterial color="#261e1a"/></mesh>
+  {[-6,6].map(x=><group key={x} position={[x,2,-5.78]}><mesh><boxGeometry args={[3.1,2.2,.15]}/><meshStandardMaterial color="#654b36"/></mesh><mesh position={[0,0,.1]}><planeGeometry args={[2.8,1.9]}/><meshStandardMaterial color="#8cc1c5"/></mesh></group>)}
+  {[-20,20].map(x=><mesh key={x} position={[x,1,1]}><boxGeometry args={[.45,2,34]}/><meshStandardMaterial color="#c7bda8"/></mesh>)}<mesh position={[0,1,-17]}><boxGeometry args={[40,.25,.45]}/><meshStandardMaterial color="#c7bda8"/></mesh>
+  {[-20,-15,-10,-5,0,5,10,15,20].map(x=><mesh key={x} position={[x,1.1,19]}><boxGeometry args={[.55,2.2,.65]}/><meshStandardMaterial color="#d7cbb5"/></mesh>)}
+  {[-12,-9,-6,-3,3,6,9,12].map(x=><mesh key={x} position={[x,1,19]}><boxGeometry args={[.12,1.7,.18]}/><meshStandardMaterial color="#292e2c" metalness={.6}/></mesh>)}
+  {[-15,15].map(x=><group key={x} position={[x,0,5]}><mesh position={[0,.18,0]}><boxGeometry args={[5,.35,7]}/><meshStandardMaterial color="#705b43"/></mesh>{[-2,0,2].map(z=><mesh key={z} position={[0,1,z]}><sphereGeometry args={[1.05,10,8]}/><meshStandardMaterial color="#2e713d"/></mesh>)}</group>)}
+  {[-17,17].map(x=><group key={x} position={[x,0,-8]}><mesh position={[0,3,0]}><cylinderGeometry args={[.22,.38,6,8]}/><meshStandardMaterial color="#765238"/></mesh>{Array.from({length:6},(_,i)=><mesh key={i} position={[Math.sin(i*Math.PI/3)*1.6,5.5,Math.cos(i*Math.PI/3)*1.6]} rotation={[0,0,Math.sin(i*Math.PI/3)*.3]}><coneGeometry args={[.35,3.2,5]}/><meshStandardMaterial color="#347a3e"/></mesh>)}</group>)}
+  <group position={[-8,0,10]}><mesh position={[0,.65,0]}><boxGeometry args={[3,.18,1.1]}/><meshStandardMaterial color="#79563b"/></mesh></group>
+  <group position={[9,0,9]}><mesh position={[0,.65,0]}><cylinderGeometry args={[1.1,1.1,.15,20]}/><meshStandardMaterial color="#5d4632"/></mesh></group>
+  <Walker player={player} position={position} mode={animation}/>
+ </group>;
+}
+
 function HomeWorld({player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing}:{player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number}}){
- return <>
+ return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
   <InteriorRoom tier={tier} selected={selected} onSelect={setSelected} onFloorClick={(x,z)=>{setSelected(null);setPosition(clampInterior(x,z));}}/>
   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
@@ -68,8 +90,16 @@ function HomeWorld({player,tier,position,setPosition,selected,setSelected,camera
  </>;
 }
 
-export function HomeScene({player,housingTier,onExit,onOpenPhone,onAction,action,progress,onCancel}:{player:Player;housingTier:number;onExit:()=>void;onOpenPhone:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:Activity|null;progress:number;onCancel:()=>void}){
+export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPhone,onOpenNeeds,onAction,action,progress,onCancel}:{player:Player;housingTier:number;state:HustleState|null;balance:number;mood:number;onExit:()=>void;onOpenPhone:()=>void;onOpenNeeds:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:Activity|null;progress:number;onCancel:()=>void}){
  const[position,setPosition]=useState<[number,number]>([0,1.5]);
+ const[now,setNow]=useState(new Date());
+ const[tasksOpen,setTasksOpen]=useState(false),[activitiesOpen,setActivitiesOpen]=useState(false);
+ const[tasksDone,setTasksDone]=useState<string[]>([]),[streak,setStreak]=useState(0);
+ const taskList=[["eat","Eat a meal","🍲","eat_amala"],["fresh","Freshen up","🚿","bath"],["rest","Get some rest","🛏️","sleep"]] as const;
+ useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),15000);return()=>window.clearInterval(t);},[]);
+ useEffect(()=>{try{const raw=localStorage.getItem("michael-home-dailies-"+player.id);if(raw){const d=JSON.parse(raw);setStreak(Number(d.streak||0));if(d.day===new Date().toDateString())setTasksDone(d.done||[]);}}catch{}},[player.id]);
+ const toggleTask=(id:string)=>{setTasksDone(old=>{const next=old.includes(id)?old.filter(x=>x!==id):[...old,id];let nextStreak=streak;if(next.length===taskList.length&&old.length!==taskList.length)nextStreak=streak+1;try{localStorage.setItem("michael-home-dailies-"+player.id,JSON.stringify({day:new Date().toDateString(),done:next,streak:nextStreak}));}catch{}setStreak(nextStreak);return next;});};
+
  const[selected,setSelected]=useState<InteriorObjectKey|null>(null);
  const[cameraMode,setCameraMode]=useState<CamMode>("Above");
  const facing=useRef(Math.PI);
@@ -88,8 +118,8 @@ export function HomeScene({player,housingTier,onExit,onOpenPhone,onAction,action
    const step=.5;let dx=0,dz=0;
    if(["ArrowLeft","a","A"].includes(e.key))dx=-step;else if(["ArrowRight","d","D"].includes(e.key))dx=step;else if(["ArrowUp","w","W"].includes(e.key))dz=-step;else if(["ArrowDown","s","S"].includes(e.key))dz=step;else return;
    e.preventDefault();
-   if(modeRef.current==="Eyes"){facing.current-=dx*.5;const f=facing.current,fw=-dz;setPosition(([x,z])=>clampInterior(x+Math.sin(f)*fw,z+Math.cos(f)*fw));}
-   else setPosition(([x,z])=>clampInterior(x+dx,z+dz));
+   if(modeRef.current==="Eyes"){facing.current-=dx*.5;const f=facing.current,fw=-dz;setPosition(([x,z])=>modeRef.current==="Yard"?[THREE.MathUtils.clamp(x+Math.sin(f)*fw,-20,20),THREE.MathUtils.clamp(z+Math.cos(f)*fw,-16,18)]:clampInterior(x+Math.sin(f)*fw,z+Math.cos(f)*fw));}
+   else setPosition(([x,z])=>modeRef.current==="Yard"?[THREE.MathUtils.clamp(x+dx,-20,20),THREE.MathUtils.clamp(z+dz,-16,18)]:clampInterior(x+dx,z+dz));
    setSelected(null);
   };
   window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
@@ -100,6 +130,16 @@ export function HomeScene({player,housingTier,onExit,onOpenPhone,onAction,action
  useEffect(()=>{const arriving=(e:Event)=>{const d=(e as CustomEvent).detail as {mode?:string}|undefined;setRideMessage(d?.mode==="walk"?"Walking out to your destination…":d?.mode==="car"?"Heading to your car outside…":"Your driver is on the way. Walking out to meet your ride…");setPosition([0,8.7]);setRideWalking(true);const t=window.setTimeout(()=>setRideWalking(false),2600);return()=>window.clearTimeout(t);};window.addEventListener("lagos-ride-arriving",arriving);return()=>window.removeEventListener("lagos-ride-arriving",arriving);},[]);
  return <div className="fixed inset-0 z-[120] bg-[#101511] text-white">
   <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">🚪 Go Outside</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Above","Yard","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-2 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m}</button>)}</div></div>
+
+  <div className="absolute left-3 right-3 top-[4.15rem] z-30 grid grid-cols-[1fr_auto] gap-2 pointer-events-none">
+   <div className="pointer-events-auto rounded-2xl border border-white/10 bg-[#091511]/90 p-2.5 shadow-xl backdrop-blur-xl">
+    <div className="flex items-center justify-between gap-2"><b className="text-[10px] text-emerald-200">{now.toLocaleDateString("en-NG",{weekday:"short",day:"numeric",month:"short"})}</b><span className="text-[10px] font-black">{now.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</span><span className="text-[10px]">🙂 {mood>=80?"Very happy":mood>=60?"Happy":mood>=40?"Okay":"Low mood"}</span><b className="text-[10px] text-emerald-200">{formatNaira(balance)}</b></div>
+    <div className="mt-2 grid grid-cols-5 gap-1">{[["Hunger","🍲",state?.hunger],["Energy","⚡",state?.energy],["Hygiene","🧼",state?.hygiene],["Fun","🎮",state?.fun],["Health","❤️",state?.health]].map(([label,icon,value])=><button key={String(label)} onClick={onOpenNeeds} className="text-left"><span className="text-[9px]">{icon} <span className="text-white/65">{label}</span></span><span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-emerald-400" style={{width:Math.max(0,Math.min(100,Number(value??75)))+"%"}}/></span></button>)}</div>
+   </div>
+   <div className="pointer-events-auto flex flex-col gap-1.5"><button onClick={()=>{setTasksOpen(v=>!v);setActivitiesOpen(false);}} className="rounded-xl border border-amber-300/30 bg-[#172018]/95 px-3 py-2 text-[10px] font-black text-amber-200">📅 Daily tasks · {tasksDone.length}/3 🔥{streak}</button><button onClick={()=>{setActivitiesOpen(v=>!v);setTasksOpen(false);}} className="rounded-xl border border-emerald-300/30 bg-[#10251d]/95 px-3 py-2 text-[10px] font-black text-emerald-200">⚡ Activities</button></div>
+  </div>
+  {tasksOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-amber-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Daily home goals</b><button onClick={()=>setTasksOpen(false)}>✕</button></div><p className="mb-2 text-[9px] text-white/50">Complete all three to build your daily streak.</p>{taskList.map(([id,label,icon])=><div key={id} className="mb-1 flex items-center gap-2 rounded-xl bg-white/[.06] p-2"><span>{icon}</span><b className="min-w-0 flex-1 text-[10px]">{label}</b><button onClick={()=>toggleTask(id)} className={"rounded-lg px-2 py-1 text-[9px] font-black "+(tasksDone.includes(id)?"bg-emerald-400 text-black":"bg-white/10")}>{tasksDone.includes(id)?"Done ✓":"Claim"}</button></div>)}<div className="mt-2 text-[10px] font-bold text-amber-200">🔥 {streak} day streak</div></div>}
+  {activitiesOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-emerald-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Quick activities</b><button onClick={()=>setActivitiesOpen(false)}>✕</button></div>{taskList.map(([id,label,icon,action])=><button key={id} onClick={()=>{onAction(action,label,action==="sleep"?30:action==="bath"?12:8);setActivitiesOpen(false);}} className="mb-1 flex w-full items-center gap-2 rounded-xl bg-white/[.06] p-2 text-left text-[10px] font-bold">{icon} {label}<span className="ml-auto text-emerald-200">Start →</span></button>)}<button onClick={()=>{onOpenNeeds();setActivitiesOpen(false);}} className="mt-1 w-full rounded-xl bg-white/10 p-2 text-[10px] font-bold">Open all needs & activities</button></div>}
   <button type="button" onClick={onOpenPhone} className="absolute right-4 top-[4.7rem] z-40 flex items-center gap-2 rounded-full border border-white/15 bg-[#10251d]/95 px-4 py-2.5 text-xs font-black text-white shadow-xl backdrop-blur"><span>📱</span> Phone</button>
   <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,23,8.5],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=INTERIOR_OBJECTS.find(x=>x.id===id);if(o)setPosition(clampInterior(o.position[0]+(o.position[0]>0?-1.4:1.4),o.position[2]+1.2));}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing}/></Canvas></div>
   <div className="absolute bottom-4 left-4 z-30 grid h-28 w-28 touch-none place-items-center rounded-full border border-white/20 bg-[#111a15]/75 shadow-xl backdrop-blur" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(e.buttons===0)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/(r.width/2);const dz=(e.clientY-r.top-r.height/2)/(r.height/2);if(cameraMode==="Eyes"){facing.current-=dx*.06;const f=facing.current,fw=-dz*.12;setPosition(([x,z])=>clampInterior(x+Math.sin(f)*fw,z+Math.cos(f)*fw));}else setPosition(([x,z])=>clampInterior(x+dx*.12,z+dz*.12));setSelected(null);}}><div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-400/90 text-xs font-black text-black">MOVE</div></div>
