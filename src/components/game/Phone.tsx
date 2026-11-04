@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Canvas } from "@react-three/fiber";
+import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
+import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
 import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Radio, Search, Send, Signal, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import type { Location, Player } from "@/lib/game";
@@ -6,7 +9,7 @@ import { WORK_JOBS, formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLa
 import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"gigs"|"contacts"|"profile";
 type Mode="danfo"|"uber"|"indrive"|"suv";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -16,14 +19,14 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"maps",label:"Maps",icon:<MapPin size={26}/>,grad:"from-sky-400 to-blue-600"},
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
   {id:"gigs",label:"Gigs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
-  {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
+  {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},\n  {id:"profile",label:"Profile",icon:<Users size={26}/>,grad:"from-violet-500 to-fuchsia-700"},
 ];
 const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Danfo",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
 const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
 
 function useClock(){const[now,setNow]=useState(new Date());useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),15000);return()=>window.clearInterval(t);},[]);return now;}
 
-export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStartJob,onShowOnMap}:{
+export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStartJob,onShowOnMap,onPlayerUpdate}:{
   player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;
   onTransfer:(id:string,amount:number)=>Promise<void>;
   onStartJob:(action:string,label:string,seconds:number)=>void;
@@ -81,7 +84,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onStar
             {app==="maps"&&<MapsApp locations={locations} here={here??null} onShow={(id)=>{onShowOnMap(id);onClose();}} onRide={()=>setApp("rides")}/>}
             {app==="rides"&&<RidesApp locations={locations} here={here??null} onBooked={onClose}/>}
             {app==="gigs"&&<GigsApp onStart={(a,l,s)=>{onStartJob(a,l,s);onClose();}}/>}
-            {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
+            {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}\n            {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
           </div>
         </div>}
       </>}
@@ -184,6 +187,33 @@ function RidesApp({locations,here,onBooked}:{locations:Location[];here:Location|
       <p className="text-center text-[10px] text-black/40">Fare is charged when the ride is confirmed.</p>
     </>}
   </div>;
+}
+
+function ProfileApp({player,onPlayerUpdate}:{player:Player;onPlayerUpdate:(p:Player)=>void}){
+ const [name,setName]=useState(String(player.display_name||""));
+ const [gender,setGender]=useState(String(player.gender||"male"));
+ const [skin,setSkin]=useState(String(player.skin_tone||"brown"));
+ const [hairStyle,setHairStyle]=useState(String(player.hair_style||"short"));
+ const [hairColor,setHairColor]=useState(String(player.hair_color||"black"));
+ const [shirt,setShirt]=useState(String(player.shirt_color||"white"));
+ const [outfit,setOutfit]=useState(String(player.outfit_style||"casual"));
+ const [slot,setSlot]=useState(1);
+ const [busy,setBusy]=useState(false);
+ const [saved,setSaved]=useState<number[]>([]);
+ const refresh=async()=>{const p=await getMyPlayer();if(p)onPlayerUpdate(p);};
+ useEffect(()=>{let alive=true;void import("@/integrations/supabase/client").then(async({supabase})=>{const{data}=await supabase.from("lagos_character_slots").select("slot_no").order("slot_no");if(alive)setSaved((data||[]).map((x:any)=>Number(x.slot_no)));});return()=>{alive=false;};},[]);
+ const save=async()=>{setBusy(true);try{await saveCharacterSlot(slot,{displayName:name,gender,skin,hairStyle,hairColor,shirtColor:shirt,outfitStyle:outfit});await loadCharacterSlot(slot);await refresh();setSaved(x=>Array.from(new Set([...x,slot])));toast.success("Character look saved and applied.");}catch(e){toast.error(e instanceof Error?e.message:"Could not save character.");}finally{setBusy(false);}};
+ const load=async()=>{setBusy(true);try{await loadCharacterSlot(slot);const p=await getMyPlayer();if(p){onPlayerUpdate(p);setName(p.display_name);setGender(p.gender);setSkin(p.skin_tone);setHairStyle(p.hair_style);setHairColor(p.hair_color);setShirt(p.shirt_color);setOutfit(p.outfit_style);}toast.success("Character switched.");}catch(e){toast.error(e instanceof Error?e.message:"Could not switch character.");}finally{setBusy(false);}};
+ const options=(label:string,value:string,set:(v:string)=>void,items:string[])=> <label className="block min-w-0"><span className="mb-1 block text-[10px] font-bold text-slate-500">{label}</span><select value={value} onChange={e=>set(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs">{items.map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}</select></label>;
+ return <div className="space-y-3 p-3">
+  <div className="overflow-hidden rounded-2xl bg-gradient-to-b from-sky-100 to-white">
+   <div className="h-52"><Canvas camera={{position:[0,1.5,4.6],fov:36}}><ambientLight intensity={2}/><directionalLight position={[3,5,4]} intensity={2}/><PlayerAvatar3D url={avatarUrlFor(gender)} name={name||"Your character"} style={{skin,hair:hairStyle,hairColor,shirt, outfit}} scale={1.15}/></Canvas></div>
+   <div className="px-3 pb-3 text-center"><b className="text-sm text-slate-800">Character studio</b><p className="text-[10px] text-slate-500">Preview uses your in-game 3D character model.</p></div>
+  </div>
+  <label className="block"><span className="mb-1 block text-[10px] font-bold text-slate-500">Display name</span><input value={name} onChange={e=>setName(e.target.value.slice(0,24))} maxLength={24} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"/></label>
+  <div className="grid grid-cols-2 gap-2">{options("Character",gender,setGender,["male","female"])}{options("Skin tone",skin,setSkin,["deep","dark","brown","light_brown","fair"])}{options("Hair style",hairStyle,setHairStyle,["short","fade","afro","braids","long","bun","locs"])}{options("Hair colour",hairColor,setHairColor,["black","brown","dark_brown","blonde","red","burgundy","white"])}{options("Top colour",shirt,setShirt,["white","blue","green","yellow","purple","pink","black"])}{options("Outfit",outfit,setOutfit,["casual","native","streetwear","formal","sport","traditional"])}</div>
+  <div className="rounded-2xl bg-slate-100 p-3"><b className="text-xs text-slate-700">Character slots</b><div className="mt-2 flex gap-2">{[1,2,3].map(n=><button key={n} onClick={()=>setSlot(n)} className={"flex-1 rounded-xl py-2 text-xs font-black "+(slot===n?"bg-slate-900 text-white":"bg-white text-slate-600")}>Slot {n}{saved.includes(n)?" ✓":""}</button>)}</div><div className="mt-2 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void save()} className="rounded-xl bg-emerald-600 py-3 text-xs font-black text-white disabled:opacity-50">Save & apply look</button><button disabled={busy||!saved.includes(slot)} onClick={()=>void load()} className="rounded-xl bg-slate-800 py-3 text-xs font-black text-white disabled:opacity-30">Switch character</button></div><p className="mt-2 text-[9px] leading-4 text-slate-500">Switching changes your character identity and appearance while keeping your current game progress, home and money.</p></div>
+ </div>;
 }
 
 function GigsApp({onStart}:{onStart:(action:string,label:string,seconds:number)=>void}){
