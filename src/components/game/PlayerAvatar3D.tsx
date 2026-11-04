@@ -16,7 +16,7 @@ export const WALK_BASE_SPEED=1;
 export type AvatarStyle = { skin?: string; hair?: string; hairColor?: string; shirt?: string; outfit?: string };
 const skinColors:Record<string,string>={deep:"#452719",dark:"#603a27",brown:"#805239",light_brown:"#b77b55",fair:"#e4b99a"};
 const colorNames:Record<string,string>={black:"#171513",brown:"#68432d",dark_brown:"#3b261d",blonde:"#c69a45",red:"#8c332c",burgundy:"#572332",white:"#eee9df",blue:"#2863a4",green:"#27734a",yellow:"#d4ad36",purple:"#74469b",pink:"#d878a5"};
-const aliases:Record<string,string[]>={idle:["idle","breathing","standing"],walk:["walk","walking","run"],eat:["eat","eating","chew"],sleep:["sleep","sleeping","lie"],bathe:["bathe","bath","shower"],sit:["sit","sitting"],work:["work","typing","working"]};
+const aliases:Record<string,string[]>={idle:["idle","breathing","standing"],walk:["walk","walking","run"],eat:["eat","eating","chew"],sleep:["sleep","sleeping","lie"],bathe:["bathe","bath","shower"],sit:["sit","sitting"],work:["work","typing","working"],dance:["dance","dancing","party"],exercise:["exercise","workout","pushup","lifting","gym"],football:["football","soccer","dribble","kick","running","run"]};
 
 // Shared animation clips (public/models/characters/animations.glb).
 // If the file cannot be loaded the avatar falls back to a simple procedural bob.
@@ -190,6 +190,9 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
   if(mode==="idle"){y=Math.sin(t*1.6)*.015;}
   else if(mode==="walk"){y=Math.abs(Math.sin(t*8))*.06;rz=Math.sin(t*8)*.04;}
   else if(mode==="eat"||mode==="work"||mode==="bathe"){rx=.12+Math.sin(t*4)*.05;}
+  else if(mode==="dance"){y=.03+Math.abs(Math.sin(t*4))*.08;rx=Math.sin(t*4.5)*.08;rz=Math.sin(t*3.2)*.18;}
+  else if(mode==="exercise"){y=Math.abs(Math.sin(t*5))*.08;rx=Math.sin(t*5)*.12;}
+  else if(mode==="football"){y=Math.abs(Math.sin(t*7))*.07;rz=Math.sin(t*7)*.08;}
   else if(mode==="sit"){y=-.35;}
   else if(mode==="sleep"){y=.22;rx=-Math.PI/2;}
   g.position.y=THREE.MathUtils.damp(g.position.y,y,8,dt);
