@@ -35,6 +35,9 @@ class MeshData {
     for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1,nx=-dz/len*width/2,nz=dx/len*width/2;this.quad([a[0]+nx,y,a[1]+nz],[b[0]+nx,y,b[1]+nz],[b[0]-nx,y,b[1]-nz],[a[0]-nx,y,a[1]-nz],col);}
   }
   line(points:[number,number][],width:number,y:number,color:string){this.strip(points,width,y,color);}
+  parallel(points:[number,number][],offset:number):[number,number][]{
+    return points.map((p,i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;return[p[0]-dz/len*offset,p[1]+dx/len*offset];});
+  }
   landmark(l:MichaelLandmark){
     const [x,z]=michaelWorldPoint(l.x,l.y),w=l.footprint[0]*3.25,d=l.footprint[1]*3.25,h=l.height*2.1;
     const colors:Record<string,[string,string]> = {
@@ -97,7 +100,13 @@ class MeshData {
     else if(l.slug.includes("city-hall")||l.slug.includes("government")){this.box(x,z-d*.55,w*.5,1.4,.8,"#b49b68","#e5dfd0");}
     else if(l.slug.includes("gas-station")){this.box(x,z,w*.95,.5,d*.8,"#d5d8d4","#c9d4d2");this.box(x,z-d*.2,w*.72,.3,d*.22,"#d43f36","#e5e8e6");}
     else if(l.slug.includes("car-dealership")){this.box(x,z,w*.72,.45,d*.72,"#a4c6cc","#dce9ec");}
-    // front entrance apron and steps
+    // Individually modelled glazing, entrance doors and steps make the facade readable at street level.
+    const cols=Math.max(2,Math.min(5,Math.floor(w/5)));
+    for(let row=0;row<2;row++)for(let col=0;col<cols;col++){
+      const wx=x-w*.34+col*(w*.68/Math.max(1,cols-1));
+      this.box(wx,z+d/2+.13,w*.075,.78,.18,row===0?"#8ebbc9":"#a6cbd4","#d9e8e9");
+    }
+    this.box(x,z+d/2+.28,w*.19,1.55,.34,"#58463a","#b18b5c");
     this.box(x,z+d*.54,w*.36,.22,.9,"#a7aaa5","#deded5");
   }
 }
@@ -107,8 +116,8 @@ export function buildMichaelCityGeo():MichaelChunk[]{
   const g=new MeshData();
   // Main island: shallow sand shelf, green elevated land and a separate offshore island.
   const [cx,cz]=michaelWorldPoint(50,51);
-  g.disc(cx,cz,163,151,-.12,"#d5bf8c",112);
-  g.disc(cx,cz,156,144,.02,"#6f9b63",112);
+  g.disc(cx,cz,173,166,-.12,"#d5bf8c",112);
+  g.disc(cx,cz,171,164,-.02,"#d5bf8c",112);\n  g.disc(cx,cz,165,158,.02,"#6f9b63",112);
   const [ix,iz]=michaelWorldPoint(7,28);
   g.disc(ix,iz,25,27,-.1,"#d6c18e",64);g.disc(ix,iz,21,23,.04,"#5d9a58",64);
   // Southern sand beach / continuous coastal promenade.
@@ -117,13 +126,26 @@ export function buildMichaelCityGeo():MichaelChunk[]{
   for(const r of MICHAEL_ROADS){
     const pts=r.points.map(p=>michaelWorldPoint(p[0],p[1]));
     const width=r.kind==="highway"?9.5:r.kind==="arterial"?7.2:r.kind==="bridge"?7.5:r.kind==="promenade"?4.5:5.2;
+    if(r.kind!=="promenade")g.strip(pts,width+2.5,.09,"#9b9c91");
     g.strip(pts,width,.13,r.kind==="promenade"?"#b9a987":"#3b4147");
+    if(r.kind!=="promenade"){
+      g.line(g.parallel(pts,width/2+.95),.18,.16,"#d4d0c3");
+      g.line(g.parallel(pts,-width/2-.95),.18,.16,"#d4d0c3");
+    }
     // Lane markings follow each segment. Local streets receive broken centre lines.
     if(r.kind==="highway"||r.kind==="arterial"||r.kind==="bridge"){
       g.line(pts,.12,.17,"#e9e4d4");
       if(r.kind!=="bridge")for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.floor(len/7));for(let j=0;j<n;j+=2){const t0=j/n,t1=Math.min(1,(j+.8)/n);g.line([[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0],[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1]],.1,.18,"#f2dca2");}}
     }else if(r.kind==="street"){g.line(pts,.07,.17,"#c8c5b9");}
-    if(r.kind==="bridge"){const p=pts[Math.floor(pts.length/2)];g.box(p[0],p[1],2.2,2.4,2.2,"#9aa6aa","#d4dadd");}
+    if(r.kind==="bridge"){
+      const p=pts[Math.floor(pts.length/2)];
+      g.box(p[0],p[1],2.2,2.4,2.2,"#9aa6aa","#d4dadd");
+      g.line(g.parallel(pts,width/2+.75),2.0,2.5,"#c1c9cb");
+      g.line(g.parallel(pts,-width/2-.75),2.0,2.5,"#c1c9cb");
+    }
+    if(r.kind==="arterial"||r.kind==="highway"){
+      for(let j=0;j<pts.length;j+=2){const p=pts[j];g.box(p[0],p[1],.28,4.4,.28,"#515a5d","#e8d99b");g.box(p[0],p[1]-.15,1.35,.2,.35,"#e8d99b","#f5e8b8");}
+    }
   }
   // Roundabout ring, landscaped centre and central monument.
   const rb=michaelWorldPoint(MICHAEL_CITY.roundabout.x,MICHAEL_CITY.roundabout.y);
