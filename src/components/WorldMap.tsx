@@ -242,11 +242,11 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       ))}
     </div>}
 
-    {!immersive && <div className={"pointer-events-none absolute left-4 z-50 sm:left-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
+    {(!immersive || mode==="ground") && <div className={"pointer-events-none absolute left-4 z-50 sm:left-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <div className="pointer-events-auto">{mode==="ground"?<Joystick/>:<DPad onMove={nudge}/>}</div>
     </div>}
 
-    {!immersive && <div className={"absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
+    {(!immersive || mode==="ground") && <div className={"absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       {mode==="ground"?<>
         <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-12 w-12 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={22}/>:<Footprints size={22}/>}</button>
         <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-12 items-center gap-1.5 rounded-full border border-white bg-white/95 px-4 text-xs font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={18}/>Get out</>:<><CarFront size={18}/>Drive</>}</button>
