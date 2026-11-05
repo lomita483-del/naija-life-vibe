@@ -290,7 +290,7 @@ function buildings(){
 function stadium(l:Landmark){
  const{x,z}=l,yaw=l.yaw;
  disc(x,.05,z,l.r,40,hex("#b8b3a5"));
- const rx=27,rz=19,ring=(k:number,a:number)=>[x+Math.cos(a)*rx*k,z+Math.sin(a)*rz*k];
+ const rx=27,rz=19,ring=(k:number,a:number):[number,number]=>[x+Math.cos(a)*rx*k,z+Math.sin(a)*rz*k];
  const N=40,g=chunkAt(x,z);
  // running track, pitch
  for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2;
@@ -377,10 +377,10 @@ function airport(l:Landmark){
 function refinery(l:Landmark){
  const{x,z}=l;
  disc(x,.04,z,l.r-4,30,hex("#a9a89f"));
- for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.2,rr=i<5?24:10,q=[x+Math.cos(a)*rr*.9-6,z+Math.sin(a)*rr*.75];
+ for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.2,rr=i<5?24:10,q:[number,number]=[x+Math.cos(a)*rr*.9-6,z+Math.sin(a)*rr*.75];
   const h=7+(i%3)*2,r=5+(i%2)*1.2;cyl(q[0],0,q[1],r,r,h,14,hex(i%2?"#d9dcdb":"#c7ccd0"),true,hex("#8f969a"));
   cyl(q[0],0,q[1],r+.3,r+.3,.5,14,hex("#b3452f"),false);}
- for(let i=0;i<4;i++){const q=[x+10+i*5.5,z-14+(i%2)*3];cyl(q[0],0,q[1],1.6,1.4,22+i*3,10,hex("#b8bcc0"));for(let k=1;k<5;k++)cyl(q[0],k*4.5,q[1],1.85,1.85,.45,10,hex("#6c7378"),false);}
+ for(let i=0;i<4;i++){const q:[number,number]=[x+10+i*5.5,z-14+(i%2)*3];cyl(q[0],0,q[1],1.6,1.4,22+i*3,10,hex("#b8bcc0"));for(let k=1;k<5;k++)cyl(q[0],k*4.5,q[1],1.85,1.85,.45,10,hex("#6c7378"),false);}
  // flare stack, chimneys, pipe racks
  cyl(x-20,0,z-22,.7,.45,40,8,hex("#a8a8a2"),false);
  cyl(x+22,0,z+20,1.4,1,30,10,hex("#9a5a45"));cyl(x+26,0,z+17,1.1,.8,26,10,hex("#9a5a45"));
@@ -461,7 +461,7 @@ function village(l:Landmark){
   const a=rnd(l.id+"ga"+i)*Math.PI*2,rr=l.r*(.45+rnd(l.id+"gr"+i)*.2);
   const ax=x+Math.cos(a)*rr,az=z+Math.sin(a)*rr;
   if(!isLevelLand(ax,az,0)||FILLERS.some(f=>Math.hypot(f.x-ax,f.z-az)<4.2))continue;
-  for(const[dx,dz] of [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]])cyl(ax+dx,0,az+dz,.09,.09,1.3,5,hex("#6a5438"),false);
+  for(const[dx,dz] of ([[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]] as const))cyl(ax+dx,0,az+dz,.09,.09,1.3,5,hex("#6a5438"),false);
   cyl(ax,1.3,az,1.0,.92,1.0,9,hex("#b59055"));cyl(ax,2.3,az,1.25,0,.85,9,hex("#a68a4f"),false);
  }
  // washing line with clothes drying
@@ -490,7 +490,7 @@ function village(l:Landmark){
  for(const s of [-1,1]){
   const sx=gx+(x-gx)*.28+nx*s*4.2,sz=gz+(z-gz)*.28+nz*s*4.2;
   if(!isLevelLand(sx,sz,0))continue;
-  for(const[ox,oz] of [[-1.1,-.8],[1.1,-.8],[-1.1,.8],[1.1,.8]])cyl(sx+ox,0,sz+oz,.08,.08,2.1,5,hex("#554632"),false);
+  for(const[ox,oz] of ([[-1.1,-.8],[1.1,-.8],[-1.1,.8],[1.1,.8]] as const))cyl(sx+ox,0,sz+oz,.08,.08,2.1,5,hex("#554632"),false);
   box(sx,2.1,sz,3.4,.14,2.6,gyaw,hex(s>0?"#e0b13d":"#c0472f"));box(sx,.9,sz,3,.08,2,gyaw,hex("#8b6040"));
  }
  cyl(gx+Math.cos(perp)*3.4,0,gz+Math.sin(perp)*3.4,.1,.1,2.6,5,hex("#6a5438"),false);
@@ -577,7 +577,7 @@ function fields(){
   if(Math.hypot(x-30,z)<75)continue;
   const w=26+rnd(`fw${i}`)*16,d=18+rnd(`fd${i}`)*12,yaw=rnd(`fy${i}`)*Math.PI;
   const R=rot(yaw);let ok=true;
-  for(const[u,v]of[[0,0],[-1,-1],[1,-1],[1,1],[-1,1]]){const[a,b]=R(u*w/2,v*d/2);if(!isLevelLand(x+a,z+b,3)||!clearFromRoads(x+a,z+b,6)){ok=false;break;}}
+  for(const[u,v]of ([[0,0],[-1,-1],[1,-1],[1,1],[-1,1]] as const)){const[a,b]=R(u*w/2,v*d/2);if(!isLevelLand(x+a,z+b,3)||!clearFromRoads(x+a,z+b,6)){ok=false;break;}}
   if(!ok)continue;
   if(LANDMARKS.some(l=>Math.hypot(l.x-x,l.z-z)<l.r+Math.max(w,d)/2))continue;
   if(PLOTS.some(p=>Math.hypot(p.x-x,p.z-z)<Math.max(w,d)/2+4)||FILLERS.some(p=>Math.hypot(p.x-x,p.z-z)<Math.max(w,d)/2+4))continue;
@@ -632,7 +632,7 @@ function compound(l:Landmark){
   const base=b.role==="library"?hex("#a8553c"):b.role==="hostel"?hex("#e6d9a8"):b.role==="lecture"?hex("#d8cdb4"):b.role==="shed"?hex("#9aa2a8"):wall;
   if(b.role==="shed"){ // open vehicle shed on posts
    box(q.x,2.6,q.z,b.w,.25,b.d,q.yaw,roof);
-   for(const[du,dv]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const[a,c]=R(du*(b.w/2-.3),dv*(b.d/2-.3));box(q.x+a,0,q.z+c,.3,2.6,.3,0,hex("#7b8288"));}
+   for(const[du,dv]of ([[-1,-1],[1,-1],[-1,1],[1,1]] as const)){const[a,c]=R(du*(b.w/2-.3),dv*(b.d/2-.3));box(q.x+a,0,q.z+c,.3,2.6,.3,0,hex("#7b8288"));}
    continue;
   }
   if(b.role==="tower"){ // campus clock tower
@@ -649,7 +649,7 @@ function compound(l:Landmark){
  const front=(v:number,u=0):[number,number]=>P(u,v);
  if(l.kind==="police"){
   const[fx,fz]=P(0,-3+4.6);box(fx,3.4,fz,9,1.1,.3,l.yaw,trim);                       // POLICE band over the entrance
-  for(const[du,dv,y]of [[-3,0,0],[3,0,0]] as number[][]){const[a,c]=P(du,6+dv);parkedCar(a,c,l.yaw+Math.PI/2*0,y?"#fff":"#f2f4f6","#1f4e8c");}
+  for(const[du,dv,y]of ([[-3,0,0],[3,0,0]] as const)){const[a,c]=P(du,6+dv);parkedCar(a,c,l.yaw+Math.PI/2*0,y?"#fff":"#f2f4f6","#1f4e8c");}
   {const[a,c]=P(-9,6);parkedCar(a,c,l.yaw,"#f2f4f6","#1f4e8c");const[a2,c2]=P(9.5,2);parkedCar(a2,c2,l.yaw,"#f2f4f6","#1f4e8c");}
   {const[a,c]=P(-7,10);flag(a,c,10);}{const[a,c]=P(-9.5,-6);cyl(a,0,c,.18,.1,13,6,hex("#9aa2a8"),false);}   // radio mast
   const[bx,bz]=P(4.5,l.r*.8);box(bx,0,bz,2.4,1.1,.4,l.yaw,hex("#1f4e8c"));
