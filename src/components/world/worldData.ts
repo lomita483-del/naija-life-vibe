@@ -62,18 +62,18 @@ export const ROUNDABOUTS:{id:string;x:number;z:number;R:number;nodes:string[]}[]
 function node(id:string,x:number,z:number,kind:RNode["kind"]="junction"){NODES[id]={id,x,z,kind,edges:[]};return id;}
 function laneOffset(kind:RoadKind,width:number){return kind==="ring"?0:width/4;}
 function road(id:string,kind:RoadKind,a:string,b:string,mid:Vec[],o:{name?:string;oneWay?:boolean;jam?:boolean;pts?:Vec[];per?:number}={}){
- const A=NODES[a],B=NODES[b];
+ const A=NODES[a]!,B=NODES[b]!;
  const ctrl:Vec[]=[[A.x,A.z],...mid,[B.x,B.z]];
  const pts=o.pts??catmull(ctrl,o.per??6);
  const width=WIDTH[kind],poly=makePoly(pts);
  const y=pts.map(()=>0);
- if(kind==="flyover"){const H=6.4,R=Math.min(26,poly.len/2-1);pts.forEach((_,i)=>{const s=poly.cum[i];y[i]=H*smooth(0,R,s)*smooth(0,R,poly.len-s);});}
- if(kind==="bridge")pts.forEach((_,i)=>{y[i]=.22*smooth(0,5,poly.cum[i])*smooth(0,5,poly.len-poly.cum[i]);});
+ if(kind==="flyover"){const H=6.4,R=Math.min(26,poly.len/2-1);pts.forEach((_,i)=>{const s=poly.cum[i]!;y[i]=H*smooth(0,R,s)*smooth(0,R,poly.len-s);});}
+ if(kind==="bridge")pts.forEach((_,i)=>{y[i]=.22*smooth(0,5,poly.cum[i]!)*smooth(0,5,poly.len-poly.cum[i]!);});
  const off=laneOffset(kind,width);
  const f=makePoly(offsetPts(pts,off));
  const r=o.oneWay||kind==="ring"?null:makePoly(offsetPts([...pts].reverse(),off));
  const e:Edge={id,a,b,kind,width,pts,poly,oneWay:!!o.oneWay||kind==="ring",y,lane:{f,r},trimA:0,trimB:0,sidewalk:kind==="arterial"||kind==="street",marks:kind==="dirt"?"none":kind==="street"?"dash":kind==="ring"?"none":"double",jam:!!o.jam,name:o.name??id};
- EDGES.push(e);EDGE_BY_ID[id]=e;NODES[a].edges.push(id);NODES[b].edges.push(id);
+ EDGES.push(e);EDGE_BY_ID[id]=e;NODES[a]!.edges.push(id);NODES[b]!.edges.push(id);
  return e;
 }
 /** Roundabout: a one-way ring (anticlockwise seen from above, cars keep right) with a node at every spoke. */
@@ -81,11 +81,11 @@ function roundabout(id:string,cx:number,cz:number,R:number,angles:number[]){
  const sorted=[...angles].sort((p,q)=>q-p);                    // decreasing angle = direction of circulation
  const ids=sorted.map((a,i)=>node(`${id}_${i}`,cx+Math.cos(a)*R,cz+Math.sin(a)*R,"ring"));
  sorted.forEach((a,i)=>{
-  const j=(i+1)%sorted.length;let a2=sorted[j];if(a2>=a)a2-=Math.PI*2;
-  road(`${id}_r${i}`,"ring",ids[i],ids[j],[],{pts:arcPoints(cx,cz,R,a,a2,Math.max(4,Math.round((a-a2)*R/3.2))),oneWay:true,name:id+" ring"});
+  const j=(i+1)%sorted.length;let a2=sorted[j]!;if(a2>=a)a2-=Math.PI*2;
+  road(`${id}_r${i}`,"ring",ids[i]!,ids[j]!,[],{pts:arcPoints(cx,cz,R,a,a2,Math.max(4,Math.round((a-a2)*R/3.2))),oneWay:true,name:id+" ring"});
  });
  ROUNDABOUTS.push({id,x:cx,z:cz,R,nodes:ids});
- return{ids,at:(angle:number)=>ids[sorted.findIndex(s=>Math.abs(s-angle)<1e-6)]};
+ return{ids,at:(angle:number)=>ids[sorted.findIndex(s=>Math.abs(s-angle)<1e-6)]??ids[0]!};
 }
 /** Spoke leaving a roundabout node radially before it bends away. */
 const radial=(cx:number,cz:number,R:number,ang:number,out=10):Vec=>[cx+Math.cos(ang)*(R+out),cz+Math.sin(ang)*(R+out)];
@@ -93,13 +93,13 @@ const radial=(cx:number,cz:number,R:number,ang:number,out=10):Vec=>[cx+Math.cos(
 // ---- helpers that build roads and split them wherever they cross ---------------------------------
 let tee=0;
 function splitEdge(id:string,at:string){
- const e=EDGE_BY_ID[id],n=NODES[at];
+ const e=EDGE_BY_ID[id]!,n=NODES[at]!;
  const hit=nearestOnPoly(e.poly,n.x,n.z);
  const ptsA:Vec[]=[],ptsB:Vec[]=[];
- e.pts.forEach((p,i)=>{if(e.poly.cum[i]<hit.s-.01)ptsA.push(p);else if(e.poly.cum[i]>hit.s+.01)ptsB.push(p);});
+ e.pts.forEach((p,i)=>{if(e.poly.cum[i]!<hit.s-.01)ptsA.push(p);else if(e.poly.cum[i]!>hit.s+.01)ptsB.push(p);});
  ptsA.push([n.x,n.z]);ptsB.unshift([n.x,n.z]);
  EDGES.splice(EDGES.indexOf(e),1);delete EDGE_BY_ID[id];
- NODES[e.a].edges=NODES[e.a].edges.filter(x=>x!==id);NODES[e.b].edges=NODES[e.b].edges.filter(x=>x!==id);
+ NODES[e.a]!.edges=NODES[e.a]!.edges.filter(x=>x!==id);NODES[e.b]!.edges=NODES[e.b]!.edges.filter(x=>x!==id);
  const o={name:e.name,jam:e.jam};
  road(id+"a",e.kind,e.a,at,[],{...o,pts:ptsA});road(id+"b",e.kind,at,e.b,[],{...o,pts:ptsB});
 }
@@ -125,35 +125,35 @@ function segHit(a:Vec,b:Vec,c:Vec,d:Vec):Vec|null{
 /** A street along a curve: its ends snap onto roads (or stay loose with `free`), and it is cut into separate
  *  edges with a real junction wherever it crosses another road. */
 function street(id:string,kind:RoadKind,ctrl:Vec[],o:{free?:"a"|"b"|"ab";name?:string}={}){
- const first=ctrl[0],last=ctrl[ctrl.length-1];
+ const first=ctrl[0]!,last=ctrl[ctrl.length-1]!;
  const na=o.free==="a"||o.free==="ab"?node(id+"_a",first[0],first[1],"end"):snap(first);
  const nb=o.free==="b"||o.free==="ab"?node(id+"_b",last[0],last[1],"end"):snap(last);
- const pts=catmull([[NODES[na].x,NODES[na].z],...ctrl.slice(1,-1),[NODES[nb].x,NODES[nb].z]],6);
- const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i],pts[i-1]));
+ const pts=catmull([[NODES[na]!.x,NODES[na]!.z],...ctrl.slice(1,-1),[NODES[nb]!.x,NODES[nb]!.z]],6);
+ const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]!+dist(pts[i]!,pts[i-1]!));
  // crossings with existing roads (flyovers pass overhead, bridges are over water)
  const cuts:{s:number;p:Vec;edge:string}[]=[];
  for(const e of EDGES){
   if(e.kind==="flyover"||e.kind==="bridge"||e.kind==="ring")continue;
   for(let i=1;i<pts.length;i++)for(let j=1;j<e.pts.length;j++){
-   const h=segHit(pts[i-1],pts[i],e.pts[j-1],e.pts[j]);
-   if(h&&!cuts.some(c=>Math.hypot(c.p[0]-h[0],c.p[1]-h[1])<6))cuts.push({s:cum[i-1]+dist(pts[i-1],h),p:h,edge:e.id});
+   const h=segHit(pts[i-1]!,pts[i]!,e.pts[j-1]!,e.pts[j]!);
+   if(h&&!cuts.some(c=>Math.hypot(c.p[0]-h[0],c.p[1]-h[1])<6))cuts.push({s:cum[i-1]!+dist(pts[i-1]!,h),p:h,edge:e.id});
   }
  }
  cuts.sort((p,q)=>p.s-q.s);
  const ids=[na];const at:number[]=[0];
  for(const c of cuts){
-  if(c.s<10||c.s>cum[cum.length-1]-10)continue;
+  if(c.s<10||c.s>cum[cum.length-1]!-10)continue;
   let nid=Object.values(NODES).find(n=>n.kind!=="ring"&&Math.hypot(n.x-c.p[0],n.z-c.p[1])<6)?.id;
   if(!nid){nid="T"+(++tee);node(nid,c.p[0],c.p[1]);splitEdge(c.edge,nid);}
   if(ids[ids.length-1]===nid)continue;
   ids.push(nid);at.push(c.s);
  }
- ids.push(nb);at.push(cum[cum.length-1]);
+ ids.push(nb);at.push(cum[cum.length-1]!);
  for(let k=0;k<ids.length-1;k++){
-  const sl:Vec[]=[[NODES[ids[k]].x,NODES[ids[k]].z]];
-  for(let i=0;i<pts.length;i++)if(cum[i]>at[k]+.5&&cum[i]<at[k+1]-.5)sl.push(pts[i]);
-  sl.push([NODES[ids[k+1]].x,NODES[ids[k+1]].z]);
-  road(ids.length>2?`${id}_${k}`:id,kind,ids[k],ids[k+1],[],{pts:sl,name:o.name??id});
+  const sl:Vec[]=[[NODES[ids[k]]!.x,NODES[ids[k]]!.z]];
+  for(let i=0;i<pts.length;i++)if(cum[i]!>at[k]!+.5&&cum[i]!<at[k+1]!-.5)sl.push(pts[i]!);
+  sl.push([NODES[ids[k+1]]!.x,NODES[ids[k+1]]!.z]);
+  road(ids.length>2?`${id}_${k}`:id,kind,ids[k]!,ids[k+1]!,[],{pts:sl,name:o.name??id});
  }
 }
 
