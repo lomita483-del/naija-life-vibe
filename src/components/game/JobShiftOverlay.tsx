@@ -23,8 +23,8 @@ export function JobShiftOverlay({jobTitle,startedAt,scheduledEndAt,sceneCount,on
  const mins=String(Math.floor(left/60)).padStart(2,"0"),secs=String(left%60).padStart(2,"0");
  const progress=Math.min(1,elapsed/1800);
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
- useEffect(()=>{if(left===0&&!ended.current){const t=window.setTimeout(()=>{if(!ended.current){ended.current=true;onEndRef.current(false);}},2500);return()=>window.clearTimeout(t);}},[left]);
- useEffect(()=>{if(sceneCount<5&&elapsed>=(sceneCount+1)*300)setScene(s=>s??scenes[Math.min(sceneCount,scenes.length-1)]);},[elapsed,sceneCount]);
+ useEffect(()=>{if(left===0&&!ended.current){const t=window.setTimeout(()=>{if(!ended.current){ended.current=true;onEndRef.current(false);}},2500);return()=>window.clearTimeout(t);}return undefined;},[left]);
+ useEffect(()=>{if(sceneCount<5&&elapsed>=(sceneCount+1)*300){setScene(s=>s??scenes[Math.min(sceneCount,scenes.length-1)]??null);}},[elapsed,sceneCount]);
  const choose=async(id:"careful"|"quick"|"collaborate")=>{if(busy)return;setBusy(true);try{await onChoice(id);setScene(null);}finally{setBusy(false);}};
  return <div className="fixed inset-0 z-[190] flex items-end justify-center bg-black/65 p-3 backdrop-blur-sm sm:items-center">
   <section className="w-full max-w-md overflow-hidden rounded-[2rem] border border-emerald-300/20 bg-[#0b1718] text-white shadow-2xl">
