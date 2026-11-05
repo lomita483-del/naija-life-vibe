@@ -85,7 +85,7 @@ export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
   if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return 0;
-  return michaelGrid()[r * MC_GRID.cols + c];
+  return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
 // -------------------------------------------------------------------------------------------------

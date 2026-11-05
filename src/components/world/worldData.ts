@@ -150,10 +150,11 @@ function street(id:string,kind:RoadKind,ctrl:Vec[],o:{free?:"a"|"b"|"ab";name?:s
  }
  ids.push(nb);at.push(cum[cum.length-1]!);
  for(let k=0;k<ids.length-1;k++){
-  const sl:Vec[]=[[NODES[ids[k]]!.x,NODES[ids[k]]!.z]];
+  const ka=ids[k]!,kb=ids[k+1]!;
+  const sl:Vec[]=[[NODES[ka]!.x,NODES[ka]!.z]];
   for(let i=0;i<pts.length;i++)if(cum[i]!>at[k]!+.5&&cum[i]!<at[k+1]!-.5)sl.push(pts[i]!);
-  sl.push([NODES[ids[k+1]]!.x,NODES[ids[k+1]]!.z]);
-  road(ids.length>2?`${id}_${k}`:id,kind,ids[k]!,ids[k+1]!,[],{pts:sl,name:o.name??id});
+  sl.push([NODES[kb]!.x,NODES[kb]!.z]);
+  road(ids.length>2?`${id}_${k}`:id,kind,ka,kb,[],{pts:sl,name:o.name??id});
  }
 }
 
