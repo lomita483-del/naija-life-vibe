@@ -24,7 +24,9 @@ const requiredNames = [
 describe("Michael City master layout", () => {
   it("contains every requested landmark exactly once", () => {
     const names = MICHAEL_LANDMARKS.map(item => item.name);
-    expect(names).toHaveLength(requiredNames.length);
+    // every requested landmark, plus the Gym borrowed from Oasis City
+    expect(names).toHaveLength(requiredNames.length + 1);
+    expect(names).toContain("Gym & Fitness Centre");
     expect(new Set(MICHAEL_LANDMARKS.map(item => item.slug)).size).toBe(names.length);
     for (const name of requiredNames) expect(names.filter(value => value === name)).toHaveLength(1);
   });

@@ -6,6 +6,9 @@ describe("venue group activity routing", () => {
     expect(getVenueGroupKind({ slug: "oasis-gym" })).toBe("gym");
     expect(getVenueGroupKind({ slug: "oasis-national-stadium" })).toBe("football");
     expect(getVenueGroupKind({ slug: "clubhouse" })).toBe("club");
+    expect(getVenueGroupKind({ slug: "michael-gym" })).toBe("gym");
+    expect(getVenueGroupKind({ slug: "michael-stadium" })).toBe("football");
+    expect(getVenueGroupKind({ slug: "michael-club-party" })).toBe("club");
   });
 
   it("does not expose group activities at unrelated locations", () => {
