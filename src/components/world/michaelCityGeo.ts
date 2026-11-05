@@ -25,7 +25,7 @@ function slab(cx: number, cz: number, w: number, d: number, yaw: number, y: numb
 }
 function clearOfRoads(x: number, z: number, extra = 0, ignore = -1): boolean {
   for (let i = 0; i < ROADSEGS.length; i++) {
-    const s = ROADSEGS[i]; if (s.id === ignore) continue;
+    const s = ROADSEGS[i]!; if (s.id === ignore) continue;
     const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1e-9;
     const t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / l2));
     if (Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < s.hw + extra) return false;
@@ -37,7 +37,7 @@ let ROADSEGS: Seg[] = [];
 function inPoly(p: Vec, poly: Vec[]) {
   let ins = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i], b = poly[j];
+    const a = poly[i]!, b = poly[j]!;
     if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins;
   }
   return ins;
@@ -67,7 +67,7 @@ function terrain() {
       chunkAt((xa + xb) / 2, (za + zb) / 2).quad([xa, y, za], [xa, y, zb], [xb, y, zb], [xb, y, za], hex(col));
       // coast skirts so the island has thickness above the sea
       const sk = (nr: number, nc: number, p: number[], q: number[]) => {
-        if (at(nr, nc) === 0) chunkAt(p[0], p[2]).quad(p, [p[0], -1, p[2]], [q[0], -1, q[2]], q.map((n, i) => i === 1 ? y : n), hex(v === 3 ? "#6d6b66" : "#bfa979"));
+        if (at(nr, nc) === 0) chunkAt(p[0]!, p[2]!).quad(p, [p[0]!, -1, p[2]!], [q[0]!, -1, q[2]!], q.map((n, i) => i === 1 ? y : n), hex(v === 3 ? "#6d6b66" : "#bfa979"));
       };
       void sk;
       c = e + 1;
@@ -96,22 +96,22 @@ function prep(): RoadGeo[] {
   MC_ROADS.forEach((r, i) => {
     let pts: Vec[] = r.pts.map(p => [p[0], p[1]] as Vec);
     if (pts.length >= 4 && r.kind !== "bridge" && r.kind !== "pier") pts = catmull(pts, 3);
-    const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
-    out.push({ r, pts, len: cum[cum.length - 1], cum });
-    for (let k = 1; k < pts.length; k++) ROADSEGS.push({ id: i, ax: pts[k - 1][0], az: pts[k - 1][1], bx: pts[k][0], bz: pts[k][1], hw: r.w / 2 });
+    const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1]! + Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]));
+    out.push({ r, pts, len: cum[cum.length - 1]!, cum });
+    for (let k = 1; k < pts.length; k++) ROADSEGS.push({ id: i, ax: pts[k - 1]![0], az: pts[k - 1]![1], bx: pts[k]![0], bz: pts[k]![1], hw: r.w / 2 });
   });
   return out;
 }
 function sample(pts: Vec[], cum: number[], s: number) {
-  const L = cum[cum.length - 1], c = Math.max(0, Math.min(L, s)); let k = 1;
-  while (k < cum.length - 1 && cum[k] < c) k++;
-  const a = pts[k - 1], b = pts[k], seg = cum[k] - cum[k - 1] || 1, u = (c - cum[k - 1]) / seg;
+  const L = cum[cum.length - 1]!, c = Math.max(0, Math.min(L, s)); let k = 1;
+  while (k < cum.length - 1 && cum[k]! < c) k++;
+  const a = pts[k - 1]!, b = pts[k]!, seg = cum[k]! - cum[k - 1]! || 1, u = (c - cum[k - 1]!) / seg;
   return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, tx: (b[0] - a[0]) / seg, tz: (b[1] - a[1]) / seg };
 }
 function sliceP(pts: Vec[], cum: number[], s0: number, s1: number): Vec[] {
   const out: Vec[] = [];
   const p0 = sample(pts, cum, s0); out.push([p0.x, p0.z]);
-  for (let i = 0; i < pts.length; i++) if (cum[i] > s0 + .01 && cum[i] < s1 - .01) out.push(pts[i]);
+  for (let i = 0; i < pts.length; i++) if (cum[i]! > s0 + .01 && cum[i]! < s1 - .01) out.push(pts[i]!);
   const p1 = sample(pts, cum, s1); out.push([p1.x, p1.z]);
   return out;
 }
@@ -121,7 +121,7 @@ function roads() {
   const rg = prep();
   const degree = new Map<string, number>(), nodeW = new Map<string, number>();
   const key = (p: Vec) => Math.round(p[0] / 3) + "," + Math.round(p[1] / 3);
-  for (const g of rg) for (const p of [g.pts[0], g.pts[g.pts.length - 1]]) {
+  for (const g of rg) for (const p of [g.pts[0]!, g.pts[g.pts.length - 1]!]) {
     degree.set(key(p), (degree.get(key(p)) ?? 0) + 1); nodeW.set(key(p), Math.max(nodeW.get(key(p)) ?? 0, g.r.w));
   }
   const trimOf = (p: Vec) => (degree.get(key(p)) ?? 0) >= 3 ? (nodeW.get(key(p)) ?? 6) / 2 + 3 : 0;
@@ -146,7 +146,7 @@ function roads() {
         cyl(a.x + a.tz * (half - 1.5), -1, a.z - a.tx * (half - 1.5), .55, .55, elev + .6, 8, C.concrete, false);
       }
     }
-    const t0 = trimOf(pts[0]), t1 = trimOf(pts[pts.length - 1]);
+    const t0 = trimOf(pts[0]!), t1 = trimOf(pts[pts.length - 1]!);
     const s0 = Math.min(len / 2, t0), s1 = Math.max(len / 2, len - t1);
     // sidewalks and kerbs, only where no other road runs alongside
     if (r.kind !== "bridge" && r.kind !== "pier" && s1 - s0 > 4) {
@@ -217,9 +217,9 @@ function roads() {
   for (const g of rg) {
     if (g.r.kind === "bridge" || g.r.kind === "pier" || g.len < 26) continue;
     for (const end of [0, 1]) {
-      const p = end ? g.pts[g.pts.length - 1] : g.pts[0], k = key(p);
+      const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
       if ((degree.get(k) ?? 0) < 3 || g.r.w < 6.4) continue;
-      const lk = k + "|" + Math.round(g.pts[end ? g.pts.length - 2 : 1][0]) + "," + Math.round(g.pts[end ? g.pts.length - 2 : 1][1]);
+      const lk = k + "|" + Math.round(g.pts[end ? g.pts.length - 2 : 1]![0]) + "," + Math.round(g.pts[end ? g.pts.length - 2 : 1]![1]);
       if (legSeen.has(lk)) continue; legSeen.add(lk);
       const s = end ? g.len - trimOf(p) - 1.4 : trimOf(p) + 1.4, a = sample(g.pts, g.cum, s);
       const yaw = Math.atan2(a.tx, a.tz), sn = Math.sin(yaw), cs = Math.cos(yaw), g2 = chunkAt(a.x, a.z);
@@ -238,7 +238,7 @@ function roads() {
     if (r.kind === "pier") return;
     if (r.kind !== "street" && len > 20) {
       let side = gi % 2 ? 1 : -1;
-      for (let s = trimOf(pts[0]) + 10; s < len - trimOf(pts[pts.length - 1]) - 6; s += r.kind === "highway" ? 26 : 34) {
+      for (let s = trimOf(pts[0]!) + 10; s < len - trimOf(pts[pts.length - 1]!) - 6; s += r.kind === "highway" ? 26 : 34) {
         side = -side;
         const a = sample(pts, cum, s), off = r.w / 2 + (r.kind === "bridge" ? -.4 : 1.2);
         const x = a.x + -a.tz * side * off, z = a.z + a.tx * side * off;
@@ -260,7 +260,7 @@ function roads() {
   // signal heads on four-way junctions of main roads
   const sig = new Set<string>();
   for (const g of rg) for (const end of [0, 1]) {
-    const p = end ? g.pts[g.pts.length - 1] : g.pts[0], k = key(p);
+    const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
     if ((degree.get(k) ?? 0) < 4 || sig.has(k) || g.r.kind === "street") continue; sig.add(k);
     for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as Vec[]) {
       const w = (nodeW.get(k) ?? 8) / 2 + 2.2, x = p[0] + dx * w, z = p[1] + dz * w;
@@ -336,7 +336,7 @@ function trees(f: Fr, n = 6) {
 function neon(f: Fr, w: number, lz: number, h: number, cols: string[]) { cols.forEach((c, i) => f.box(-w / 2 + (i + .5) * w / cols.length, lz, w / cols.length * .55, h, .22, c, .5)); }
 function stalls(f: Fr, n: number, cols: string[], x0: number, z0: number, dx: number, dz: number, per: number, w = 2.6, d = 2.2) {
   for (let i = 0; i < n; i++) {
-    const lx = x0 + (i % per) * dx, lz = z0 + Math.floor(i / per) * dz, c = cols[i % cols.length];
+    const lx = x0 + (i % per) * dx, lz = z0 + Math.floor(i / per) * dz, c = cols[i % cols.length]!;
     f.box(lx, lz, w, .95, d, "#a98458", 0, "#c7a26f");
     for (const sx of [-1, 1]) f.cyl(lx + sx * w / 2, lz - d / 2, .07, .07, 2.3, "#6b5236", 0, 5, false);
     f.box(lx, lz - d * .15, w + .5, .14, d + .9, c, 2.2); f.box(lx, lz + d * .1, w * .8, .35, d * .35, ["#d94b3d", "#e5b343", "#4d9a58"][i % 3], .95);
@@ -380,7 +380,7 @@ function building(l: MichaelLandmark) {
       for (let i = -2; i <= 2; i++) f.cyl(i * 2.5, f.zc + f.bd / 2 + 2.4, .45, .45, 5.4, "#f4ecd0", PAVE, 10);
       f.box(0, f.zc + f.bd / 2 + 2.4, 13, .5, 2.2, "#e7c75f", 5.5);
       f.cyl(0, f.zc, f.bw * .28, .4, 3, "#e7c75f", 12, 14); f.cyl(0, f.zc, .9, .9, 1.6, "#c0192a", 15, 8);
-      for (let i = 0; i < 6; i++) f.box(-f.bw * .4 + i * f.bw * .16, f.zc + f.bd / 2 + .3, .5, 5, .2, ["#ff3c4a", "#ffd23c", "#ff3c4a"][i % 3], 4);
+      for (let i = 0; i < 6; i++) f.box(-f.bw * .4 + i * f.bw * .16, f.zc + f.bd / 2 + .3, .5, 5, .2, ["#ff3c4a", "#ffd23c", "#ff3c4a"][i % 3]!, 4);
       f.car(-4, f.sd / 2 - 3, Math.PI / 2, "#101214", "#d1a845"); f.car(4, f.sd / 2 - 3, Math.PI / 2, "#7e1b24");
       f.palm(-f.sw / 2 + 1.5, f.sd / 2 - 2, 1.1); f.palm(f.sw / 2 - 1.5, f.sd / 2 - 2, 1.1); break;
     }
@@ -388,7 +388,7 @@ function building(l: MichaelLandmark) {
       lot(f, "#8b8993"); shell(f, { h: 10, wall: "#2d3550", roof: "#171c2e", sign: "#c92a35", canopy: "#c92a35", d: f.bd * .55, lz: f.zc + f.bd * .225 });
       f.box(0, f.zc - f.bd * .2, f.bw * .9, 12, f.bd * .55, "#40486a", 0, "#202640");             // auditorium block
       f.box(0, f.zc + f.bd * .5 + .15, f.bw * .8, 3.4, .25, "#ffcf3c", 4.6);                         // marquee
-      for (let i = 0; i < 4; i++) f.box(-f.bw * .35 + i * f.bw * .23, f.zc + f.bd * .5 + .2, f.bw * .16, 2.2, .1, ["#d94b3d", "#3d8fd9", "#e5b343", "#4d9a58"][i], 1.6);
+      for (let i = 0; i < 4; i++) f.box(-f.bw * .35 + i * f.bw * .23, f.zc + f.bd * .5 + .2, f.bw * .16, 2.2, .1, ["#d94b3d", "#3d8fd9", "#e5b343", "#4d9a58"][i]!, 1.6);
       trees(f, 2); break;
     }
     case "government": case "city_hall": case "court": {
@@ -448,7 +448,7 @@ function building(l: MichaelLandmark) {
       lot(f, "#999b97"); const n = 4, d = Math.min(7, f.bd / 4), cols = ["#d77b5a", "#5b8fc7", "#e3b84f", "#6aa86f", "#b46fb0"];
       for (let i = 0; i < n; i++) {
         const lz = -f.sd / 2 + 2 + d / 2 + i * (f.bd / n);
-        shell(f, { w: f.bw, d: f.bd / n - .5, h: 5.2 + (i % 2) * 1.2, wall: cols[i], sign: "#2b3036", shop: true, lz, canopy: shadeHex(cols[i], .7) });
+        shell(f, { w: f.bw, d: f.bd / n - .5, h: 5.2 + (i % 2) * 1.2, wall: cols[i]!, sign: "#2b3036", shop: true, lz, canopy: shadeHex(cols[i]!, .7) });
         f.box(0, lz + f.bd / n / 2 - .2, f.bw * .8, .12, 1.8, shadeHex(cols[(i + 2) % 5], 1), 3);
       }
       void d; trees(f, 2); break;
@@ -461,7 +461,7 @@ function building(l: MichaelLandmark) {
     case "dealership": {
       lot(f, "#8b8f91", false); shell(f, { h: 6, wall: "#e6eceb", glass: true, sign: "#2b6cb0", canopy: "#2b6cb0", trim: "#2b6cb0" });
       const cc = ["#c0392b", "#2f6fb5", "#e8e8e3", "#d0a63a", "#2c2c30", "#3f9a5b"];
-      for (let i = 0; i < 6; i++) f.car(-f.sw / 2 + 3.5 + i * (f.sw - 7) / 5, f.sd / 2 - 3.2, 0, cc[i], i % 2 ? "#f0f0ea" : undefined);
+      for (let i = 0; i < 6; i++) f.car(-f.sw / 2 + 3.5 + i * (f.sw - 7) / 5, f.sd / 2 - 3.2, 0, cc[i]!, i % 2 ? "#f0f0ea" : undefined);
       f.box(f.sw / 2 - 1.4, f.sd / 2 - 1, .5, 6, .4, "#2b6cb0", 0); break;
     }
     case "grocery": {
@@ -475,7 +475,7 @@ function building(l: MichaelLandmark) {
     }
     case "office": case "employment": case "job_board": case "license": {
       const pal: Record<string, [string, string, string]> = { office: ["#2e4a66", "#c0a24a", "#1c2f44"], employment: ["#d6dede", "#2b7a9a", "#2b7a9a"], job_board: ["#e4d9c4", "#d9822b", "#d9822b"], license: ["#d9d4c6", "#3f6a9a", "#3f6a9a"] };
-      const p = pal[l.model]; lot(f, "#999b97"); lowWall(f, 6, shadeHex(p[2], 1.1));
+      const p = pal[l.model]!; lot(f, "#999b97"); lowWall(f, 6, shadeHex(p[2], 1.1));
       shell(f, { h: l.height, wall: p[0], sign: p[1], canopy: p[2], trim: p[2], glass: l.model === "office" });
       if (l.model === "office") { f.box(0, f.zc, f.bw * .6, 3, f.bd + .2, "#7aa4b4", l.height - 4); f.box(0, f.zc + f.bd / 2 + .3, f.bw * .7, 1.8, .3, "#c0a24a", l.height - 2); }
       if (l.model === "job_board") for (let i = 0; i < 3; i++) f.box(-4 + i * 4, f.sd / 2 - 2.2, 2.4, 2.6, .25, "#243248", PAVE + .3);   // job info boards
@@ -498,7 +498,7 @@ function building(l: MichaelLandmark) {
     }
     case "black_market": {
       f.slab(0, 0, f.sw - .6, f.sd - .6, "#6c685f", GROUND + .02);
-      for (let i = 0; i < 6; i++) { const lx = -f.sw / 2 + 4 + (i % 3) * 8, lz = -f.sd / 2 + 4 + Math.floor(i / 3) * 10; f.box(lx, lz, 5.2, 2.6, 4.4, ["#59554c", "#4c5a63", "#6b4f3e"][i % 3], 0, "#2f2c27"); f.box(lx, lz + 2.4, 5.4, .12, 2.2, ["#7a2a35", "#2b3a4f", "#2f5a3c"][i % 3], 2.4); }
+      for (let i = 0; i < 6; i++) { const lx = -f.sw / 2 + 4 + (i % 3) * 8, lz = -f.sd / 2 + 4 + Math.floor(i / 3) * 10; f.box(lx, lz, 5.2, 2.6, 4.4, ["#59554c", "#4c5a63", "#6b4f3e"][i % 3]!, 0, "#2f2c27"); f.box(lx, lz + 2.4, 5.4, .12, 2.2, ["#7a2a35", "#2b3a4f", "#2f5a3c"][i % 3]!, 2.4); }
       stalls(f, 4, ["#3b3f46", "#5a2f3a", "#2e4a3b"], -f.sw / 2 + 3, f.sd / 2 - 4, 7, 5, 4, 2.6, 2); break;
     }
     case "transit": {
