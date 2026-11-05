@@ -22,10 +22,10 @@ function stripTsdSourceAttributes() {
       // The injector emits either a JSX attribute (`data-tsd-source="..."`) or a
       // compiled props-object key (`"data-tsd-source": "..."`). Strip both forms.
       const out = code
-        .replace(/"data-tsd-source":\s*"[^"]*",\s*/g, "")
-        .replace(/,\s*"data-tsd-source":\s*"[^"]*"/g, "")
-        .replace(/"data-tsd-source":\s*"[^"]*"/g, "")
-        .replace(/ data-tsd-source="[^"]*"/g, "");
+        // Compiled JSX normally quotes this key; tolerate unquoted keys and expression values too.
+        .replace(/(?:["']?data-tsd-source["']?)\\s*:\\s*(?:"[^"]*"|'[^']*'|\\{[^}]*\\}|[^,}]+)\\s*,?/g, "")
+        // Also remove raw JSX attributes if the devtools injector runs before JSX compilation.
+        .replace(/\\sdata-tsd-source=(?:"[^"]*"|'[^']*'|\\{[^}]*\\})/g, "");
       if (out === code) return null;
       return { code: out, map: null };
     },
