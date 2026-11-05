@@ -224,7 +224,7 @@ export function windows(cx:number,cz:number,y0:number,w:number,d:number,floors:n
    const lit=rnd(seed+f+i+sideAx+fwd)<.12;
    const col=isDoor?DOORC:lit?WINDOW_LIT:WINDOW;
    const off=.03;
-   const p=(uu:number,y:number):number[]=>{
+    const p=(uu:number,y:number):[number,number,number]=>{
     const lx=sideAx==="x"?uu:fwd*(w/2+off),lz=sideAx==="x"?fwd*(d/2+off):uu;
     const[a,b]=R(lx,lz);return[cx+a,y,cz+b];
    };
@@ -259,7 +259,7 @@ function building(b:B,doors:boolean){
   const col=pick([hex("#c0472f"),hex("#e0b13d"),hex("#3f7fa6"),hex("#4a9a5a")],b.tint);
   box(b.x,0,b.z,b.w*.9,1.1,b.d*.6,b.yaw,hex("#8b6040"));
   const R=rot(b.yaw);
-  for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const[a,c]=R(sx*b.w*.42,sz*b.d*.42);box(b.x+a,0,b.z+c,.12,2.2,.12,0,hex("#554632"));}
+  for(const[sx,sz]of ([[-1,-1],[1,-1],[-1,1],[1,1]] as const)){const[a,c]=R(sx*b.w*.42,sz*b.d*.42);box(b.x+a,0,b.z+c,.12,2.2,.12,0,hex("#554632"));}
   box(b.x,2.2,b.z,b.w,.12,b.d,b.yaw,col);
   return;
  }
@@ -298,7 +298,7 @@ function stadium(l:Landmark){
   g.quad(P(.74,a1,.18),P(.74,a0,.18),P(.96,a0,.18),P(.96,a1,.18),hex("#b4553a"));
   g.quad(P(.74,a1,.1),P(.74,a0,.1),P(0,a0,.1),P(0,a1,.1),hex("#5c9a45"));
   // seating bowl: three stepped tiers rising outward, then the rim wall
-  const tiers=[[1.0,1.22,2.4],[1.22,1.45,5.2],[1.45,1.68,8.0]];
+  const tiers:[number,number,number][]=[[1.0,1.22,2.4],[1.22,1.45,5.2],[1.45,1.68,8.0]];
   let prev=1.0,py=.2;
   tiers.forEach(([k0,k1,yy],t)=>{
    const col=hex((i+t)%6<3?"#c43b34":"#2c5ea8");
@@ -341,12 +341,12 @@ function stadium(l:Landmark){
   for(const dx of [-7,7]){box(x+dx,0,dz,3,1.9,2.6,0,hex("#2b2f33"));box(x+dx,1.9,dz,3.4,.22,3,0,hex("#d6d1c4"));}}
  const vip=ring(1.55,Math.PI/2);box(vip[0],7.6,vip[1],16,2.6,.6,0,hex("#4d7a93"));box(vip[0],7.2,vip[1]+.5,16.4,.5,1.4,0,hex("#2b2f33"));
  // grand entrance: gate towers, an arch, turnstiles and ticket booths
- const gx=l.gate[0],gz=l.gate[1],gyaw=Math.atan2(x-gx,z-gz),perp=gyaw+Math.PI/2;
- for(const s of [-1,1]){const q=[gx+Math.cos(perp)*s*4.6,gz+Math.sin(perp)*s*4.6];cyl(q[0],0,q[1],1.3,1.2,8.5,8,hex("#d6d1c4"));cyl(q[0],8.5,q[1],1.5,1.1,1,8,hex("#c9a23a"));}
+ const gx=l.gate[0]!,gz=l.gate[1]!,gyaw=Math.atan2(x-gx,z-gz),perp=gyaw+Math.PI/2;
+ for(const s of [-1,1]){const q:[number,number]=[gx+Math.cos(perp)*s*4.6,gz+Math.sin(perp)*s*4.6];cyl(q[0],0,q[1],1.3,1.2,8.5,8,hex("#d6d1c4"));cyl(q[0],8.5,q[1],1.5,1.1,1,8,hex("#c9a23a"));}
  box(gx,5.4,gz,9.2,1.5,1.7,gyaw,hex("#c9a23a"));
  box(gx,4.1,gz,7.6,.6,1.3,gyaw,hex("#2b2f33"));
- for(let i=0;i<3;i++){const q=[gx+Math.cos(perp)*(i-1)*1.9,gz+Math.sin(perp)*(i-1)*1.9];cyl(q[0],0,q[1],.34,.34,1.5,8,hex("#9aa2a6"));}
- for(const s of [-1,1]){const q=[gx+Math.cos(perp)*s*7.8,gz+Math.sin(perp)*s*7.8];
+ for(let i=0;i<3;i++){const q:[number,number]=[gx+Math.cos(perp)*(i-1)*1.9,gz+Math.sin(perp)*(i-1)*1.9];cyl(q[0],0,q[1],.34,.34,1.5,8,hex("#9aa2a6"));}
+ for(const s of [-1,1]){const q:[number,number]=[gx+Math.cos(perp)*s*7.8,gz+Math.sin(perp)*s*7.8];
   box(q[0],0,q[1],3.2,2.7,3.2,gyaw,hex("#e8e4da"));box(q[0],2.7,q[1],3.6,.35,3.6,gyaw,hex("#c0472f"));
   box(q[0]-Math.cos(gyaw)*1.7,1.2,q[1]-Math.sin(gyaw)*1.7,1.4,1,.2,gyaw,hex("#2b2f33"));}
  // flag poles
