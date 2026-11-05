@@ -339,7 +339,7 @@ function stalls(f: Fr, n: number, cols: string[], x0: number, z0: number, dx: nu
     const lx = x0 + (i % per) * dx, lz = z0 + Math.floor(i / per) * dz, c = cols[i % cols.length]!;
     f.box(lx, lz, w, .95, d, "#a98458", 0, "#c7a26f");
     for (const sx of [-1, 1]) f.cyl(lx + sx * w / 2, lz - d / 2, .07, .07, 2.3, "#6b5236", 0, 5, false);
-    f.box(lx, lz - d * .15, w + .5, .14, d + .9, c, 2.2); f.box(lx, lz + d * .1, w * .8, .35, d * .35, ["#d94b3d", "#e5b343", "#4d9a58"][i % 3], .95);
+    f.box(lx, lz - d * .15, w + .5, .14, d + .9, c, 2.2); f.box(lx, lz + d * .1, w * .8, .35, d * .35, ["#d94b3d", "#e5b343", "#4d9a58"][i % 3]!, .95);
   }
 }
 const COL = { w: "#e4dccb", cream: "#efe6cf", brick: "#b5694c", glass: "#7fb4c4", gov: "#d9d3c2", blue: "#2f5d86", teal: "#2f8a84", dark: "#2c313a", purple: "#4a2a6a", gold: "#d1a845", red: "#c0453a" };
@@ -449,7 +449,7 @@ function building(l: MichaelLandmark) {
       for (let i = 0; i < n; i++) {
         const lz = -f.sd / 2 + 2 + d / 2 + i * (f.bd / n);
         shell(f, { w: f.bw, d: f.bd / n - .5, h: 5.2 + (i % 2) * 1.2, wall: cols[i]!, sign: "#2b3036", shop: true, lz, canopy: shadeHex(cols[i]!, .7) });
-        f.box(0, lz + f.bd / n / 2 - .2, f.bw * .8, .12, 1.8, shadeHex(cols[(i + 2) % 5], 1), 3);
+        f.box(0, lz + f.bd / n / 2 - .2, f.bw * .8, .12, 1.8, shadeHex(cols[(i + 2) % 5]!, 1), 3);
       }
       void d; trees(f, 2); break;
     }
@@ -611,20 +611,20 @@ function airport(f: Fr) {
     f.box(lx + 7.5, lz, 1.6, 1.2, 1.4, "#cfd8dc", .6); f.box(lx - .8, lz, 16, .35, .45, col, 1.5);
   };
   plane(-w * .3, d * .3 - 1, "#1f8a4c"); plane(w * .22, -d * .08 + 0, "#2b6aa0");
-  for (let i = 0; i < 6; i++) f.car(w * .4 + (i % 3) * 2.8, d * .12 + Math.floor(i / 3) * 5, 0, ["#d9d9d4", "#2f4f7a", "#c0392b"][i % 3]);
+  for (let i = 0; i < 6; i++) f.car(w * .4 + (i % 3) * 2.8, d * .12 + Math.floor(i / 3) * 5, 0, ["#d9d9d4", "#2f4f7a", "#c0392b"][i % 3]!);
 }
 function seaport(f: Fr) {
   const w = f.sw, d = f.sd, cc = ["#c9503a", "#2f6fb5", "#d9a82f", "#3f9a5b", "#8b4aa8", "#d9d9d4"];
   f.slab(0, 0, w + 8, d + 10, "#8c8f90", GROUND + .03);
   let n = 0;
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const lx = -w * .45 + c * 4.4, lz = -d * .3 + r * 3.6, h = 1 + (rnd("c" + n) < .5 ? 1 : 0) + (rnd("d" + n) < .25 ? 1 : 0); n++; for (let k = 0; k < h; k++) f.box(lx, lz, 4, 2.6, 2.6, cc[(n + k) % 6], .1 + k * 2.6); }
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const lx = -w * .45 + c * 4.4, lz = -d * .3 + r * 3.6, h = 1 + (rnd("c" + n) < .5 ? 1 : 0) + (rnd("d" + n) < .25 ? 1 : 0); n++; for (let k = 0; k < h; k++) f.box(lx, lz, 4, 2.6, 2.6, cc[(n + k) % 6]!, .1 + k * 2.6); }
   f.box(w * .1, d * .52, 16, 6.2, 8, "#aab3b6", 0, "#667075"); f.box(-w * .35, d * .62, 8, 3.4, 5, "#e3dccb", 0, "#8d6b42");   // warehouse + customs office
   for (const sx of [-1, 1]) { const lx = sx * w * .34, lz = -d * .5 - 3; for (const px of [-1.8, 1.8]) for (const pz of [-3, 3]) f.cyl(lx + px, lz + pz, .22, .22, 13, "#e4a83b", .1, 6, false); f.box(lx, lz, 4.4, .5, 8, "#e4a83b", 13); f.box(lx, lz - 6, 2, .5, 18, "#e4a83b", 12.4); }   // gantry cranes
   f.box(-w * .45, d * .1, 3, 4, 3, "#c9ccce", 0, "#7a7d7f");
   // ships moored in the bay (water side) and a bulk crane
   for (const [sx, sz, col] of [[-w * .62, -d * .2, "#2a4a63"], [-w * .5, -d * .75, "#7a2a2a"]] as [number, number, string][]) {
     f.box(sx, sz, 5.2, 3, 22, col, -.2, "#445a68"); f.box(sx, sz + 7, 3.6, 3.4, 4, "#e8e4d8", 2.8, "#c8c3b4");
-    for (let i = 0; i < 5; i++) f.box(sx, sz - 7 + i * 2.8, 3.6, 2.3, 2.5, cc[(i + 1) % 6], 2.8);
+    for (let i = 0; i < 5; i++) f.box(sx, sz - 7 + i * 2.8, 3.6, 2.3, 2.5, cc[(i + 1) % 6]!, 2.8);
   }
 }
 function beach(f: Fr) {
@@ -632,7 +632,7 @@ function beach(f: Fr) {
   void bx; void bz;
   for (let i = 0; i < 16; i++) {
     const lx = -w / 2 + 5 + i * (w - 10) / 15, lz = (i % 3 - 1) * 3.2 + (rnd("bu" + i) - .5) * 2;
-    f.cyl(lx, lz, .05, .05, 2.1, "#8f6f4a", PAVE, 5, false); f.cyl(lx, lz, 1.5, .1, .6, ["#e8e4d8", "#d94b3d", "#e5b343", "#3d8fd9"][i % 4], PAVE + 1.6, 10);
+    f.cyl(lx, lz, .05, .05, 2.1, "#8f6f4a", PAVE, 5, false); f.cyl(lx, lz, 1.5, .1, .6, ["#e8e4d8", "#d94b3d", "#e5b343", "#3d8fd9"][i % 4]!, PAVE + 1.6, 10);
     f.box(lx + 1.3, lz + .9, .7, .18, 1.8, "#f0efe8", PAVE); f.box(lx - 1.3, lz + .9, .7, .18, 1.8, "#f0efe8", PAVE);
   }
   for (const lx of [-w * .32, w * .1]) { f.box(lx, -d / 2 + 2, 7, 3, 4.6, "#c9a36e", 0, "#7b5a2e"); f.box(lx, -d / 2 + 4.6, 7.4, .2, 1.6, "#e5b343", 2.8); }          // beach bars / changing cabins
@@ -644,7 +644,7 @@ function island(f: Fr) {
   const w = f.sw, d = f.sd;
   f.slab(0, 0, w - 1, d - 1, "#7fae5f", GROUND + .01);
   for (let i = 0; i < 12; i++) f.palm((rnd("ip" + i) - .5) * w * 2.2, (rnd("iq" + i) - .5) * d * 2.8, 1 + rnd("ir" + i) * .4);
-  for (let i = 0; i < 3; i++) { f.box(-w / 2 + 2 + i * 4.2, 1, 3.4, 2.2, 3, ["#e5d6a8", "#d9b88a", "#c9a56a"][i], 0, "#7b4d2e"); f.gable(-w / 2 + 2 + i * 4.2, 1, 3.4, 3, 1.3, "#a05a33", 2.2, .3); }
+  for (let i = 0; i < 3; i++) { f.box(-w / 2 + 2 + i * 4.2, 1, 3.4, 2.2, 3, ["#e5d6a8", "#d9b88a", "#c9a56a"][i]!, 0, "#7b4d2e"); f.gable(-w / 2 + 2 + i * 4.2, 1, 3.4, 3, 1.3, "#a05a33", 2.2, .3); }
   const lh = f.at(w * .9, -d * .2); cyl(lh[0], PAVE, lh[1], 1.5, 1, 11, 10, hex("#f0efe8")); cyl(lh[0], PAVE + 5, lh[1], 1.3, 1.1, 2, 10, hex("#c0392b")); cyl(lh[0], PAVE + 11, lh[1], 1.3, 1.3, 1.4, 10, hex("#ffe48a")); cyl(lh[0], PAVE + 12.4, lh[1], 1.6, .1, 1.1, 10, hex("#c0392b"));
   f.box(0, -d * .1, 4.4, 2.6, 4.4, "#e8e0cc", 0, "#7b4d2e");  // gazebo/picnic hut
 }
