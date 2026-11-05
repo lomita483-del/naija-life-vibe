@@ -22,14 +22,14 @@ export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
 
 const PAVE=.14;      // height of the pavement above the ground
-const pick=<T,>(arr:T[],seed:number)=>arr[seed%arr.length];
+const pick=<T,>(arr:[T,...T[]],seed:number)=>arr[seed%arr.length]!;
 
 
 class GlbBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{
- state={failed:false};
+ override state={failed:false};
  static getDerivedStateFromError(){return{failed:true};}
- componentDidCatch(error:Error){console.warn("3D model failed to load; using generated geometry instead.",error);}
- render(){return this.state.failed?this.props.fallback:this.props.children;}
+ override componentDidCatch(error:Error){console.warn("3D model failed to load; using generated geometry instead.",error);}
+ override render(){return this.state.failed?this.props.fallback:this.props.children;}
 }
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ function paintCar(model:THREE.Object3D,color:string,file:string){
   const mesh=o as THREE.Mesh;
   if(!mesh.isMesh)return;
   meshes++;
-  const pickMat=(m:THREE.Material)=>BODY_MATERIALS.has(m.name)?set.body:m.name==="DarkOrange"?set.shade:set[m.name]??set.Grey;
+  const pickMat=(m:THREE.Material)=>(BODY_MATERIALS.has(m.name)?set["body"]:m.name==="DarkOrange"?set["shade"]:set[m.name]??set["Grey"])??m;
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(pickMat):pickMat(mesh.material);
   mesh.castShadow=true;
  });
@@ -189,25 +189,25 @@ function Traffic({lite=false}:{lite?:boolean}){
   sim.step(dt,clock.elapsedTime);
   for(const c of sim.cars){const g=refs.current[c.id];if(!g)continue;const p=sim.pose(c);g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;}
  });
- const fileOf=(c:Car):CarFile|null=>lite?null:c.kind==="danfo"?"Taxi":c.kind==="suv"?"SUV":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]:null;
+ const fileOf=(c:Car):CarFile|null=>lite?null:c.kind==="danfo"?"Taxi":c.kind==="suv"?"SUV":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]??null:null;
  return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}><Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={c.kind==="danfo"?.95:.9}/></group>)}</group>;
 }
-const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"];
-const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"];
-const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"];
-const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"];
-const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"];
+const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"] as [string,...string[]];
+const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"] as [string,...string[]];
+const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"] as [string,...string[]];
+const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"] as [string,...string[]];
+const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"] as [string,...string[]];
 type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean;gender:"male"|"female"};
 const WALKERS:Walker[]=(()=>{
  const out:Walker[]=[];
  const side=EDGES.filter(e=>e.sidewalk&&e.poly.len>30&&e.kind!=="flyover");
  const jam=EDGES.filter(e=>e.jam&&e.poly.len>30);
  for(let i=0;i<16;i++){
-  const e=side[(i*5+2)%side.length];
+  const e=side[(i*5+2)%side.length];if(!e)continue;
   out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false,gender:i%2===0?"female":"male"});
  }
  for(let i=0;i<6&&jam.length;i++){
-  const e=jam[i%jam.length];
+  const e=jam[i%jam.length];if(!e)continue;
   out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true,gender:i%2===0?"female":"male"});
  }
  return out;
@@ -251,15 +251,15 @@ function People({lite}:{lite:boolean}){
 // wrappers, head ties, baskets and bundles, elders with walking sticks.
 // ---------------------------------------------------------------------------
 type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean;gender:"male"|"female";hair:string};
-const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"];
-const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"];
-const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"];
+const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"] as [string,...string[]];
+const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"] as [string,...string[]];
+const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"] as [string,...string[]];
 const VILLAGERS:Villager[]=(()=>{
  const out:Villager[]=[];
  const lanes=EDGES.filter(e=>e.kind==="dirt"&&e.poly.len>18&&LANDMARKS.some(l=>l.kind==="village"&&nearestOnPoly(e.poly,l.x,l.z).d<l.r+34));
  for(let i=0;i<18&&lanes.length;i++){
-  const e=lanes[i%lanes.length],span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
-  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0,gender:i%2===0?"female":"male",hair:["#171513","#38251d","#5a3325"][i%3]});
+  const e=lanes[i%lanes.length];if(!e)continue;const span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
+  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0,gender:i%2===0?"female":"male",hair:pick(["#171513","#38251d","#5a3325"],i)});
  }
  return out;
 })();
