@@ -13,7 +13,7 @@ import { isLiteGraphics } from "@/lib/graphics";
 import { MiniMap } from "@/components/MiniMap";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { nearestDoor } from "@/components/world/worldData";
-import { michaelTripSeconds, michaelMapPoint } from "@/components/world/michaelCityLayout";
+import { michaelRouteSeconds, michaelMapPoint } from "@/components/world/michaelCityLayout";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
@@ -54,7 +54,7 @@ export type WorldMapProps={
 };
 
 // A location is only enterable if it is a real building type.
-const ENTERABLE=/\b(house|home|shop|market|bank|hospital|clinic|school|clubhouse|nightclub|club|office|apartment|studio|hotel|mall|church|mosque|gym|fitness|library|restaurant|salon|bar|stadium|arena|pitch)\b/;
+const ENTERABLE=/\b(house|home|shop|market|bank|hospital|clinic|school|clubhouse|nightclub|club|office|apartment|studio|hotel|mall|church|mosque|gym|fitness|library|restaurant|salon|bar|stadium|arena|pitch|police|station|university|campus|college|polytechnic|lounge|court|efcc|pharmacy|cinema|casino|park|promenade|garage|cafe|eatery)\b/;
 export function isEnterableLocation(location:Location|null){
   if(!location)return false;
   if(String(location.city_id??"")==="michael_city"){
@@ -175,7 +175,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       const dest=locationPoint(selected),began=Date.now(); setTravelTarget(dest);
       const ride=await travelHustle(selected.id,rideMode);
       // The car comes to your door, you get in, it drives to the destination and you get out: wait for all of it.
-      const rideMs=Math.ceil((cityId==="michael_city"?michaelTripSeconds(current?locationPoint(current):[30,30],dest,rideMode):tripSeconds(current?locationPoint(current):[30,30],dest,rideMode))*1000)+600;
+      const rideMs=Math.ceil((cityId==="michael_city"?michaelRouteSeconds(current?locationPoint(current):[30,30],dest,rideMode):tripSeconds(current?locationPoint(current):[30,30],dest,rideMode))*1000)+600;
       await new Promise(resolve=>window.setTimeout(resolve,clamp(rideMs-(Date.now()-began),0,40000)));
       const updated = await getMyPlayer();
       if(updated) onPlayerChange(updated);

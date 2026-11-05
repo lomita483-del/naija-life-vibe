@@ -4,7 +4,17 @@ import type { Location } from "@/lib/game";
 import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
 import { playerPos } from "@/components/world/playerPos";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
-import { MICHAEL_ROADS, MICHAEL_LANDMARKS, michaelWorldPoint } from "@/components/world/michaelCityLayout";
+import { MICHAEL_ROADS, MICHAEL_LANDMARKS, MICHAEL_WORLD, michaelWorldPoint, michaelGrid } from "@/components/world/michaelCityLayout";
+import { MC_GRID } from "@/components/world/michaelCityMap";
+let michaelTerrainCanvas:HTMLCanvasElement|null=null;
+function michaelTerrainImage(){
+ if(michaelTerrainCanvas)return michaelTerrainCanvas;
+ if(typeof document==="undefined")return null;
+ const k=3,c=document.createElement("canvas");c.width=MC_GRID.cols*k;c.height=MC_GRID.rows*k;const g=c.getContext("2d");if(!g)return null;
+ g.fillStyle="#9fcbe3";g.fillRect(0,0,c.width,c.height);const grid=michaelGrid(),col=["","#83b96f","#ead6a1","#9d9b92"];
+ for(let r=0;r<MC_GRID.rows;r++)for(let q=0;q<MC_GRID.cols;q++){const v=grid[r*MC_GRID.cols+q];if(v){g.fillStyle=col[v];g.fillRect(q*k,r*k,k,k);}}
+ michaelTerrainCanvas=c;return c;
+}
 
 export type RideMode="danfo"|"uber"|"indrive"|"suv";
 const MODES:{id:RideMode;label:string;icon:typeof Bus;note:string}[]=[
@@ -45,26 +55,21 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
   g.lineCap="round";g.lineJoin="round";
   const michael=cityId==="michael_city";
   if(michael){
-    const main:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[[12,4],[88,3],[96,10],[99,25],[98,45],[100,61],[96,83],[87,96],[62,99],[35,97],[12,91],[3,77],[2,57],[4,37],[5,17]];
-    const island:[number,number][]=[[0,25],[5,20],[12,18],[16,22],[17,29],[14,36],[8,39],[2,35]];
-    const path=(pts:[number,number][])=>{g.beginPath();pts.forEach(([mx,my],i)=>{const [wx,wz]=michaelWorldPoint(mx,my);i?g.lineTo(X(wx),Z(wz)):g.moveTo(X(wx),Z(wz));});g.closePath();};
-    path(main);g.fillStyle="#83b96f";g.fill();g.strokeStyle="#ead6a1";g.lineWidth=5*dpr;g.stroke();
-    path(island);g.fillStyle="#8fc477";g.fill();g.strokeStyle="#ead6a1";g.lineWidth=4*dpr;g.stroke();
+    const t=michaelTerrainImage();
+    if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-MICHAEL_WORLD.w/2),Z(-MICHAEL_WORLD.d/2),MICHAEL_WORLD.w*S,MICHAEL_WORLD.d*S);}
     for(const road of MICHAEL_ROADS){
       const pts=road.points.map(([mx,my])=>michaelWorldPoint(mx,my));
       for(const pass of [0,1]){
-        g.strokeStyle=pass===0?"rgba(49,55,56,.72)":road.kind==="highway"?"#4d5357":road.kind==="bridge"?"#b8a47d":road.kind==="promenade"?"#d6c7a1":"#777d7e";
-        g.lineWidth=(road.kind==="highway"?8:road.kind==="arterial"?5.8:road.kind==="bridge"?5.2:road.kind==="promenade"?3.5:3.1)+(pass===0?2.2:0);
+        g.strokeStyle=pass===0?"rgba(49,55,56,.72)":road.kind==="highway"?"#4d5357":road.kind==="bridge"?"#b8a47d":"#777d7e";
+        const wd=road.kind==="highway"?10.5:road.kind==="bridge"?8.4:road.kind==="arterial"?8.4:6.4;
+        g.lineWidth=Math.max(1,(wd+(pass===0?1.6:0))*S);
         g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();
       }
-      if(road.kind!=="promenade"){g.strokeStyle="#e8e2d2";g.lineWidth=.8*dpr;g.setLineDash([3*dpr,3*dpr]);g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();g.setLineDash([]);}
     }
-    const [rx,rz]=michaelWorldPoint(52,51);
-    g.fillStyle="#78b36c";g.strokeStyle="#4c5554";g.lineWidth=3*dpr;g.beginPath();g.arc(X(rx),Z(rz),6.4*3.25*S,0,Math.PI*2);g.fill();g.stroke();
     g.font=`${Math.round(9*dpr)}px system-ui,sans-serif`;g.textAlign="center";
     for(const lm of MICHAEL_LANDMARKS){
-      const [x,z]=michaelWorldPoint(lm.x,lm.y);g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(x),Z(z),Math.max(5,lm.footprint[0]*.8)*S,0,Math.PI*2);g.fill();
-      if(v.scale>.75){g.fillStyle="#18352f";if(heading){g.save();g.translate(X(x),Z(z));g.rotate(-rot);g.fillText(lm.name,0,3*dpr);g.restore();}else g.fillText(lm.name,X(x),Z(z)+3*dpr);}
+      g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(lm.cx),Z(lm.cz),Math.max(5*dpr,Math.min(lm.slotW,lm.slotD)*.45*S),0,Math.PI*2);g.fill();
+      if(v.scale>.75){g.fillStyle="#18352f";if(heading){g.save();g.translate(X(lm.cx),Z(lm.cz));g.rotate(-rot);g.fillText(lm.name,0,3*dpr);g.restore();}else g.fillText(lm.name,X(lm.cx),Z(lm.cz)+3*dpr);}
     }
   }else{
     const t=terrainImage();if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-WORLD.half),Z(-WORLD.half),WORLD.half*2*S,WORLD.half*2*S);}
@@ -118,7 +123,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
     const c=big.current;if(!c)return;
     const fit=()=>{const dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(c.clientHeight*dpr);};
     fit();
-    const sc=cityId==="michael_city"?Math.min(c.clientWidth/390,c.clientHeight/370):Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
+    const sc=cityId==="michael_city"?Math.min(c.clientWidth/(MICHAEL_WORLD.w+24),c.clientHeight/(MICHAEL_WORLD.d+24)):Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
     setView({cx:0,cz:0,scale:Math.max(.4,sc)});
     window.addEventListener("resize",fit);return()=>window.removeEventListener("resize",fit);
   },[open,cityId]);

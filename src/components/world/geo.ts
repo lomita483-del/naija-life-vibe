@@ -8,9 +8,9 @@ import {
 } from "./worldData";
 
 export const PAVE=.14, ROAD_Y=.04, FLOOR_H=2.4, CHUNK=64;
-const hex=(h:string):[number,number,number]=>{const n=parseInt(h.slice(1),16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];};
+export const hex=(h:string):[number,number,number]=>{const n=parseInt(h.slice(1),16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];};
 export type RGB=[number,number,number];
-const shade=(c:RGB,k:number):RGB=>[clamp(c[0]*k,0,1),clamp(c[1]*k,0,1),clamp(c[2]*k,0,1)];
+export const shade=(c:RGB,k:number):RGB=>[clamp(c[0]*k,0,1),clamp(c[1]*k,0,1),clamp(c[2]*k,0,1)];
 
 export class Geo{
  pos:number[]=[];nor:number[]=[];col:number[]=[];
@@ -27,7 +27,7 @@ const chunks=new Map<string,Geo>();
 export function chunkAt(x:number,z:number){
  const k=Math.floor(x/CHUNK)+","+Math.floor(z/CHUNK);let g=chunks.get(k);if(!g){g=new Geo();chunks.set(k,g);}return g;
 }
-const rot=(yaw:number)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return(lx:number,lz:number):[number,number]=>[lx*c+lz*s,-lx*s+lz*c];};
+export const rot=(yaw:number)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return(lx:number,lz:number):[number,number]=>[lx*c+lz*s,-lx*s+lz*c];};
 
 /** Axis box rotated about Y. y0 = bottom. Top gets `topCol`. */
 export function box(cx:number,y0:number,cz:number,w:number,h:number,d:number,yaw:number,col:RGB,topCol?:RGB,g?:Geo){
@@ -63,7 +63,7 @@ export function disc(cx:number,y:number,cz:number,r:number,seg:number,col:RGB){
  for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;g.tri([cx,y,cz],[cx+Math.cos(a1)*r,y,cz+Math.sin(a1)*r],[cx+Math.cos(a0)*r,y,cz+Math.sin(a0)*r],col);}
 }
 /** Flat strip between two polylines of equal length at height y(i). */
-function strip(L:Vec[],R:Vec[],yL:number|number[],yR:number|number[],col:RGB){
+export function strip(L:Vec[],R:Vec[],yL:number|number[],yR:number|number[],col:RGB){
  for(let i=1;i<L.length;i++){
   const y=(a:number|number[],k:number)=>typeof a==="number"?a:a[k];
   const g=chunkAt((L[i][0]+R[i][0])/2,(L[i][1]+R[i][1])/2);
@@ -71,7 +71,7 @@ function strip(L:Vec[],R:Vec[],yL:number|number[],yR:number|number[],col:RGB){
  }
 }
 /** Vertical wall following a polyline. */
-function wall(P:Vec[],y0:number|number[],y1:number|number[],col:RGB,outward:1|-1){
+export function wall(P:Vec[],y0:number|number[],y1:number|number[],col:RGB,outward:1|-1){
  for(let i=1;i<P.length;i++){
   const y=(a:number|number[],k:number)=>typeof a==="number"?a:a[k];
   const g=chunkAt(P[i][0],P[i][1]);
@@ -89,7 +89,7 @@ function slicePoly(pts:Vec[],cum:number[],s0:number,s1:number):{p:Vec[];s:number
 }
 
 // ---------------------------------------------------------------------------------------------
-const C={
+export const C={
  grass:hex("#6fa04a"),grass2:hex("#639443"),dry:hex("#a9a35e"),sand:hex("#e1cfa0"),rock:hex("#8d8a7d"),sea:hex("#2d7f9c"),bed:hex("#c9b98c"),
  road:hex("#33383c"),dirt:hex("#a98458"),kerb:hex("#c9c4b6"),pave:hex("#aaa597"),yellow:hex("#e6b422"),white:hex("#ecebe2"),
  concrete:hex("#a9a89f"),dark:hex("#43474a"),rail:hex("#76706a"),
@@ -213,7 +213,7 @@ function roads(){
 
 // ---- buildings ------------------------------------------------------------------------------
 const WINDOW=hex("#5f879b"),WINDOW_LIT=hex("#e7cf88"),DOORC=hex("#5a4331");
-function windows(cx:number,cz:number,y0:number,w:number,d:number,floors:number,yaw:number,seed:string,doorSide:boolean,shop:boolean){
+export function windows(cx:number,cz:number,y0:number,w:number,d:number,floors:number,yaw:number,seed:string,doorSide:boolean,shop:boolean){
  const R=rot(yaw),g=chunkAt(cx,cz);
  const face=(len:number,fwd:number,sideAx:"x"|"z",nx:number,nz:number,door:boolean)=>{
   const cols=Math.max(2,Math.round(len/1.9)),cw=len/cols;
@@ -503,7 +503,7 @@ function churchMosque(){
 }
 
 // ---- trees ----------------------------------------------------------------------------------
-function palm(x:number,z:number,s:number,seed:string){
+export function palm(x:number,z:number,s:number,seed:string){
  const lean=(rnd(seed+"l")-.5)*1.2,h=5.5*s;
  cyl(x,0,z,.22*s,.14*s,h,5,hex("#7b5f42"),false);
  const tx=x+lean*.5,tz=z,g=chunkAt(x,z);
@@ -513,7 +513,7 @@ function palm(x:number,z:number,s:number,seed:string){
   g.tri([tx,h,tz],[ex,h-.9*s,ez],[m[0]+px,m[1],m[2]+pz],shade(col,.9));g.tri([tx,h,tz],[m[0]-px,m[1],m[2]-pz],[ex,h-.9*s,ez],shade(col,.8));
  }
 }
-function tree(x:number,z:number,s:number,seed:string){
+export function tree(x:number,z:number,s:number,seed:string){
  cyl(x,0,z,.18*s,.26*s,1.9*s,5,hex("#6f5339"),false);
  const g=chunkAt(x,z),cols=[hex("#3f7e44"),hex("#4c8a4a"),hex("#36723e")];
  for(let k=0;k<2;k++){const r=(1.7-k*.5)*s,y=1.7*s+k*1.4*s,col=pick(cols,Math.floor(rnd(seed+k)*9));
@@ -612,9 +612,9 @@ const VENUE_COL:Record<string,{wall:string;trim:string;roof:string;pad:string}>=
  restaurant:{wall:"#e8c9a0",trim:"#b8452f",roof:"#8a4a35",pad:"#b9ab94"},
  park:{wall:"#d9d2bf",trim:"#8b6040",roof:"#8a4a35",pad:"#7fb06a"},
 };
-function flag(x:number,z:number,h=9){cyl(x,0,z,.09,.07,h,5,hex("#c9ccce"),false);const g=chunkAt(x,z);
+export function flag(x:number,z:number,h=9){cyl(x,0,z,.09,.07,h,5,hex("#c9ccce"),false);const g=chunkAt(x,z);
  for(const[i,c]of [[0,"#1f8a4c"],[1,"#f4f4f0"],[2,"#1f8a4c"]] as [number,string][]){g.quad([x,h-.2-i*.5,z],[x+.6,h-.2-i*.5,z],[x+.6,h-.7-i*.5,z],[x,h-.7-i*.5,z],hex(c));g.quad([x,h-.7-i*.5,z],[x+.6,h-.7-i*.5,z],[x+.6,h-.2-i*.5,z],[x,h-.2-i*.5,z],hex(c));}}
-function parkedCar(x:number,z:number,yaw:number,body:string,stripe?:string){
+export function parkedCar(x:number,z:number,yaw:number,body:string,stripe?:string){
  box(x,.1,z,1.9,.75,4.2,yaw,hex(body));box(x,.85,z,1.7,.6,2.2,yaw,hex("#2b3438"));
  if(stripe){const R=rot(yaw);box(x,.55,z,1.95,.18,4.25,yaw,hex(stripe));void R;}
 }
@@ -724,10 +724,19 @@ function lamps(){
 }
 
 export type Chunk={key:string;cx:number;cz:number;pos:Float32Array;nor:Float32Array;col:Float32Array;tris:number};
+/** Start collecting geometry into a fresh set of chunks (used by every city builder). */
+export function beginChunks(){chunks.clear();}
+/** Copy the collected chunks out; safe to call beginChunks() again afterwards. */
+export function collectChunks():Chunk[]{
+ return [...chunks.entries()].map(([key,g])=>{
+  const[a,b]=key.split(",").map(Number);
+  return{key,cx:(a+.5)*CHUNK,cz:(b+.5)*CHUNK,pos:new Float32Array(g.pos),nor:new Float32Array(g.nor),col:new Float32Array(g.col),tris:g.tris};
+ });
+}
 let built:Chunk[]|null=null;
 export function buildWorldGeo():Chunk[]{
  if(built)return built;
- chunks.clear();
+ beginChunks();
  terrain();roads();crossings();buildings();compounds();railway();fields();
  for(const l of LANDMARKS){
   if(l.kind==="stadium")stadium(l);else if(l.kind==="airport")airport(l);else if(l.kind==="refinery")refinery(l);
@@ -736,10 +745,7 @@ export function buildWorldGeo():Chunk[]{
   else compound(l);
  }
  churchMosque();trees();lamps();
- built=[...chunks.entries()].map(([key,g])=>{
-  const[a,b]=key.split(",").map(Number);
-  return{key,cx:(a+.5)*CHUNK,cz:(b+.5)*CHUNK,pos:new Float32Array(g.pos),nor:new Float32Array(g.nor),col:new Float32Array(g.col),tris:g.tris};
- });
+ built=collectChunks();
  return built;
 }
 export {catmull,makePoly};

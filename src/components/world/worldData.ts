@@ -499,8 +499,8 @@ export function layoutLocations(locations:LocLike[]){
  for(const l of sorted){
   if(String((l as any).city_id??"oasis")==="michael_city"){
    const lm=MICHAEL_LANDMARKS.find(item=>item.slug===String((l as any).slug));
-   const [mx,mz]=michaelWorldPoint(Number(l.map_x??50),Number(l.map_y??50)+(lm?lm.footprint[1]/2+1.4:0));
-   anchors.set(String(l.id),{edge:"michael-city",s:0,side:1,door:[mx,mz],yaw:0});
+   const [mx,mz]=lm?lm.door:michaelWorldPoint(Number(l.map_x??50),Number(l.map_y??50));
+   anchors.set(String(l.id),{edge:"michael-city",s:0,side:1,door:[mx,mz],yaw:lm?lm.yaw+Math.PI:0});
    continue;
   }
   const name=String(l.name??"");const kw=KEYWORDS.find(([re])=>re.test(name));

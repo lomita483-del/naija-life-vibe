@@ -16,7 +16,7 @@ import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
-import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelRoute, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -310,8 +310,8 @@ function MichaelTraffic({lite}:{lite:boolean}){
   const points=[...base,...base.slice(1,-1).reverse()];
   const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
   return{points,lengths,total:lengths[lengths.length-1]};
- }).filter(r=>r.total>8),[]);
- const cars=useMemo(()=>Array.from({length:lite?4:9},(_,i)=>({route:i%routes.length,phase:(i*19.7)%Math.max(1,routes[i%routes.length]?.total??1),speed:5.2+(i%4)*1.25,color:["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b"][i%5]})),[routes,lite]);
+ }).filter(r=>r.total>30),[]);
+ const cars=useMemo(()=>Array.from({length:lite?10:26},(_,i)=>({route:i%routes.length,phase:(i*19.7)%Math.max(1,routes[i%routes.length]?.total??1),speed:5.2+(i%4)*1.25,color:["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b"][i%5]})),[routes,lite]);
  const refs=useRef<Array<THREE.Group|null>>([]);
  useFrame(({clock})=>{
   cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]<d)k++;const a=route.points[k-1],b=route.points[k],span=route.lengths[k]-route.lengths[k-1]||1,t=(d-route.lengths[k-1])/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
@@ -324,18 +324,18 @@ function MichaelTraffic({lite}:{lite:boolean}){
 }
 function MichaelAmbientNPCs({lite}:{lite:boolean}){
  const people=[
-  {name:"Market Trader",x:29,y:71,gender:"female",shirt:"#c55a45"},
-  {name:"Food Vendor",x:41,y:71,gender:"male",shirt:"#d6a13f"},
-  {name:"Campus Student",x:38,y:34,gender:"female",shirt:"#4775a0"},
-  {name:"Airport Staff",x:48,y:16,gender:"male",shirt:"#315a76"},
-  {name:"Beach Visitor",x:56,y:94,gender:"female",shirt:"#e28d66"},
-  {name:"Park Visitor",x:95,y:40,gender:"male",shirt:"#4d9367"},
-  {name:"Club Guest",x:14,y:41,gender:"female",shirt:"#8c4db0"},
-  {name:"Port Worker",x:24,y:88,gender:"male",shirt:"#d28b37"},
-  {name:"Commuter",x:53,y:73,gender:"female",shirt:"#467e82"},
-  {name:"Shopper",x:31,y:54,gender:"male",shirt:"#8e6849"},
+  {name:"Market Trader",slug:"michael-market-square",gender:"female",shirt:"#c55a45"},
+  {name:"Food Vendor",slug:"michael-food-stalls",gender:"male",shirt:"#d6a13f"},
+  {name:"Campus Student",slug:"michael-university",gender:"female",shirt:"#4775a0"},
+  {name:"Airport Staff",slug:"michael-airport",gender:"male",shirt:"#315a76"},
+  {name:"Beach Visitor",slug:"michael-beach",gender:"female",shirt:"#e28d66"},
+  {name:"Park Visitor",slug:"michael-social-grounds",gender:"male",shirt:"#4d9367"},
+  {name:"Club Guest",slug:"michael-club-party",gender:"female",shirt:"#8c4db0"},
+  {name:"Port Worker",slug:"michael-seaport",gender:"male",shirt:"#d28b37"},
+  {name:"Commuter",slug:"michael-transit-hub",gender:"female",shirt:"#467e82"},
+  {name:"Shopper",slug:"michael-retail-shops",gender:"male",shirt:"#8e6849"},
  ];
- return <>{people.slice(0,lite?5:10).map((p,i)=>{const [x,z]=michaelWorldPoint(p.x,p.y);return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
+ return <>{people.slice(0,lite?5:10).map((p,i)=>{const lm=getMichaelLandmark(p.slug);if(!lm)return null;const [x,z]=[lm.door[0]+(i%2?1.6:-1.6),lm.door[1]+1.2];return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
 }
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
@@ -366,8 +366,9 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
     if(cityId==="michael_city"){
-     const from=lastIdle.current,to=end,total=michaelTripSeconds(from,to,rideMode??"danfo"),dx=to[0]-from[0],dz=to[1]-from[1],yaw=Math.atan2(dx,dz);
-     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),x=from[0]+dx*u,z=from[1]+dz*u,carVisible=u>.18&&u<.86;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
+     const from=lastIdle.current,to=end,route=michaelRoute(from,to),cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));
+     const len=cum[cum.length-1]||1,total=Math.max(7,Math.min(70,michaelTripSeconds([0,0],[len,0],rideMode??"danfo")));
+     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),d=u*len;let k=1;while(k<cum.length-1&&cum[k]<d)k++;const a=route[k-1],b=route[k],sp=cum[k]-cum[k-1]||1,t=(d-cum[k-1])/sp,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),carVisible=u>.12&&u<.9;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
      planRef.current={plan,t0:clock.elapsedTime};
     }else{
      const from=anchorOfPoint(lastIdle.current);
