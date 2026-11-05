@@ -362,6 +362,17 @@ function building(l: MichaelLandmark) {
       for (let i = 0; i < 3; i++) { const lx = -3 + i * 3; f.cyl(lx, f.sd / 2 - 2.2, .05, .05, 1.1, "#4a4a4a", PAVE, 5, false); f.cyl(lx, f.sd / 2 - 2.2, .55, .55, .05, "#f0ece0", PAVE + .75, 8); f.box(lx, f.sd / 2 - 2.2, 1.7, .1, 1.7, i % 2 ? "#e9d6a0" : "#b890e0", 2.3); }
       lowWall(f, 6); trees(f, 3); break;
     }
+    case "gym": {
+      lot(f, "#6d7279"); lowWall(f, 6, "#c9ced2");
+      shell(f, { h: 6.4, wall: "#2f4f66", roof: "#223a4b", sign: "#ff7a1a", glass: true, canopy: "#ff7a1a" });
+      f.box(f.bw * .32, f.zc, f.bw * .3, 2.4, f.bd * .8, "#26394a", 6.4);                 // roof plant block
+      for (let i = 0; i < 4; i++) f.box(-f.bw / 2 + 3 + i * 2.2, f.zc + f.bd / 2 + .3, 1.4, 2.6, .12, "#ff7a1a", 1);   // orange fins
+      f.box(f.bw / 2 + 4, f.zc, 5.5, .12, 8, "#c7552b", PAVE + .01);                       // outdoor training court
+      f.cyl(f.bw / 2 + 4, f.zc - 3, .08, .08, 2.6, "#d8dce0", PAVE, 5, false);
+      f.box(f.bw / 2 + 4, f.zc - 3, 1.6, .08, .1, "#d8dce0", PAVE + 2.6);
+      f.car(-6, f.sd / 2 - 3, Math.PI / 2, "#d9d6d0"); f.car(6, f.sd / 2 - 3, Math.PI / 2, "#37506b");
+      trees(f, 3); break;
+    }
     case "bar": {
       lot(f, "#a49c8d"); shell(f, { h: 4.6, wall: "#b4673f", sign: "#f0c24c", shop: true, canopy: "#c0453a" });
       f.box(0, f.zc + f.bd / 2 + 1.6, f.bw * .85, .12, 2.4, "#c0453a", 3);                 // awning

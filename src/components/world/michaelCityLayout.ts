@@ -8,7 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
-import { MC, MC_GRID, MC_ROADS, MC_PARCELS, MC_SLOTS, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
+import { MC, MC_GRID, MC_ROADS, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
 export type MichaelDistrict =
@@ -24,7 +24,7 @@ export type MichaelModel =
   | "campus" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
   | "government" | "city_hall" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
   | "market" | "food_stalls" | "black_market" | "retail" | "boutique" | "dealership" | "grocery" | "convenience"
-  | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license";
+  | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license" | "gym";
 
 export type MichaelLandmark = {
   slug: string; name: string; district: MichaelDistrict;
@@ -48,6 +48,8 @@ export type MichaelLandmark = {
 export type MichaelRoadKind = "highway" | "arterial" | "street" | "bridge" | "promenade";
 export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; points: [number, number][] };
 
+/** Master-map slots plus the gym borrowed from Oasis City (free parcel 19, north-east of the roundabout). */
+const MC_SLOTS: Record<string, McSlot> = { ...MC_SLOTS_BASE, "michael-gym": { parcel: 19, cx: 39, cz: -82, w: 42, d: 26, side: "S" } };
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
@@ -135,6 +137,7 @@ const META: Record<string, Meta> = {
   "michael-license-center": M("License Center", "Civic District", "license", "landmark", "license", 8, 28, 28),
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
+  "michael-gym": M("Gym & Fitness Centre", "Entertainment District", "dumbbell", "landmark", "gym", 8, 30, 15),
   "michael-beach": M("Beach", "Beachfront District", "beach", "recreation", "beach", 3, 120, 22),
 };
 /** Models that fill the whole plot instead of one building with a forecourt. */
