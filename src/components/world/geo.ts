@@ -16,7 +16,7 @@ export class Geo{
  pos:number[]=[];nor:number[]=[];col:number[]=[];
  get tris(){return this.pos.length/9;}
  tri(a:number[],b:number[],c:number[],col:RGB){
-  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  const ux=b[0]!-a[0]!,uy=b[1]!-a[1]!,uz=b[2]!-a[2]!,vx=c[0]!-a[0]!,vy=c[1]!-a[1]!,vz=c[2]!-a[2]!;
   let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
   this.pos.push(...a,...b,...c);this.nor.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);this.col.push(...col,...col,...col);
  }
@@ -33,7 +33,7 @@ export const rot=(yaw:number)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return(lx:
 export function box(cx:number,y0:number,cz:number,w:number,h:number,d:number,yaw:number,col:RGB,topCol?:RGB,g?:Geo){
  g=g??chunkAt(cx,cz);const R=rot(yaw),hw=w/2,hd=d/2,y1=y0+h;
  const P=(lx:number,y:number,lz:number)=>{const[a,b]=R(lx,lz);return[cx+a,y,cz+b];};
- const v=[P(-hw,y0,-hd),P(hw,y0,-hd),P(hw,y0,hd),P(-hw,y0,hd),P(-hw,y1,-hd),P(hw,y1,-hd),P(hw,y1,hd),P(-hw,y1,hd)];
+ const v:[number[],number[],number[],number[],number[],number[],number[],number[]]=[P(-hw,y0,-hd),P(hw,y0,-hd),P(hw,y0,hd),P(-hw,y0,hd),P(-hw,y1,-hd),P(hw,y1,-hd),P(hw,y1,hd),P(-hw,y1,hd)];
  g.quad(v[3],v[2],v[6],v[7],shade(col,1));            // +z
  g.quad(v[1],v[0],v[4],v[5],shade(col,.86));          // -z
  g.quad(v[2],v[1],v[5],v[6],shade(col,.93));          // +x
@@ -65,26 +65,26 @@ export function disc(cx:number,y:number,cz:number,r:number,seg:number,col:RGB){
 /** Flat strip between two polylines of equal length at height y(i). */
 export function strip(L:Vec[],R:Vec[],yL:number|number[],yR:number|number[],col:RGB){
  for(let i=1;i<L.length;i++){
-  const y=(a:number|number[],k:number)=>typeof a==="number"?a:a[k];
-  const g=chunkAt((L[i][0]+R[i][0])/2,(L[i][1]+R[i][1])/2);
-  g.quad([L[i-1][0],y(yL,i-1),L[i-1][1]],[R[i-1][0],y(yR,i-1),R[i-1][1]],[R[i][0],y(yR,i),R[i][1]],[L[i][0],y(yL,i),L[i][1]],col);
+  const y=(a:number|number[],k:number):number=>typeof a==="number"?a:a[k]!;
+  const g=chunkAt((L[i]![0]+R[i]![0])/2,(L[i]![1]+R[i]![1])/2);
+  g.quad([L[i-1]![0],y(yL,i-1),L[i-1]![1]],[R[i-1]![0],y(yR,i-1),R[i-1]![1]],[R[i]![0],y(yR,i),R[i]![1]],[L[i]![0],y(yL,i),L[i]![1]],col);
  }
 }
 /** Vertical wall following a polyline. */
 export function wall(P:Vec[],y0:number|number[],y1:number|number[],col:RGB,outward:1|-1){
  for(let i=1;i<P.length;i++){
-  const y=(a:number|number[],k:number)=>typeof a==="number"?a:a[k];
-  const g=chunkAt(P[i][0],P[i][1]);
-  const a=[P[i-1][0],y(y0,i-1),P[i-1][1]],b=[P[i][0],y(y0,i),P[i][1]],c=[P[i][0],y(y1,i),P[i][1]],d=[P[i-1][0],y(y1,i-1),P[i-1][1]];
+  const y=(a:number|number[],k:number):number=>typeof a==="number"?a:a[k]!;
+  const g=chunkAt(P[i]![0],P[i]![1]);
+  const a=[P[i-1]![0],y(y0,i-1),P[i-1]![1]],b=[P[i]![0],y(y0,i),P[i]![1]],c=[P[i]![0],y(y1,i),P[i]![1]],d=[P[i-1]![0],y(y1,i-1),P[i-1]![1]];
   if(outward>0)g.quad(a,b,c,d,col);else g.quad(b,a,d,c,col);
  }
 }
 /** Piece of a polyline between distances s0..s1, resampled. */
 function slicePoly(pts:Vec[],cum:number[],s0:number,s1:number):{p:Vec[];s:number[]}{
  const p:Vec[]=[],ss:number[]=[];
- const at=(s:number)=>{let k=1;while(k<cum.length-1&&cum[k]<s)k++;const u=(s-cum[k-1])/((cum[k]-cum[k-1])||1);return[lerp(pts[k-1][0],pts[k][0],u),lerp(pts[k-1][1],pts[k][1],u)] as Vec;};
+ const at=(s:number)=>{let k=1;while(k<cum.length-1&&cum[k]!<s)k++;const u=(s-cum[k-1]!)/((cum[k]!-cum[k-1]!)||1);return[lerp(pts[k-1]![0],pts[k]![0],u),lerp(pts[k-1]![1],pts[k]![1],u)] as Vec;};
  p.push(at(s0));ss.push(s0);
- for(let i=0;i<pts.length;i++)if(cum[i]>s0+.01&&cum[i]<s1-.01){p.push(pts[i]);ss.push(cum[i]);}
+ for(let i=0;i<pts.length;i++)if(cum[i]!>s0+.01&&cum[i]!<s1-.01){p.push(pts[i]!);ss.push(cum[i]!);}
  p.push(at(s1));ss.push(s1);return{p,s:ss};
 }
 
@@ -96,7 +96,7 @@ export const C={
 };
 const PALETTE=["#e3d5b5","#d9b99d","#cfd8c6","#bfced6","#e8dcc0","#cdbfae","#e7c9bc","#d6d3c8","#f0e6cc","#b9d0b0"].map(hex);
 const ROOFS=["#9b4a35","#8a5a3a","#6e7478","#a7552f","#7c6a58"].map(hex);
-const pick=<T,>(a:T[],n:number)=>a[Math.abs(n)%a.length];
+const pick=<T,>(a:T[],n:number)=>a[Math.abs(n)%a.length]!;
 
 /** Unity Roundabout tower: a masonry landmark shaft with a clock band, a public deck and a gold crown. */
 function tower(x:number,z:number){
@@ -116,7 +116,7 @@ function tower(x:number,z:number){
 // ---- terrain --------------------------------------------------------------------------------
 function terrain(){
  const step=4,N=Math.round(WORLD.half*2/step),H:number[][]=[];
- for(let i=0;i<=N;i++){H.push([]);for(let j=0;j<=N;j++)H[i].push(terrainHeight(-WORLD.half+i*step,-WORLD.half+j*step));}
+ for(let i=0;i<=N;i++){H.push([]);for(let j=0;j<=N;j++)H[i]!.push(terrainHeight(-WORLD.half+i*step,-WORLD.half+j*step));}
  const colAt=(x:number,z:number,h:number):RGB=>{
   if(h<-.5)return C.bed;
   const sc=shoreC(x,z);
@@ -129,7 +129,7 @@ function terrain(){
  };
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   const x0=-WORLD.half+i*step,z0=-WORLD.half+j*step;
-  const hs=[H[i][j],H[i+1][j],H[i+1][j+1],H[i][j+1]];
+  const hs:[number,number,number,number]=[H[i]![j]!,H[i+1]![j]!,H[i+1]![j+1]!,H[i]![j+1]!];
   if(hs.every(h=>h<-3.2))continue;                           // deep sea: the water plane is enough
   const col=colAt(x0+step/2,z0+step/2,(hs[0]+hs[1]+hs[2]+hs[3])/4);
   const g=chunkAt(x0+step/2,z0+step/2);
@@ -142,7 +142,7 @@ function terrain(){
 function roads(){
  for(const e of EDGES){
   const half=e.width/2,top=e.kind==="flyover"||e.kind==="bridge";
-  const y=e.pts.map((_,i)=>edgeY(e,e.poly.cum[i])+ROAD_Y);
+  const y=e.pts.map((_,i)=>edgeY(e,e.poly.cum[i]!)+ROAD_Y);
   const L=offsetPts(e.pts,-half),R=offsetPts(e.pts,half);
   const col=e.kind==="dirt"?C.dirt:C.road;
   strip(L,R,y,y,col);
@@ -224,7 +224,7 @@ export function windows(cx:number,cz:number,y0:number,w:number,d:number,floors:n
    const lit=rnd(seed+f+i+sideAx+fwd)<.12;
    const col=isDoor?DOORC:lit?WINDOW_LIT:WINDOW;
    const off=.03;
-   const p=(uu:number,y:number):number[]=>{
+    const p=(uu:number,y:number):[number,number,number]=>{
     const lx=sideAx==="x"?uu:fwd*(w/2+off),lz=sideAx==="x"?fwd*(d/2+off):uu;
     const[a,b]=R(lx,lz);return[cx+a,y,cz+b];
    };
@@ -259,7 +259,7 @@ function building(b:B,doors:boolean){
   const col=pick([hex("#c0472f"),hex("#e0b13d"),hex("#3f7fa6"),hex("#4a9a5a")],b.tint);
   box(b.x,0,b.z,b.w*.9,1.1,b.d*.6,b.yaw,hex("#8b6040"));
   const R=rot(b.yaw);
-  for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const[a,c]=R(sx*b.w*.42,sz*b.d*.42);box(b.x+a,0,b.z+c,.12,2.2,.12,0,hex("#554632"));}
+  for(const[sx,sz]of ([[-1,-1],[1,-1],[-1,1],[1,1]] as const)){const[a,c]=R(sx*b.w*.42,sz*b.d*.42);box(b.x+a,0,b.z+c,.12,2.2,.12,0,hex("#554632"));}
   box(b.x,2.2,b.z,b.w,.12,b.d,b.yaw,col);
   return;
  }
@@ -290,7 +290,7 @@ function buildings(){
 function stadium(l:Landmark){
  const{x,z}=l,yaw=l.yaw;
  disc(x,.05,z,l.r,40,hex("#b8b3a5"));
- const rx=27,rz=19,ring=(k:number,a:number)=>[x+Math.cos(a)*rx*k,z+Math.sin(a)*rz*k];
+ const rx=27,rz=19,ring=(k:number,a:number):[number,number]=>[x+Math.cos(a)*rx*k,z+Math.sin(a)*rz*k];
  const N=40,g=chunkAt(x,z);
  // running track, pitch
  for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2;
@@ -298,7 +298,7 @@ function stadium(l:Landmark){
   g.quad(P(.74,a1,.18),P(.74,a0,.18),P(.96,a0,.18),P(.96,a1,.18),hex("#b4553a"));
   g.quad(P(.74,a1,.1),P(.74,a0,.1),P(0,a0,.1),P(0,a1,.1),hex("#5c9a45"));
   // seating bowl: three stepped tiers rising outward, then the rim wall
-  const tiers=[[1.0,1.22,2.4],[1.22,1.45,5.2],[1.45,1.68,8.0]];
+  const tiers:[number,number,number][]=[[1.0,1.22,2.4],[1.22,1.45,5.2],[1.45,1.68,8.0]];
   let prev=1.0,py=.2;
   tiers.forEach(([k0,k1,yy],t)=>{
    const col=hex((i+t)%6<3?"#c43b34":"#2c5ea8");
@@ -341,17 +341,17 @@ function stadium(l:Landmark){
   for(const dx of [-7,7]){box(x+dx,0,dz,3,1.9,2.6,0,hex("#2b2f33"));box(x+dx,1.9,dz,3.4,.22,3,0,hex("#d6d1c4"));}}
  const vip=ring(1.55,Math.PI/2);box(vip[0],7.6,vip[1],16,2.6,.6,0,hex("#4d7a93"));box(vip[0],7.2,vip[1]+.5,16.4,.5,1.4,0,hex("#2b2f33"));
  // grand entrance: gate towers, an arch, turnstiles and ticket booths
- const gx=l.gate[0],gz=l.gate[1],gyaw=Math.atan2(x-gx,z-gz),perp=gyaw+Math.PI/2;
- for(const s of [-1,1]){const q=[gx+Math.cos(perp)*s*4.6,gz+Math.sin(perp)*s*4.6];cyl(q[0],0,q[1],1.3,1.2,8.5,8,hex("#d6d1c4"));cyl(q[0],8.5,q[1],1.5,1.1,1,8,hex("#c9a23a"));}
+ const gx=l.gate[0]!,gz=l.gate[1]!,gyaw=Math.atan2(x-gx,z-gz),perp=gyaw+Math.PI/2;
+ for(const s of [-1,1]){const q:[number,number]=[gx+Math.cos(perp)*s*4.6,gz+Math.sin(perp)*s*4.6];cyl(q[0],0,q[1],1.3,1.2,8.5,8,hex("#d6d1c4"));cyl(q[0],8.5,q[1],1.5,1.1,1,8,hex("#c9a23a"));}
  box(gx,5.4,gz,9.2,1.5,1.7,gyaw,hex("#c9a23a"));
  box(gx,4.1,gz,7.6,.6,1.3,gyaw,hex("#2b2f33"));
- for(let i=0;i<3;i++){const q=[gx+Math.cos(perp)*(i-1)*1.9,gz+Math.sin(perp)*(i-1)*1.9];cyl(q[0],0,q[1],.34,.34,1.5,8,hex("#9aa2a6"));}
- for(const s of [-1,1]){const q=[gx+Math.cos(perp)*s*7.8,gz+Math.sin(perp)*s*7.8];
+ for(let i=0;i<3;i++){const q:[number,number]=[gx+Math.cos(perp)*(i-1)*1.9,gz+Math.sin(perp)*(i-1)*1.9];cyl(q[0],0,q[1],.34,.34,1.5,8,hex("#9aa2a6"));}
+ for(const s of [-1,1]){const q:[number,number]=[gx+Math.cos(perp)*s*7.8,gz+Math.sin(perp)*s*7.8];
   box(q[0],0,q[1],3.2,2.7,3.2,gyaw,hex("#e8e4da"));box(q[0],2.7,q[1],3.6,.35,3.6,gyaw,hex("#c0472f"));
   box(q[0]-Math.cos(gyaw)*1.7,1.2,q[1]-Math.sin(gyaw)*1.7,1.4,1,.2,gyaw,hex("#2b2f33"));}
  // flag poles
  // car park lines
- for(let i=0;i<10;i++){const a=-.9+i*.15,q=[x+Math.cos(a)*(l.r-7),z+Math.sin(a)*(l.r-7)];box(q[0],.06,q[1],.1,.02,3,a,C.white);}
+ for(let i=0;i<10;i++){const a=-.9+i*.15,q:[number,number]=[x+Math.cos(a)*(l.r-7),z+Math.sin(a)*(l.r-7)];box(q[0],.06,q[1],.1,.02,3,a,C.white);}
 }
 function airport(l:Landmark){
  const rw=RUNWAY,len=rw.x1-rw.x0,cx=(rw.x0+rw.x1)/2;
@@ -377,10 +377,10 @@ function airport(l:Landmark){
 function refinery(l:Landmark){
  const{x,z}=l;
  disc(x,.04,z,l.r-4,30,hex("#a9a89f"));
- for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.2,rr=i<5?24:10,q=[x+Math.cos(a)*rr*.9-6,z+Math.sin(a)*rr*.75];
+ for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.2,rr=i<5?24:10,q:[number,number]=[x+Math.cos(a)*rr*.9-6,z+Math.sin(a)*rr*.75];
   const h=7+(i%3)*2,r=5+(i%2)*1.2;cyl(q[0],0,q[1],r,r,h,14,hex(i%2?"#d9dcdb":"#c7ccd0"),true,hex("#8f969a"));
   cyl(q[0],0,q[1],r+.3,r+.3,.5,14,hex("#b3452f"),false);}
- for(let i=0;i<4;i++){const q=[x+10+i*5.5,z-14+(i%2)*3];cyl(q[0],0,q[1],1.6,1.4,22+i*3,10,hex("#b8bcc0"));for(let k=1;k<5;k++)cyl(q[0],k*4.5,q[1],1.85,1.85,.45,10,hex("#6c7378"),false);}
+ for(let i=0;i<4;i++){const q:[number,number]=[x+10+i*5.5,z-14+(i%2)*3];cyl(q[0],0,q[1],1.6,1.4,22+i*3,10,hex("#b8bcc0"));for(let k=1;k<5;k++)cyl(q[0],k*4.5,q[1],1.85,1.85,.45,10,hex("#6c7378"),false);}
  // flare stack, chimneys, pipe racks
  cyl(x-20,0,z-22,.7,.45,40,8,hex("#a8a8a2"),false);
  cyl(x+22,0,z+20,1.4,1,30,10,hex("#9a5a45"));cyl(x+26,0,z+17,1.1,.8,26,10,hex("#9a5a45"));
@@ -461,7 +461,7 @@ function village(l:Landmark){
   const a=rnd(l.id+"ga"+i)*Math.PI*2,rr=l.r*(.45+rnd(l.id+"gr"+i)*.2);
   const ax=x+Math.cos(a)*rr,az=z+Math.sin(a)*rr;
   if(!isLevelLand(ax,az,0)||FILLERS.some(f=>Math.hypot(f.x-ax,f.z-az)<4.2))continue;
-  for(const[dx,dz] of [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]])cyl(ax+dx,0,az+dz,.09,.09,1.3,5,hex("#6a5438"),false);
+  for(const[dx,dz] of ([[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]] as const))cyl(ax+dx,0,az+dz,.09,.09,1.3,5,hex("#6a5438"),false);
   cyl(ax,1.3,az,1.0,.92,1.0,9,hex("#b59055"));cyl(ax,2.3,az,1.25,0,.85,9,hex("#a68a4f"),false);
  }
  // washing line with clothes drying
@@ -490,7 +490,7 @@ function village(l:Landmark){
  for(const s of [-1,1]){
   const sx=gx+(x-gx)*.28+nx*s*4.2,sz=gz+(z-gz)*.28+nz*s*4.2;
   if(!isLevelLand(sx,sz,0))continue;
-  for(const[ox,oz] of [[-1.1,-.8],[1.1,-.8],[-1.1,.8],[1.1,.8]])cyl(sx+ox,0,sz+oz,.08,.08,2.1,5,hex("#554632"),false);
+  for(const[ox,oz] of ([[-1.1,-.8],[1.1,-.8],[-1.1,.8],[1.1,.8]] as const))cyl(sx+ox,0,sz+oz,.08,.08,2.1,5,hex("#554632"),false);
   box(sx,2.1,sz,3.4,.14,2.6,gyaw,hex(s>0?"#e0b13d":"#c0472f"));box(sx,.9,sz,3,.08,2,gyaw,hex("#8b6040"));
  }
  cyl(gx+Math.cos(perp)*3.4,0,gz+Math.sin(perp)*3.4,.1,.1,2.6,5,hex("#6a5438"),false);
@@ -507,7 +507,7 @@ export function palm(x:number,z:number,s:number,seed:string){
  const lean=(rnd(seed+"l")-.5)*1.2,h=5.5*s;
  cyl(x,0,z,.22*s,.14*s,h,5,hex("#7b5f42"),false);
  const tx=x+lean*.5,tz=z,g=chunkAt(x,z);
- for(let i=0;i<7;i++){const a=i/7*Math.PI*2,ex=tx+Math.cos(a)*3.1*s,ez=tz+Math.sin(a)*3.1*s,m=[tx+Math.cos(a)*1.6*s,h+.5*s,tz+Math.sin(a)*1.6*s];
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2,ex=tx+Math.cos(a)*3.1*s,ez=tz+Math.sin(a)*3.1*s,m:[number,number,number]=[tx+Math.cos(a)*1.6*s,h+.5*s,tz+Math.sin(a)*1.6*s];
   const px=-Math.sin(a)*.55*s,pz=Math.cos(a)*.55*s,col=hex(i%2?"#3f8a45":"#357a3c");
   g.tri([tx,h,tz],[m[0]+px,m[1],m[2]+pz],[ex,h-.9*s,ez],col);g.tri([tx,h,tz],[ex,h-.9*s,ez],[m[0]-px,m[1],m[2]-pz],shade(col,.85));
   g.tri([tx,h,tz],[ex,h-.9*s,ez],[m[0]+px,m[1],m[2]+pz],shade(col,.9));g.tri([tx,h,tz],[m[0]-px,m[1],m[2]-pz],[ex,h-.9*s,ez],shade(col,.8));
@@ -577,7 +577,7 @@ function fields(){
   if(Math.hypot(x-30,z)<75)continue;
   const w=26+rnd(`fw${i}`)*16,d=18+rnd(`fd${i}`)*12,yaw=rnd(`fy${i}`)*Math.PI;
   const R=rot(yaw);let ok=true;
-  for(const[u,v]of[[0,0],[-1,-1],[1,-1],[1,1],[-1,1]]){const[a,b]=R(u*w/2,v*d/2);if(!isLevelLand(x+a,z+b,3)||!clearFromRoads(x+a,z+b,6)){ok=false;break;}}
+  for(const[u,v]of ([[0,0],[-1,-1],[1,-1],[1,1],[-1,1]] as const)){const[a,b]=R(u*w/2,v*d/2);if(!isLevelLand(x+a,z+b,3)||!clearFromRoads(x+a,z+b,6)){ok=false;break;}}
   if(!ok)continue;
   if(LANDMARKS.some(l=>Math.hypot(l.x-x,l.z-z)<l.r+Math.max(w,d)/2))continue;
   if(PLOTS.some(p=>Math.hypot(p.x-x,p.z-z)<Math.max(w,d)/2+4)||FILLERS.some(p=>Math.hypot(p.x-x,p.z-z)<Math.max(w,d)/2+4))continue;
@@ -632,7 +632,7 @@ function compound(l:Landmark){
   const base=b.role==="library"?hex("#a8553c"):b.role==="hostel"?hex("#e6d9a8"):b.role==="lecture"?hex("#d8cdb4"):b.role==="shed"?hex("#9aa2a8"):wall;
   if(b.role==="shed"){ // open vehicle shed on posts
    box(q.x,2.6,q.z,b.w,.25,b.d,q.yaw,roof);
-   for(const[du,dv]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const[a,c]=R(du*(b.w/2-.3),dv*(b.d/2-.3));box(q.x+a,0,q.z+c,.3,2.6,.3,0,hex("#7b8288"));}
+   for(const[du,dv]of ([[-1,-1],[1,-1],[-1,1],[1,1]] as const)){const[a,c]=R(du*(b.w/2-.3),dv*(b.d/2-.3));box(q.x+a,0,q.z+c,.3,2.6,.3,0,hex("#7b8288"));}
    continue;
   }
   if(b.role==="tower"){ // campus clock tower
@@ -649,7 +649,7 @@ function compound(l:Landmark){
  const front=(v:number,u=0):[number,number]=>P(u,v);
  if(l.kind==="police"){
   const[fx,fz]=P(0,-3+4.6);box(fx,3.4,fz,9,1.1,.3,l.yaw,trim);                       // POLICE band over the entrance
-  for(const[du,dv,y]of [[-3,0,0],[3,0,0]] as number[][]){const[a,c]=P(du,6+dv);parkedCar(a,c,l.yaw+Math.PI/2*0,y?"#fff":"#f2f4f6","#1f4e8c");}
+  for(const[du,dv,y]of ([[-3,0,0],[3,0,0]] as const)){const[a,c]=P(du,6+dv);parkedCar(a,c,l.yaw+Math.PI/2*0,y?"#fff":"#f2f4f6","#1f4e8c");}
   {const[a,c]=P(-9,6);parkedCar(a,c,l.yaw,"#f2f4f6","#1f4e8c");const[a2,c2]=P(9.5,2);parkedCar(a2,c2,l.yaw,"#f2f4f6","#1f4e8c");}
   {const[a,c]=P(-7,10);flag(a,c,10);}{const[a,c]=P(-9.5,-6);cyl(a,0,c,.18,.1,13,6,hex("#9aa2a8"),false);}   // radio mast
   const[bx,bz]=P(4.5,l.r*.8);box(bx,0,bz,2.4,1.1,.4,l.yaw,hex("#1f4e8c"));
@@ -657,13 +657,13 @@ function compound(l:Landmark){
  if(l.kind==="hospital"){
   const[cx,cz]=front(-4+4.6);box(cx,6.2,cz,1.2,4,.2,l.yaw,hex("#d93b3b"));box(cx,7.6,cz,4,1.2,.2,l.yaw,hex("#d93b3b"));  // red cross
   box(cx,0,cz,7,3.2,.1,l.yaw,hex("#cfe3e0"));box(cx,3.2,cz+0,8,.3,3,l.yaw,hex("#d93b3b"));                    // ambulance bay canopy
-  {const[a,c]=P(-11,1);const wq=blockPose(l,venueBlocks(l)[1]);disc(wq.x,3*FLOOR_H+.5,wq.z,2.8,16,hex("#444a4d"));box(wq.x-.9,3*FLOOR_H+.52,wq.z,.3,.04,2.6,0,C.white);box(wq.x+.9,3*FLOOR_H+.52,wq.z,.3,.04,2.6,0,C.white);box(wq.x,3*FLOOR_H+.52,wq.z,1.8,.04,.3,0,C.white);void a;void c;}
+  {const[a,c]=P(-11,1);const wq=blockPose(l,venueBlocks(l)[1]!);disc(wq.x,3*FLOOR_H+.5,wq.z,2.8,16,hex("#444a4d"));box(wq.x-.9,3*FLOOR_H+.52,wq.z,.3,.04,2.6,0,C.white);box(wq.x+.9,3*FLOOR_H+.52,wq.z,.3,.04,2.6,0,C.white);box(wq.x,3*FLOOR_H+.52,wq.z,1.8,.04,.3,0,C.white);void a;void c;}
   for(const s of[-1,1]){const[a,c]=P(s*6,l.r*.55);parkedCar(a,c,l.yaw,"#f4f4f0","#d93b3b");}
   for(let i=0;i<4;i++){const[a,c]=P(-12+i*8,l.r*.78);tree(a,c,.85,l.id+"t"+i);}
  }
  if(l.kind==="campus"){
   disc(l.x,.05,l.z,l.r*.34,20,hex("#7fae63"));                                      // central quad lawn
-  for(const[du,dv,w,d]of [[0,0,2.4,l.r*1.5],[0,0,l.r*1.5,2.4]] as number[][]){const[a,c]=P(du,dv);box(a,.06,c,w,.04,d,l.yaw,hex("#e0d8c2"));}
+  for(const[du,dv,w,d]of ([[0,0,2.4,l.r*1.5],[0,0,l.r*1.5,2.4]] as const)){const[a,c]=P(du,dv);box(a,.06,c,w,.04,d,l.yaw,hex("#e0d8c2"));}
   {const[a,c]=P(0,0);cyl(a,.06,c,1.8,1.6,.5,12,hex("#cfc8b4"));cyl(a,.5,c,.2,.2,1.6,8,hex("#cfc8b4"),false);disc(a,.5,c,1.6,12,hex("#6fb3c7"));}   // fountain
   {const[a,c]=P(13,9);const[a2,c2]=P(13,9+4.9);for(let k=-2;k<=2;k++){const[x1,z1]=P(13+k*1.7,9+4.2);cyl(x1,0,z1,.28,.28,FLOOR_H*2,8,hex("#efe9da"),false);}void a;void c;void a2;void c2;}
   for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.2,[tx,tz]=P(Math.cos(a)*l.r*.78,Math.sin(a)*l.r*.78);if(Math.hypot(Math.cos(a)*l.r*.78,Math.sin(a)*l.r*.78-l.r*.7)<5)continue;tree(tx,tz,.9,l.id+"c"+i);}
@@ -681,7 +681,7 @@ function compound(l:Landmark){
   {const[a,c]=front(-3+4.7);box(a,5.6,c,9,.5,.2,l.yaw,hex("#e040c8"));box(a,6.3,c,6,.3,.2,l.yaw,hex("#33e6ff"));}
   for(const s of[-1,1]){const[a,c]=P(s*2.2,l.r*.6);cyl(a,0,c,.1,.1,1,6,hex("#c9a23a"),false);}
   {const[a,c]=P(-1.4,l.r*.58);box(a,.9,c,2.8,.06,.06,l.yaw,hex("#7a1030"));}
-  for(let i=0;i<3;i++){const[a,c]=P(-8+i*3.2,l.r*.82);parkedCar(a,c,l.yaw,["#14171a","#c9ccce","#7a1030"][i]);}
+  for(let i=0;i<3;i++){const[a,c]=P(-8+i*3.2,l.r*.82);parkedCar(a,c,l.yaw,["#14171a","#c9ccce","#7a1030"][i]!);}
  }
  if(l.kind==="bank"){
   const[a,c]=P(0,-2);box(a,0,c,15,2*FLOOR_H,13,l.yaw,hex("#e1e3dc"),hex("#9aa0a2"));
@@ -697,14 +697,14 @@ function compound(l:Landmark){
  if(l.kind==="restaurant"){
   const[a,c]=front(-2+3.9);box(a,2.7,c,10,.14,2.6,l.yaw,trim);
   for(const s of[-1,1])for(const dv of [-1,1]){const[px,pz]=P(s*4.6,-2+4.9+dv*.9);cyl(px,0,pz,.07,.07,2.7,5,hex("#554632"),false);}
-  for(let i=0;i<4;i++){const u=-4.5+i*3,[tx,tz]=P(u,l.r*.55);cyl(tx,0,tz,.08,.08,1.8,5,hex("#554632"),false);cyl(tx,1.7,tz,1.5,.1,.45,8,hex(["#c0472f","#e0b13d","#3f7fa6","#4a9a5a"][i]),false);cyl(tx,.72,tz,.55,.55,.07,10,hex("#8b6040"));}
+   for(let i=0;i<4;i++){const u=-4.5+i*3,[tx,tz]=P(u,l.r*.55);cyl(tx,0,tz,.08,.08,1.8,5,hex("#554632"),false);cyl(tx,1.7,tz,1.5,.1,.45,8,hex(["#c0472f","#e0b13d","#3f7fa6","#4a9a5a"][i]!),false);cyl(tx,.72,tz,.55,.55,.07,10,hex("#8b6040"));}
   {const[a2,c2]=P(7.5,-2);const wq=P(0,-2);void a2;void c2;void wq;cyl(P(4.2,-4.6)[0],0,P(4.2,-4.6)[1],.4,.4,5.5,8,hex("#9a9a94"));}   // chimney
  }
  if(l.kind==="park"){
   const[px,pz]=P(-4,2);disc(px,.06,pz,5.2,22,hex("#4f9fc2"));disc(px,.07,pz,4.6,22,hex("#5eb0d1"));          // pond
-  for(const[du,dv,w,d]of [[0,0,2.2,l.r*1.6],[0,-4,l.r*1.5,2]] as number[][]){const[a,c]=P(du,dv);box(a,.07,c,w,.04,d,l.yaw,hex("#e6dcc2"));}
-  {const[a,c]=P(6,-4);box(a,0,c,5,.3,5,l.yaw,hex("#cfc8b4"));box(a,2.8,c,5.8,.25,5.8,l.yaw,hex("#8a4a35"));for(const[du,dv]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const[x1,z1]=P(6+du*2.2,-4+dv*2.2);cyl(x1,.3,z1,.14,.14,2.5,6,hex("#d8d1bf"),false);}}
-  {const[a,c]=P(6,6);for(let k=0;k<3;k++)box(a+k*1.6,0,c,1.2,.9+k*.4,1.2,0,hex(["#e0b13d","#c0472f","#3f7fa6"][k]));cyl(a,0,c+2.2,.08,.08,2.4,5,hex("#888"),false);}   // playground
+  for(const[du,dv,w,d]of ([[0,0,2.2,l.r*1.6],[0,-4,l.r*1.5,2]] as const)){const[a,c]=P(du,dv);box(a,.07,c,w,.04,d,l.yaw,hex("#e6dcc2"));}
+  {const[a,c]=P(6,-4);box(a,0,c,5,.3,5,l.yaw,hex("#cfc8b4"));box(a,2.8,c,5.8,.25,5.8,l.yaw,hex("#8a4a35"));for(const[du,dv]of ([[-1,-1],[1,-1],[-1,1],[1,1]] as const)){const[x1,z1]=P(6+du*2.2,-4+dv*2.2);cyl(x1,.3,z1,.14,.14,2.5,6,hex("#d8d1bf"),false);}}
+  {const[a,c]=P(6,6);for(let k=0;k<3;k++)box(a+k*1.6,0,c,1.2,.9+k*.4,1.2,0,hex(["#e0b13d","#c0472f","#3f7fa6"][k]!));cyl(a,0,c+2.2,.08,.08,2.4,5,hex("#888"),false);}   // playground
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.3,rr=l.r*(.55+rnd(l.id+i)*.35),[tx,tz]=P(Math.cos(a)*rr,Math.sin(a)*rr);if(i%4===0)palm(tx,tz,.9,l.id+"p"+i);else tree(tx,tz,.95,l.id+"t"+i);}
   for(let i=0;i<4;i++){const[a,c]=P(-2+i*2.2,l.r*.32);box(a,.05,c,1.4,.5,.45,l.yaw,hex("#8b6040"));}
  }
@@ -730,7 +730,7 @@ export function beginChunks(){chunks.clear();}
 export function collectChunks():Chunk[]{
  return [...chunks.entries()].map(([key,g])=>{
   const[a,b]=key.split(",").map(Number);
-  return{key,cx:(a+.5)*CHUNK,cz:(b+.5)*CHUNK,pos:new Float32Array(g.pos),nor:new Float32Array(g.nor),col:new Float32Array(g.col),tris:g.tris};
+  return{key,cx:(a!+.5)*CHUNK,cz:(b!+.5)*CHUNK,pos:new Float32Array(g.pos),nor:new Float32Array(g.nor),col:new Float32Array(g.col),tris:g.tris};
  });
 }
 let built:Chunk[]|null=null;

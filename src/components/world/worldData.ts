@@ -62,18 +62,18 @@ export const ROUNDABOUTS:{id:string;x:number;z:number;R:number;nodes:string[]}[]
 function node(id:string,x:number,z:number,kind:RNode["kind"]="junction"){NODES[id]={id,x,z,kind,edges:[]};return id;}
 function laneOffset(kind:RoadKind,width:number){return kind==="ring"?0:width/4;}
 function road(id:string,kind:RoadKind,a:string,b:string,mid:Vec[],o:{name?:string;oneWay?:boolean;jam?:boolean;pts?:Vec[];per?:number}={}){
- const A=NODES[a],B=NODES[b];
+ const A=NODES[a]!,B=NODES[b]!;
  const ctrl:Vec[]=[[A.x,A.z],...mid,[B.x,B.z]];
  const pts=o.pts??catmull(ctrl,o.per??6);
  const width=WIDTH[kind],poly=makePoly(pts);
  const y=pts.map(()=>0);
- if(kind==="flyover"){const H=6.4,R=Math.min(26,poly.len/2-1);pts.forEach((_,i)=>{const s=poly.cum[i];y[i]=H*smooth(0,R,s)*smooth(0,R,poly.len-s);});}
- if(kind==="bridge")pts.forEach((_,i)=>{y[i]=.22*smooth(0,5,poly.cum[i])*smooth(0,5,poly.len-poly.cum[i]);});
+ if(kind==="flyover"){const H=6.4,R=Math.min(26,poly.len/2-1);pts.forEach((_,i)=>{const s=poly.cum[i]!;y[i]=H*smooth(0,R,s)*smooth(0,R,poly.len-s);});}
+ if(kind==="bridge")pts.forEach((_,i)=>{y[i]=.22*smooth(0,5,poly.cum[i]!)*smooth(0,5,poly.len-poly.cum[i]!);});
  const off=laneOffset(kind,width);
  const f=makePoly(offsetPts(pts,off));
  const r=o.oneWay||kind==="ring"?null:makePoly(offsetPts([...pts].reverse(),off));
  const e:Edge={id,a,b,kind,width,pts,poly,oneWay:!!o.oneWay||kind==="ring",y,lane:{f,r},trimA:0,trimB:0,sidewalk:kind==="arterial"||kind==="street",marks:kind==="dirt"?"none":kind==="street"?"dash":kind==="ring"?"none":"double",jam:!!o.jam,name:o.name??id};
- EDGES.push(e);EDGE_BY_ID[id]=e;NODES[a].edges.push(id);NODES[b].edges.push(id);
+ EDGES.push(e);EDGE_BY_ID[id]=e;NODES[a]!.edges.push(id);NODES[b]!.edges.push(id);
  return e;
 }
 /** Roundabout: a one-way ring (anticlockwise seen from above, cars keep right) with a node at every spoke. */
@@ -81,11 +81,11 @@ function roundabout(id:string,cx:number,cz:number,R:number,angles:number[]){
  const sorted=[...angles].sort((p,q)=>q-p);                    // decreasing angle = direction of circulation
  const ids=sorted.map((a,i)=>node(`${id}_${i}`,cx+Math.cos(a)*R,cz+Math.sin(a)*R,"ring"));
  sorted.forEach((a,i)=>{
-  const j=(i+1)%sorted.length;let a2=sorted[j];if(a2>=a)a2-=Math.PI*2;
-  road(`${id}_r${i}`,"ring",ids[i],ids[j],[],{pts:arcPoints(cx,cz,R,a,a2,Math.max(4,Math.round((a-a2)*R/3.2))),oneWay:true,name:id+" ring"});
+  const j=(i+1)%sorted.length;let a2=sorted[j]!;if(a2>=a)a2-=Math.PI*2;
+  road(`${id}_r${i}`,"ring",ids[i]!,ids[j]!,[],{pts:arcPoints(cx,cz,R,a,a2,Math.max(4,Math.round((a-a2)*R/3.2))),oneWay:true,name:id+" ring"});
  });
  ROUNDABOUTS.push({id,x:cx,z:cz,R,nodes:ids});
- return{ids,at:(angle:number)=>ids[sorted.findIndex(s=>Math.abs(s-angle)<1e-6)]};
+ return{ids,at:(angle:number)=>ids[sorted.findIndex(s=>Math.abs(s-angle)<1e-6)]??ids[0]!};
 }
 /** Spoke leaving a roundabout node radially before it bends away. */
 const radial=(cx:number,cz:number,R:number,ang:number,out=10):Vec=>[cx+Math.cos(ang)*(R+out),cz+Math.sin(ang)*(R+out)];
@@ -93,13 +93,13 @@ const radial=(cx:number,cz:number,R:number,ang:number,out=10):Vec=>[cx+Math.cos(
 // ---- helpers that build roads and split them wherever they cross ---------------------------------
 let tee=0;
 function splitEdge(id:string,at:string){
- const e=EDGE_BY_ID[id],n=NODES[at];
+ const e=EDGE_BY_ID[id]!,n=NODES[at]!;
  const hit=nearestOnPoly(e.poly,n.x,n.z);
  const ptsA:Vec[]=[],ptsB:Vec[]=[];
- e.pts.forEach((p,i)=>{if(e.poly.cum[i]<hit.s-.01)ptsA.push(p);else if(e.poly.cum[i]>hit.s+.01)ptsB.push(p);});
+ e.pts.forEach((p,i)=>{if(e.poly.cum[i]!<hit.s-.01)ptsA.push(p);else if(e.poly.cum[i]!>hit.s+.01)ptsB.push(p);});
  ptsA.push([n.x,n.z]);ptsB.unshift([n.x,n.z]);
  EDGES.splice(EDGES.indexOf(e),1);delete EDGE_BY_ID[id];
- NODES[e.a].edges=NODES[e.a].edges.filter(x=>x!==id);NODES[e.b].edges=NODES[e.b].edges.filter(x=>x!==id);
+ NODES[e.a]!.edges=NODES[e.a]!.edges.filter(x=>x!==id);NODES[e.b]!.edges=NODES[e.b]!.edges.filter(x=>x!==id);
  const o={name:e.name,jam:e.jam};
  road(id+"a",e.kind,e.a,at,[],{...o,pts:ptsA});road(id+"b",e.kind,at,e.b,[],{...o,pts:ptsB});
 }
@@ -125,35 +125,36 @@ function segHit(a:Vec,b:Vec,c:Vec,d:Vec):Vec|null{
 /** A street along a curve: its ends snap onto roads (or stay loose with `free`), and it is cut into separate
  *  edges with a real junction wherever it crosses another road. */
 function street(id:string,kind:RoadKind,ctrl:Vec[],o:{free?:"a"|"b"|"ab";name?:string}={}){
- const first=ctrl[0],last=ctrl[ctrl.length-1];
+ const first=ctrl[0]!,last=ctrl[ctrl.length-1]!;
  const na=o.free==="a"||o.free==="ab"?node(id+"_a",first[0],first[1],"end"):snap(first);
  const nb=o.free==="b"||o.free==="ab"?node(id+"_b",last[0],last[1],"end"):snap(last);
- const pts=catmull([[NODES[na].x,NODES[na].z],...ctrl.slice(1,-1),[NODES[nb].x,NODES[nb].z]],6);
- const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i],pts[i-1]));
+ const pts=catmull([[NODES[na]!.x,NODES[na]!.z],...ctrl.slice(1,-1),[NODES[nb]!.x,NODES[nb]!.z]],6);
+ const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]!+dist(pts[i]!,pts[i-1]!));
  // crossings with existing roads (flyovers pass overhead, bridges are over water)
  const cuts:{s:number;p:Vec;edge:string}[]=[];
  for(const e of EDGES){
   if(e.kind==="flyover"||e.kind==="bridge"||e.kind==="ring")continue;
   for(let i=1;i<pts.length;i++)for(let j=1;j<e.pts.length;j++){
-   const h=segHit(pts[i-1],pts[i],e.pts[j-1],e.pts[j]);
-   if(h&&!cuts.some(c=>Math.hypot(c.p[0]-h[0],c.p[1]-h[1])<6))cuts.push({s:cum[i-1]+dist(pts[i-1],h),p:h,edge:e.id});
+   const h=segHit(pts[i-1]!,pts[i]!,e.pts[j-1]!,e.pts[j]!);
+   if(h&&!cuts.some(c=>Math.hypot(c.p[0]-h[0],c.p[1]-h[1])<6))cuts.push({s:cum[i-1]!+dist(pts[i-1]!,h),p:h,edge:e.id});
   }
  }
  cuts.sort((p,q)=>p.s-q.s);
  const ids=[na];const at:number[]=[0];
  for(const c of cuts){
-  if(c.s<10||c.s>cum[cum.length-1]-10)continue;
+  if(c.s<10||c.s>cum[cum.length-1]!-10)continue;
   let nid=Object.values(NODES).find(n=>n.kind!=="ring"&&Math.hypot(n.x-c.p[0],n.z-c.p[1])<6)?.id;
   if(!nid){nid="T"+(++tee);node(nid,c.p[0],c.p[1]);splitEdge(c.edge,nid);}
   if(ids[ids.length-1]===nid)continue;
   ids.push(nid);at.push(c.s);
  }
- ids.push(nb);at.push(cum[cum.length-1]);
+ ids.push(nb);at.push(cum[cum.length-1]!);
  for(let k=0;k<ids.length-1;k++){
-  const sl:Vec[]=[[NODES[ids[k]].x,NODES[ids[k]].z]];
-  for(let i=0;i<pts.length;i++)if(cum[i]>at[k]+.5&&cum[i]<at[k+1]-.5)sl.push(pts[i]);
-  sl.push([NODES[ids[k+1]].x,NODES[ids[k+1]].z]);
-  road(ids.length>2?`${id}_${k}`:id,kind,ids[k],ids[k+1],[],{pts:sl,name:o.name??id});
+  const ka=ids[k]!,kb=ids[k+1]!;
+  const sl:Vec[]=[[NODES[ka]!.x,NODES[ka]!.z]];
+  for(let i=0;i<pts.length;i++)if(cum[i]!>at[k]!+.5&&cum[i]!<at[k+1]!-.5)sl.push(pts[i]!);
+  sl.push([NODES[kb]!.x,NODES[kb]!.z]);
+  road(ids.length>2?`${id}_${k}`:id,kind,ka,kb,[],{pts:sl,name:o.name??id});
  }
 }
 
@@ -231,15 +232,15 @@ export function clearOfSetPieces(x:number,z:number,pad:number){
  return true;
 }
 export const EDGE_LIST=EDGES;
-export const nodeDegree=(id:string)=>NODES[id].edges.length;
+export const nodeDegree=(id:string)=>NODES[id]!.edges.length;
 export const halfW=(e:Edge)=>e.width/2;
 export const sidewalkLine=(e:Edge)=>e.width/2+SIDEWALK_W/2;
 /** Elevation of a road at distance s. */
 export function edgeY(e:Edge,s:number){
  if(e.kind==="arterial"||e.kind==="street"||e.kind==="dirt"||e.kind==="ring")return 0;
- const c=clamp(s,0,e.poly.len);let k=1;while(k<e.poly.cum.length-1&&e.poly.cum[k]<c)k++;
- const u=(c-e.poly.cum[k-1])/((e.poly.cum[k]-e.poly.cum[k-1])||1);
- return lerp(e.y[k-1],e.y[k],u);
+ const c=clamp(s,0,e.poly.len);let k=1;while(k<e.poly.cum.length-1&&e.poly.cum[k]!<c)k++;
+ const u=(c-e.poly.cum[k-1]!)/((e.poly.cum[k]!-e.poly.cum[k-1]!)||1);
+ return lerp(e.y[k-1]!,e.y[k]!,u);
 }
 
 // ===================================================================================================
@@ -331,7 +332,7 @@ export function flatFactor(x:number,z:number){
 export function terrainHeight(x:number,z:number){return terrainRaw(x,z)*flatFactor(x,z);}
 function applyTrims(){
  for(const e of EDGES){
-  const ja=NODES[e.a].edges.length>=3||NODES[e.a].kind==="ring",jb=NODES[e.b].edges.length>=3||NODES[e.b].kind==="ring";
+  const ja=NODES[e.a]!.edges.length>=3||NODES[e.a]!.kind==="ring",jb=NODES[e.b]!.edges.length>=3||NODES[e.b]!.kind==="ring";
   e.trimA=ja?e.width/2+5:0;e.trimB=jb?e.width/2+5:0;
  }
 }
@@ -449,15 +450,15 @@ export const FILLERS:Filler[]=(function(){
 (function prune(){
  const hits=(b:{x:number;z:number;w:number;d:number;yaw:number})=>{
   const c=Math.cos(b.yaw),s=Math.sin(b.yaw),hw=b.w/2,hd=b.d/2;
-  const pts:[number,number][]=[[0,0],[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[0,1],[-1,0],[1,0]].map(([u,v])=>[b.x+u*hw*c+v*hd*s,b.z-u*hw*s+v*hd*c]);
+  const pts:[number,number][]=([[0,0],[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[0,1],[-1,0],[1,0]] as const).map(([u,v])=>[b.x+u*hw*c+v*hd*s,b.z-u*hw*s+v*hd*c]);
   for(const e of EDGES){
    const lim=e.kind==="flyover"||e.kind==="bridge"?e.width/2+.5:e.kind==="dirt"?e.width/2+.9:e.width/2+SIDEWALK_W+.3;
    for(const p of pts)if(nearestOnPoly(e.poly,p[0],p[1]).d<lim)return true;
   }
   return false;
  };
- for(let i=PLOTS.length-1;i>=0;i--)if(hits(PLOTS[i]))PLOTS.splice(i,1);
- for(let i=FILLERS.length-1;i>=0;i--)if(hits(FILLERS[i]))FILLERS.splice(i,1);
+ for(let i=PLOTS.length-1;i>=0;i--)if(hits(PLOTS[i]!))PLOTS.splice(i,1);
+ for(let i=FILLERS.length-1;i>=0;i--)if(hits(FILLERS[i]!))FILLERS.splice(i,1);
 })();
 
 // ===================================================================================================
@@ -546,8 +547,8 @@ const endNode=(d:DirEdge)=>d.dir>0?d.e.b:d.e.a;
 const startNode=(d:DirEdge)=>d.dir>0?d.e.a:d.e.b;
 const outgoing=(nodeId:string):DirEdge[]=>{
  const out:DirEdge[]=[];
- for(const id of NODES[nodeId].edges){
-  const e=EDGE_BY_ID[id];
+ for(const id of NODES[nodeId]!.edges){
+  const e=EDGE_BY_ID[id]!;
   if(e.a===nodeId)out.push({e,dir:1});
   if(e.b===nodeId&&!e.oneWay)out.push({e,dir:-1});
  }
@@ -562,7 +563,7 @@ export function routeEdges(from:DirEdge,to:DirEdge):DirEdge[]|null{
  const best=new Map<string,number>(),prev=new Map<string,string|null>(),states=new Map<string,DirEdge>();
  const queue:{k:string;d:number}[]=[];
  const push=(d:DirEdge,cost:number,from_:string|null)=>{const k=key(d.e,d.dir);if(cost<(best.get(k)??Infinity)){best.set(k,cost);prev.set(k,from_);states.set(k,d);queue.push({k,d:cost});}};
- const first=outgoing(start).filter(o=>!(o.e===from.e&&o.dir===-from.dir)||NODES[start].edges.length===1);
+ const first=outgoing(start).filter(o=>!(o.e===from.e&&o.dir===-from.dir)||NODES[start]!.edges.length===1);
  if(start===goal&&!first.length)return[];
  if(start===goal)return[];
  for(const o of first)push(o,o.e.poly.len,null);
@@ -577,7 +578,7 @@ export function routeEdges(from:DirEdge,to:DirEdge):DirEdge[]|null{
    break;
   }
   for(const o of outgoing(endNode(d))){
-   if(o.e===d.e&&o.dir===-d.dir&&NODES[endNode(d)].edges.length>1)continue;
+    if(o.e===d.e&&o.dir===-d.dir&&NODES[endNode(d)]!.edges.length>1)continue;
    push(o,cur.d+o.e.poly.len,cur.k);
   }
  }
@@ -602,13 +603,12 @@ const pathCache=new Map<string,RidePath|null>();
 export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
  const k=`${a.edge}:${Math.round(a.s)}:${a.side}>${b.edge}:${Math.round(b.s)}:${b.side}`;
  if(pathCache.has(k))return pathCache.get(k)!;
- const eA=EDGE_BY_ID[a.edge],eB=EDGE_BY_ID[b.edge];
+ const eA=EDGE_BY_ID[a.edge]!,eB=EDGE_BY_ID[b.edge]!;
  const dA:DirEdge={e:eA,dir:dirOfDoor(a)},dB:DirEdge={e:eB,dir:dirOfDoor(b)};
  if(eA.oneWay&&dA.dir<0||eB.oneWay&&dB.dir<0){pathCache.set(k,null);return null;}
  const pts:Vec[]=[],ys:number[]=[];
  const add=(list:Vec[],d:DirEdge,t0:number,t1:number)=>{
-  list.forEach((p,i)=>{const t=t0+(t1-t0)*(list.length>1?i/(list.length-1):0);pts.push(p);ys.push(edgeY(d.e,d.dir>0?t:d.e.poly.len-t));});
- };
+   list.forEach((p,i)=>{const t=t0+(t1-t0)*(list.length>1?i/(list.length-1):0);pts.push(p);ys.push(edgeY(d.e,d.dir>0?t:d.e.poly.len-t));}); };
  const tA=laneS(dA,a.s),tB=laneS(dB,b.s);
  const spawn=Math.max(0,tA-34);
  let chain:DirEdge[]=[];
@@ -626,24 +626,24 @@ export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
  // smooth the joints between roads
  const smoothPts:Vec[]=[],smoothY:number[]=[];
  for(let i=0;i<pts.length;i++){
-  if(i>0&&dist(pts[i],pts[i-1])>2.6){
-   const p0=pts[i-1],p1=pts[i],pp=pts[Math.max(0,i-2)],pn=pts[Math.min(pts.length-1,i+1)];
+  if(i>0&&dist(pts[i]!,pts[i-1]!)>2.6){
+    const p0=pts[i-1]!,p1=pts[i]!,pp=pts[Math.max(0,i-2)]!,pn=pts[Math.min(pts.length-1,i+1)]!;
    const t0:Vec=[p0[0]-pp[0],p0[1]-pp[1]],t1:Vec=[pn[0]-p1[0],pn[1]-p1[1]];
    const l0=Math.hypot(...t0)||1,l1=Math.hypot(...t1)||1;
    const mid=connect(p0,[t0[0]/l0,t0[1]/l0],p1,[t1[0]/l1,t1[1]/l1],8);
-   mid.forEach(m=>{smoothPts.push(m);smoothY.push(ys[i-1]);});
+   mid.forEach(m=>{smoothPts.push(m);smoothY.push(ys[i-1]!);});
   }
-  smoothPts.push(pts[i]);smoothY.push(ys[i]);
+  smoothPts.push(pts[i]!);smoothY.push(ys[i]!);
  }
- const cum=[0];for(let i=1;i<smoothPts.length;i++)cum.push(cum[i-1]+dist(smoothPts[i],smoothPts[i-1]));
- const out:RidePath={pts:smoothPts,cum,len:cum[cum.length-1],kerbA:kerbDist,kerbB:cum[cum.length-1],ys:smoothY,edges:chain};
+ const cum=[0];for(let i=1;i<smoothPts.length;i++)cum.push(cum[i-1]!+dist(smoothPts[i]!,smoothPts[i-1]!));
+ const out:RidePath={pts:smoothPts,cum,len:cum[cum.length-1]!,kerbA:kerbDist,kerbB:cum[cum.length-1]!,ys:smoothY,edges:chain};
  pathCache.set(k,out);return out;
 }
-function cumLen(p:Vec[]){let l=0;for(let i=1;i<p.length;i++)l+=dist(p[i],p[i-1]);return l;}
+function cumLen(p:Vec[]){let l=0;for(let i=1;i<p.length;i++)l+=dist(p[i]!,p[i-1]!);return l;}
 export function pathAt(p:RidePath,s:number){
- const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]<c)k++;
- const a=p.pts[k-1],b=p.pts[k],seg=p.cum[k]-p.cum[k-1]||1,u=(c-p.cum[k-1])/seg;
- return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1],p.ys[k],u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
+ const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]!<c)k++;
+ const a=p.pts[k-1]!,b=p.pts[k]!,seg=p.cum[k]!-p.cum[k-1]!||1,u=(c-p.cum[k-1]!)/seg;
+ return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1]!,p.ys[k]!,u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
 }
 
 export const WALK_SPEED=2.4;

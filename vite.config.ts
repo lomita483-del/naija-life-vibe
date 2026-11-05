@@ -6,7 +6,30 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// The dev-only TanStack devtools plugin injects `data-tsd-source="file:line:col"` onto every
+// JSX element for its "Go to Source" feature. react-three-fiber treats that attribute as a
+// nested prop path (data -> tsd -> source) and throws "Cannot set data-tsd-source", blanking
+// every R3F canvas. Strip the attribute after the injector runs; it only ever comes from the
+// injector, so a targeted regex is safe. Production builds never inject it.
+function stripTsdSourceAttributes() {
+  return {
+    name: "strip-data-tsd-source-r3f-fix",
+    enforce: "post" as const,
+    apply: "serve" as const,
+    transform(code: string, id: string) {
+      if (!/\.[jt]sx($|\?)/.test(id)) return null;
+      if (!code.includes("data-tsd-source")) return null;
+      const out = code.replace(/ data-tsd-source="[^"]*"/g, "");
+      if (out === code) return null;
+      return { code: out, map: null };
+    },
+  };
+}
+
 export default defineConfig({
+  vite: {
+    plugins: [stripTsdSourceAttributes()],
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

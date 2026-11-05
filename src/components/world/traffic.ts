@@ -26,9 +26,9 @@ function buildNet():Net{
  }
  const out=new Map<string,DE[]>(),inc=new Map<string,DE[]>();
  for(const d of list){
-  const deg=NODES[d.to].edges.length,end=d.dir>0?d.e.trimB:d.e.trimA;
+  const deg=NODES[d.to]!.edges.length,end=d.dir>0?d.e.trimB:d.e.trimA;
   d.stop=Math.max(2,d.len-Math.max(end,2)-1.2);
-  d.stop=deg>=3&&NODES[d.to].kind!=="ring"?d.stop:d.len+1;      // stop line only at signalled junctions
+  d.stop=deg>=3&&NODES[d.to]!.kind!=="ring"?d.stop:d.len+1;      // stop line only at signalled junctions
   (out.get(d.from)||out.set(d.from,[]).get(d.from)!).push(d);
   (inc.get(d.to)||inc.set(d.to,[]).get(d.to)!).push(d);
  }
@@ -53,21 +53,21 @@ export function makeTraffic(n:number):Traffic{
   if(!opts.length)return null;
   // prefer big roads a little so traffic concentrates on arterials
   const w=opts.map(o=>o.e.kind==="arterial"||o.e.kind==="flyover"?2:1);
-  let r=rnd(seed)*w.reduce((a,b)=>a+b,0);for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0)return opts[i];}
-  return opts[0];
+  let r=rnd(seed)*w.reduce((a,b)=>a+b,0);for(let i=0;i<opts.length;i++){r-=w[i]!;if(r<=0)return opts[i]??null;}
+  return opts[0]??null;
  };
  for(let i=0;i<n&&starts.length;i++){
-  const d=starts[(i*7+3)%starts.length],slot=d.cars.length;
+  const d=starts[(i*7+3)%starts.length]!,slot=d.cars.length;
   if(d.cars.length>=Math.floor(d.len/12))continue;
   const kind=i%8===0?"danfo":i%11===5?"keke":i%9===4?"okada":i%13===6?"suv":"car";
-  const car:Car={id:i,de:d,t:Math.min(d.len-3,3+slot*12+rnd("c"+i)*5),v:0,speed:kind==="okada"?10:kind==="danfo"?7.5:8.5+rnd("sp"+i)*3,next:null,kind,color:kind==="danfo"||kind==="keke"?"#f2c431":COLOURS[i%COLOURS.length],hold:0};
+  const car:Car={id:i,de:d,t:Math.min(d.len-3,3+slot*12+rnd("c"+i)*5),v:0,speed:kind==="okada"?10:kind==="danfo"?7.5:8.5+rnd("sp"+i)*3,next:null,kind,color:kind==="danfo"||kind==="keke"?"#f2c431":COLOURS[i%COLOURS.length]!,hold:0};
   car.next=pickNext(d,"n"+i);d.cars.push(car);cars.push(car);
  }
  let seedN=0;
  const lastOn=(d:DE)=>d.cars.reduce<Car|null>((m,c)=>!m||c.t<m.t?c:m,null);
  const entryClear=(d:DE,cur:DE)=>{
   const l=lastOn(d);if(l&&l.t<CAR_LEN+2)return false;
-  if(NODES[d.from].kind==="ring"){   // a car already circulating (or about to arrive) has priority over one joining
+  if(NODES[d.from]!.kind==="ring"){   // a car already circulating (or about to arrive) has priority over one joining
    if(cur.e.kind!=="ring")for(const p of incoming(d.from))if(p.e.kind==="ring"&&p.cars.some(c=>c.t>p.len-9))return false;
   } else {
    // a junction is never entered while another car is still crossing it

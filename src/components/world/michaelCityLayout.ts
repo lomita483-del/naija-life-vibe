@@ -85,7 +85,7 @@ export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
   if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return 0;
-  return michaelGrid()[r * MC_GRID.cols + c];
+  return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ const OPEN_PLOT = new Set<MichaelModel>(["campus", "market", "food_stalls", "bla
 const YAW: Record<string, number> = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
 
 function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
-  const yaw = YAW[slot.side], s = Math.sin(yaw), c = Math.cos(yaw);
+  const yaw = YAW[slot.side]!, s = Math.sin(yaw), c = Math.cos(yaw);
   const lw = slot.side === "N" || slot.side === "S" ? slot.w : slot.d, ld = slot.side === "N" || slot.side === "S" ? slot.d : slot.w;
   let bw: number, bd: number, zc: number;
   if (OPEN_PLOT.has(meta.model)) { bw = lw; bd = ld; zc = 0; }
@@ -160,7 +160,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
   };
 }
 
-export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => frame(k, MC_SLOTS[k], META[k]));
+export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => frame(k, MC_SLOTS[k]!, META[k]!));
 export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug); }
 /** Local->world helper for a landmark frame: local +z is the door direction. */
 export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {
@@ -175,7 +175,7 @@ export type MichaelHouse = { x: number; z: number; w: number; d: number; floors:
 function inPoly(p: [number, number], poly: [number, number][]) {
   let ins = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i], b = poly[j];
+    const a = poly[i]!, b = poly[j]!;
     if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins;
   }
   return ins;
@@ -195,7 +195,7 @@ export function michaelHouses(): MichaelHouse[] {
     for (let z = z0 + 6; z < z1 - 4; z += 7) for (let x = x0 + 4; x < x1 - 2; x += 7) {
       const jx = x + (rnd("hx" + pid + x + z) - .5) * 1.6, jz = z + (rnd("hz" + pid + x + z) - .5) * 1.6;
       const w = 4.6 + rnd("hw" + x + z) * 1.2, d = 5.2 + rnd("hd" + x + z) * 1.2, m = .5;
-      const ok = [[-w / 2 - m, -d / 2 - m], [w / 2 + m, -d / 2 - m], [w / 2 + m, d / 2 + m], [-w / 2 - m, d / 2 + m], [0, 0]].every(([dx, dz]) => inPoly([jx + dx, jz + dz], p.poly));
+      const ok = [[-w / 2 - m, -d / 2 - m], [w / 2 + m, -d / 2 - m], [w / 2 + m, d / 2 + m], [-w / 2 - m, d / 2 + m], [0, 0]].every(([dx, dz]) => inPoly([jx + dx!, jz + dz!], p.poly));
       const nearSlot = ['michael-estates','michael-residential-area'].some(k => { const sl = MC_SLOTS[k]; return sl && Math.abs(jx - sl.cx) < 11 && Math.abs(jz - sl.cz) < 9 + (sl.d / 2); });
       if (ok && !nearSlot) out.push({ x: jx, z: jz, w, d, floors: rnd("hf" + x + z) < .25 ? 2 : 1, tint: Math.floor(rnd("ht" + x + z) * 6), roof: Math.floor(rnd("hr" + x + z) * 4) });
     }
@@ -242,7 +242,7 @@ export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
 
 let roadIndex: { r: McRoad; segs: [number, number, number, number][] }[] | null = null;
 function roadNear(x: number, z: number): { kind: McRoad["kind"] } | null {
-  roadIndex = roadIndex ?? MC_ROADS.map(r => ({ r, segs: r.pts.slice(1).map((p, i) => [r.pts[i][0], r.pts[i][1], p[0], p[1]] as [number, number, number, number]) }));
+  roadIndex = roadIndex ?? MC_ROADS.map(r => ({ r, segs: r.pts.slice(1).map((p, i) => [r.pts[i]![0], r.pts[i]![1], p[0], p[1]] as [number, number, number, number]) }));
   for (const { r, segs } of roadIndex) {
     for (const [ax, az, bx, bz] of segs) {
       const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
@@ -275,7 +275,7 @@ function roadGraph() {
   const nodes = MC_NODES_REF;
   const adj = new Map<number, { to: number; len: number; road: number; rev: boolean }[]>();
   MC_ROADS.forEach((r, i) => {
-    let len = 0; for (let k = 1; k < r.pts.length; k++) len += Math.hypot(r.pts[k][0] - r.pts[k - 1][0], r.pts[k][1] - r.pts[k - 1][1]);
+    let len = 0; for (let k = 1; k < r.pts.length; k++) len += Math.hypot(r.pts[k]![0] - r.pts[k - 1]![0], r.pts[k]![1] - r.pts[k - 1]![1]);
     (adj.get(r.a) ?? adj.set(r.a, []).get(r.a)!).push({ to: r.b, len, road: i, rev: false });
     (adj.get(r.b) ?? adj.set(r.b, []).get(r.b)!).push({ to: r.a, len, road: i, rev: true });
   });
@@ -301,13 +301,13 @@ export function michaelRoute(from: [number, number], to: [number, number]): [num
   const path: [number, number][] = [];
   if (b !== a && !prev.has(b)) return [from, to];
   let cur = b; const segs: [number, number][][] = [];
-  while (cur !== a) { const p = prev.get(cur)!; const pts = MC_ROADS[p.road].pts.map(q => [q[0], q[1]] as [number, number]); segs.push(p.rev ? pts.reverse() : pts); cur = p.n; }
+  while (cur !== a) { const p = prev.get(cur)!; const pts = MC_ROADS[p.road]!.pts.map(q => [q[0], q[1]] as [number, number]); segs.push(p.rev ? pts.reverse() : pts); cur = p.n; }
   segs.reverse().forEach(s => s.forEach(pt => path.push(pt)));
-  if (!path.length) path.push(nodes[a]);
+  if (!path.length) path.push(nodes[a]!);
   return [from, ...path, to];
 }
 export function michaelRouteSeconds(from: [number, number], to: [number, number], mode: string): number {
   const r = michaelRoute(from, to); let len = 0;
-  for (let i = 1; i < r.length; i++) len += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]);
+  for (let i = 1; i < r.length; i++) len += Math.hypot(r[i]![0] - r[i - 1]![0], r[i]![1] - r[i - 1]![1]);
   return Math.max(7, Math.min(70, michaelTripSeconds([0, 0], [len, 0], mode)));
 }

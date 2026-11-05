@@ -12,7 +12,7 @@ function michaelTerrainImage(){
  if(typeof document==="undefined")return null;
  const k=3,c=document.createElement("canvas");c.width=MC_GRID.cols*k;c.height=MC_GRID.rows*k;const g=c.getContext("2d");if(!g)return null;
  g.fillStyle="#9fcbe3";g.fillRect(0,0,c.width,c.height);const grid=michaelGrid(),col=["","#83b96f","#ead6a1","#9d9b92"];
- for(let r=0;r<MC_GRID.rows;r++)for(let q=0;q<MC_GRID.cols;q++){const v=grid[r*MC_GRID.cols+q];if(v){g.fillStyle=col[v];g.fillRect(q*k,r*k,k,k);}}
+ for(let r=0;r<MC_GRID.rows;r++)for(let q=0;q<MC_GRID.cols;q++){const v=grid[r*MC_GRID.cols+q];if(v){g.fillStyle=col[v]??"";g.fillRect(q*k,r*k,k,k);}}
  michaelTerrainCanvas=c;return c;
 }
 
@@ -73,7 +73,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
     }
   }else{
     const t=terrainImage();if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-WORLD.half),Z(-WORLD.half),WORLD.half*2*S,WORLD.half*2*S);}
-    for(const pass of [0,1])for(const e of EDGES){const[col,wd]=ROAD_COL[e.kind]??ROAD_COL.street;g.strokeStyle=pass===0?"rgba(70,80,80,.55)":col;g.lineWidth=Math.max(1,(wd+(pass===0?1.6:0))*Math.min(1.6,Math.max(.55,v.scale/1.3))*dpr*.9);g.beginPath();e.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke();}
+    for(const pass of [0,1])for(const e of EDGES){const[col,wd]=ROAD_COL[e.kind]??ROAD_COL["street"]!;g.strokeStyle=pass===0?"rgba(70,80,80,.55)":col;g.lineWidth=Math.max(1,(wd+(pass===0?1.6:0))*Math.min(1.6,Math.max(.55,v.scale/1.3))*dpr*.9);g.beginPath();e.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke();}
     g.font=`${Math.round(10*dpr)}px system-ui,sans-serif`;g.textAlign="center";
     for(const lm of LANDMARKS){g.fillStyle="rgba(40,60,55,.28)";g.beginPath();g.arc(X(lm.x),Z(lm.z),lm.r*S*.55,0,7);g.fill();if(v.scale>.9){g.fillStyle="#1d3935";if(heading){g.save();g.translate(X(lm.x),Z(lm.z));g.rotate(-rot);g.fillText(lm.name.replace("Oasis ",""),0,3*dpr);g.restore();}else g.fillText(lm.name.replace("Oasis ",""),X(lm.x),Z(lm.z)+3*dpr);}}
   }

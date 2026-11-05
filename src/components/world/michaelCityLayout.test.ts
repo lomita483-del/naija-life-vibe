@@ -48,11 +48,11 @@ describe("Michael City master layout", () => {
   });
 
   it("round-trips map and world coordinates", () => {
-    for (const [x,y] of [[48,8],[83,13],[52,42],[14,70],[56,88]]) {
+    for (const [x,y] of ([[48,8],[83,13],[52,42],[14,70],[56,88]] as const)) {
       const world = michaelWorldPoint(x,y);
-      const map = michaelMapPoint(world[0],world[1]);
-      expect(map[0]).toBeCloseTo(x,5);
-      expect(map[1]).toBeCloseTo(y,5);
+      const map = michaelMapPoint(world[0]!,world[1]!);
+      expect(map[0]!).toBeCloseTo(x,5);
+      expect(map[1]!).toBeCloseTo(y,5);
     }
   });
 
@@ -67,7 +67,7 @@ describe("Michael City master layout", () => {
 
   it("routes along roads between the airport, seaport and island", () => {
     const get = (slug: string) => MICHAEL_LANDMARKS.find(l => l.slug === slug)!.door;
-    for (const [a, b] of [["michael-airport","michael-seaport"],["michael-island","michael-stadium"],["michael-beach","michael-police"]]) {
+    for (const [a, b] of ([["michael-airport","michael-seaport"],["michael-island","michael-stadium"],["michael-beach","michael-police"]] as const)) {
       const route = michaelRoute(get(a), get(b));
       expect(route.length).toBeGreaterThan(3);
       expect(route.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]))).toBe(true);

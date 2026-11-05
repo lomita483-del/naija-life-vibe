@@ -13,16 +13,16 @@ export const rightOf=(tx:number,tz:number):Vec=>[-tz,tx];
 /** Uniform Catmull-Rom through the control points, `per` samples between each pair. */
 export function catmull(ctrl:Vec[],per=8):Vec[]{
  if(ctrl.length<3)return ctrl.map(p=>[p[0],p[1]] as Vec);
- const p=[ctrl[0],...ctrl,ctrl[ctrl.length-1]];
+ const p=[ctrl[0]!,...ctrl,ctrl[ctrl.length-1]!];
  const out:Vec[]=[];
  for(let i=1;i<p.length-2;i++){
   for(let k=0;k<per;k++){
    const t=k/per,t2=t*t,t3=t2*t;
    const f=(a:number,b:number,c:number,d:number)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
-   out.push([f(p[i-1][0],p[i][0],p[i+1][0],p[i+2][0]),f(p[i-1][1],p[i][1],p[i+1][1],p[i+2][1])]);
+   out.push([f(p[i-1]![0],p[i]![0],p[i+1]![0],p[i+2]![0]),f(p[i-1]![1],p[i]![1],p[i+1]![1],p[i+2]![1])]);
   }
  }
- out.push([ctrl[ctrl.length-1][0],ctrl[ctrl.length-1][1]]);
+ out.push([ctrl[ctrl.length-1]![0],ctrl[ctrl.length-1]![1]]);
  return out;
 }
 export function arcPoints(cx:number,cz:number,r:number,a0:number,a1:number,n:number):Vec[]{
@@ -31,42 +31,43 @@ export function arcPoints(cx:number,cz:number,r:number,a0:number,a1:number,n:num
 
 export type Poly={pts:Vec[];cum:number[];len:number};
 export function makePoly(pts:Vec[]):Poly{
- const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i],pts[i-1]));
- return{pts,cum,len:cum[cum.length-1]};
+ const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]!+dist(pts[i]!,pts[i-1]!));
+ return{pts,cum,len:cum[cum.length-1]!};
 }
 /** Position and unit tangent at distance s along the polyline. */
 export function polyAt(p:Poly,s:number){
  const c=clamp(s,0,p.len);let k=1;
- while(k<p.cum.length-1&&p.cum[k]<c)k++;
- const a=p.pts[k-1],b=p.pts[k],seg=p.cum[k]-p.cum[k-1]||1,u=(c-p.cum[k-1])/seg;
+ while(k<p.cum.length-1&&p.cum[k]!<c)k++;
+ const a=p.pts[k-1]!,b=p.pts[k]!,seg=p.cum[k]!-p.cum[k-1]!||1,u=(c-p.cum[k-1]!)/seg;
  const tx=(b[0]-a[0])/seg,tz=(b[1]-a[1])/seg;
  return{x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,tx,tz};
 }
 /** Polyline shifted sideways by d (positive = right of the direction of travel). */
 export function offsetPts(pts:Vec[],d:number):Vec[]{
  const n=pts.length,out:Vec[]=[];
+ if(n<2)return pts.map(p=>[p[0],p[1]] as Vec);
  const seg:Vec[]=[];
- for(let i=0;i<n-1;i++){const dx=pts[i+1][0]-pts[i][0],dz=pts[i+1][1]-pts[i][1],l=Math.hypot(dx,dz)||1;seg.push([dx/l,dz/l]);}
+ for(let i=0;i<n-1;i++){const dx=pts[i+1]![0]-pts[i]![0],dz=pts[i+1]![1]-pts[i]![1],l=Math.hypot(dx,dz)||1;seg.push([dx/l,dz/l]);}
  for(let i=0;i<n;i++){
-  const a=seg[Math.max(0,i-1)],b=seg[Math.min(n-2,i)];
+  const a=seg[Math.max(0,i-1)]!,b=seg[Math.min(n-2,i)]!;
   let tx=a[0]+b[0],tz=a[1]+b[1];const l=Math.hypot(tx,tz);
   if(l<1e-6){tx=b[0];tz=b[1];}else{tx/=l;tz/=l;}
   const nx=-tz,nz=tx;
   const cos=Math.max(.55,nx*(-b[1])+nz*b[0]);          // miter length compensation, limited
-  out.push([pts[i][0]+nx*d/cos,pts[i][1]+nz*d/cos]);
+  out.push([pts[i]![0]+nx*d/cos,pts[i]![1]+nz*d/cos]);
  }
  return out;
 }
 /** Closest point of a polyline to (x,z): distance along it, distance away, and which side (+1 right, -1 left). */
 export function nearestOnPoly(p:Poly,x:number,z:number){
- let best={s:0,d:Infinity,x:p.pts[0][0],z:p.pts[0][1],side:1 as 1|-1};
+ let best={s:0,d:Infinity,x:p.pts[0]![0],z:p.pts[0]![1],side:1 as 1|-1};
  for(let i=1;i<p.pts.length;i++){
-  const a=p.pts[i-1],b=p.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1e-9;
+  const a=p.pts[i-1]!,b=p.pts[i]!,dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1e-9;
   const u=clamp(((x-a[0])*dx+(z-a[1])*dz)/l2,0,1);
   const px=a[0]+dx*u,pz=a[1]+dz*u,d=Math.hypot(x-px,z-pz);
   if(d<best.d){
    const cross=dx*(z-pz)-dz*(x-px);           // >0 : point lies to the right of the direction of travel
-   best={s:p.cum[i-1]+Math.sqrt(l2)*u,d,x:px,z:pz,side:cross>=0?1:-1};
+   best={s:p.cum[i-1]!+Math.sqrt(l2)*u,d,x:px,z:pz,side:cross>=0?1:-1};
   }
  }
  return best;

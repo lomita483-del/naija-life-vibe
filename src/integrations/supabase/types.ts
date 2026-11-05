@@ -580,6 +580,7 @@ export type Database = {
           created_at: string
           dialogue: Json
           enabled: boolean
+          gender: string
           id: string
           location_id: string
           name: string
@@ -592,6 +593,7 @@ export type Database = {
           created_at?: string
           dialogue?: Json
           enabled?: boolean
+          gender?: string
           id?: string
           location_id: string
           name: string
@@ -604,6 +606,7 @@ export type Database = {
           created_at?: string
           dialogue?: Json
           enabled?: boolean
+          gender?: string
           id?: string
           location_id?: string
           name?: string
@@ -617,6 +620,73 @@ export type Database = {
             columns: ["location_id"]
             isOneToOne: false
             referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      city_transport_bookings: {
+        Row: {
+          created_at: string
+          destination_city_id: string
+          destination_location_id: string
+          eta_minutes: number
+          fare: number
+          id: string
+          mode: string
+          origin_city_id: string
+          origin_location_id: string
+          player_id: string
+          request_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          destination_city_id: string
+          destination_location_id: string
+          eta_minutes: number
+          fare: number
+          id?: string
+          mode: string
+          origin_city_id: string
+          origin_location_id: string
+          player_id: string
+          request_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          destination_city_id?: string
+          destination_location_id?: string
+          eta_minutes?: number
+          fare?: number
+          id?: string
+          mode?: string
+          origin_city_id?: string
+          origin_location_id?: string
+          player_id?: string
+          request_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "city_transport_bookings_destination_location_id_fkey"
+            columns: ["destination_location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "city_transport_bookings_origin_location_id_fkey"
+            columns: ["origin_location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "city_transport_bookings_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
             referencedColumns: ["id"]
           },
         ]
@@ -1123,6 +1193,56 @@ export type Database = {
           stackable?: boolean
         }
         Relationships: []
+      }
+      lagos_character_slots: {
+        Row: {
+          display_name: string
+          gender: string
+          hair_color: string
+          hair_style: string
+          id: string
+          outfit_style: string
+          player_id: string
+          shirt_color: string
+          skin_tone: string
+          slot_no: number
+          updated_at: string
+        }
+        Insert: {
+          display_name: string
+          gender: string
+          hair_color?: string
+          hair_style?: string
+          id?: string
+          outfit_style?: string
+          player_id: string
+          shirt_color?: string
+          skin_tone?: string
+          slot_no: number
+          updated_at?: string
+        }
+        Update: {
+          display_name?: string
+          gender?: string
+          hair_color?: string
+          hair_style?: string
+          id?: string
+          outfit_style?: string
+          player_id?: string
+          shirt_color?: string
+          skin_tone?: string
+          slot_no?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lagos_character_slots_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lagos_hustle_billboards: {
         Row: {
@@ -1958,6 +2078,130 @@ export type Database = {
           },
         ]
       }
+      player_job_shifts: {
+        Row: {
+          ended_at: string | null
+          home_location_id: string | null
+          id: string
+          job_code: string
+          payout: number
+          player_id: string
+          scene_count: number
+          scheduled_end_at: string
+          seconds_worked: number
+          started_at: string
+          status: string
+          work_date: string
+          workplace_location_id: string | null
+        }
+        Insert: {
+          ended_at?: string | null
+          home_location_id?: string | null
+          id?: string
+          job_code: string
+          payout?: number
+          player_id: string
+          scene_count?: number
+          scheduled_end_at: string
+          seconds_worked?: number
+          started_at?: string
+          status?: string
+          work_date: string
+          workplace_location_id?: string | null
+        }
+        Update: {
+          ended_at?: string | null
+          home_location_id?: string | null
+          id?: string
+          job_code?: string
+          payout?: number
+          player_id?: string
+          scene_count?: number
+          scheduled_end_at?: string
+          seconds_worked?: number
+          started_at?: string
+          status?: string
+          work_date?: string
+          workplace_location_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_job_shifts_home_location_id_fkey"
+            columns: ["home_location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_job_shifts_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_job_shifts_workplace_location_id_fkey"
+            columns: ["workplace_location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_jobs: {
+        Row: {
+          active: boolean
+          base_pay: number
+          city_id: string
+          hired_at: string
+          job_code: string
+          job_title: string
+          last_worked_on: string | null
+          player_id: string
+          skipped_on: string | null
+          workplace_location_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          base_pay: number
+          city_id?: string
+          hired_at?: string
+          job_code: string
+          job_title: string
+          last_worked_on?: string | null
+          player_id: string
+          skipped_on?: string | null
+          workplace_location_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          base_pay?: number
+          city_id?: string
+          hired_at?: string
+          job_code?: string
+          job_title?: string
+          last_worked_on?: string | null
+          player_id?: string
+          skipped_on?: string | null
+          workplace_location_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_jobs_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_jobs_workplace_location_id_fkey"
+            columns: ["workplace_location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_life_origins: {
         Row: {
           assigned_at: string
@@ -2634,6 +2878,7 @@ export type Database = {
           health: number
           hunger: number
           hygiene: number
+          stamina: number
           updated_at: string
           user_id: string
         }
@@ -2645,6 +2890,7 @@ export type Database = {
           health?: number
           hunger?: number
           hygiene?: number
+          stamina?: number
           updated_at?: string
           user_id: string
         }
@@ -2656,6 +2902,7 @@ export type Database = {
           health?: number
           hunger?: number
           hygiene?: number
+          stamina?: number
           updated_at?: string
           user_id?: string
         }
@@ -2716,6 +2963,14 @@ export type Database = {
         Returns: undefined
       }
       attempt_crime: { Args: { _crime_type: string }; Returns: Json }
+      book_city_transport: {
+        Args: {
+          _destination_city_id: string
+          _mode: string
+          _request_id?: string
+        }
+        Returns: Json
+      }
       buy_home_item: {
         Args: { _home_id: string; _item_id: string }
         Returns: Json
@@ -2817,6 +3072,20 @@ export type Database = {
           price: number
         }[]
       }
+      lagos_character_slot: {
+        Args: {
+          _action: string
+          _display_name?: string
+          _gender?: string
+          _hair_color?: string
+          _hair_style?: string
+          _outfit_style?: string
+          _shirt_color?: string
+          _skin_tone?: string
+          _slot: number
+        }
+        Returns: Json
+      }
       lagos_current_prices: { Args: never; Returns: Json }
       lagos_equip_item: { Args: { _inventory_id: string }; Returns: Json }
       lagos_forbes_leaderboard: {
@@ -2833,6 +3102,7 @@ export type Database = {
           username: string
         }[]
       }
+      lagos_hire_job: { Args: { _job_code: string }; Returns: Json }
       lagos_hustle_action: { Args: { _action: string }; Returns: Json }
       lagos_hustle_begin_home_action: {
         Args: { _action: string }
@@ -2874,6 +3144,15 @@ export type Database = {
           quantity: number
         }[]
       }
+      lagos_job_arrive_at_work: {
+        Args: { _location_id: string }
+        Returns: Json
+      }
+      lagos_job_end_shift: { Args: { _early?: boolean }; Returns: Json }
+      lagos_job_interaction: { Args: { _choice: string }; Returns: Json }
+      lagos_job_skip_today: { Args: never; Returns: Json }
+      lagos_job_start_shift: { Args: never; Returns: Json }
+      lagos_job_status: { Args: never; Returns: Json }
       lagos_like_post: { Args: { _post: string }; Returns: Json }
       lagos_location_roster: {
         Args: { _location: string }
@@ -2904,6 +3183,7 @@ export type Database = {
         Args: { _accept: boolean; _trade: string }
         Returns: Json
       }
+      lagos_return_home: { Args: never; Returns: Json }
       lagos_simulate_store: { Args: { _pack: string }; Returns: Json }
       lagos_social_post: {
         Args: { _content: string }

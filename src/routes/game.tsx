@@ -68,7 +68,7 @@ function Game(){
  },[player?.id,player?.location_id]);
  useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{void tickHustle().then(s=>{if(s){setState(s);if(s.evicted)toast.warning("Landlord eviction: you have been moved to Tier 1.");if(s.hospitalized)toast.error("Emergency hospitalization — recovery costs ₦30,000.");if(s.active_event)toast.info(s.active_event);}}).catch(()=>{});},15000);return()=>window.clearInterval(t);},[player?.id]);
  useEffect(()=>{void import("@/lib/lagosHustle").then(async m=>{try{setServerEvents(await m.getActiveEvents())}catch{}});const ch=supabase.channel("lagos-server-events").on("postgres_changes",{event:"*",schema:"public",table:"active_events"},payload=>setServerEvents(x=>[payload.new,...x].filter(e=>new Date(e.expires_at)>new Date())));void ch.subscribe();return()=>{void supabase.removeChannel(ch)}},[]);
- useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{if(Math.random()<0.18){const pool=[["checkpoint","LASTMA / Task Force Checkpoint"],["agbero","Agbero Fare Increase"],["tech_client","Unexpected Tech Client"],["pickpocket","Street Pickpocket"]];const e=pool[Math.floor(Math.random()*pool.length)];setEncounter({type:e[0],title:e[1]})}},60000);return()=>window.clearInterval(t)},[player?.id]);
+ useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{if(Math.random()<0.18){const pool=[["checkpoint","LASTMA / Task Force Checkpoint"],["agbero","Agbero Fare Increase"],["tech_client","Unexpected Tech Client"],["pickpocket","Street Pickpocket"]];const e=pool[Math.floor(Math.random()*pool.length)];if(e&&e[0]!==undefined&&e[1]!==undefined)setEncounter({type:e[0],title:e[1]})}},60000);return()=>window.clearInterval(t)},[player?.id]);
  useEffect(()=>{if(!state)return;const t=window.setInterval(()=>setRentSeconds(Math.max(0,Math.floor((new Date(state.rent_due_at).getTime()-Date.now())/1000))),1000);return()=>window.clearInterval(t);},[state?.rent_due_at]);
 
  // Daily employment reminder and resumable 30-minute job shifts use Lagos local time on the server.
@@ -132,7 +132,7 @@ function Game(){
 
  const flashMoney=(text:string,positive:boolean)=>{setMoneyFx({text,positive});window.setTimeout(()=>setMoneyFx(null),1100);};
  const refresh=async()=>{const[s,p]=await Promise.all([getHustleState(),getMyPlayer()]);setState(s);if(p)setPlayer(p);};
- const resolveEncounter=async(choice:string)=>{if(!encounter)return;try{const {data,error}=await supabase.rpc("lagos_apply_encounter",{_event_type:encounter.type,_choice:choice});if(error)throw error;toast.success("Encounter resolved",{description:data?.success?"You handled it successfully.":"The street did not go your way."});setEncounter(null);await refresh()}catch(e){toast.error(e instanceof Error?e.message:"Encounter failed")}};
+ const resolveEncounter=async(choice:string)=>{if(!encounter)return;try{const {data,error}=await supabase.rpc("lagos_apply_encounter",{_event_type:encounter.type,_choice:choice});if(error)throw error;toast.success("Encounter resolved",{description:(typeof data==="object"&&data!==null&&!Array.isArray(data)&&data["success"])?"You handled it successfully.":"The street did not go your way."});setEncounter(null);await refresh()}catch(e){toast.error(e instanceof Error?e.message:"Encounter failed")}};
  const sendTo=async(id:string,amount:number)=>{if(!id||!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid recipient and amount.");await transferLagosCash(id,amount);ding("down");toast.success("Naira sent");await refresh()};
 
  // One server-timed activity pipeline for both home actions and work shifts.
@@ -196,7 +196,7 @@ function Game(){
   {state&&Math.min(Number(state.hunger),Number(state.energy),Number(state.hygiene),Number(state.bladder),Number(state.fun),Number(state.social))<10&&<motion.div initial={{opacity:0}} animate={{opacity:[0,.35,0,.25,0]}} transition={{duration:1.2,repeat:Infinity}} className="pointer-events-none fixed inset-0 z-[150] border-[5px] border-red-500/60 bg-red-500/5"/>}
 
   {/* The single, full-screen 3D world. It switches to its map UI when the Map tab is active. */}
-  <div className={"fixed inset-0 "+(mapOpen?"z-[80]":"z-0")}><WorldMap player={player} onPlayerChange={setPlayer} immersive={!mapOpen} embedded focusLocationId={focusId} onNearby={setNearby} avatarAnimation={activity?animationForActivity(activity.id):undefined}/></div>
+  <div className={"fixed inset-0 "+(mapOpen?"z-[80]":"z-0")}><WorldMap player={player} onPlayerChange={setPlayer} immersive={!mapOpen} embedded focusLocationId={focusId} onNearby={setNearby} {...(activity?{avatarAnimation:animationForActivity(activity.id)}:{})}/></div>
 
   <TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>
   {!mapOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
@@ -206,7 +206,7 @@ function Game(){
 
   {panelOpen&&<div className="fixed inset-x-2 bottom-[84px] top-[60px] z-[85] overflow-y-auto rounded-[1.5rem] border border-white/10 bg-[#080a0c]/95 shadow-2xl backdrop-blur-xl">
    <div className="sticky top-0 z-10 flex gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080a0c]/95 p-2">{PANEL_TABS.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={"shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black "+(tab===id?"bg-emerald-400 text-black":"bg-white/10")}>{label}</button>)}<button onClick={()=>setTab("world")} className="ml-auto shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-black">✕</button></div>
-   {tab==="dashboard"?<div className="p-3"><h2 className="mb-3 text-lg font-black">Your life</h2>{state&&<div className="grid grid-cols-2 gap-2">{STATS.map(([k,l,i])=><Bar key={k} label={l} value={Number(state[k])} icon={i}/>)}</div>}<div className="mt-3 space-y-2"><Action icon={Home} title="Enter furnished home" sub={tier} onClick={()=>setHomeSceneOpen(true)}/><Action icon={BriefcaseBusiness} title="Career ladder" sub="Server-timed shifts · build your skills and income" onClick={()=>{setNeedsTab("Career");setNeedsOpen(true);}}/></div></div>
+   {tab==="dashboard"?<div className="p-3"><h2 className="mb-3 text-lg font-black">Your life</h2>{state&&<div className="grid grid-cols-2 gap-2">{STATS.map(([k,l,i])=><Bar key={k} label={l??""} value={Number(state[k])} icon={i}/>)}</div>}<div className="mt-3 space-y-2"><Action icon={Home} title="Enter furnished home" sub={tier??"Starter housing"} onClick={()=>setHomeSceneOpen(true)}/><Action icon={BriefcaseBusiness} title="Career ladder" sub="Server-timed shifts · build your skills and income" onClick={()=>{setNeedsTab("Career");setNeedsOpen(true);}}/></div></div>
    :tab==="market"?<MarketPanel onRefresh={refresh}/>
    :tab==="trading"?<TradingPanel onRefresh={refresh}/>
    :tab==="social"?<div className="p-3"><SocialFeed/></div>

@@ -22,14 +22,14 @@ export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
 
 const PAVE=.14;      // height of the pavement above the ground
-const pick=<T,>(arr:T[],seed:number)=>arr[seed%arr.length];
+const pick=<T,>(arr:[T,...T[]],seed:number)=>arr[seed%arr.length]!;
 
 
 class GlbBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{
- state={failed:false};
+ override state={failed:false};
  static getDerivedStateFromError(){return{failed:true};}
- componentDidCatch(error:Error){console.warn("3D model failed to load; using generated geometry instead.",error);}
- render(){return this.state.failed?this.props.fallback:this.props.children;}
+ override componentDidCatch(error:Error){console.warn("3D model failed to load; using generated geometry instead.",error);}
+ override render(){return this.state.failed?this.props.fallback:this.props.children;}
 }
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ function paintCar(model:THREE.Object3D,color:string,file:string){
   const mesh=o as THREE.Mesh;
   if(!mesh.isMesh)return;
   meshes++;
-  const pickMat=(m:THREE.Material)=>BODY_MATERIALS.has(m.name)?set.body:m.name==="DarkOrange"?set.shade:set[m.name]??set.Grey;
+  const pickMat=(m:THREE.Material)=>(BODY_MATERIALS.has(m.name)?set["body"]:m.name==="DarkOrange"?set["shade"]:set[m.name]??set["Grey"])??m;
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(pickMat):pickMat(mesh.material);
   mesh.castShadow=true;
  });
@@ -189,25 +189,25 @@ function Traffic({lite=false}:{lite?:boolean}){
   sim.step(dt,clock.elapsedTime);
   for(const c of sim.cars){const g=refs.current[c.id];if(!g)continue;const p=sim.pose(c);g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;}
  });
- const fileOf=(c:Car):CarFile|null=>lite?null:c.kind==="danfo"?"Taxi":c.kind==="suv"?"SUV":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]:null;
+ const fileOf=(c:Car):CarFile|null=>lite?null:c.kind==="danfo"?"Taxi":c.kind==="suv"?"SUV":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]??null:null;
  return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}><Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={c.kind==="danfo"?.95:.9}/></group>)}</group>;
 }
-const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"];
-const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"];
-const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"];
-const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"];
-const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"];
+const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"] as [string,...string[]];
+const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"] as [string,...string[]];
+const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"] as [string,...string[]];
+const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"] as [string,...string[]];
+const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"] as [string,...string[]];
 type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean;gender:"male"|"female"};
 const WALKERS:Walker[]=(()=>{
  const out:Walker[]=[];
  const side=EDGES.filter(e=>e.sidewalk&&e.poly.len>30&&e.kind!=="flyover");
  const jam=EDGES.filter(e=>e.jam&&e.poly.len>30);
  for(let i=0;i<16;i++){
-  const e=side[(i*5+2)%side.length];
+  const e=side[(i*5+2)%side.length];if(!e)continue;
   out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false,gender:i%2===0?"female":"male"});
  }
  for(let i=0;i<6&&jam.length;i++){
-  const e=jam[i%jam.length];
+  const e=jam[i%jam.length];if(!e)continue;
   out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true,gender:i%2===0?"female":"male"});
  }
  return out;
@@ -251,15 +251,15 @@ function People({lite}:{lite:boolean}){
 // wrappers, head ties, baskets and bundles, elders with walking sticks.
 // ---------------------------------------------------------------------------
 type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean;gender:"male"|"female";hair:string};
-const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"];
-const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"];
-const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"];
+const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"] as [string,...string[]];
+const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"] as [string,...string[]];
+const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"] as [string,...string[]];
 const VILLAGERS:Villager[]=(()=>{
  const out:Villager[]=[];
  const lanes=EDGES.filter(e=>e.kind==="dirt"&&e.poly.len>18&&LANDMARKS.some(l=>l.kind==="village"&&nearestOnPoly(e.poly,l.x,l.z).d<l.r+34));
  for(let i=0;i<18&&lanes.length;i++){
-  const e=lanes[i%lanes.length],span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
-  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0,gender:i%2===0?"female":"male",hair:["#171513","#38251d","#5a3325"][i%3]});
+  const e=lanes[i%lanes.length];if(!e)continue;const span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
+  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0,gender:i%2===0?"female":"male",hair:pick(["#171513","#38251d","#5a3325"],i)});
  }
  return out;
 })();
@@ -308,13 +308,13 @@ function MichaelTraffic({lite}:{lite:boolean}){
  const routes=useMemo(()=>MICHAEL_ROADS.filter(r=>r.kind==="arterial"||r.kind==="highway"||r.kind==="street").map(r=>{
   const base=r.points.map(p=>michaelWorldPoint(p[0],p[1]));
   const points=[...base,...base.slice(1,-1).reverse()];
-  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
-  return{points,lengths,total:lengths[lengths.length-1]};
+  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]!+Math.hypot(points[i]![0]-points[i-1]![0],points[i]![1]-points[i-1]![1]));
+  return{points,lengths,total:lengths[lengths.length-1]!};
  }).filter(r=>r.total>30),[]);
- const cars=useMemo(()=>Array.from({length:lite?10:26},(_,i)=>({route:i%routes.length,phase:(i*19.7)%Math.max(1,routes[i%routes.length]?.total??1),speed:5.2+(i%4)*1.25,color:["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b"][i%5]})),[routes,lite]);
+ const cars=useMemo(()=>Array.from({length:lite?10:26},(_,i)=>({route:i%routes.length,phase:(i*19.7)%Math.max(1,routes[i%routes.length]?.total??1),speed:5.2+(i%4)*1.25,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b"],i)})),[routes,lite]);
  const refs=useRef<Array<THREE.Group|null>>([]);
  useFrame(({clock})=>{
-  cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]<d)k++;const a=route.points[k-1],b=route.points[k],span=route.lengths[k]-route.lengths[k-1]||1,t=(d-route.lengths[k-1])/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
+  cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]!<d)k++;const a=route.points[k-1]!,b=route.points[k]!,prev=route.lengths[k-1]!,next=route.lengths[k]!;const span=next-prev||1,t=(d-prev)/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
  });
  return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}>
   <mesh position={[0,.55,0]} castShadow><boxGeometry args={[1.8,.65,3.3]}/><meshStandardMaterial color={car.color} roughness={.48}/></mesh>
@@ -339,7 +339,7 @@ function MichaelAmbientNPCs({lite}:{lite:boolean}){
 }
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
- return <>{spots.map((p,i)=><RoofBoard key={p.id} item={billboards[i]} x={p.x} z={p.z} y={p.floors*2.4+.4}/>)}</>;
+ return <>{spots.map((p,i)=><RoofBoard key={p.id} item={billboards[i]!} x={p.x} z={p.z} y={p.floors*2.4+.4}/>)}</>;
 }
 
 // ---------------------------------------------------------------------------
@@ -349,7 +349,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
  const planRef=useRef<{plan:any;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);
- const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK.danfo;
+ const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK["danfo"]!;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
  const idlePos=useMemo(()=>cityId==="michael_city"?end:walkable(end),[end[0],end[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const startYaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;
@@ -366,9 +366,9 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
     if(cityId==="michael_city"){
-     const from=lastIdle.current,to=end,route=michaelRoute(from,to),cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));
+     const from=lastIdle.current,to=end,route=michaelRoute(from,to),cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]!+Math.hypot(route[i]![0]-route[i-1]![0],route[i]![1]-route[i-1]![1]));
      const len=cum[cum.length-1]||1,total=Math.max(7,Math.min(70,michaelTripSeconds([0,0],[len,0],rideMode??"danfo")));
-     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),d=u*len;let k=1;while(k<cum.length-1&&cum[k]<d)k++;const a=route[k-1],b=route[k],sp=cum[k]-cum[k-1]||1,t=(d-cum[k-1])/sp,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),carVisible=u>.12&&u<.9;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
+     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),d=u*len;let k=1;while(k<cum.length-1&&cum[k]!<d)k++;const a=route[k-1]!,b=route[k]!,sp=cum[k]!-cum[k-1]!||1,t=(d-cum[k-1]!)/sp,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),carVisible=u>.12&&u<.9;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
      planRef.current={plan,t0:clock.elapsedTime};
     }else{
      const from=anchorOfPoint(lastIdle.current);
@@ -442,7 +442,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
   <group ref={ownCar} visible={false}><Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/></group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
-   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
+   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} scale={.8}/>
   </group>
  </>;
 }
@@ -492,7 +492,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
   if(v>.25)faceAngle(g,Math.atan2(dx,dz),dt);
   const w=v>.25;if(w!==walking)setWalking(w);
  });
- return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
+ return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
@@ -511,12 +511,12 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sea/>
   {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
-  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
+  <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
    const [px,pz]=Number.isFinite(Number(p.map_x))&&cityId==="michael_city"?michaelWorldPoint(Number(p.map_x),Number(p.map_y)):[Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius,Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius];
-   return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect} cityId={cityId}/>
+   return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} {...(onPlayerSelect!==undefined?{onSelect:onPlayerSelect}:{})} cityId={cityId}/>
   })}
  </>;
 }
