@@ -607,8 +607,7 @@ export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
  if(eA.oneWay&&dA.dir<0||eB.oneWay&&dB.dir<0){pathCache.set(k,null);return null;}
  const pts:Vec[]=[],ys:number[]=[];
  const add=(list:Vec[],d:DirEdge,t0:number,t1:number)=>{
-  list.forEach((p,i)=>{const t=t0+(t1-t0)*(list.length>1?i/(list.length-1):0);pts.push(p);ys.push(edgeY(d.e,d.dir>0?t:d.e.poly.len-t));});
- };
+   list.forEach((p,i)=>{const t=t0+(t1-t0)*(list.length>1?i/(list.length-1):0);pts.push(p);ys.push(edgeY(d.e,d.dir>0?t:d.e.poly.len-t));}); };
  const tA=laneS(dA,a.s),tB=laneS(dB,b.s);
  const spawn=Math.max(0,tA-34);
  let chain:DirEdge[]=[];
