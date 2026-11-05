@@ -16,7 +16,7 @@ export class Geo{
  pos:number[]=[];nor:number[]=[];col:number[]=[];
  get tris(){return this.pos.length/9;}
  tri(a:number[],b:number[],c:number[],col:RGB){
-  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  const ux=b[0]!-a[0]!,uy=b[1]!-a[1]!,uz=b[2]!-a[2]!,vx=c[0]!-a[0]!,vy=c[1]!-a[1]!,vz=c[2]!-a[2]!;
   let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
   this.pos.push(...a,...b,...c);this.nor.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);this.col.push(...col,...col,...col);
  }
@@ -33,7 +33,7 @@ export const rot=(yaw:number)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return(lx:
 export function box(cx:number,y0:number,cz:number,w:number,h:number,d:number,yaw:number,col:RGB,topCol?:RGB,g?:Geo){
  g=g??chunkAt(cx,cz);const R=rot(yaw),hw=w/2,hd=d/2,y1=y0+h;
  const P=(lx:number,y:number,lz:number)=>{const[a,b]=R(lx,lz);return[cx+a,y,cz+b];};
- const v=[P(-hw,y0,-hd),P(hw,y0,-hd),P(hw,y0,hd),P(-hw,y0,hd),P(-hw,y1,-hd),P(hw,y1,-hd),P(hw,y1,hd),P(-hw,y1,hd)];
+ const v:[number[],number[],number[],number[],number[],number[],number[],number[]]=[P(-hw,y0,-hd),P(hw,y0,-hd),P(hw,y0,hd),P(-hw,y0,hd),P(-hw,y1,-hd),P(hw,y1,-hd),P(hw,y1,hd),P(-hw,y1,hd)];
  g.quad(v[3],v[2],v[6],v[7],shade(col,1));            // +z
  g.quad(v[1],v[0],v[4],v[5],shade(col,.86));          // -z
  g.quad(v[2],v[1],v[5],v[6],shade(col,.93));          // +x
@@ -65,26 +65,26 @@ export function disc(cx:number,y:number,cz:number,r:number,seg:number,col:RGB){
 /** Flat strip between two polylines of equal length at height y(i). */
 export function strip(L:Vec[],R:Vec[],yL:number|number[],yR:number|number[],col:RGB){
  for(let i=1;i<L.length;i++){
-  const y=(a:number|number[],k:number)=>typeof a==="number"?a:a[k];
-  const g=chunkAt((L[i][0]+R[i][0])/2,(L[i][1]+R[i][1])/2);
-  g.quad([L[i-1][0],y(yL,i-1),L[i-1][1]],[R[i-1][0],y(yR,i-1),R[i-1][1]],[R[i][0],y(yR,i),R[i][1]],[L[i][0],y(yL,i),L[i][1]],col);
+  const y=(a:number|number[],k:number):number=>typeof a==="number"?a:a[k]!;
+  const g=chunkAt((L[i]![0]+R[i]![0])/2,(L[i]![1]+R[i]![1])/2);
+  g.quad([L[i-1]![0],y(yL,i-1),L[i-1]![1]],[R[i-1]![0],y(yR,i-1),R[i-1]![1]],[R[i]![0],y(yR,i),R[i]![1]],[L[i]![0],y(yL,i),L[i]![1]],col);
  }
 }
 /** Vertical wall following a polyline. */
 export function wall(P:Vec[],y0:number|number[],y1:number|number[],col:RGB,outward:1|-1){
  for(let i=1;i<P.length;i++){
-  const y=(a:number|number[],k:number)=>typeof a==="number"?a:a[k];
-  const g=chunkAt(P[i][0],P[i][1]);
-  const a=[P[i-1][0],y(y0,i-1),P[i-1][1]],b=[P[i][0],y(y0,i),P[i][1]],c=[P[i][0],y(y1,i),P[i][1]],d=[P[i-1][0],y(y1,i-1),P[i-1][1]];
+  const y=(a:number|number[],k:number):number=>typeof a==="number"?a:a[k]!;
+  const g=chunkAt(P[i]![0],P[i]![1]);
+  const a=[P[i-1]![0],y(y0,i-1),P[i-1]![1]],b=[P[i]![0],y(y0,i),P[i]![1]],c=[P[i]![0],y(y1,i),P[i]![1]],d=[P[i-1]![0],y(y1,i-1),P[i-1]![1]];
   if(outward>0)g.quad(a,b,c,d,col);else g.quad(b,a,d,c,col);
  }
 }
 /** Piece of a polyline between distances s0..s1, resampled. */
 function slicePoly(pts:Vec[],cum:number[],s0:number,s1:number):{p:Vec[];s:number[]}{
  const p:Vec[]=[],ss:number[]=[];
- const at=(s:number)=>{let k=1;while(k<cum.length-1&&cum[k]<s)k++;const u=(s-cum[k-1])/((cum[k]-cum[k-1])||1);return[lerp(pts[k-1][0],pts[k][0],u),lerp(pts[k-1][1],pts[k][1],u)] as Vec;};
+ const at=(s:number)=>{let k=1;while(k<cum.length-1&&cum[k]!<s)k++;const u=(s-cum[k-1]!)/((cum[k]!-cum[k-1]!)||1);return[lerp(pts[k-1]![0],pts[k]![0],u),lerp(pts[k-1]![1],pts[k]![1],u)] as Vec;};
  p.push(at(s0));ss.push(s0);
- for(let i=0;i<pts.length;i++)if(cum[i]>s0+.01&&cum[i]<s1-.01){p.push(pts[i]);ss.push(cum[i]);}
+ for(let i=0;i<pts.length;i++)if(cum[i]!>s0+.01&&cum[i]!<s1-.01){p.push(pts[i]!);ss.push(cum[i]!);}
  p.push(at(s1));ss.push(s1);return{p,s:ss};
 }
 
@@ -96,7 +96,7 @@ export const C={
 };
 const PALETTE=["#e3d5b5","#d9b99d","#cfd8c6","#bfced6","#e8dcc0","#cdbfae","#e7c9bc","#d6d3c8","#f0e6cc","#b9d0b0"].map(hex);
 const ROOFS=["#9b4a35","#8a5a3a","#6e7478","#a7552f","#7c6a58"].map(hex);
-const pick=<T,>(a:T[],n:number)=>a[Math.abs(n)%a.length];
+const pick=<T,>(a:T[],n:number)=>a[Math.abs(n)%a.length]!;
 
 /** Unity Roundabout tower: a masonry landmark shaft with a clock band, a public deck and a gold crown. */
 function tower(x:number,z:number){
@@ -116,7 +116,7 @@ function tower(x:number,z:number){
 // ---- terrain --------------------------------------------------------------------------------
 function terrain(){
  const step=4,N=Math.round(WORLD.half*2/step),H:number[][]=[];
- for(let i=0;i<=N;i++){H.push([]);for(let j=0;j<=N;j++)H[i].push(terrainHeight(-WORLD.half+i*step,-WORLD.half+j*step));}
+ for(let i=0;i<=N;i++){H.push([]);for(let j=0;j<=N;j++)H[i]!.push(terrainHeight(-WORLD.half+i*step,-WORLD.half+j*step));}
  const colAt=(x:number,z:number,h:number):RGB=>{
   if(h<-.5)return C.bed;
   const sc=shoreC(x,z);
@@ -129,7 +129,7 @@ function terrain(){
  };
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   const x0=-WORLD.half+i*step,z0=-WORLD.half+j*step;
-  const hs=[H[i][j],H[i+1][j],H[i+1][j+1],H[i][j+1]];
+  const hs=[H[i]![j]!,H[i+1]![j]!,H[i+1]![j+1]!,H[i]![j+1]!];
   if(hs.every(h=>h<-3.2))continue;                           // deep sea: the water plane is enough
   const col=colAt(x0+step/2,z0+step/2,(hs[0]+hs[1]+hs[2]+hs[3])/4);
   const g=chunkAt(x0+step/2,z0+step/2);
@@ -142,7 +142,7 @@ function terrain(){
 function roads(){
  for(const e of EDGES){
   const half=e.width/2,top=e.kind==="flyover"||e.kind==="bridge";
-  const y=e.pts.map((_,i)=>edgeY(e,e.poly.cum[i])+ROAD_Y);
+  const y=e.pts.map((_,i)=>edgeY(e,e.poly.cum[i]!)+ROAD_Y);
   const L=offsetPts(e.pts,-half),R=offsetPts(e.pts,half);
   const col=e.kind==="dirt"?C.dirt:C.road;
   strip(L,R,y,y,col);
