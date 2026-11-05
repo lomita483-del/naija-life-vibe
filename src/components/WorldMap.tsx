@@ -215,7 +215,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
-      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} avatarAnimation={avatarAnimation} rideMode={moving?rideMode:null}/>
+      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
@@ -267,7 +267,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       {mode==="ground"?<Eye size={22}/>:<Footprints size={22}/>}
     </button>}
 
-    {!immersive && <MiniMap embedded={embedded} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode} onRideMode={setRideMode}
+    {!immersive && <MiniMap {...(embedded===undefined?{}:{embedded})} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode==="walk"||rideMode==="car"?"uber":rideMode} onRideMode={setRideMode}
       onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
 
     {!immersive && mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
@@ -310,7 +310,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 export function WorldMap(props:WorldMapProps){
   const[webgl,setWebgl]=useState(true);
   useEffect(()=>setWebgl(webglAvailable()),[]);
-  return webgl?<ThreeMap {...props}/>:<WorldMapFallback player={props.player} onPlayerChange={props.onPlayerChange} immersive={props.immersive}/>;
+  return webgl?<ThreeMap {...props}/>:<WorldMapFallback player={props.player} onPlayerChange={props.onPlayerChange}/>;
 }
 
 export type { Location };
