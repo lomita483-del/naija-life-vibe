@@ -160,7 +160,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
   };
 }
 
-export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => frame(k, MC_SLOTS[k]!, META[k]));
+export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => frame(k, MC_SLOTS[k]!, META[k]!));
 export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug); }
 /** Local->world helper for a landmark frame: local +z is the door direction. */
 export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {

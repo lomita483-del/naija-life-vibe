@@ -50,7 +50,7 @@ describe("Michael City master layout", () => {
   it("round-trips map and world coordinates", () => {
     for (const [x,y] of [[48,8],[83,13],[52,42],[14,70],[56,88]]) {
       const world = michaelWorldPoint(x,y);
-      const map = michaelMapPoint(world[0],world[1]);
+      const map = michaelMapPoint(world[0]!,world[1]!);
       expect(map[0]!).toBeCloseTo(x,5);
       expect(map[1]!).toBeCloseTo(y,5);
     }
