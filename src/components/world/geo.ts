@@ -507,7 +507,7 @@ export function palm(x:number,z:number,s:number,seed:string){
  const lean=(rnd(seed+"l")-.5)*1.2,h=5.5*s;
  cyl(x,0,z,.22*s,.14*s,h,5,hex("#7b5f42"),false);
  const tx=x+lean*.5,tz=z,g=chunkAt(x,z);
- for(let i=0;i<7;i++){const a=i/7*Math.PI*2,ex=tx+Math.cos(a)*3.1*s,ez=tz+Math.sin(a)*3.1*s,m=[tx+Math.cos(a)*1.6*s,h+.5*s,tz+Math.sin(a)*1.6*s];
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2,ex=tx+Math.cos(a)*3.1*s,ez=tz+Math.sin(a)*3.1*s,m:[number,number,number]=[tx+Math.cos(a)*1.6*s,h+.5*s,tz+Math.sin(a)*1.6*s];
   const px=-Math.sin(a)*.55*s,pz=Math.cos(a)*.55*s,col=hex(i%2?"#3f8a45":"#357a3c");
   g.tri([tx,h,tz],[m[0]+px,m[1],m[2]+pz],[ex,h-.9*s,ez],col);g.tri([tx,h,tz],[ex,h-.9*s,ez],[m[0]-px,m[1],m[2]-pz],shade(col,.85));
   g.tri([tx,h,tz],[ex,h-.9*s,ez],[m[0]+px,m[1],m[2]+pz],shade(col,.9));g.tri([tx,h,tz],[m[0]-px,m[1],m[2]-pz],[ex,h-.9*s,ez],shade(col,.8));
@@ -690,7 +690,7 @@ function compound(l:Landmark){
  }
  if(l.kind==="efcc"){
   for(let k=-3;k<=3;k++){const[a,c]=P(k*1.6,-2+4.5);cyl(a,0,c,.34,.34,FLOOR_H*2.6,10,hex("#f1ead8"),false);}
-  {const[a,c]=P(0,-2+4.8);box(a,FLOOR_H*2.6,c,11,.5,1.3,l.yaw,hex("#d8cfb6"));}
+ {const[a,c]=P(0,-2+4.8);box(a,FLOOR_H*2.6,c,11,.5,1.3,l.yaw,hex("#d8cfb6"));}
   for(let k=0;k<3;k++){const[a,c]=P(0,-2+5.6+k*.5);box(a,0,c,8-k,.2*(3-k),.5,l.yaw,hex("#cfc8b4"));}
   for(const s of[-1,1]){const[fx,fz]=P(s*6,l.r*.78);flag(fx,fz,9);}
  }
