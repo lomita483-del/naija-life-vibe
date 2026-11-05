@@ -3,7 +3,7 @@
 import { catmull, clamp, lerp, makePoly, nearestOnPoly, offsetPts, polyAt, rightOf, rnd, type Vec } from "./geom";
 import {
  EDGES, FILLERS, LANDMARKS, MONUMENTS, PLOTS, RAIL, ROUNDABOUTS, RUNWAY, SIDEWALK_W, WORLD, NODES,
- clearFromRoads, edgeY, isLevelLand, shoreC, terrainHeight, riverDist, RIVER_W,
+ clearFromRoads, edgeY, isLevelLand, shoreC, terrainHeight, riverDist, RIVER_W, venueBlocks, blockPose,
  type Edge, type Landmark, type RNode,
 } from "./worldData";
 
@@ -599,6 +599,118 @@ function compounds(){
  }
 }
 
+
+// ---- standalone compounds: university, police, hospital, gym, club, bank, EFCC, restaurant, park -------------------
+const VENUE_COL:Record<string,{wall:string;trim:string;roof:string;pad:string}>={
+ police:{wall:"#d3dae3",trim:"#1f4e8c",roof:"#3a4452",pad:"#5a5f63"},
+ hospital:{wall:"#eef2f3",trim:"#d93b3b",roof:"#b9c4c7",pad:"#9aa3a5"},
+ campus:{wall:"#d9c7a3",trim:"#7b3f2e",roof:"#7a4a38",pad:"#a8b88a"},
+ gym:{wall:"#4b5258",trim:"#f08a24",roof:"#2c3136",pad:"#62666a"},
+ club:{wall:"#2a2438",trim:"#e040c8",roof:"#17131f",pad:"#3a3646"},
+ bank:{wall:"#7da3b8",trim:"#d8dde0",roof:"#5d7f93",pad:"#b7b4aa"},
+ efcc:{wall:"#e5dcc6",trim:"#2f6b3f",roof:"#8f8670",pad:"#b9b3a2"},
+ restaurant:{wall:"#e8c9a0",trim:"#b8452f",roof:"#8a4a35",pad:"#b9ab94"},
+ park:{wall:"#d9d2bf",trim:"#8b6040",roof:"#8a4a35",pad:"#7fb06a"},
+};
+function flag(x:number,z:number,h=9){cyl(x,0,z,.09,.07,h,5,hex("#c9ccce"),false);const g=chunkAt(x,z);
+ for(const[i,c]of [[0,"#1f8a4c"],[1,"#f4f4f0"],[2,"#1f8a4c"]] as [number,string][]){g.quad([x,h-.2-i*.5,z],[x+.6,h-.2-i*.5,z],[x+.6,h-.7-i*.5,z],[x,h-.7-i*.5,z],hex(c));g.quad([x,h-.7-i*.5,z],[x+.6,h-.7-i*.5,z],[x+.6,h-.2-i*.5,z],[x,h-.2-i*.5,z],hex(c));}}
+function parkedCar(x:number,z:number,yaw:number,body:string,stripe?:string){
+ box(x,.1,z,1.9,.75,4.2,yaw,hex(body));box(x,.85,z,1.7,.6,2.2,yaw,hex("#2b3438"));
+ if(stripe){const R=rot(yaw);box(x,.55,z,1.95,.18,4.25,yaw,hex(stripe));void R;}
+}
+function compound(l:Landmark){
+ const col=VENUE_COL[l.kind];if(!col)return;
+ const R=rot(l.yaw),P=(u:number,v:number):[number,number]=>{const[a,b]=R(u,v);return[l.x+a,l.z+b];};
+ const wall=hex(col.wall),trim=hex(col.trim),roof=hex(col.roof);
+ // ground, a kerb and the gate forecourt
+ disc(l.x,.035,l.z,l.r*.98,28,hex(col.pad));
+ if(l.kind!=="park")disc(l.x,.045,l.z,l.r*.62,24,shade(hex(col.pad),.92));
+ {const[gx,gz]=P(0,l.r*.7);box(gx,.05,gz,3.4,.04,l.r*.62,l.yaw,shade(hex(col.pad),1.12));}
+ for(const s of [-1,1]){const[px,pz]=P(s*2.6,l.r*.93);box(px,0,pz,.7,2.6,.7,l.yaw,hex("#d8d4c8"));box(px,2.6,pz,.9,.25,.9,l.yaw,trim);}
+ for(const b of venueBlocks(l)){
+  const q=blockPose(l,b),h=b.floors*FLOOR_H+(b.role==="shed"||b.role==="annex"?.6:0);
+  const base=b.role==="library"?hex("#a8553c"):b.role==="hostel"?hex("#e6d9a8"):b.role==="lecture"?hex("#d8cdb4"):b.role==="shed"?hex("#9aa2a8"):wall;
+  if(b.role==="shed"){ // open vehicle shed on posts
+   box(q.x,2.6,q.z,b.w,.25,b.d,q.yaw,roof);
+   for(const[du,dv]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const[a,c]=R(du*(b.w/2-.3),dv*(b.d/2-.3));box(q.x+a,0,q.z+c,.3,2.6,.3,0,hex("#7b8288"));}
+   continue;
+  }
+  if(b.role==="tower"){ // campus clock tower
+   box(q.x,0,q.z,b.w,h,b.d,q.yaw,hex("#d6c19a"),hex("#a9946c"));
+   for(let i=0;i<4;i++){const a=i*Math.PI/2+q.yaw,tx=q.x+Math.sin(a)*(b.w/2+.02),tz=q.z+Math.cos(a)*(b.d/2+.02);cyl(tx,h-3.2,tz,.9,.9,.12,12,hex("#f4f1e6"),true);}
+   cyl(q.x,h,q.z,b.w*.72,.1,3.2,4,hex("#6e3b2c"),false);return;
+  }
+  box(q.x,0,q.z,b.w,h,b.d,q.yaw,base,hex("#8f8b80"));
+  box(q.x,h,q.z,b.w+.5,.4,b.d+.5,q.yaw,l.kind==="bank"?hex("#aeb7bb"):roof);
+  box(q.x,h-.9,q.z,b.w+.06,.5,b.d+.06,q.yaw,trim);                          // coloured parapet band
+  windows(q.x,q.z,0,b.w,b.d,b.floors,q.yaw,l.id+b.role,true,false);
+ }
+ const m=venueBlocks(l)[0];const mq=m?blockPose(l,m):{x:l.x,z:l.z,yaw:l.yaw};
+ const front=(v:number,u=0):[number,number]=>P(u,v);
+ if(l.kind==="police"){
+  const[fx,fz]=P(0,-3+4.6);box(fx,3.4,fz,9,1.1,.3,l.yaw,trim);                       // POLICE band over the entrance
+  for(const[du,dv,y]of [[-3,0,0],[3,0,0]] as number[][]){const[a,c]=P(du,6+dv);parkedCar(a,c,l.yaw+Math.PI/2*0,y?"#fff":"#f2f4f6","#1f4e8c");}
+  {const[a,c]=P(-9,6);parkedCar(a,c,l.yaw,"#f2f4f6","#1f4e8c");const[a2,c2]=P(9.5,2);parkedCar(a2,c2,l.yaw,"#f2f4f6","#1f4e8c");}
+  {const[a,c]=P(-7,10);flag(a,c,10);}{const[a,c]=P(-9.5,-6);cyl(a,0,c,.18,.1,13,6,hex("#9aa2a8"),false);}   // radio mast
+  const[bx,bz]=P(4.5,l.r*.8);box(bx,0,bz,2.4,1.1,.4,l.yaw,hex("#1f4e8c"));
+ }
+ if(l.kind==="hospital"){
+  const[cx,cz]=front(-4+4.6);box(cx,6.2,cz,1.2,4,.2,l.yaw,hex("#d93b3b"));box(cx,7.6,cz,4,1.2,.2,l.yaw,hex("#d93b3b"));  // red cross
+  box(cx,0,cz,7,3.2,.1,l.yaw,hex("#cfe3e0"));box(cx,3.2,cz+0,8,.3,3,l.yaw,hex("#d93b3b"));                    // ambulance bay canopy
+  {const[a,c]=P(-11,1);const wq=blockPose(l,venueBlocks(l)[1]);disc(wq.x,3*FLOOR_H+.5,wq.z,2.8,16,hex("#444a4d"));box(wq.x-.9,3*FLOOR_H+.52,wq.z,.3,.04,2.6,0,C.white);box(wq.x+.9,3*FLOOR_H+.52,wq.z,.3,.04,2.6,0,C.white);box(wq.x,3*FLOOR_H+.52,wq.z,1.8,.04,.3,0,C.white);void a;void c;}
+  for(const s of[-1,1]){const[a,c]=P(s*6,l.r*.55);parkedCar(a,c,l.yaw,"#f4f4f0","#d93b3b");}
+  for(let i=0;i<4;i++){const[a,c]=P(-12+i*8,l.r*.78);tree(a,c,.85,l.id+"t"+i);}
+ }
+ if(l.kind==="campus"){
+  disc(l.x,.05,l.z,l.r*.34,20,hex("#7fae63"));                                      // central quad lawn
+  for(const[du,dv,w,d]of [[0,0,2.4,l.r*1.5],[0,0,l.r*1.5,2.4]] as number[][]){const[a,c]=P(du,dv);box(a,.06,c,w,.04,d,l.yaw,hex("#e0d8c2"));}
+  {const[a,c]=P(0,0);cyl(a,.06,c,1.8,1.6,.5,12,hex("#cfc8b4"));cyl(a,.5,c,.2,.2,1.6,8,hex("#cfc8b4"),false);disc(a,.5,c,1.6,12,hex("#6fb3c7"));}   // fountain
+  {const[a,c]=P(13,9);const[a2,c2]=P(13,9+4.9);for(let k=-2;k<=2;k++){const[x1,z1]=P(13+k*1.7,9+4.2);cyl(x1,0,z1,.28,.28,FLOOR_H*2,8,hex("#efe9da"),false);}void a;void c;void a2;void c2;}
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.2,[tx,tz]=P(Math.cos(a)*l.r*.78,Math.sin(a)*l.r*.78);if(Math.hypot(Math.cos(a)*l.r*.78,Math.sin(a)*l.r*.78-l.r*.7)<5)continue;tree(tx,tz,.9,l.id+"c"+i);}
+  {const[a,c]=P(-8,-17.5);box(a,.06,c,11,.05,5.5,l.yaw,hex("#c9855a"));box(a,.07,c,10.6,.02,.15,l.yaw,C.white);}   // running track end / courts
+  {const[a,c]=P(4,-20);flag(a,c,12);}
+ }
+ if(l.kind==="gym"){
+  const[a,c]=front(-3+4.2);box(a,3.9,c,10,1.3,.3,l.yaw,trim);
+  const[bx,bz]=P(7,5);box(bx,.06,bz,8,.04,9,l.yaw,hex("#c76a28"));box(bx,.07,bz,7.6,.02,.12,l.yaw,C.white);      // outdoor court
+  for(const s of [-1,1]){const[hx,hz]=P(7,5+s*4.2);cyl(hx,0,hz,.1,.1,3.1,6,hex("#555"),false);box(hx,2.6,hz,.12,.9,1.4,l.yaw,C.white);}
+  for(let i=0;i<3;i++){const[a2,c2]=P(-6+i*1.6,8.5);box(a2,0,c2,.5,1.0,.5,l.yaw,hex("#8b8f92"));}
+ }
+ if(l.kind==="club"){
+  for(const s of[-1,1]){const[a,c]=P(s*5.5,-3+4.7);box(a,.8,c,.4,5,.2,l.yaw,hex("#33e6ff"));}
+  {const[a,c]=front(-3+4.7);box(a,5.6,c,9,.5,.2,l.yaw,hex("#e040c8"));box(a,6.3,c,6,.3,.2,l.yaw,hex("#33e6ff"));}
+  for(const s of[-1,1]){const[a,c]=P(s*2.2,l.r*.6);cyl(a,0,c,.1,.1,1,6,hex("#c9a23a"),false);}
+  {const[a,c]=P(-1.4,l.r*.58);box(a,.9,c,2.8,.06,.06,l.yaw,hex("#7a1030"));}
+  for(let i=0;i<3;i++){const[a,c]=P(-8+i*3.2,l.r*.82);parkedCar(a,c,l.yaw,["#14171a","#c9ccce","#7a1030"][i]);}
+ }
+ if(l.kind==="bank"){
+  const[a,c]=P(0,-2);box(a,0,c,15,2*FLOOR_H,13,l.yaw,hex("#e1e3dc"),hex("#9aa0a2"));
+  windows(a,c,0,15,13,2,l.yaw,l.id+"pod",true,true);
+  for(const s of[-1,1]){const[fx,fz]=P(s*7,l.r*.74);flag(fx,fz,8.5);}
+ }
+ if(l.kind==="efcc"){
+  for(let k=-3;k<=3;k++){const[a,c]=P(k*1.6,-2+4.5);cyl(a,0,c,.34,.34,FLOOR_H*2.6,10,hex("#f1ead8"),false);}
+  {const[a,c]=P(0,-2+4.8);box(a,FLOOR_H*2.6,c,11,.5,1.3,l.yaw,hex("#d8cfb6"));}
+  for(let k=0;k<3;k++){const[a,c]=P(0,-2+5.6+k*.5);box(a,0,c,8-k,.2*(3-k),.5,l.yaw,hex("#cfc8b4"));}
+  for(const s of[-1,1]){const[fx,fz]=P(s*6,l.r*.78);flag(fx,fz,9);}
+ }
+ if(l.kind==="restaurant"){
+  const[a,c]=front(-2+3.9);box(a,2.7,c,10,.14,2.6,l.yaw,trim);
+  for(const s of[-1,1])for(const dv of [-1,1]){const[px,pz]=P(s*4.6,-2+4.9+dv*.9);cyl(px,0,pz,.07,.07,2.7,5,hex("#554632"),false);}
+  for(let i=0;i<4;i++){const u=-4.5+i*3,[tx,tz]=P(u,l.r*.55);cyl(tx,0,tz,.08,.08,1.8,5,hex("#554632"),false);cyl(tx,1.7,tz,1.5,.1,.45,8,hex(["#c0472f","#e0b13d","#3f7fa6","#4a9a5a"][i]),false);cyl(tx,.72,tz,.55,.55,.07,10,hex("#8b6040"));}
+  {const[a2,c2]=P(7.5,-2);const wq=P(0,-2);void a2;void c2;void wq;cyl(P(4.2,-4.6)[0],0,P(4.2,-4.6)[1],.4,.4,5.5,8,hex("#9a9a94"));}   // chimney
+ }
+ if(l.kind==="park"){
+  const[px,pz]=P(-4,2);disc(px,.06,pz,5.2,22,hex("#4f9fc2"));disc(px,.07,pz,4.6,22,hex("#5eb0d1"));          // pond
+  for(const[du,dv,w,d]of [[0,0,2.2,l.r*1.6],[0,-4,l.r*1.5,2]] as number[][]){const[a,c]=P(du,dv);box(a,.07,c,w,.04,d,l.yaw,hex("#e6dcc2"));}
+  {const[a,c]=P(6,-4);box(a,0,c,5,.3,5,l.yaw,hex("#cfc8b4"));box(a,2.8,c,5.8,.25,5.8,l.yaw,hex("#8a4a35"));for(const[du,dv]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const[x1,z1]=P(6+du*2.2,-4+dv*2.2);cyl(x1,.3,z1,.14,.14,2.5,6,hex("#d8d1bf"),false);}}
+  {const[a,c]=P(6,6);for(let k=0;k<3;k++)box(a+k*1.6,0,c,1.2,.9+k*.4,1.2,0,hex(["#e0b13d","#c0472f","#3f7fa6"][k]));cyl(a,0,c+2.2,.08,.08,2.4,5,hex("#888"),false);}   // playground
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.3,rr=l.r*(.55+rnd(l.id+i)*.35),[tx,tz]=P(Math.cos(a)*rr,Math.sin(a)*rr);if(i%4===0)palm(tx,tz,.9,l.id+"p"+i);else tree(tx,tz,.95,l.id+"t"+i);}
+  for(let i=0;i<4;i++){const[a,c]=P(-2+i*2.2,l.r*.32);box(a,.05,c,1.4,.5,.45,l.yaw,hex("#8b6040"));}
+ }
+ void mq;
+}
+
 // ---- lamps ---------------------------------------------------------------------------------
 function lamps(){
  for(const e of EDGES){
@@ -621,6 +733,7 @@ export function buildWorldGeo():Chunk[]{
   if(l.kind==="stadium")stadium(l);else if(l.kind==="airport")airport(l);else if(l.kind==="refinery")refinery(l);
   else if(l.kind==="station")station(l);else if(l.kind==="bus")bus(l);else if(l.kind==="gas")gas(l);
   else if(l.kind==="beach")beach(l);else if(l.kind==="village"){village(l);if(l.id==="v_fish")fishing(l);}
+  else compound(l);
  }
  churchMosque();trees();lamps();
  built=[...chunks.entries()].map(([key,g])=>{
