@@ -40,12 +40,12 @@ export function StadiumRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>v
   </group>)}
   {/* four grandstands with coloured seat tiers, roofs and a players tunnel */}
   {[0,1,2,3].map(i=><group key={"s"+i} rotation={[0,i*Math.PI/2,0]}>
-   {[0,1,2].map(t=><mesh key={t} position={[0,.5+t*.95,(i%2?16.6:10.8)+t*1.6]} castShadow receiveShadow><boxGeometry args={[i%2?21:31,.95,1.6]}/><meshStandardMaterial color={["#c43b34","#2c5ea8","#e0b13d","#2f8f5b"][(i+t)%4]}/></mesh>)}
+   {[0,1,2].map(t=><mesh key={t} position={[0,.5+t*.95,(i%2?16.6:10.8)+t*1.6]} castShadow receiveShadow><boxGeometry args={[i%2?21:31,.95,1.6]}/><meshStandardMaterial color={["#c43b34","#2c5ea8","#e0b13d","#2f8f5b"][(i+t)%4]!}/></mesh>)}
    <mesh position={[0,5.8,(i%2?18.9:13.1)]} rotation={[-.14,0,0]}><boxGeometry args={[i%2?21.6:31.6,.18,6.4]}/><meshStandardMaterial color="#cfd6da"/></mesh>
    {i===0&&<mesh position={[0,1.3,10]}><boxGeometry args={[4,2.6,1.2]}/><meshStandardMaterial color="#23282b"/></mesh>}
   </group>)}
   {/* corner floodlights and the scoreboard */}
-  {[[-17,-13],[17,-13],[-17,13],[17,13]].map(([x,z],i)=><group key={"f"+i} position={[x,0,z]}>
+  {[[-17,-13],[17,-13],[-17,13],[17,13]] as const).map(([x,z],i)=><group key={"f"+i} position={[x,0,z]}>
    <mesh position={[0,5.5,0]}><cylinderGeometry args={[.16,.22,11,6]}/><meshStandardMaterial color="#8f959a"/></mesh>
    <mesh position={[0,11.2,0]} rotation={[0,Math.atan2(-x,-z),0]}><boxGeometry args={[3.4,1.6,.3]}/><meshStandardMaterial color="#fff6c9" emissive="#fff6c9" emissiveIntensity={.6}/></mesh>
   </group>)}
@@ -89,7 +89,7 @@ export function ClubRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void
  const tiles=Array.from({length:16},(_,i)=>i);
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color="#171b24"/></mesh>
-  {tiles.map(i=><mesh key={i} position={[-3.75+(i%4)*2.5,.015,-2.1+Math.floor(i/4)*1.4]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[2.35,1.3]}/><meshStandardMaterial color={["#213c43","#3a2850","#23483d","#44304a"][i%4]} emissive={["#173b44","#2d1640","#16432d","#32193d"][i%4]} emissiveIntensity={.8}/></mesh>)}
+  {tiles.map(i=><mesh key={i} position={[-3.75+(i%4)*2.5,.015,-2.1+Math.floor(i/4)*1.4]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[2.35,1.3]}/><meshStandardMaterial color={["#213c43","#3a2850","#23483d","#44304a"][i%4]!} emissive={["#173b44","#2d1640","#16432d","#32193d"][i%4]!} emissiveIntensity={.8}/></mesh>)}
   {/* raised DJ stage and decks */}
   <mesh position={[0,.28,-6]}><boxGeometry args={[7, .55, 1.8]}/><meshStandardMaterial color="#272d35"/></mesh>
   <mesh position={[0,.78,-6]}><boxGeometry args={[4.2,.45,1.1]}/><meshStandardMaterial color="#0b1014" metalness={.5}/></mesh>
@@ -135,7 +135,7 @@ function BungalowShell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,
   {[-5.5,5.5].map(x=><group key={"gatepost"+x} position={[x,0,22]}><mesh position={[0,1.1,0]} castShadow><boxGeometry args={[.35,2.2,.35]}/><meshStandardMaterial color="#8a704e"/></mesh><mesh position={[0,2.25,0]}><boxGeometry args={[.55,.16,.55]}/><meshStandardMaterial color="#d8bd73" metalness={.4}/></mesh></group>)}
   <group position={[0,1.05,22]}><mesh position={[-2.3,0,0]} rotation={[0,0,.05]}><boxGeometry args={[4.6,.12,.12]}/><meshStandardMaterial color="#333a36" metalness={.5}/></mesh><mesh position={[2.3,0,0]} rotation={[0,0,-.05]}><boxGeometry args={[4.6,.12,.12]}/><meshStandardMaterial color="#333a36" metalness={.5}/></mesh>{Array.from({length:12},(_,i)=><mesh key={i} position={[-4.35+i*.79,0,.02]}><boxGeometry args={[.07,1.7,.08]}/><meshStandardMaterial color="#333a36" metalness={.5}/></mesh>)}</group>
   {/* Compound landscaping: trimmed hedges, flower beds, palms and warm garden lights. */}
-  {[-14,-10,0,4,14].map((x,i)=><group key={"garden"+i} position={[x,0,19.5]}><mesh position={[0,.35,0]}><boxGeometry args={[2.5,.7,1.1]}/><meshStandardMaterial color="#315d38"/></mesh>{[-.7,0,.7].map((dx,j)=><mesh key={j} position={[dx,.78,0]}><sphereGeometry args={[.24,8,6]}/><meshStandardMaterial color={["#d76b78","#f1cf70","#e6e0d2"][(i+j)%3]}/></mesh>)}</group>)}
+  {[-14,-10,0,4,14].map((x,i)=><group key={"garden"+i} position={[x,0,19.5]}><mesh position={[0,.35,0]}><boxGeometry args={[2.5,.7,1.1]}/><meshStandardMaterial color="#315d38"/></mesh>{[-.7,0,.7].map((dx,j)=><mesh key={j} position={[dx,.78,0]}><sphereGeometry args={[.24,8,6]}/><meshStandardMaterial color={["#d76b78","#f1cf70","#e6e0d2"][(i+j)%3]!}/></mesh>)}</group>)}
   {[-14,-7,7,14].map(x=><group key={"tree"+x} position={[x,0,17]}><mesh position={[0,.8,0]}><cylinderGeometry args={[.35,.5,1.6,8]}/><meshStandardMaterial color="#8b6545"/></mesh><mesh position={[0,2.15,0]}><sphereGeometry args={[1.45,10,8]}/><meshStandardMaterial color="#397347"/></mesh><mesh position={[0,3.1,0]}><sphereGeometry args={[.85,9,7]}/><meshStandardMaterial color="#4b8b4c"/></mesh></group>)}
   {[-16,16].map(x=><group key={"yardlight"+x} position={[x,0,14]}><mesh position={[0,1.3,0]}><cylinderGeometry args={[.06,.09,2.6,8]}/><meshStandardMaterial color="#333a36"/></mesh><mesh position={[0,2.65,0]}><sphereGeometry args={[.18,10,8]}/><meshStandardMaterial color="#ffe1a1" emissive="#ffe1a1" emissiveIntensity={1.1}/></mesh><pointLight position={[0,2.5,0]} intensity={.55} distance={7} color="#ffdca0"/></group>)}
   <mesh position={[0,.18,11.5]}><boxGeometry args={[3,.36,1.1]}/><meshStandardMaterial color="#d7c8aa"/></mesh>
@@ -143,12 +143,12 @@ function BungalowShell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,
  </group>;
 }
 function Shell({tier,onFloorClick,layout}:{tier:number;onFloorClick?:(x:number,z:number)=>void;layout?:"home"|"public"}){
- if(layout==="home")return <BungalowShell tier={tier} onFloorClick={onFloorClick}/>;
+ if(layout==="home")return <BungalowShell tier={tier} {...(onFloorClick?{onFloorClick}:{})}/>;
  const palette=tier>=3?["#d7d1c5","#76523a","#e9e2d5"]:tier===2?["#c8b99f","#795b40","#ded1bd"]:["#b9a78d","#66452f","#c9b99f"];
  return <group>
-  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color={palette[0]}/></mesh>
-  {[[0,7.4,19,.18],[0,-7.4,19,.18],[-9.4,0,.18,15],[9.4,0,.18,15]].map(([x,z,w,d],i)=><mesh key={i} position={[x,1.6,z]}><boxGeometry args={[w,3.2,d]}/><meshStandardMaterial color={palette[1]}/></mesh>)}
-  <mesh position={[0,3.15,0]}><boxGeometry args={[18.8,.12,14.8]}/><meshStandardMaterial color={palette[2]} transparent opacity={.35} side={THREE.BackSide}/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color={palette[0]!}/></mesh>
+  {[[0,7.4,19,.18],[0,-7.4,19,.18],[-9.4,0,.18,15],[9.4,0,.18,15]] as const).map(([x,z,w,d],i)=><mesh key={i} position={[x,1.6,z]}><boxGeometry args={[w,3.2,d]}/><meshStandardMaterial color={palette[1]!}/></mesh>)}
+  <mesh position={[0,3.15,0]}><boxGeometry args={[18.8,.12,14.8]}/><meshStandardMaterial color={palette[2]!} transparent opacity={.35} side={THREE.BackSide}/></mesh>
   {/* rug, sofa and coffee table so the room reads as a lived-in home */}
   <mesh position={[0,.0,.8]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[5,3.2]}/><meshStandardMaterial color={tier>=3?"#8a5a44":"#6b4a3a"}/></mesh>
   <mesh position={[0,.45,2.2]}><boxGeometry args={[3.4,.9,1.1]}/><meshStandardMaterial color="#526c58"/></mesh>
@@ -177,5 +177,5 @@ function Furniture({item,onSelect,active,interactive}:{item:InteriorObject;onSel
 
 export function InteriorRoom({tier,selected,onSelect,onFloorClick,interactive=true,layout="public"}:{tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public"}){
  const objects=layout==="home"?INTERIOR_OBJECTS:INTERIOR_OBJECTS.map(o=>({...o,position:PUBLIC_INTERIOR_POSITIONS[o.id]}));
- return <group><Shell tier={tier} layout={layout} onFloorClick={onFloorClick}/>{objects.map(o=><Furniture key={o.id} item={o} onSelect={onSelect} active={selected===o.id} interactive={interactive}/>)}</group>;
+ return <group><Shell tier={tier} layout={layout} {...(onFloorClick?{onFloorClick}:{})}/>{objects.map(o=><Furniture key={o.id} item={o} {...(onSelect?{onSelect}:{})} active={selected===o.id} interactive={interactive}/>)}</group>;
 }
