@@ -19,6 +19,14 @@ export async function getHustleState(){const{data,error}=await db.rpc("get_lagos
 export async function tickHustle(){const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
 export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
 export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
+export type CityTransportMode="flight"|"transit"|"train";
+export type CityTransportBooking={booking_id:string;mode:CityTransportMode;fare:number;eta_minutes:number;origin_city_id:string;destination_city_id:string;destination_location_id:string;already_booked:boolean};
+export async function bookCityTransport(destinationCityId:"oasis"|"michael_city",mode:CityTransportMode,requestId?:string){
+ const request=requestId??(typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2));
+ const{data,error}=await db.rpc("book_city_transport",{_destination_city_id:destinationCityId,_mode:mode,_request_id:request});
+ if(error)throw asError(error);
+ return data as CityTransportBooking;
+}
 export async function getLagosLeaderboard(){const{data,error}=await db.rpc("lagos_forbes_leaderboard");if(error)throw error;return(data??[]) as LeaderboardRow[];}
 export async function getLagosBillboards(){const{data,error}=await db.rpc("lagos_hustle_billboards");if(error)throw error;return(data??[]) as Billboard[];}
 export async function sendLagosChat(playerId:string,displayName:string,message:string,locationId?:string|null){const clean=message.trim().slice(0,300);if(!clean)return;const{error}=await db.from("lagos_hustle_chat").insert({player_id:playerId,display_name:displayName,message:clean,location_id:locationId??null});if(error)throw error;}
@@ -56,8 +64,6 @@ export type ActivityStart={action:string;duration_seconds:number;ready_at:string
 export async function beginHomeAction(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_home_action",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
 export async function cancelHomeAction(){const{data,error}=await db.rpc("lagos_hustle_cancel_home_action");if(error)throw asError(error);return data as {cancelled:boolean};}
 export async function beginWorkShift(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_work_shift",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
-export async function beginVenueActivity(action:string){const{data,error}=await db.rpc("lagos_hustle_begin_venue_activity",{_action:action});if(error)throw asError(error);return data as ActivityStart;}
-export async function completeVenueActivity(action:string){const{data,error}=await db.rpc("lagos_hustle_complete_venue_activity",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
 export async function cancelWorkShift(){const{data,error}=await db.rpc("lagos_hustle_cancel_work_shift");if(error)throw asError(error);return data as {cancelled:boolean};}
 export type WorkStatus={active:boolean;action?:string;duration_seconds?:number;seconds_left?:number;cooldown_seconds:number};
 export async function getWorkStatus(){const{data,error}=await db.rpc("lagos_hustle_work_status");if(error)throw asError(error);return(data??{active:false,cooldown_seconds:0}) as WorkStatus;}
@@ -90,3 +96,43 @@ export async function getBillboards(locationId?:string){let q=db.from("billboard
 export async function offerPlayerTrade(buyerId:string,inventoryId:string,price:number){const{data,error}=await db.rpc("lagos_offer_trade",{_buyer:buyerId,_inventory:inventoryId,_price:Math.floor(price)});if(error)throw error;return data;}
 export async function resolvePlayerTrade(tradeId:string,accept:boolean){const{data,error}=await db.rpc("lagos_resolve_trade",{_trade:tradeId,_accept:accept});if(error)throw error;return data;}
 export async function getIncomingTrades(){const u=(await db.auth.getUser()).data.user; if(!u)return[];const{data,error}=await db.from("trades").select("*").eq("buyer_id",u.id).eq("status","pending").order("created_at",{ascending:false});if(error)throw error;return data??[];}
+
+
+export type VenueGroupKind = "gym" | "football" | "club";
+export type VenueGroupSession = {
+  session_id: string;
+  kind: VenueGroupKind;
+  ready_at: string;
+  participant_count: number;
+  host_name: string;
+  joined: boolean;
+};
+export async function getVenueGroupSessions(locationId:string,kind:VenueGroupKind){
+  const{data,error}=await db.rpc("lagos_venue_group_list",{_location_id:locationId,_kind:kind});
+  if(error)throw asError(error);
+  return (data??[]) as VenueGroupSession[];
+}
+export async function startVenueGroupSession(locationId:string,kind:VenueGroupKind){
+  const{data,error}=await db.rpc("lagos_venue_group_start",{_location_id:locationId,_kind:kind});
+  if(error)throw asError(error);
+  return data as {session_id:string;kind:VenueGroupKind;ready_at:string;participant_count:number};
+}
+export async function joinVenueGroupSession(sessionId:string){
+  const{data,error}=await db.rpc("lagos_venue_group_join",{_session_id:sessionId});
+  if(error)throw asError(error);
+  return data as {session_id:string;kind:VenueGroupKind;ready_at:string;participant_count:number};
+}
+export async function completeVenueGroupSession(sessionId:string){
+  const{data,error}=await db.rpc("lagos_venue_group_complete",{_session_id:sessionId});
+  if(error)throw asError(error);
+  return data as {completed:boolean;already_completed?:boolean;expired?:boolean;kind?:VenueGroupKind;participant_count:number;eligible_participants?:number;total_participants?:number};
+}
+
+export type PlayerJobStatus={hired:boolean;job:null|{code:string;title:string;base_pay:number;workplace_location_id:string|null;city_id:string};shift:null|{id:string;status:string;started_at:string;scheduled_end_at:string;seconds_worked:number;payout:number;scene_count:number};local_time:string;eligible_window:boolean;already_today:boolean};
+export async function getPlayerJobStatus(){const{data,error}=await db.rpc("lagos_job_status");if(error)throw asError(error);return data as PlayerJobStatus;}
+export async function hirePlayerJob(code:string){const{data,error}=await db.rpc("lagos_hire_job",{_job_code:code});if(error)throw asError(error);return data;}
+export async function startPlayerJobShift(){const{data,error}=await db.rpc("lagos_job_start_shift");if(error)throw asError(error);return data as {started:boolean;shift_id:string;job_code:string;job_title:string;workplace_location_id:string;workplace_name:string;home_location_id:string|null;started_at:string;scheduled_end_at:string;duration_seconds:number;base_pay:number;cross_city_commute?:boolean;eta_seconds?:number};}
+export async function arriveAtPlayerJob(locationId:string){const{data,error}=await db.rpc("lagos_job_arrive_at_work",{_location_id:locationId});if(error)throw asError(error);return data as {arrived:boolean;location_id:string};}
+export async function skipPlayerJobToday(){const{data,error}=await db.rpc("lagos_job_skip_today");if(error)throw asError(error);return data;}
+export async function completePlayerJobInteraction(choice:"careful"|"quick"|"collaborate"){const{data,error}=await db.rpc("lagos_job_interaction",{_choice:choice});if(error)throw asError(error);return data;}
+export async function endPlayerJobShift(early:boolean){const{data,error}=await db.rpc("lagos_job_end_shift",{_early:early});if(error)throw asError(error);return data as {ended:boolean;seconds_worked:number;payout:number;full_pay:number;returned_home:string|null;home_name:string|null;cross_city_return?:boolean;return_terminal_name?:string|null;status:string};}

@@ -4,6 +4,7 @@ import {
   Minus, Navigation, Plus, ShoppingBag, Sparkles, Utensils, Waves, X
 } from "lucide-react";
 import { getLocations, getMyPlayer, formatNaira, travelTo, watchOnlinePlayers, type Location, type Player } from "@/lib/game";
+import { MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
 type Point = { x: number; y: number };
 
@@ -32,7 +33,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function regionOf(location: Location) {
-  return String(location.region ?? location.zone ?? location.district ?? "Oasis City");
+  return String(location.region ?? location.zone ?? location.district ?? (String(location.city_id ?? "oasis") === "michael_city" ? "Michael City" : "Oasis City"));
 }
 
 function actionFor(location: Location) {
@@ -74,17 +75,23 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
     return watchOnlinePlayers(player.id, setOnline);
   }, [player.id]);
 
+  // The fallback renderer must follow the same active-city rule as the 3D scene.
+  // Previously it always painted /map-base.webp (Oasis City) and showed every city's pins.
+  const currentLocation = locations.find((location) => String(location.id) === String(player.location_id)) ?? null;
+  const cityId = String(currentLocation?.city_id ?? "oasis");
+  const cityLocations = useMemo(
+    () => locations.filter((location) => String(location.city_id ?? "oasis") === cityId),
+    [locations, cityId],
+  );
   const regions = useMemo(() => {
-    const values = Array.from(new Set(locations.map(regionOf).filter(Boolean)));
+    const values = Array.from(new Set(cityLocations.map(regionOf).filter(Boolean)));
     return ["All", ...values];
-  }, [locations]);
+  }, [cityLocations]);
 
   const visibleLocations = useMemo(
-    () => region === "All" ? locations : locations.filter((location) => regionOf(location) === region),
-    [locations, region],
+    () => region === "All" ? cityLocations : cityLocations.filter((location) => regionOf(location) === region),
+    [cityLocations, region],
   );
-
-  const currentLocation = locations.find((location) => location.id === player.location_id) ?? null;
 
   const panTo = (location: Location | null) => {
     if (!location || !viewportRef.current) return;
@@ -209,7 +216,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage: imageReady ? "url('/map-base.webp')" : undefined,
+            backgroundImage: cityId === "michael_city" ? "linear-gradient(180deg,#2588b8 0%,#17658f 100%)" : imageReady ? "url('/map-base.webp')" : undefined,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
@@ -219,7 +226,16 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
           }}
           onError={() => setImageReady(false)}
         >
-          {!imageReady && <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,#3c633d,#101910)] text-center"><div><MapPin size={42} className="mx-auto text-emerald-300" /><p className="mt-3 font-black">Upload <span className="text-emerald-300">map-base.webp</span> to the public folder</p><p className="mt-1 text-xs text-white/45">The map viewer is ready; this is only a temporary fallback.</p></div></div>}
+          {!imageReady && cityId !== "michael_city" && <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,#3c633d,#101910)] text-center"><div><MapPin size={42} className="mx-auto text-emerald-300" /><p className="mt-3 font-black">Upload <span className="text-emerald-300">map-base.webp</span> to the public folder</p><p className="mt-1 text-xs text-white/45">The map viewer is ready; this is only a temporary fallback.</p></div></div>}
+          {cityId === "michael_city" && <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Michael City road map">
+            <defs><linearGradient id="michaelLand" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stopColor="#a9cf80"/><stop offset="1" stopColor="#6eaa66"/></linearGradient></defs>
+            <path d="M 12,4 L 88,3 L 96,10 L 99,25 L 98,45 L 100,61 L 96,83 L 87,96 L 62,99 L 35,97 L 12,91 L 3,77 L 2,57 L 4,37 L 5,17 Z" fill="url(#michaelLand)" stroke="#e7d4a0" strokeWidth="1.2"/>
+            <path d="M 0,25 L 5,20 L 12,18 L 16,22 L 17,29 L 14,36 L 8,39 L 2,35 Z" fill="#85bb72" stroke="#e7d4a0" strokeWidth="1"/>
+            {MICHAEL_ROADS.map(road => <polyline key={road.id} points={road.points.map(([x,y])=>`${x},${y}`).join(" ")} fill="none" stroke={road.kind==="highway"?"#4b5054":road.kind==="bridge"?"#b9a77d":"#555b5d"} strokeWidth={road.kind==="highway"?2.5:road.kind==="arterial"?1.7:road.kind==="bridge"?1.35:1.05} strokeLinecap="round" strokeLinejoin="round"/> )}
+            {MICHAEL_ROADS.map(road => <polyline key={road.id+"-mark"} points={road.points.map(([x,y])=>`${x},${y}`).join(" ")} fill="none" stroke="#e9e4d3" strokeWidth={road.kind==="highway"?.35:road.kind==="arterial"?.28:.18} strokeDasharray="1.2 1.1" strokeLinecap="round"/> )}
+            <circle cx="52" cy="51" r="6.4" fill="#78b36c" stroke="#51585a" strokeWidth="1.4"/><circle cx="52" cy="51" r="4.9" fill="none" stroke="#f1e9d5" strokeWidth=".5"/>
+            <path d="M 18,29 L 7,28" stroke="#555b5d" strokeWidth="2.4"/><path d="M 18,29 L 7,28" stroke="#eee5d2" strokeWidth=".3" strokeDasharray="1 1"/>
+          </svg>}
           <div className="absolute inset-0 bg-black/[.04]" />
           {visibleLocations.map((location, index) => {
             const Icon = iconMap[String(location.icon ?? "")] ?? MapPin;
@@ -255,7 +271,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-between gap-2 p-3 sm:p-5">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-2 shadow-xl backdrop-blur-xl">
-          <span className="text-lg">◷</span><span className="text-sm font-black">{timeText}</span>
+          <span className="text-lg">◷</span><span className="text-sm font-black">{timeText}</span><span className="mx-1 rounded-full bg-emerald-500/20 px-2 py-1 text-[9px] font-black tracking-wide text-emerald-200">{cityId === "michael_city" ? "MICHAEL CITY" : "OASIS CITY"}</span>
           <span className="mx-1 h-5 w-px bg-white/15" />
           <span className="text-lg">😄</span><span className="text-sm font-black">{mood >= 80 ? "Very Happy" : mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Low"}</span>
         </div>
@@ -283,7 +299,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
                 <h2 className="truncate text-base font-black">{selected.name}</h2>
                 <button type="button" onClick={() => setSelected(null)} className="rounded-full p-1 text-white/50"><X size={18} /></button>
               </div>
-              <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{selected.description || "Explore this part of Oasis City and discover what is happening nearby."}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{selected.description || `Explore this part of ${cityId === "michael_city" ? "Michael City" : "Oasis City"} and discover what is happening nearby.`}</p>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">

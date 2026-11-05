@@ -15,6 +15,8 @@ import { buildWorldGeo } from "@/components/world/geo";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput } from "@/components/world/playerPos";
+import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
+import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -120,15 +122,15 @@ function RoofBoard({item,x,z,y}:{item:Billboard;x:number;z:number;y:number}){
 // (see world/geo.ts); each chunk is culled and shadow-culled on its own.
 // ---------------------------------------------------------------------------
 const worldMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,side:THREE.DoubleSide});
-function StaticWorld({lite}:{lite:boolean}){
- const meshes=useMemo(()=>buildWorldGeo().map(c=>{
+function StaticWorld({lite,cityId}:{lite:boolean;cityId:string}){
+ const meshes=useMemo(()=> (cityId==="michael_city"?buildMichaelCityGeo():buildWorldGeo()).map(c=>{
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.BufferAttribute(c.pos,3));
   g.setAttribute("normal",new THREE.BufferAttribute(c.nor,3));
   g.setAttribute("color",new THREE.BufferAttribute(c.col,3));
   g.computeBoundingSphere();
   return{key:c.key,g};
- }),[]);
+ }),[cityId]);
  useEffect(()=>()=>meshes.forEach(m=>m.g.dispose()),[meshes]);
  return <group>{meshes.map(m=><mesh key={m.key} geometry={m.g} material={worldMat} castShadow={!lite} receiveShadow={!lite}/>)}</group>;
 }
@@ -195,18 +197,18 @@ const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"];
 const NPC_TOPS=["#c0392b","#2c6fbb","#e8e1d0","#2f8f5b","#f2b632","#6b3fa0","#1f2933","#d6568b","#e07b39","#3f7f8c"];
 const NPC_BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c","#6a5a3a"];
 const NPC_SHOES=["#1c1b1a","#f2f2f2","#5a3b25","#2c3e66"];
-type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean};
+type Walker={id:number;edge:Edge;side:1|-1;s0:number;span:number;speed:number;phase:number;pause:number;hair:string;skin:string;top:string;bottom:string;shoes:string;scale:number;hawker:boolean;gender:"male"|"female"};
 const WALKERS:Walker[]=(()=>{
  const out:Walker[]=[];
  const side=EDGES.filter(e=>e.sidewalk&&e.poly.len>30&&e.kind!=="flyover");
  const jam=EDGES.filter(e=>e.jam&&e.poly.len>30);
  for(let i=0;i<16;i++){
   const e=side[(i*5+2)%side.length];
-  out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false});
+  out.push({id:i,edge:e,side:i%2?1:-1,s0:e.trimA+4+(hash("w"+i)%100)/100*Math.max(1,e.poly.len-e.trimA-e.trimB-30),span:24,speed:1.1+(i%4)*.18,phase:i*3.1,pause:3+i%4,hair:pick(NPC_HAIR,i),skin:pick(NPC_SKIN,i+2),top:pick(NPC_TOPS,i*3+1),bottom:pick(NPC_BOTTOMS,i*5+2),shoes:pick(NPC_SHOES,i*2),scale:.74+(i%3)*.04,hawker:false,gender:i%2===0?"female":"male"});
  }
  for(let i=0;i<6&&jam.length;i++){
   const e=jam[i%jam.length];
-  out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true});
+  out.push({id:100+i,edge:e,side:i%2?1:-1,s0:e.trimA+6+i*6,span:14,speed:.9,phase:i*2.3,pause:2,hair:"black",skin:pick(NPC_SKIN,i+1),top:pick(["#f2b632","#2f8f5b","#c0392b","#2c6fbb"],i),bottom:"#2b3445",shoes:"#1c1b1a",scale:.76,hawker:true,gender:i%2===0?"female":"male"});
  }
  return out;
 })();
@@ -234,21 +236,21 @@ function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
  const{ref,speedRef,walking}=useEdgeWalker(w);
  return <group ref={ref}>{w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
   {simple
-  ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh></>
-   :<PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
+  ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh>{w.gender==="female"&&<><mesh position={[0,1.28,-.08]}><sphereGeometry args={[.2,8,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[-.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh></>}</>
+   :<PlayerAvatar3D url={avatarUrlFor(w.gender)} gender={w.gender} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
  </group>;
 }
 function People({lite}:{lite:boolean}){
  return <group>{WALKERS.map(w=>lite
   ?<WalkerFigure key={w.id} w={w} simple/>
-  :<GlbBoundary key={w.id} fallback={null}><Suspense fallback={null}><WalkerFigure w={w}/></Suspense></GlbBoundary>)}</group>;
+  :<GlbBoundary key={w.id} fallback={<WalkerFigure w={w} simple/>}><Suspense fallback={<WalkerFigure w={w} simple/>}><WalkerFigure w={w}/></Suspense></GlbBoundary>)}</group>;
 }
 
 // ---------------------------------------------------------------------------
 // Villagers: procedurally dressed figures going about the village lanes —
 // wrappers, head ties, baskets and bundles, elders with walking sticks.
 // ---------------------------------------------------------------------------
-type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean};
+type Villager=EdgeWalker&{id:number;skin:string;wrap:string;top:string;load:"basket"|"bundle"|"none";elder:boolean;gender:"male"|"female";hair:string};
 const V_SKIN=["#754b37","#8f6446","#6b4430","#a97a5a","#8a5a3f"];
 const V_WRAP=["#c0392b","#2f8f5b","#f2b632","#6b3fa0","#e07b39","#3f7f8c","#d6568b","#2c6fbb"];
 const V_TOP=["#e8e1d0","#f2d8a8","#2f8f5b","#c0392b","#f7f3e6","#d9b36a"];
@@ -257,7 +259,7 @@ const VILLAGERS:Villager[]=(()=>{
  const lanes=EDGES.filter(e=>e.kind==="dirt"&&e.poly.len>18&&LANDMARKS.some(l=>l.kind==="village"&&nearestOnPoly(e.poly,l.x,l.z).d<l.r+34));
  for(let i=0;i<18&&lanes.length;i++){
   const e=lanes[i%lanes.length],span=Math.min(30,Math.max(6,e.poly.len-e.trimA-e.trimB-12));
-  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0});
+  out.push({id:500+i,edge:e,side:i%2?1:-1,s0:e.trimA+3+rnd("vg"+i)%1*span,span,speed:.65+(i%4)*.14,phase:i*2.7,pause:4+(i%5)*3,skin:pick(V_SKIN,i),wrap:pick(V_WRAP,i*3+1),top:pick(V_TOP,i*2),load:i%3===0?"basket":i%3===1?"bundle":"none",elder:i%4===0,gender:i%2===0?"female":"male",hair:["#171513","#38251d","#5a3325"][i%3]});
  }
  return out;
 })();
@@ -268,6 +270,7 @@ function VillagerFigure({v}:{v:Villager}){
   <mesh castShadow position={[0,.72*h,0]}><coneGeometry args={[.4,1,8,1,true]}/><meshStandardMaterial color={v.wrap} side={THREE.DoubleSide} roughness={.9}/></mesh>
   <mesh position={[0,1.26*h,0]}><capsuleGeometry args={[.16,.48,4,8]}/><meshStandardMaterial color={v.top}/></mesh>
   <mesh position={[0,1.64*h,0]}><sphereGeometry args={[.155,10,8]}/><meshStandardMaterial color={v.skin}/></mesh>
+  {v.gender==="female"&&<><mesh position={[0,1.53*h,-.08]}><sphereGeometry args={[.18,9,7]}/><meshStandardMaterial color={v.hair}/></mesh><mesh position={[-.14,1.53*h,0]}><capsuleGeometry args={[.055,.3,4,7]}/><meshStandardMaterial color={v.hair}/></mesh><mesh position={[.14,1.53*h,0]}><capsuleGeometry args={[.055,.3,4,7]}/><meshStandardMaterial color={v.hair}/></mesh></>}
   <mesh position={[0,1.76*h,0]}><cylinderGeometry args={[.185,.19,.13,8]}/><meshStandardMaterial color="#1c1b1a"/></mesh>
   <mesh position={[.04,1.86*h,0]}><sphereGeometry args={[.07,6,5]}/><meshStandardMaterial color={v.wrap}/></mesh>
   {v.elder&&<mesh position={[0,1.6*h,.42]}><boxGeometry args={[.05,.9,.05]}/><meshStandardMaterial color="#6a5438"/></mesh>}
@@ -285,7 +288,8 @@ function Villagers(){
 function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(location:Location)=>void}) {
  const a=anchorFor(location),[x,z]=a.door;
  const color=selected?"#f4c451":"#20a879";
- const h=a.landmark?(a.landmark.kind==="stadium"?16:a.landmark.kind==="airport"?20:a.landmark.kind==="refinery"?24:10):(a.plot?a.plot.floors*2.4+1.6:6);
+ const michael=String(location.city_id??"")==="michael_city"?getMichaelLandmark(String(location.slug??"")):undefined;
+ const h=michael?Math.max(6,michael.height*2.5):a.landmark?(a.landmark.kind==="stadium"?16:a.landmark.kind==="airport"?20:a.landmark.kind==="refinery"?24:10):(a.plot?a.plot.floors*2.4+1.6:6);
  return <group position={[x,PAVE,z]} onClick={(event)=>{event.stopPropagation();onSelect(location);}}>
   <mesh position={[0,.18,0]} castShadow><cylinderGeometry args={[.035,.13,.36,8]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.35:.12}/></mesh>
   <mesh position={[0,.43,0]} castShadow><sphereGeometry args={[selected?.24:.18,12,10]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.45:.18}/></mesh>
@@ -300,6 +304,39 @@ function LandmarkSigns(){
   <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}
   {tower&&<Html position={[tower.x,40,tower.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-amber-200 whitespace-nowrap">Unity Tower</div></Html>}</>;
 }
+function MichaelTraffic({lite}:{lite:boolean}){
+ const routes=useMemo(()=>MICHAEL_ROADS.filter(r=>r.kind==="arterial"||r.kind==="highway"||r.kind==="street").map(r=>{
+  const base=r.points.map(p=>michaelWorldPoint(p[0],p[1]));
+  const points=[...base,...base.slice(1,-1).reverse()];
+  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+  return{points,lengths,total:lengths[lengths.length-1]};
+ }).filter(r=>r.total>8),[]);
+ const cars=useMemo(()=>Array.from({length:lite?4:9},(_,i)=>({route:i%routes.length,phase:(i*19.7)%Math.max(1,routes[i%routes.length]?.total??1),speed:5.2+(i%4)*1.25,color:["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b"][i%5]})),[routes,lite]);
+ const refs=useRef<Array<THREE.Group|null>>([]);
+ useFrame(({clock})=>{
+  cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]<d)k++;const a=route.points[k-1],b=route.points[k],span=route.lengths[k]-route.lengths[k-1]||1,t=(d-route.lengths[k-1])/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
+ });
+ return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}>
+  <mesh position={[0,.55,0]} castShadow><boxGeometry args={[1.8,.65,3.3]}/><meshStandardMaterial color={car.color} roughness={.48}/></mesh>
+  <mesh position={[0,1.02,-.25]}><boxGeometry args={[1.42,.42,1.65]}/><meshStandardMaterial color="#9fc4d1" metalness={.22} roughness={.28}/></mesh>
+  <mesh position={[0,.2,1.45]}><boxGeometry args={[1.25,.18,.12]}/><meshStandardMaterial color="#f4e8c6" emissive="#e5d7a8" emissiveIntensity={.35}/></mesh>
+ </group>)}</>;
+}
+function MichaelAmbientNPCs({lite}:{lite:boolean}){
+ const people=[
+  {name:"Market Trader",x:29,y:71,gender:"female",shirt:"#c55a45"},
+  {name:"Food Vendor",x:41,y:71,gender:"male",shirt:"#d6a13f"},
+  {name:"Campus Student",x:38,y:34,gender:"female",shirt:"#4775a0"},
+  {name:"Airport Staff",x:48,y:16,gender:"male",shirt:"#315a76"},
+  {name:"Beach Visitor",x:56,y:94,gender:"female",shirt:"#e28d66"},
+  {name:"Park Visitor",x:95,y:40,gender:"male",shirt:"#4d9367"},
+  {name:"Club Guest",x:14,y:41,gender:"female",shirt:"#8c4db0"},
+  {name:"Port Worker",x:24,y:88,gender:"male",shirt:"#d28b37"},
+  {name:"Commuter",x:53,y:73,gender:"female",shirt:"#467e82"},
+  {name:"Shopper",x:31,y:54,gender:"male",shirt:"#8e6849"},
+ ];
+ return <>{people.slice(0,lite?5:10).map((p,i)=>{const [x,z]=michaelWorldPoint(p.x,p.y);return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
+}
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
  return <>{spots.map((p,i)=><RoofBoard key={p.id} item={billboards[i]} x={p.x} z={p.z} y={p.floors*2.4+.4}/>)}</>;
@@ -308,31 +345,39 @@ function RoofBoards({billboards}:{billboards:Billboard[]}){
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
-function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
+function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false,cityId="oasis"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean;cityId?:string}){
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
- const planRef=useRef<{plan:ReturnType<typeof ridePlan>;t0:number}|null>(null);
+ const planRef=useRef<{plan:any;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK.danfo;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
- const idlePos=useMemo(()=>walkable(end),[end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
- const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:anchorOfPoint(end).yaw,v:0});
+ const idlePos=useMemo(()=>cityId==="michael_city"?end:walkable(end),[end[0],end[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ const startYaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;
+ const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:startYaw,v:0});
  const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
- useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=anchorOfPoint(end).yaw;},[idlePos]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const prevDriving=useRef(false);
- const stand=(x:number,z:number,pad:number)=>canStand(x,z,pad);
+ const stand=(x:number,z:number,pad:number)=>cityId==="michael_city"?michaelCanStand(x,z,pad):canStand(x,z,pad);
  useFrame(({clock},dt)=>{
   const p=person.current,c=car.current,oc=ownCar.current;if(!p||!c||!oc)return;
   dt=Math.min(dt,.05);
   const me=pos.current;
   if(moving){
-   oc.visible=false;
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
-    const from=anchorOfPoint(lastIdle.current);
-    planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
+    if(cityId==="michael_city"){
+     const from=lastIdle.current,to=end,total=michaelTripSeconds(from,to,rideMode??"danfo"),dx=to[0]-from[0],dz=to[1]-from[1],yaw=Math.atan2(dx,dz);
+     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),x=from[0]+dx*u,z=from[1]+dz*u,carVisible=u>.18&&u<.86;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
+     planRef.current={plan,t0:clock.elapsedTime};
+    }else{
+     const from=anchorOfPoint(lastIdle.current);
+     planRef.current={plan:ridePlan(from,anchorOfPoint(end),rideMode??"danfo"),t0:clock.elapsedTime};
+    }
    }
    const{plan,t0}=planRef.current,s=plan.at(clock.elapsedTime-t0);
-   c.visible=s.car.visible;c.position.set(s.car.x,s.car.y+.04,s.car.z);c.rotation.y=s.car.yaw;
+   const personalCar=rideMode==="car";
+   c.visible=!personalCar&&s.car.visible;oc.visible=personalCar&&s.car.visible;
+   const activeCar=personalCar?oc:c;activeCar.position.set(s.car.x,s.car.y+.04,s.car.z);activeCar.rotation.y=s.car.yaw;
    p.visible=s.person.visible;p.position.set(s.person.x,PAVE,s.person.z);
    faceAngle(p,s.person.yaw,dt,12);
    speedRef.current=s.person.walking?WALK_SPEED:0;
@@ -361,7 +406,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/5));
    const nx=me.x+Math.sin(me.yaw)*me.v*dt,nz=me.z+Math.cos(me.yaw)*me.v*dt;
    if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else me.v*=-.25;
-   me.y+=(Math.max(.04,surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.y=me.yaw;
+   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):Math.max(.04,surfaceY(me.x,me.z,me.y)))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.y=me.yaw;
    if(walking)setWalking(false);
    playerPos.inCar=true;playerPos.x=me.x;playerPos.y=me.y;playerPos.z=me.z;playerPos.yaw=me.yaw;
    lastIdle.current=[me.x,me.z];
@@ -379,7 +424,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=sp;
    const w=sp>0;if(w!==walking)setWalking(w);
-   me.y+=(surfaceY(me.x,me.z,me.y)-me.y)*Math.min(1,dt*14);p.position.set(me.x,me.y,me.z);
+   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);p.position.set(me.x,me.y,me.z);
    faceAngle(p,me.yaw,dt,14);
   }else{
    // map view: stand where the map put us
@@ -396,7 +441,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
   <group ref={ownCar} visible={false}><Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/></group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
-   <PlayerAvatar3D url={avatarUrlFor(player.gender)} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
+   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(animation||"idle")} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.8}/>
   </group>
  </>;
 }
@@ -431,9 +476,9 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
  });
  return null;
 }
-function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void}){
+function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void;cityId?:string}){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
- const target=useMemo(()=>walkable(position),[position[0],position[1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ const target=useMemo(()=>cityId==="michael_city"?position:walkable(position),[position[0],position[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const[walking,setWalking]=useState(false);
  useFrame((_,dt)=>{
   const g=ref.current;if(!g)return;
@@ -452,7 +497,7 @@ function RemotePlayer({player,position,onSelect}:{player:NearbyPlayer;position:V
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
- const current=locations.find(l=>l.id===player.location_id),start:Vec=current?locationPoint(current):[30,30];
+ const current=locations.find(l=>l.id===player.location_id),cityId=String(current?.city_id??"oasis"),cityLocations=locations.filter(l=>String(l.city_id??"oasis")===cityId),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
@@ -461,23 +506,16 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#bcd3e0",190,520]}/>
   <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
   <Sun focus={focus} lite={lite}/>
-  <StaticWorld lite={lite}/>
+  <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
-  {!lite&&<Train/>}
-  {!lite&&<Flare/>}
-  <LandmarkSigns/>
-  <RoofBoards billboards={billboards}/>
-  <Traffic lite={lite}/>
-  <People lite={lite}/>
-  <Villagers/>
-  {locations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
-  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving}/>
+  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
+  <Avatar start={start} end={travelTarget} moving={moving} player={player} animation={avatarAnimation} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
   {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
-   const px=Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius;
-   const pz=Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius;
-   return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect}/>;
+   const [px,pz]=Number.isFinite(Number(p.map_x))&&cityId==="michael_city"?michaelWorldPoint(Number(p.map_x),Number(p.map_y)):[Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius,Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius];
+   return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} onSelect={onPlayerSelect} cityId={cityId}/>
   })}
  </>;
 }

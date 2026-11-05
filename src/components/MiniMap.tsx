@@ -4,6 +4,7 @@ import type { Location } from "@/lib/game";
 import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
 import { playerPos } from "@/components/world/playerPos";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
+import { MICHAEL_ROADS, MICHAEL_LANDMARKS, michaelWorldPoint } from "@/components/world/michaelCityLayout";
 
 export type RideMode="danfo"|"uber"|"indrive"|"suv";
 const MODES:{id:RideMode;label:string;icon:typeof Bus;note:string}[]=[
@@ -34,28 +35,42 @@ function terrainImage(){
 }
 
 type View={cx:number;cz:number;scale:number};
-function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],currentId:string|null,selectedId:string|null,showPlayer:boolean,heading:boolean){
+function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],currentId:string|null,selectedId:string|null,showPlayer:boolean,heading:boolean,cityId:string){
   const g=c.getContext("2d");if(!g)return;
   const w=c.width,h=c.height,dpr=c.width/(c.clientWidth||c.width);
   g.save();g.clearRect(0,0,w,h);g.fillStyle="#9fcbe3";g.fillRect(0,0,w,h);
   const rot=heading?playerPos.yaw+Math.PI:0;                     // the small map turns so "up" is where you face
   g.translate(w/2,h/2);if(heading)g.rotate(rot);
   const S=v.scale*dpr,X=(x:number)=>(x-v.cx)*S,Z=(z:number)=>(z-v.cz)*S;
-  const t=terrainImage();
-  if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-WORLD.half),Z(-WORLD.half),WORLD.half*2*S,WORLD.half*2*S);}
   g.lineCap="round";g.lineJoin="round";
-  for(const pass of [0,1]){
-    for(const e of EDGES){
-      const[col,wd]=ROAD_COL[e.kind]??ROAD_COL.street;
-      g.strokeStyle=pass===0?"rgba(70,80,80,.55)":col;
-      g.lineWidth=Math.max(1,(wd+(pass===0?1.6:0))*Math.min(1.6,Math.max(.55,v.scale/1.3))*dpr*.9);
-      g.beginPath();e.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke();
+  const michael=cityId==="michael_city";
+  if(michael){
+    const main:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[[12,4],[88,3],[96,10],[99,25],[98,45],[100,61],[96,83],[87,96],[62,99],[35,97],[12,91],[3,77],[2,57],[4,37],[5,17]];
+    const island:[number,number][]=[[0,25],[5,20],[12,18],[16,22],[17,29],[14,36],[8,39],[2,35]];
+    const path=(pts:[number,number][])=>{g.beginPath();pts.forEach(([mx,my],i)=>{const [wx,wz]=michaelWorldPoint(mx,my);i?g.lineTo(X(wx),Z(wz)):g.moveTo(X(wx),Z(wz));});g.closePath();};
+    path(main);g.fillStyle="#83b96f";g.fill();g.strokeStyle="#ead6a1";g.lineWidth=5*dpr;g.stroke();
+    path(island);g.fillStyle="#8fc477";g.fill();g.strokeStyle="#ead6a1";g.lineWidth=4*dpr;g.stroke();
+    for(const road of MICHAEL_ROADS){
+      const pts=road.points.map(([mx,my])=>michaelWorldPoint(mx,my));
+      for(const pass of [0,1]){
+        g.strokeStyle=pass===0?"rgba(49,55,56,.72)":road.kind==="highway"?"#4d5357":road.kind==="bridge"?"#b8a47d":road.kind==="promenade"?"#d6c7a1":"#777d7e";
+        g.lineWidth=(road.kind==="highway"?8:road.kind==="arterial"?5.8:road.kind==="bridge"?5.2:road.kind==="promenade"?3.5:3.1)+(pass===0?2.2:0);
+        g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();
+      }
+      if(road.kind!=="promenade"){g.strokeStyle="#e8e2d2";g.lineWidth=.8*dpr;g.setLineDash([3*dpr,3*dpr]);g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();g.setLineDash([]);}
     }
-  }
-  g.font=`${Math.round(10*dpr)}px system-ui,sans-serif`;g.textAlign="center";
-  for(const lm of LANDMARKS){
-    g.fillStyle="rgba(40,60,55,.28)";g.beginPath();g.arc(X(lm.x),Z(lm.z),lm.r*S*.55,0,7);g.fill();
-    if(v.scale>.9){g.fillStyle="#1d3935";if(heading){g.save();g.translate(X(lm.x),Z(lm.z));g.rotate(-rot);g.fillText(lm.name.replace("Oasis ",""),0,3*dpr);g.restore();}else g.fillText(lm.name.replace("Oasis ",""),X(lm.x),Z(lm.z)+3*dpr);}
+    const [rx,rz]=michaelWorldPoint(52,51);
+    g.fillStyle="#78b36c";g.strokeStyle="#4c5554";g.lineWidth=3*dpr;g.beginPath();g.arc(X(rx),Z(rz),6.4*3.25*S,0,Math.PI*2);g.fill();g.stroke();
+    g.font=`${Math.round(9*dpr)}px system-ui,sans-serif`;g.textAlign="center";
+    for(const lm of MICHAEL_LANDMARKS){
+      const [x,z]=michaelWorldPoint(lm.x,lm.y);g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(x),Z(z),Math.max(5,lm.footprint[0]*.8)*S,0,Math.PI*2);g.fill();
+      if(v.scale>.75){g.fillStyle="#18352f";if(heading){g.save();g.translate(X(x),Z(z));g.rotate(-rot);g.fillText(lm.name,0,3*dpr);g.restore();}else g.fillText(lm.name,X(x),Z(z)+3*dpr);}
+    }
+  }else{
+    const t=terrainImage();if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-WORLD.half),Z(-WORLD.half),WORLD.half*2*S,WORLD.half*2*S);}
+    for(const pass of [0,1])for(const e of EDGES){const[col,wd]=ROAD_COL[e.kind]??ROAD_COL.street;g.strokeStyle=pass===0?"rgba(70,80,80,.55)":col;g.lineWidth=Math.max(1,(wd+(pass===0?1.6:0))*Math.min(1.6,Math.max(.55,v.scale/1.3))*dpr*.9);g.beginPath();e.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke();}
+    g.font=`${Math.round(10*dpr)}px system-ui,sans-serif`;g.textAlign="center";
+    for(const lm of LANDMARKS){g.fillStyle="rgba(40,60,55,.28)";g.beginPath();g.arc(X(lm.x),Z(lm.z),lm.r*S*.55,0,7);g.fill();if(v.scale>.9){g.fillStyle="#1d3935";if(heading){g.save();g.translate(X(lm.x),Z(lm.z));g.rotate(-rot);g.fillText(lm.name.replace("Oasis ",""),0,3*dpr);g.restore();}else g.fillText(lm.name.replace("Oasis ",""),X(lm.x),Z(lm.z)+3*dpr);}}
   }
   for(const{l,p}of pins){
     const id=String(l.id),sel=id===selectedId,cur=id===currentId;
@@ -84,6 +99,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
   const pins=useMemo(()=>locations.map(l=>({l,p:locationPoint(l) as [number,number]})),[locations]);
   const live=useRef({pins,currentId,selectedId});
   live.current={pins,currentId,selectedId};
+  const cityId=String(locations.find(l=>String(l.id)===String(currentId))?.city_id??locations[0]?.city_id??"oasis");
   const[view,setView]=useState<View>({cx:0,cz:0,scale:1.6});
   const viewRef=useRef(view);viewRef.current=view;
 
@@ -92,9 +108,9 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
     if(open)return;
     const c=small.current;if(!c)return;
     c.width=Math.round(c.clientWidth*Math.min(2,window.devicePixelRatio||1));c.height=c.width;
-    const tick=()=>{const L=live.current;draw(c,{cx:playerPos.x,cz:playerPos.z,scale:1.15},L.pins,L.currentId,L.selectedId,true,true);};
+    const tick=()=>{const L=live.current;draw(c,{cx:playerPos.x,cz:playerPos.z,scale:1.15},L.pins,L.currentId,L.selectedId,true,true,cityId);};
     tick();const id=window.setInterval(tick,110);return()=>window.clearInterval(id);
-  },[open]);
+  },[open,cityId]);
 
   // big map: whole island, pan with a drag, tap a pin to pick it
   useEffect(()=>{
@@ -102,20 +118,20 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
     const c=big.current;if(!c)return;
     const fit=()=>{const dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(c.clientHeight*dpr);};
     fit();
-    const sc=Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
+    const sc=cityId==="michael_city"?Math.min(c.clientWidth/390,c.clientHeight/370):Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
     setView({cx:0,cz:0,scale:Math.max(.4,sc)});
     window.addEventListener("resize",fit);return()=>window.removeEventListener("resize",fit);
-  },[open]);
+  },[open,cityId]);
   useEffect(()=>{
     if(!open)return;
     const c=big.current;if(!c)return;
-    const L=live.current;draw(c,view,L.pins,L.currentId,L.selectedId,true,false);
-  },[open,view,pins,currentId,selectedId]);
+    const L=live.current;draw(c,view,L.pins,L.currentId,L.selectedId,true,false,cityId);
+  },[open,view,pins,currentId,selectedId,cityId]);
   useEffect(()=>{
     if(!open)return;
-    const id=window.setInterval(()=>{const c=big.current;if(c){const L=live.current;draw(c,viewRef.current,L.pins,L.currentId,L.selectedId,true,false);}},400);
+    const id=window.setInterval(()=>{const c=big.current;if(c){const L=live.current;draw(c,viewRef.current,L.pins,L.currentId,L.selectedId,true,false,cityId);}},400);
     return()=>window.clearInterval(id);
-  },[open]);
+  },[open,cityId]);
 
   const drag=useRef<{x:number;z:number;cx:number;cz:number;moved:boolean}|null>(null);
   const toWorld=(e:RPointerEvent)=>{const c=big.current!,r=c.getBoundingClientRect(),v=viewRef.current;return[(e.clientX-r.left-r.width/2)/v.scale+v.cx,(e.clientY-r.top-r.height/2)/v.scale+v.cz] as const;};
@@ -139,7 +155,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
 
     {open&&<div className="fixed inset-0 z-[90] flex flex-col bg-[#10231e] text-white">
       <div className="flex items-center gap-2 px-4 pb-2 pt-[calc(.75rem+env(safe-area-inset-top))]">
-        <MapPin size={18} className="text-emerald-400"/><h2 className="flex-1 text-base font-black">City map · pick a destination</h2>
+        <MapPin size={18} className="text-emerald-400"/><h2 className="flex-1 text-base font-black">{cityId==="michael_city"?"MICHAEL CITY map":"OASIS CITY map"} · pick a destination</h2>
         <button type="button" aria-label="Close map" onClick={()=>setOpen(false)} className="rounded-full bg-white/10 p-2"><X size={18}/></button>
       </div>
       <div className="relative min-h-0 flex-1 touch-none">

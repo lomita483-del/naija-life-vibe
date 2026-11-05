@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { BriefcaseBusiness, Home } from "lucide-react";
+import { JobShiftOverlay } from "@/components/game/JobShiftOverlay";
 import { toast } from "sonner";
 import { WorldMap } from "@/components/WorldMap";
 import { locationPoint } from "@/components/WorldMap3DScene";
@@ -10,8 +11,8 @@ import { Bar, Action, ding } from "@/components/game/GamePrimitives";
 import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
 import { TopHud, NeedsStrip, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, ActivityBar, STATS, type Activity } from "@/components/game/GameHud";
-import { getCurrentUser, getMyPlayer, getLocations, type Player, type Location } from "@/lib/game";
-import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosPresence, ensureLagosSystems, beginHomeAction, cancelHomeAction, beginWorkShift, cancelWorkShift, getWorkStatus, isWorkJob, WORK_JOBS, type HustleState, type LeaderboardRow, type NearbyPlayer } from "@/lib/lagosHustle";
+import { getCurrentUser, getMyPlayer, getLocations, getMyHome, returnHome, type Player, type Location } from "@/lib/game";
+import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosPresence, ensureLagosSystems, beginHomeAction, cancelHomeAction, beginWorkShift, cancelWorkShift, getWorkStatus, isWorkJob, WORK_JOBS, getPlayerJobStatus, startPlayerJobShift, skipPlayerJobToday, completePlayerJobInteraction, endPlayerJobShift, type PlayerJobStatus, type HustleState, type LeaderboardRow, type NearbyPlayer } from "@/lib/lagosHustle";
 
 export const Route=createFileRoute("/game")({component:Game});
 const PANEL_TABS=[["dashboard","Life"],["market","Market"],["trading","Trading"],["social","Social"],["inventory","Inventory"],["housing","Housing"]] as const;
@@ -43,9 +44,16 @@ function Game(){
  const[activity,setActivity]=useState<Activity|null>(null);
  const[activityProgress,setActivityProgress]=useState(0);
  const[activityBusy,setActivityBusy]=useState(false);
+ const[jobStatus,setJobStatus]=useState<PlayerJobStatus|null>(null);
+ const[jobPrompt,setJobPrompt]=useState(false);
+ const[jobPromptDismissed,setJobPromptDismissed]=useState(false);
+ const[jobShift,setJobShift]=useState<{jobTitle:string;startedAt:string;scheduledEndAt:string;sceneCount:number}|null>(null);
+ const[jobCommute,setJobCommute]=useState<"to-work"|"to-home"|null>(null);
+ const[jobEndBusy,setJobEndBusy]=useState(false);
 
- useEffect(()=>{void(async()=>{try{const u=await getCurrentUser();if(!u){await navigate({to:"/login"});return;}const p=await getMyPlayer();if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);setState(await getHustleState());}catch{await navigate({to:"/login"});}})();},[navigate]);
+ useEffect(()=>{let alive=true;void(async()=>{let u=null;try{u=await getCurrentUser();}catch{if(alive)await navigate({to:"/login"});return;}if(!u){if(alive)await navigate({to:"/login"});return;}let p=null;try{p=await getMyPlayer();}catch(e){if(alive)toast.error("Your account is signed in, but your character could not be loaded. Please retry.");return;}if(!alive)return;if(!p){await navigate({to:"/create-character"});return;}setPlayer(p);let resumeWork=false;try{const job=await getPlayerJobStatus();resumeWork=job.shift?.status==="working";}catch{}if(!resumeWork){try{await getMyHome();await returnHome();}catch(e){if(alive)toast.error("Your character loaded, but the home location could not be refreshed. You are still signed in.");}}if(!alive)return;try{const homePlayer=await getMyPlayer();if(homePlayer)setPlayer(homePlayer);}catch{}try{setState(await getHustleState());}catch{toast.error("Some game data could not be loaded. Your login is still active; refresh to retry.");}if(alive)setHomeSceneOpen(!resumeWork);})();return()=>{alive=false;};},[navigate]);
  useEffect(()=>{const t=window.setInterval(()=>setGameClock(new Date()),30000);return()=>window.clearInterval(t);},[]);
+ useEffect(()=>{let departure:number|undefined;const leaving=()=>{departure=window.setTimeout(()=>setHomeSceneOpen(false),2800);};const arrived=()=>{setHomeSceneOpen(false);setPhoneOpen(false);toast.success("You have arrived. Your destination entrance is ready.");};window.addEventListener("lagos-ride-arriving",leaving);window.addEventListener("lagos-ride-arrival",arrived);return()=>{if(departure)window.clearTimeout(departure);window.removeEventListener("lagos-ride-arriving",leaving);window.removeEventListener("lagos-ride-arrival",arrived);};},[]);
  useEffect(()=>{if(!player)return;void getLocations().then(rows=>{setLocations(rows);setLocationName(rows.find(x=>x.id===player.location_id)?.name??"Lagos Hustle");}).catch(()=>setLocationName("Lagos Hustle"));},[player?.location_id]);
 
  // Server presence heartbeat + incoming nearby chat. The live roster itself comes from the single WorldMap (its presence channel).
@@ -62,6 +70,54 @@ function Game(){
  useEffect(()=>{void import("@/lib/lagosHustle").then(async m=>{try{setServerEvents(await m.getActiveEvents())}catch{}});const ch=supabase.channel("lagos-server-events").on("postgres_changes",{event:"*",schema:"public",table:"active_events"},payload=>setServerEvents(x=>[payload.new,...x].filter(e=>new Date(e.expires_at)>new Date())));void ch.subscribe();return()=>{void supabase.removeChannel(ch)}},[]);
  useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{if(Math.random()<0.18){const pool=[["checkpoint","LASTMA / Task Force Checkpoint"],["agbero","Agbero Fare Increase"],["tech_client","Unexpected Tech Client"],["pickpocket","Street Pickpocket"]];const e=pool[Math.floor(Math.random()*pool.length)];setEncounter({type:e[0],title:e[1]})}},60000);return()=>window.clearInterval(t)},[player?.id]);
  useEffect(()=>{if(!state)return;const t=window.setInterval(()=>setRentSeconds(Math.max(0,Math.floor((new Date(state.rent_due_at).getTime()-Date.now())/1000))),1000);return()=>window.clearInterval(t);},[state?.rent_due_at]);
+
+ // Daily employment reminder and resumable 30-minute job shifts use Lagos local time on the server.
+ useEffect(()=>{
+  if(!player)return;
+  let alive=true;
+  const check=async()=>{
+   try{
+    const s=await getPlayerJobStatus();if(!alive)return;setJobStatus(s);
+    if(s.shift?.status==="working"){
+     setJobShift({jobTitle:s.job?.title??"Work shift",startedAt:s.shift.started_at,scheduledEndAt:s.shift.scheduled_end_at,sceneCount:s.shift.scene_count??0});
+     setJobPrompt(false);
+    }else if(s.hired&&s.eligible_window&&!s.already_today&&!jobPromptDismissed){setJobPrompt(true);}
+    else if(s.already_today||!s.eligible_window){setJobPrompt(false);}
+   }catch{}
+  };
+  void check();const t=window.setInterval(()=>void check(),15000);
+  return()=>{alive=false;window.clearInterval(t);};
+ },[player?.id,jobPromptDismissed]);
+ const startDailyJob=async()=>{
+  try{
+   const s=await startPlayerJobShift();
+   setJobShift(null);
+   setJobPrompt(false);setPhoneOpen(false);setHomeSceneOpen(false);setJobCommute(null);
+   const p=await getMyPlayer();if(p)setPlayer(p);
+   window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:s.workplace_location_id,mode:"job"}})),1200);
+   window.setTimeout(()=>{void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working")setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});}).catch(()=>{});},11000);
+   toast.success("Your ride is here",{description:(s.cross_city_commute?"Your employer shuttle is taking you across to ":"Your driver is taking you to ")+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
+  }catch(e){toast.error(e instanceof Error?e.message:"Unable to start today's shift.");}
+ };
+ const skipDailyJob=async()=>{
+  try{await skipPlayerJobToday();setJobPrompt(false);setJobPromptDismissed(true);toast("You skipped work today.");const s=await getPlayerJobStatus();setJobStatus(s);}
+  catch(e){toast.error(e instanceof Error?e.message:"Could not skip today's shift.");}
+ };
+ const finishDailyJob=async(early:boolean)=>{
+  if(jobEndBusy)return;setJobEndBusy(true);
+  try{
+   const result=await endPlayerJobShift(early);setJobShift(null);setJobCommute("to-home");
+   const p=await getMyPlayer();if(p)setPlayer(p);
+   setJobStatus(await getPlayerJobStatus());
+   toast.success(early?"Shift closed early":"Workday complete",{description:"You earned "+formatNaira(result.payout)+(early?" for "+Math.floor(result.seconds_worked/60)+" minutes of work.":" full pay.")+(result.cross_city_return?" Your employer shuttle is taking you back to "+(result.return_terminal_name||"your home city")+".":" Your ride is taking you home.")});
+   window.setTimeout(()=>{void(async()=>{try{await returnHome();const homePlayer=await getMyPlayer();if(homePlayer)setPlayer(homePlayer);}catch(e){toast.error(e instanceof Error?e.message:"Your local ride home could not be completed.");}finally{setJobCommute(v=>v==="to-home"?null:v);setHomeSceneOpen(true);}})();},7000);
+  }catch(e){toast.error(e instanceof Error?e.message:"Unable to close your shift.");}
+  finally{setJobEndBusy(false);}
+ };
+ const submitWorkScene=async(choice:"careful"|"quick"|"collaborate")=>{
+  try{const result:any=await completePlayerJobInteraction(choice);setJobShift(s=>s?{...s,sceneCount:Number(result.scene_number??s.sceneCount+1)}:s);toast.success("Work interaction completed", {description:result.message||"Your response was recorded."});}
+  catch(e){toast.error(e instanceof Error?e.message:"Could not save your work response.");}
+ };
 
  // Resume a work shift that was running when the page was closed or refreshed.
  useEffect(()=>{
@@ -158,9 +214,12 @@ function Game(){
    :tab==="housing"?<div className="p-4"><h2 className="mb-2 text-lg font-black">Housing</h2><p className="text-xs text-white/50">{tier} · Rent due in {rentClock}</p></div>:null}
   </div>}
 
-  {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} onExit={()=>setHomeSceneOpen(false)} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
+  {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} state={state} balance={Number(state?.balance??player.balance??0)} mood={mood} onExit={()=>setHomeSceneOpen(false)} onOpenPhone={()=>setPhoneOpen(true)} onOpenNeeds={()=>{setNeedsTab("Needs");setNeedsOpen(true);}} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
   {needsOpen&&<NeedsSheet key={needsTab} state={state} players={nearby} initialTab={needsTab} busy={activityBusy||!!activity} onClose={()=>setNeedsOpen(false)} onStartJob={startJobFromSheet} onSelectPlayer={p=>{setNeedsOpen(false);setSelectedNearby(p);}}/>}
-  {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onStartJob={(a,l,sec)=>{setPhoneOpen(false);void startActivity(a,l,sec);}} onShowOnMap={id=>{setFocusId(id);setTab("map");}}/>}
+  {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onShowOnMap={id=>{setFocusId(id);setTab("map");setPhoneOpen(false);}} onPlayerUpdate={setPlayer}/>}
+  {jobPrompt&&!jobShift&&<div className="fixed inset-0 z-[185] grid place-items-center bg-black/70 p-4 backdrop-blur-sm"><div className="w-full max-w-sm rounded-[2rem] border border-emerald-300/20 bg-[#0b1718] p-5 text-white shadow-2xl"><div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.18em] text-emerald-300"><BriefcaseBusiness size={15}/> Work reminder · Lagos time</div><h2 className="mt-3 text-2xl font-black">Time to go to work?</h2><p className="mt-2 text-sm leading-relaxed text-white/65">Your {jobStatus?.job?.title??"job"} shift is ready. Accept and your ride will pick you up from home and take you to work. You'll be on duty for 30 minutes.</p><div className="mt-4 rounded-2xl bg-white/[.06] p-3"><div className="text-[10px] text-white/45">FULL SHIFT PAY</div><div className="mt-1 text-xl font-black text-emerald-300">{formatNaira(Number(jobStatus?.job?.base_pay??0))}</div><div className="mt-1 text-[10px] text-white/45">Start between 9:00 AM and 11:00 AM · Early finish is paid proportionally</div></div><div className="mt-4 grid grid-cols-2 gap-2"><button onClick={()=>void skipDailyJob()} className="rounded-xl bg-white/10 py-3 text-xs font-black">Skip work today</button><button onClick={()=>void startDailyJob()} className="rounded-xl bg-emerald-400 py-3 text-xs font-black text-black">Accept & go to work</button></div><button onClick={()=>{setJobPrompt(false);setJobPromptDismissed(true);}} className="mt-3 w-full py-2 text-[10px] text-white/45">Remind me later</button></div></div>}
+  {jobShift&&<JobShiftOverlay jobTitle={jobShift.jobTitle} startedAt={jobShift.startedAt} scheduledEndAt={jobShift.scheduledEndAt} sceneCount={jobShift.sceneCount} onChoice={submitWorkScene} onEnd={finishDailyJob}/>}
+  {jobCommute&&<div className="fixed inset-0 z-[195] grid place-items-center bg-[#06110f]/85 p-6 text-center text-white backdrop-blur-xl"><div className="w-full max-w-xs rounded-[2rem] border border-emerald-300/20 bg-[#0d2422] p-6 shadow-2xl"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300"><BriefcaseBusiness size={30}/></div><h2 className="mt-4 text-xl font-black">{jobCommute==="to-work"?"Your ride is on the way":"Your shift is over"}</h2><p className="mt-2 text-xs leading-relaxed text-white/65">{jobCommute==="to-work"?"Your driver has picked you up. You're travelling to your workplace.":"Your driver is taking you home to rest, eat, chill or sleep."}</p><div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-full origin-left animate-[progress_7s_linear] rounded-full bg-emerald-400"/></div><div className="mt-3 text-[10px] font-bold text-emerald-200">{jobCommute==="to-work"?"EN ROUTE TO WORK":"RETURNING HOME"}</div></div></div>}
   {rosterOpen&&<RosterDrawer players={nearby} onSelect={p=>{setRosterOpen(false);setSelectedNearby(p);}} onClose={()=>setRosterOpen(false)}/>}
   {encounter&&<EncounterModal event={encounter} onClose={()=>setEncounter(null)} onResolve={choice=>void resolveEncounter(choice)}/>}
 

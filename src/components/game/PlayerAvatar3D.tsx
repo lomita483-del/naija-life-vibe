@@ -16,7 +16,7 @@ export const WALK_BASE_SPEED=1;
 export type AvatarStyle = { skin?: string; hair?: string; hairColor?: string; shirt?: string; outfit?: string };
 const skinColors:Record<string,string>={deep:"#452719",dark:"#603a27",brown:"#805239",light_brown:"#b77b55",fair:"#e4b99a"};
 const colorNames:Record<string,string>={black:"#171513",brown:"#68432d",dark_brown:"#3b261d",blonde:"#c69a45",red:"#8c332c",burgundy:"#572332",white:"#eee9df",blue:"#2863a4",green:"#27734a",yellow:"#d4ad36",purple:"#74469b",pink:"#d878a5"};
-const aliases:Record<string,string[]>={idle:["idle","breathing","standing"],walk:["walk","walking","run"],eat:["eat","eating","chew"],sleep:["sleep","sleeping","lie"],bathe:["bathe","bath","shower"],sit:["sit","sitting"],work:["work","typing","working"]};
+const aliases:Record<string,string[]>={idle:["idle","breathing","standing"],walk:["walk","walking","run"],eat:["eat","eating","chew"],sleep:["sleep","sleeping","lie"],bathe:["bathe","bath","shower"],sit:["sit","sitting"],work:["work","typing","working"],dance:["dance","dancing","party"],exercise:["exercise","workout","pushup","lifting","gym"],football:["football","soccer","dribble","kick","running","run"]};
 
 // Shared animation clips (public/models/characters/animations.glb).
 // If the file cannot be loaded the avatar falls back to a simple procedural bob.
@@ -38,14 +38,16 @@ function useSharedClips(){
  return clips;
 }
 
-function FallbackAvatar({name,selected,onClick,scale=1,style={}}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle}) {
+function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string}) {
  const ref=useRef<THREE.Group>(null);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
  const shirt=colorNames[style.shirt??"blue"]??"#2863a4";
+ const hairStyle=style.hair??"short";
  return <group ref={ref} scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}>
   <mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.28,.78,5,9]}/><meshStandardMaterial color={shirt}/></mesh>
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
-  <mesh position={[0,1.62,0]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
+  <mesh position={[0,1.62,0]} scale={hairStyle==="afro"?[1.38,1.2,1.3]:hairStyle==="fade"?[1,.72,1]:[1,1,1]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
+  {(gender==="female"||["long","braids","locs"].includes(hairStyle))&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,hairStyle==="long"?.78:.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}{hairStyle==="bun"&&<mesh position={[0,1.83,-.08]}><sphereGeometry args={[.13,10,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>}{["braids","locs"].includes(hairStyle)&&[-.13,0,.13].map(x=><mesh key={x} position={[x,1.35,.02]}><cylinderGeometry args={[.035,.035,.62,6]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>)}
   {name&&<Html position={[0,2,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}
   {selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}
  </group>;
@@ -53,6 +55,7 @@ function FallbackAvatar({name,selected,onClick,scale=1,style={}}:{name:string;se
 
 export type RigProps={
  url:string;
+ gender?:"male"|"female"|"woman";
  style?:AvatarStyle;
  /** idle | walk | eat | sleep | bathe | sit | work */
  animation?:string;
@@ -114,11 +117,11 @@ function applyClothes(mat:THREE.MeshStandardMaterial,colors:{top:string;bottom:s
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=shader.vertexShader
-   .replace("#include <common>","#include <common>\nattribute vec3 clothMask;\nvarying vec3 vCloth;")
-   .replace("#include <begin_vertex>","#include <begin_vertex>\nvCloth = clothMask;");
+   .replace("#include <common>",`#include <common>\nattribute vec3 clothMask;\nvarying vec3 vCloth;`)
+   .replace("#include <begin_vertex>",`#include <begin_vertex>\nvCloth = clothMask;`);
   shader.fragmentShader=shader.fragmentShader
-   .replace("#include <common>","#include <common>\nvarying vec3 vCloth;\nuniform vec3 uTop;\nuniform vec3 uBottom;\nuniform vec3 uShoes;")
-   .replace("#include <map_fragment>","#include <map_fragment>\nfloat clothSum = vCloth.x + vCloth.y + vCloth.z;\ndiffuseColor.rgb = diffuseColor.rgb * (1.0 - clothSum) + uTop * vCloth.x + uBottom * vCloth.y + uShoes * vCloth.z;");
+   .replace("#include <common>",`#include <common>\nvarying vec3 vCloth;\nuniform vec3 uTop;\nuniform vec3 uBottom;\nuniform vec3 uShoes;`)
+   .replace("#include <map_fragment>",`#include <map_fragment>\nfloat clothSum = vCloth.x + vCloth.y + vCloth.z;\ndiffuseColor.rgb = diffuseColor.rgb * (1.0 - clothSum) + uTop * vCloth.x + uBottom * vCloth.y + uShoes * vCloth.z;`);
  };
  mat.customProgramCacheKey=()=>"character-clothes-v1";
  mat.needsUpdate=true;
@@ -138,7 +141,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  const mixer=useMemo(()=>new THREE.AnimationMixer(scene),[scene]);
  const actions=useMemo(()=>{const map:Record<string,THREE.AnimationAction>={};clips.forEach(c=>{map[c.name]=mixer.clipAction(c);});return map;},[mixer,clips]);
  const names=useMemo(()=>clips.map(c=>c.name),[clips]);
- const targets=useMemo(()=>({hair:new THREE.Color(colorNames[style.hairColor??"black"]??"#171513")}),[style.hairColor]);
+ const targets=useMemo(()=>({hair:new THREE.Color(colorNames[style.hairColor??"black"]??"#171513"),hairStyle:style.hair??"short"}),[style.hairColor,style.hair]);
 
  useEffect(()=>()=>{mixer.stopAllAction();mixer.uncacheRoot(scene);},[mixer,scene]);
 
@@ -154,6 +157,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
     const c=m.clone() as THREE.MeshStandardMaterial;
     const n=(mesh.name+" "+c.name).toLowerCase();
     if(/hair|beard|eyebrow|brow/.test(n)&&c.color)c.color.copy(targets.hair);
+    if(/hair/.test(n)){const s=targets.hairStyle==="afro"?1.22:targets.hairStyle==="fade"?.88:targets.hairStyle==="long"?1.12:1;mesh.scale.set(s,targets.hairStyle==="long"?1.35:s,s);}
     else if(skinTint&&/superhero|body|skin/.test(n)&&c.color)c.color.set(skinTint);
     if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh))applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
     return c;
@@ -190,6 +194,9 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
   if(mode==="idle"){y=Math.sin(t*1.6)*.015;}
   else if(mode==="walk"){y=Math.abs(Math.sin(t*8))*.06;rz=Math.sin(t*8)*.04;}
   else if(mode==="eat"||mode==="work"||mode==="bathe"){rx=.12+Math.sin(t*4)*.05;}
+  else if(mode==="dance"){y=.03+Math.abs(Math.sin(t*4))*.08;rx=Math.sin(t*4.5)*.08;rz=Math.sin(t*3.2)*.18;}
+  else if(mode==="exercise"){y=Math.abs(Math.sin(t*5))*.08;rx=Math.sin(t*5)*.12;}
+  else if(mode==="football"){y=Math.abs(Math.sin(t*7))*.07;rz=Math.sin(t*7)*.08;}
   else if(mode==="sit"){y=-.35;}
   else if(mode==="sleep"){y=.22;rx=-Math.PI/2;}
   g.position.y=THREE.MathUtils.damp(g.position.y,y,8,dt);
@@ -208,9 +215,9 @@ class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNod
 }
 
 export function PlayerAvatar3D(props:RigProps){
- // If the requested model is missing (for example player_female.glb) try the default character before the capsule fallback.
+ // Keep the requested gender and use a gender-aware fallback if its rigged model is unavailable.
  const[url,setUrl]=useState(props.url);
  useEffect(()=>{setUrl(props.url);},[props.url]);
- const fallback=<FallbackAvatar name={props.name} selected={props.selected} onClick={props.onClick} scale={props.scale} style={props.style}/>;
- return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{if(url!==DEFAULT_PLAYER_GLB)setUrl(DEFAULT_PLAYER_GLB);}}><Suspense fallback={fallback}><Rig {...props} url={url}/></Suspense></AvatarLoadBoundary>;
+ const fallback=<FallbackAvatar name={props.name} selected={props.selected} onClick={props.onClick} scale={props.scale} style={props.style} gender={props.gender}/>;
+ return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url} skinTint={props.skinTint??skinColors[props.style?.skin??"brown"]??"#805239"}/></Suspense></AvatarLoadBoundary>;
 }
