@@ -231,15 +231,15 @@ export function clearOfSetPieces(x:number,z:number,pad:number){
  return true;
 }
 export const EDGE_LIST=EDGES;
-export const nodeDegree=(id:string)=>NODES[id].edges.length;
+export const nodeDegree=(id:string)=>NODES[id]!.edges.length;
 export const halfW=(e:Edge)=>e.width/2;
 export const sidewalkLine=(e:Edge)=>e.width/2+SIDEWALK_W/2;
 /** Elevation of a road at distance s. */
 export function edgeY(e:Edge,s:number){
  if(e.kind==="arterial"||e.kind==="street"||e.kind==="dirt"||e.kind==="ring")return 0;
- const c=clamp(s,0,e.poly.len);let k=1;while(k<e.poly.cum.length-1&&e.poly.cum[k]<c)k++;
- const u=(c-e.poly.cum[k-1])/((e.poly.cum[k]-e.poly.cum[k-1])||1);
- return lerp(e.y[k-1],e.y[k],u);
+ const c=clamp(s,0,e.poly.len);let k=1;while(k<e.poly.cum.length-1&&e.poly.cum[k]!<c)k++;
+ const u=(c-e.poly.cum[k-1]!)/((e.poly.cum[k]!-e.poly.cum[k-1]!)||1);
+ return lerp(e.y[k-1]!,e.y[k]!,u);
 }
 
 // ===================================================================================================
@@ -331,7 +331,7 @@ export function flatFactor(x:number,z:number){
 export function terrainHeight(x:number,z:number){return terrainRaw(x,z)*flatFactor(x,z);}
 function applyTrims(){
  for(const e of EDGES){
-  const ja=NODES[e.a].edges.length>=3||NODES[e.a].kind==="ring",jb=NODES[e.b].edges.length>=3||NODES[e.b].kind==="ring";
+  const ja=NODES[e.a]!.edges.length>=3||NODES[e.a]!.kind==="ring",jb=NODES[e.b]!.edges.length>=3||NODES[e.b]!.kind==="ring";
   e.trimA=ja?e.width/2+5:0;e.trimB=jb?e.width/2+5:0;
  }
 }
@@ -449,15 +449,15 @@ export const FILLERS:Filler[]=(function(){
 (function prune(){
  const hits=(b:{x:number;z:number;w:number;d:number;yaw:number})=>{
   const c=Math.cos(b.yaw),s=Math.sin(b.yaw),hw=b.w/2,hd=b.d/2;
-  const pts:[number,number][]=[[0,0],[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[0,1],[-1,0],[1,0]].map(([u,v])=>[b.x+u*hw*c+v*hd*s,b.z-u*hw*s+v*hd*c]);
+  const pts:[number,number][]=([[0,0],[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[0,1],[-1,0],[1,0]] as const).map(([u,v])=>[b.x+u*hw*c+v*hd*s,b.z-u*hw*s+v*hd*c]);
   for(const e of EDGES){
    const lim=e.kind==="flyover"||e.kind==="bridge"?e.width/2+.5:e.kind==="dirt"?e.width/2+.9:e.width/2+SIDEWALK_W+.3;
    for(const p of pts)if(nearestOnPoly(e.poly,p[0],p[1]).d<lim)return true;
   }
   return false;
  };
- for(let i=PLOTS.length-1;i>=0;i--)if(hits(PLOTS[i]))PLOTS.splice(i,1);
- for(let i=FILLERS.length-1;i>=0;i--)if(hits(FILLERS[i]))FILLERS.splice(i,1);
+ for(let i=PLOTS.length-1;i>=0;i--)if(hits(PLOTS[i]!))PLOTS.splice(i,1);
+ for(let i=FILLERS.length-1;i>=0;i--)if(hits(FILLERS[i]!))FILLERS.splice(i,1);
 })();
 
 // ===================================================================================================
@@ -546,8 +546,8 @@ const endNode=(d:DirEdge)=>d.dir>0?d.e.b:d.e.a;
 const startNode=(d:DirEdge)=>d.dir>0?d.e.a:d.e.b;
 const outgoing=(nodeId:string):DirEdge[]=>{
  const out:DirEdge[]=[];
- for(const id of NODES[nodeId].edges){
-  const e=EDGE_BY_ID[id];
+ for(const id of NODES[nodeId]!.edges){
+  const e=EDGE_BY_ID[id]!;
   if(e.a===nodeId)out.push({e,dir:1});
   if(e.b===nodeId&&!e.oneWay)out.push({e,dir:-1});
  }
@@ -562,7 +562,7 @@ export function routeEdges(from:DirEdge,to:DirEdge):DirEdge[]|null{
  const best=new Map<string,number>(),prev=new Map<string,string|null>(),states=new Map<string,DirEdge>();
  const queue:{k:string;d:number}[]=[];
  const push=(d:DirEdge,cost:number,from_:string|null)=>{const k=key(d.e,d.dir);if(cost<(best.get(k)??Infinity)){best.set(k,cost);prev.set(k,from_);states.set(k,d);queue.push({k,d:cost});}};
- const first=outgoing(start).filter(o=>!(o.e===from.e&&o.dir===-from.dir)||NODES[start].edges.length===1);
+ const first=outgoing(start).filter(o=>!(o.e===from.e&&o.dir===-from.dir)||NODES[start]!.edges.length===1);
  if(start===goal&&!first.length)return[];
  if(start===goal)return[];
  for(const o of first)push(o,o.e.poly.len,null);
@@ -577,7 +577,7 @@ export function routeEdges(from:DirEdge,to:DirEdge):DirEdge[]|null{
    break;
   }
   for(const o of outgoing(endNode(d))){
-   if(o.e===d.e&&o.dir===-d.dir&&NODES[endNode(d)].edges.length>1)continue;
+    if(o.e===d.e&&o.dir===-d.dir&&NODES[endNode(d)]!.edges.length>1)continue;
    push(o,cur.d+o.e.poly.len,cur.k);
   }
  }
@@ -602,7 +602,7 @@ const pathCache=new Map<string,RidePath|null>();
 export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
  const k=`${a.edge}:${Math.round(a.s)}:${a.side}>${b.edge}:${Math.round(b.s)}:${b.side}`;
  if(pathCache.has(k))return pathCache.get(k)!;
- const eA=EDGE_BY_ID[a.edge],eB=EDGE_BY_ID[b.edge];
+ const eA=EDGE_BY_ID[a.edge]!,eB=EDGE_BY_ID[b.edge]!;
  const dA:DirEdge={e:eA,dir:dirOfDoor(a)},dB:DirEdge={e:eB,dir:dirOfDoor(b)};
  if(eA.oneWay&&dA.dir<0||eB.oneWay&&dB.dir<0){pathCache.set(k,null);return null;}
  const pts:Vec[]=[],ys:number[]=[];
