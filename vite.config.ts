@@ -19,7 +19,7 @@ function stripTsdSourceAttributes() {
     transform(code: string, id: string) {
       if (!/\.[jt]sx($|\?)/.test(id)) return null;
       if (!code.includes("data-tsd-source")) return null;
-      const out = code.replace(/ data-tsd-source="[^"]*"/g, "") + "/*tsd-strip-ran*/";
+      const out = code.replace(/ data-tsd-source="[^"]*"/g, "");
       if (out === code) return null;
       return { code: out, map: null };
     },
