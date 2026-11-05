@@ -563,7 +563,7 @@ function campus(f: Fr) {
   for (const [lx, lz] of [[-w * .15, -2], [w * .15, -2], [-w * .15, d * .3], [w * .15, d * .3], [-w * .42, d * .1], [w * .42, d * .1]] as Vec[]) f.tree(lx, lz, 1);
 }
 function stadium(f: Fr) {
-  const [cx, cz] = f.at(0, 0), rx = 31, rz = 29, c = [cx, cz];
+  const [cx, cz] = f.at(0, 0), rx = 31, rz = 29, c: [number, number] = [cx, cz];
   const ring = (r0: number, r1: number, y0: number, y1: number, col: string, seg = 48) => {
     const g = chunkAt(c[0], c[1]);
     for (let i = 0; i < seg; i++) {
@@ -636,7 +636,7 @@ function beach(f: Fr) {
     f.box(lx + 1.3, lz + .9, .7, .18, 1.8, "#f0efe8", PAVE); f.box(lx - 1.3, lz + .9, .7, .18, 1.8, "#f0efe8", PAVE);
   }
   for (const lx of [-w * .32, w * .1]) { f.box(lx, -d / 2 + 2, 7, 3, 4.6, "#c9a36e", 0, "#7b5a2e"); f.box(lx, -d / 2 + 4.6, 7.4, .2, 1.6, "#e5b343", 2.8); }          // beach bars / changing cabins
-  for (let i = 0; i < 4; i++) f.box(w * .38 + i * 1.8, -d / 2 + 3, 1.4, 2.2, 1.4, ["#d94b3d", "#3d8fd9", "#e5b343", "#4d9a58"][i], 0, "#e8e4d8");
+  for (let i = 0; i < 4; i++) f.box(w * .38 + i * 1.8, -d / 2 + 3, 1.4, 2.2, 1.4, ["#d94b3d", "#3d8fd9", "#e5b343", "#4d9a58"][i]!, 0, "#e8e4d8");
   f.box(w * .25, 4, .2, 2.4, .2, "#cfcfc8", 0); f.box(w * .25 + 5, 4, .2, 2.4, .2, "#cfcfc8", 0); f.box(w * .25 + 2.5, 4, 5, 1, .08, "#f0f0f0", 1.3);       // volleyball net
   for (let i = 0; i < 12; i++) f.palm(-w / 2 + 4 + i * (w - 8) / 11, -d / 2 - 3.5 + (i % 2) * 1.4, 1 + rnd("bp" + i) * .35);
 }
@@ -661,13 +661,13 @@ function houses() {
   if (HOUSES_DONE) return; HOUSES_DONE = true;
   const walls = ["#e9dfc4", "#e3c7b0", "#cfd9c9", "#dbd2bd", "#e8c9bd", "#c9d6dc"], roofs = ["#9b4a35", "#7c6a58", "#a7552f", "#566370"];
   for (const h of michaelHouses()) {
-    const wc = walls[h.tint], H = h.floors * 2.7;
+    const wc = walls[h.tint]!, H = h.floors * 2.7;
     box(h.x, 0, h.z, h.w, H, h.d, 0, hex(wc), hex(shadeHex(wc, .85)));
     windows(h.x, h.z, 0, h.w, h.d, h.floors, 0, "h" + h.x + h.z, true, false);
-    gable(h.x, H, h.z, h.w, h.d, 1.6 + h.floors * .2, 0, hex(roofs[h.roof]), .35);
+    gable(h.x, H, h.z, h.w, h.d, 1.6 + h.floors * .2, 0, hex(roofs[h.roof]!), .35);
     box(h.x, .1, h.z + h.d / 2 + 2.2, h.w + 2.4, .3, 4, 0, hex("#d8d2c1")); // yard slab
     box(h.x, 0, h.z + h.d / 2 + 4.1, h.w + 2.6, .9, .2, 0, hex("#d4cdb8")); // compound wall
-    if (rnd("hc" + h.x + h.z) < .4) parkedCar(h.x + h.w / 2 - 1.2, h.z + h.d / 2 + 2.4, Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555"][Math.floor(rnd("hcc" + h.x) * 4)]);
+    if (rnd("hc" + h.x + h.z) < .4) parkedCar(h.x + h.w / 2 - 1.2, h.z + h.d / 2 + 2.4, Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555"][Math.floor(rnd("hcc" + h.x) * 4)]!);
     if (rnd("ht" + h.x + h.z) < .5) tree(h.x - h.w / 2 - 1.1, h.z + h.d / 2 + 1.5, .8, "ht" + h.x + h.z);
   }
 }
