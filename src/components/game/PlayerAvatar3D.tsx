@@ -87,7 +87,7 @@ function ensureClothMask(mesh:THREE.SkinnedMesh):boolean{
  const skel=mesh.skeleton;
  if(!idx||!wt||!pos||!skel||!skel.bones.length)return false;
  const bones=skel.bones,names=bones.map(b=>b.name.toLowerCase());
- const bind=bones.map((_,i)=>new THREE.Vector3().setFromMatrixPosition(skel.boneInverses[i].clone().invert()));
+ const bind=bones.map((_,i)=>new THREE.Vector3().setFromMatrixPosition(skel.boneInverses[i]?.clone().invert()??new THREE.Matrix4()));
  const at=(n:string)=>{const i=names.indexOf(n);return i<0?null:bind[i];};
  const kind=names.map(n=>/^(spine_0\d|clavicle_[lr])$/.test(n)?1:/^upperarm_[lr]$/.test(n)?2:/^(pelvis|thigh_[lr]|calf_[lr])$/.test(n)?3:/^(foot_[lr]|ball_[lr]|ball_leaf_[lr])$/.test(n)?4:0);
  // Sleeve: shirt covers the upper arm only down to ~60% of its length.
@@ -101,7 +101,7 @@ function ensureClothMask(mesh:THREE.SkinnedMesh):boolean{
    const w=wt.getComponent(i,k);if(w<=0)continue;
    const b=idx.getComponent(i,k),c=kind[b];
    if(c===1)top+=w;
-   else if(c===2){const a=arms[names[b].endsWith("_l")?"l":"r"];const t=a?v.clone().sub(a.s).dot(a.d)/a.len2:0;top+=w*(1-smoothstep(.5,.7,t));}
+   else if(c===2){const a=arms[names[b]?.endsWith("_l")?"l":"r"];const t=a?v.clone().sub(a.s).dot(a.d)/a.len2:0;top+=w*(1-smoothstep(.5,.7,t));}
    else if(c===3)bottom+=w;
    else if(c===4)shoes+=w;
   }
@@ -146,7 +146,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  useEffect(()=>()=>{mixer.stopAllAction();mixer.uncacheRoot(scene);},[mixer,scene]);
 
  const topColor=asHex(clothes?.top??style.shirt,"#2863a4");
- const bottomColor=clothes?.bottom??BOTTOMS[[...(style.outfit??"")].reduce((n,ch)=>n+ch.charCodeAt(0),0)%BOTTOMS.length];
+ const bottomColor=clothes?.bottom??BOTTOMS[[...(style.outfit??"")].reduce((n,ch)=>n+ch.charCodeAt(0),0)%BOTTOMS.length]??"#2b3445";
  const shoeColor=clothes?.shoes??"#1c1b1a";
 
  // Hair / eyebrows / beard are tinted. The body texture can be multiplied by a skin tint. Eyes keep their textures.
@@ -162,15 +162,15 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
     if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh))applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
     return c;
    });
-   mesh.material=Array.isArray(mesh.material)?mats:mats[0];
+   mesh.material=Array.isArray(mesh.material)?mats:(mats[0]??mesh.material);
   });
   return()=>{scene.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>x.dispose());});};
  },[scene,targets,skinTint,topColor,bottomColor,shoeColor]);
 
  useEffect(()=>{
   const find=(list:string[])=>names.find(n=>list.some(a=>n.toLowerCase().includes(a)));
-  const exact=find(aliases[animation]??aliases.idle);
-  const key=exact??find(aliases.idle)??names[0];
+  const exact=find(aliases[animation]??(aliases["idle"]??[]));
+  const key=exact??find(aliases["idle"]??[])??names[0];
   // No clip for this state (for example "sleep"): keep the idle clip and add a gentle procedural pose.
   procedural.current=exact?"none":animation;
   const action=key?actions[key]:undefined;
@@ -208,16 +208,16 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {
- state={failed:false};
+ override state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}
- componentDidCatch(error:Error){console.warn("Player GLB unavailable; using a fallback.",error);this.props.onFail();}
- render(){return this.state.failed?this.props.fallback:this.props.children;}
+ override componentDidCatch(error:Error){console.warn("Player GLB unavailable; using a fallback.",error);this.props.onFail();}
+ override render(){return this.state.failed?this.props.fallback:this.props.children;}
 }
 
 export function PlayerAvatar3D(props:RigProps){
  // Keep the requested gender and use a gender-aware fallback if its rigged model is unavailable.
  const[url,setUrl]=useState(props.url);
  useEffect(()=>{setUrl(props.url);},[props.url]);
- const fallback=<FallbackAvatar name={props.name} selected={props.selected} onClick={props.onClick} scale={props.scale} style={props.style} gender={props.gender}/>;
+ const fallback=<FallbackAvatar name={props.name} {...(props.selected!==undefined?{selected:props.selected}:{})} {...(props.onClick!==undefined?{onClick:props.onClick}:{})} {...(props.scale!==undefined?{scale:props.scale}:{})} {...(props.style!==undefined?{style:props.style}:{})} {...(props.gender!==undefined?{gender:props.gender}:{})}/>;
  return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url} skinTint={props.skinTint??skinColors[props.style?.skin??"brown"]??"#805239"}/></Suspense></AvatarLoadBoundary>;
 }
