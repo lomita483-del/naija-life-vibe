@@ -625,24 +625,24 @@ export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
  // smooth the joints between roads
  const smoothPts:Vec[]=[],smoothY:number[]=[];
  for(let i=0;i<pts.length;i++){
-  if(i>0&&dist(pts[i],pts[i-1])>2.6){
-   const p0=pts[i-1],p1=pts[i],pp=pts[Math.max(0,i-2)],pn=pts[Math.min(pts.length-1,i+1)];
+  if(i>0&&dist(pts[i]!,pts[i-1]!)>2.6){
+    const p0=pts[i-1]!,p1=pts[i]!,pp=pts[Math.max(0,i-2)]!,pn=pts[Math.min(pts.length-1,i+1)]!;
    const t0:Vec=[p0[0]-pp[0],p0[1]-pp[1]],t1:Vec=[pn[0]-p1[0],pn[1]-p1[1]];
    const l0=Math.hypot(...t0)||1,l1=Math.hypot(...t1)||1;
    const mid=connect(p0,[t0[0]/l0,t0[1]/l0],p1,[t1[0]/l1,t1[1]/l1],8);
-   mid.forEach(m=>{smoothPts.push(m);smoothY.push(ys[i-1]);});
+   mid.forEach(m=>{smoothPts.push(m);smoothY.push(ys[i-1]!);});
   }
-  smoothPts.push(pts[i]);smoothY.push(ys[i]);
+  smoothPts.push(pts[i]!);smoothY.push(ys[i]!);
  }
- const cum=[0];for(let i=1;i<smoothPts.length;i++)cum.push(cum[i-1]+dist(smoothPts[i],smoothPts[i-1]));
- const out:RidePath={pts:smoothPts,cum,len:cum[cum.length-1],kerbA:kerbDist,kerbB:cum[cum.length-1],ys:smoothY,edges:chain};
+ const cum=[0];for(let i=1;i<smoothPts.length;i++)cum.push(cum[i-1]!+dist(smoothPts[i]!,smoothPts[i-1]!));
+ const out:RidePath={pts:smoothPts,cum,len:cum[cum.length-1]!,kerbA:kerbDist,kerbB:cum[cum.length-1]!,ys:smoothY,edges:chain};
  pathCache.set(k,out);return out;
 }
-function cumLen(p:Vec[]){let l=0;for(let i=1;i<p.length;i++)l+=dist(p[i],p[i-1]);return l;}
+function cumLen(p:Vec[]){let l=0;for(let i=1;i<p.length;i++)l+=dist(p[i]!,p[i-1]!);return l;}
 export function pathAt(p:RidePath,s:number){
- const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]<c)k++;
- const a=p.pts[k-1],b=p.pts[k],seg=p.cum[k]-p.cum[k-1]||1,u=(c-p.cum[k-1])/seg;
- return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1],p.ys[k],u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
+ const c=clamp(s,0,p.len);let k=1;while(k<p.cum.length-1&&p.cum[k]!<c)k++;
+ const a=p.pts[k-1]!,b=p.pts[k]!,seg=p.cum[k]!-p.cum[k-1]!||1,u=(c-p.cum[k-1]!)/seg;
+ return{x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),y:lerp(p.ys[k-1]!,p.ys[k]!,u),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
 }
 
 export const WALK_SPEED=2.4;
