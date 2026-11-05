@@ -245,7 +245,7 @@ export function edgeY(e:Edge,s:number){
 // ===================================================================================================
 // Landmarks: set pieces placed next to the roads
 // ===================================================================================================
-export type LandmarkKind="stadium"|"airport"|"refinery"|"station"|"bus"|"gas"|"market"|"beach"|"village"|"monument";
+export type LandmarkKind="stadium"|"airport"|"refinery"|"station"|"bus"|"gas"|"market"|"beach"|"village"|"monument"|"police"|"campus"|"hospital"|"park"|"club"|"gym"|"bank"|"efcc"|"restaurant";
 export type Landmark={id:string;kind:LandmarkKind;name:string;x:number;z:number;r:number;yaw:number;gate:Vec};
 export const LANDMARKS:Landmark[]=[
  {id:"stadium",kind:"stadium",name:"Oasis National Stadium",x:146,z:-104,r:42,yaw:Math.atan2(-20,-22),gate:[126,-72]},
@@ -261,7 +261,38 @@ export const LANDMARKS:Landmark[]=[
  {id:"v_west",kind:"village",name:"Ajegunle Village",x:-168,z:2,r:34,yaw:0,gate:[-140,-6]},
  {id:"v_north",kind:"village",name:"Itire Village",x:-136,z:-86,r:22,yaw:0,gate:[-136,-64]},
  {id:"v_fish",kind:"village",name:"Ilaje Fishing Village",x:96,z:164,r:26,yaw:0,gate:[104,150]},
+ // standalone compounds, each facing the nearest road with its gate on the pavement side
+ ...([
+  ["campus","campus","Oasis University",-51,-63,26,-34,-47],
+  ["park","park","Oasis Central Park",90,-65,18,103,-56],
+  ["hospital","hospital","Oasis General Hospital",117,-20,16,123,-7],
+  ["police","police","Oasis Police Station",151,18,15,139,12],
+  ["club","club","The Clubhouse",3,-71,12,-8,-69],
+  ["gym","gym","Oasis Gym & Fitness Centre",94,39,12,87,47],
+  ["bank","bank","Oasis Bank Tower",53,-68,11,43,-66],
+  ["efcc","efcc","EFCC Office",49,61,11,49,71],
+  ["restaurant","restaurant","Mama Cass Restaurant",-51,41,9,-46,48],
+ ] as [string,LandmarkKind,string,number,number,number,number,number][]).map(([id,kind,name,x,z,r,gx,gz])=>({id,kind,name,x,z,r,yaw:Math.atan2(gx-x,gz-z),gate:[gx,gz] as Vec})),
 ];
+/** Buildings of a compound, in the compound's own frame: u across (right), v along the facing direction (towards the gate). */
+export type VenueBlock={u:number;v:number;w:number;d:number;floors:number;role:string};
+const VENUE_BLOCKS:Partial<Record<LandmarkKind,VenueBlock[]>>={
+ police:[{u:0,v:-3,w:16,d:9,floors:3,role:"main"},{u:-9.5,v:-2,w:5,d:7,floors:1,role:"annex"},{u:9.5,v:1,w:6,d:8,floors:1,role:"shed"}],
+ hospital:[{u:0,v:-4,w:20,d:9,floors:5,role:"main"},{u:-11,v:1,w:6,d:11,floors:3,role:"wing"}],
+ campus:[{u:-13,v:-6,w:13,d:10,floors:4,role:"library"},{u:12,v:-8,w:15,d:10,floors:3,role:"lecture"},{u:-13,v:10,w:9,d:8,floors:3,role:"hostel"},{u:13,v:9,w:9,d:8,floors:2,role:"admin"},{u:0,v:-15,w:3,d:3,floors:6,role:"tower"}],
+ gym:[{u:0,v:-3,w:14,d:8,floors:2,role:"main"}],
+ club:[{u:0,v:-3,w:14,d:9,floors:2,role:"main"}],
+ bank:[{u:0,v:-2,w:10,d:9,floors:7,role:"main"}],
+ efcc:[{u:0,v:-2,w:12,d:8,floors:4,role:"main"}],
+ restaurant:[{u:0,v:-2,w:10,d:7,floors:1,role:"main"}],
+ park:[{u:6,v:-4,w:5,d:5,floors:1,role:"pavilion"}],
+};
+export const venueBlocks=(l:Landmark):VenueBlock[]=>VENUE_BLOCKS[l.kind]??[];
+/** World position/yaw of one block of a compound. */
+export function blockPose(l:Landmark,b:VenueBlock){
+ const c=Math.cos(l.yaw),sn=Math.sin(l.yaw);
+ return{x:l.x+b.u*c+b.v*sn,z:l.z-b.u*sn+b.v*c,yaw:l.yaw};
+}
 export const landmark=(id:string)=>LANDMARKS.find(l=>l.id===id)!;
 /** Centre of the roundabout monuments */
 export const MONUMENTS=ROUNDABOUTS.map(r=>({x:r.x,z:r.z,r:r.R-5}));
@@ -404,6 +435,7 @@ export const FILLERS:Filler[]=(function(){
   const x=(rnd(`sx${i}`)-.5)*WORLD.rx*1.7,z=(rnd(`sz${i}`)-.5)*WORLD.rz*1.7;
   const near=Math.hypot(x-RB.x,z-RB.z);if(near>185||near<40)continue;
   if(!isBuildable(x,z,6))continue;
+  if(rnd(`sk${i}`)<.6)continue;          // fewer anonymous houses: the city is made of places you can use
   // face the nearest road
   let best:{d:number;x:number;z:number}|null=null;
   for(const e of EDGES){if(e.kind==="ring"||e.kind==="flyover"||e.kind==="bridge")continue;const h=nearestOnPoly(e.poly,x,z);if(!best||h.d<best.d)best={d:h.d,x:h.x,z:h.z};}
@@ -449,6 +481,10 @@ function anchorAtPoint(x:number,z:number,onlyKinds?:RoadKind[]):Anchor{
  return{edge:e.id,s,side,door:[at.x+n[0]*side*sidewalkLine(e),at.z+n[1]*side*sidewalkLine(e)],yaw:Math.atan2(-n[0]*side,-n[1]*side)};
 }
 const KEYWORDS:[RegExp,string][]=[
+ [/police/i,"police"],[/universit|campus|college|polytechnic/i,"campus"],[/hospital|clinic|medical/i,"hospital"],
+ [/gym|fitness|workout/i,"gym"],[/^(?!.*beach).*(club|lounge|nightlife|nightclub|quilox|cubana)/i,"club"],
+ [/efcc|civic|council|ministry|court|justice/i,"efcc"],[/bank|financial|finance|exchange|corporate/i,"bank"],
+ [/restaurant|buka|cafe|eatery|suya/i,"restaurant"],[/\bpark\b|garden|promenade|riverside|recreation/i,"park"],
  [/stadium|arena|sports|football|pitch/i,"stadium"],[/airport|aviation|terminal|flight/i,"airport"],[/refiner|petroleum|oil/i,"refinery"],
  [/train|rail|station/i,"station"],[/bus ?(stop|station|park)|motor ?park|garage|transport/i,"bus"],[/filling|fuel|petrol|gas ?station/i,"gas1"],
  [/market|balogun|mama ?put|shopping/i,"market"],[/beach|lagoon|conservation|jetty|port|waterfront/i,"beach"],
@@ -463,8 +499,8 @@ export function layoutLocations(locations:LocLike[]){
  for(const l of sorted){
   if(String((l as any).city_id??"oasis")==="michael_city"){
    const lm=MICHAEL_LANDMARKS.find(item=>item.slug===String((l as any).slug));
-   const [mx,mz]=michaelWorldPoint(Number(l.map_x??50),Number(l.map_y??50)+(lm?lm.footprint[1]/2+1.4:0));
-   anchors.set(String(l.id),{edge:"michael-city",s:0,side:1,door:[mx,mz],yaw:0});
+   const [mx,mz]=lm?lm.door:michaelWorldPoint(Number(l.map_x??50),Number(l.map_y??50));
+   anchors.set(String(l.id),{edge:"michael-city",s:0,side:1,door:[mx,mz],yaw:lm?lm.yaw+Math.PI:0});
    continue;
   }
   const name=String(l.name??"");const kw=KEYWORDS.find(([re])=>re.test(name));
@@ -651,7 +687,8 @@ export function anchorOfPoint(p:Vec):Anchor{
 }
 export const tripSeconds=(from:Vec,to:Vec,mode:string)=>ridePlan(anchorOfPoint(from),anchorOfPoint(to),mode).total;
 
-const SOLIDS=[...PLOTS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw})),...FILLERS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw}))];
+const SOLIDS=[...PLOTS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw})),...FILLERS.map(p=>({x:p.x,z:p.z,w:p.w,d:p.d,yaw:p.yaw})),
+ ...LANDMARKS.flatMap(l=>venueBlocks(l).map(b=>{const q=blockPose(l,b);return{x:q.x,z:q.z,w:b.w+.6,d:b.d+.6,yaw:q.yaw};}))];
 function insideSolid(x:number,z:number,pad:number){
  for(const b of SOLIDS){
   const dx=x-b.x,dz=z-b.z;if(dx*dx+dz*dz>(Math.hypot(b.w,b.d)/2+pad+1)**2)continue;

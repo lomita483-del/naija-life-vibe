@@ -5,6 +5,7 @@ import {
   MICHAEL_ROADS,
   michaelCanStand,
   michaelMapPoint,
+  michaelRoute,
   michaelTripSeconds,
   michaelWorldPoint,
 } from "./michaelCityLayout";
@@ -47,7 +48,7 @@ describe("Michael City master layout", () => {
   });
 
   it("round-trips map and world coordinates", () => {
-    for (const [x,y] of [[48,8],[83,13],[52,51],[14,86],[56,97]]) {
+    for (const [x,y] of [[48,8],[83,13],[52,42],[14,70],[56,88]]) {
       const world = michaelWorldPoint(x,y);
       const map = michaelMapPoint(world[0],world[1]);
       expect(map[0]).toBeCloseTo(x,5);
@@ -55,24 +56,29 @@ describe("Michael City master layout", () => {
     }
   });
 
-  it("allows the island and roundabout but blocks water and landmark footprints", () => {
-    const [cx,cz] = michaelWorldPoint(50,51);
-    const [ix,iz] = michaelWorldPoint(7,28);
-    const [waterX,waterZ] = michaelWorldPoint(0,0);
-    const [hospitalX,hospitalZ] = michaelWorldPoint(61,48);
-    expect(michaelCanStand(cx,cz)).toBe(true);
-    expect(michaelCanStand(ix,iz)).toBe(true);
-    expect(michaelCanStand(waterX,waterZ)).toBe(false);
-    expect(michaelCanStand(hospitalX,hospitalZ)).toBe(false);
+  it("allows standing on land and doors but blocks water and building bodies", () => {
+    const hospital = MICHAEL_LANDMARKS.find(l => l.slug === "michael-hospital")!;
+    const island = MICHAEL_LANDMARKS.find(l => l.slug === "michael-island")!;
+    expect(michaelCanStand(hospital.bx, hospital.bz)).toBe(false);
+    expect(michaelCanStand(island.cx, island.cz)).toBe(true);
+    expect(michaelCanStand(-440, -480)).toBe(false);
+    for (const l of MICHAEL_LANDMARKS) expect(michaelCanStand(l.door[0], l.door[1])).toBe(true);
+  });
+
+  it("routes along roads between the airport, seaport and island", () => {
+    const get = (slug: string) => MICHAEL_LANDMARKS.find(l => l.slug === slug)!.door;
+    for (const [a, b] of [["michael-airport","michael-seaport"],["michael-island","michael-stadium"],["michael-beach","michael-police"]]) {
+      const route = michaelRoute(get(a), get(b));
+      expect(route.length).toBeGreaterThan(3);
+      expect(route.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]))).toBe(true);
+    }
   });
 
   it("builds non-empty finite 3D city geometry", () => {
     const chunks = buildMichaelCityGeo();
-    expect(chunks).toHaveLength(1);
-    expect(chunks[0].tris).toBeGreaterThan(5000);
-    expect(chunks[0].pos.length).toBeGreaterThan(45000);
-    expect(chunks[0].pos.every(Number.isFinite)).toBe(true);
-    expect(chunks[0].nor.every(Number.isFinite)).toBe(true);
+    expect(chunks.length).toBeGreaterThan(10);
+    expect(chunks.reduce((n, c) => n + c.tris, 0)).toBeGreaterThan(40000);
+    for (const c of chunks) { expect(c.pos.every(Number.isFinite)).toBe(true); expect(c.nor.every(Number.isFinite)).toBe(true); }
   });
 
   it("returns a finite travel duration for local journeys", () => {

@@ -1,11 +1,16 @@
 /**
- * MICHAEL CITY master layout.
+ * MICHAEL CITY master layout (single source of truth).
  *
- * Coordinates are authored once in normalized 0..100 map space. Database
- * locations.map_x/map_y use these exact values; the renderer converts them
- * to world units with michaelWorldPoint(). Keep Oasis/Downtown coordinates
- * and worldData.ts independent.
+ * Roads, coastline, building plots and every landmark come from michaelCityMap.ts, which was traced from
+ * the approved master map image. This file turns that data into the one coordinate system the 2D map,
+ * 3D world, navigation, collision, doors and database rows all share.
+ *
+ *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
+ *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
+import { MC, MC_GRID, MC_ROADS, MC_PARCELS, MC_SLOTS, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
+import { rnd } from "./geom";
+
 export type MichaelDistrict =
   | "Airport District" | "Stadium District" | "University District"
   | "Civic District" | "Legal District" | "Island District"
@@ -14,166 +19,295 @@ export type MichaelDistrict =
   | "Entertainment District" | "Transport District" | "Port District"
   | "Beachfront District";
 
+export type MichaelModel =
+  | "airport" | "stadium" | "seaport" | "beach" | "island" | "roundabout" | "estates" | "residential" | "park"
+  | "campus" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
+  | "government" | "city_hall" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
+  | "market" | "food_stalls" | "black_market" | "retail" | "boutique" | "dealership" | "grocery" | "convenience"
+  | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license";
+
 export type MichaelLandmark = {
-  slug: string;
-  name: string;
-  district: MichaelDistrict;
-  x: number;
-  y: number;
+  slug: string; name: string; district: MichaelDistrict;
+  /** Centre of the plot in map percent. */
+  x: number; y: number;
   icon: string;
   kind: "landmark" | "terminal" | "residential" | "recreation";
+  model: MichaelModel;
+  /** Plot size in map percent (kept for the 2D map). */
   footprint: [number, number];
+  /** Building height in metres. */
   height: number;
+  /** World frame of the plot: centre, size along local axes, door side and yaw. */
+  cx: number; cz: number; slotW: number; slotD: number; side: "N" | "S" | "E" | "W"; yaw: number;
+  /** Main building: world centre and axis aligned size (after yaw). */
+  bx: number; bz: number; bw: number; bd: number;
+  /** Where the player stands to use the door (outside, on the forecourt). */
+  door: [number, number];
 };
 
 export type MichaelRoadKind = "highway" | "arterial" | "street" | "bridge" | "promenade";
 export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; points: [number, number][] };
+
+const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
+const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
+export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, 0, 100), clamp(50 + z / MZ, 0, 100)]; }
+/** World size of the whole map. */
+export const MICHAEL_WORLD = { w: MC.W * MC.S, d: MC.H * MC.S * MC.ZS };
 
 export const MICHAEL_CITY = {
   id: "michael_city",
   name: "MICHAEL CITY",
   tagline: "Live • Work • Play • Thrive",
   bounds: { minX: 0, minY: 0, maxX: 100, maxY: 100 },
-  roundabout: { x: 52, y: 51, radius: 6.4 },
-  island: { center: [7, 28] as [number, number], radius: [7, 8] as [number, number] },
+  /** Map percent of the roundabout centre (px 808,431 on the master map). */
+  roundabout: { x: 808 / 15.36, y: 431 / 10.24, radius: 25 },
+  island: { center: [150 / 15.36, 290 / 10.24] as [number, number], radius: [7, 8] as [number, number] },
 } as const;
 
-/** Landmark positions follow the labelled master map; coordinates are 0..100. */
-export const MICHAEL_LANDMARKS: MichaelLandmark[] = [
-  { slug:"michael-airport", name:"Airport", district:"Airport District", x:48, y:8, icon:"airport", kind:"terminal", footprint:[19,10], height:4 },
-  { slug:"michael-stadium", name:"Stadium", district:"Stadium District", x:83, y:13, icon:"stadium", kind:"landmark", footprint:[14,13], height:5 },
-  { slug:"michael-island", name:"Island (Bridge Access)", district:"Island District", x:7, y:28, icon:"island", kind:"recreation", footprint:[13,15], height:1 },
-  { slug:"michael-club-party", name:"Club Party", district:"Nightlife District", x:14, y:24, icon:"club", kind:"landmark", footprint:[8,7], height:2 },
-  { slug:"michael-lounge", name:"Lounge", district:"Nightlife District", x:14, y:31, icon:"lounge", kind:"landmark", footprint:[7,5], height:2 },
-  { slug:"michael-bar", name:"Bar", district:"Nightlife District", x:15, y:37, icon:"bar", kind:"landmark", footprint:[6,4], height:1 },
-  { slug:"michael-university", name:"University Campus", district:"University District", x:38, y:26, icon:"university", kind:"landmark", footprint:[13,11], height:3 },
-  { slug:"michael-government", name:"Government Building", district:"Civic District", x:59, y:26, icon:"government", kind:"landmark", footprint:[11,9], height:4 },
-  { slug:"michael-federal-court", name:"Federal Court of Law", district:"Legal District", x:73, y:26, icon:"court", kind:"landmark", footprint:[10,8], height:3 },
-  { slug:"michael-high-court", name:"High Court", district:"Legal District", x:86, y:28, icon:"court", kind:"landmark", footprint:[8,7], height:3 },
-  { slug:"michael-social-grounds", name:"Social Grounds", district:"Beachfront District", x:96, y:33, icon:"park", kind:"recreation", footprint:[8,11], height:1 },
-  { slug:"michael-estates", name:"Estates", district:"Residential District", x:16, y:48, icon:"house", kind:"residential", footprint:[14,13], height:2 },
-  { slug:"michael-residential-area", name:"Residential Area", district:"Residential District", x:9, y:57, icon:"house", kind:"residential", footprint:[10,9], height:2 },
-  { slug:"michael-retail-shops", name:"Retail Shops", district:"Commercial District", x:29, y:45, icon:"shop", kind:"landmark", footprint:[8,8], height:2 },
-  { slug:"michael-boutique", name:"Boutique", district:"Commercial District", x:41, y:45, icon:"boutique", kind:"landmark", footprint:[6,5], height:2 },
-  { slug:"michael-car-dealership", name:"Car Dealership", district:"Commercial District", x:43, y:54, icon:"car", kind:"landmark", footprint:[9,7], height:2 },
-  { slug:"michael-city-roundabout", name:"City Roundabout", district:"Commercial District", x:52, y:51, icon:"roundabout", kind:"landmark", footprint:[14,14], height:1 },
-  { slug:"michael-hospital", name:"Hospital", district:"Healthcare District", x:61, y:48, icon:"hospital", kind:"landmark", footprint:[9,9], height:5 },
-  { slug:"michael-pharmacy", name:"Pharmacy", district:"Healthcare District", x:70, y:48, icon:"pharmacy", kind:"landmark", footprint:[6,5], height:1 },
-  { slug:"michael-police-station", name:"Police Station", district:"Security District", x:79, y:48, icon:"police", kind:"landmark", footprint:[8,7], height:2 },
-  { slug:"michael-police", name:"Police", district:"Security District", x:89, y:49, icon:"police", kind:"landmark", footprint:[6,5], height:2 },
-  { slug:"michael-efcc-office", name:"EFCC Office", district:"Security District", x:97, y:51, icon:"efcc", kind:"landmark", footprint:[6,6], height:3 },
-  { slug:"michael-groceries-stores", name:"Groceries Stores", district:"Commercial District", x:34, y:53, icon:"grocery", kind:"landmark", footprint:[6,5], height:1 },
-  { slug:"michael-market-square", name:"Market Square", district:"Market District", x:29, y:65, icon:"market", kind:"landmark", footprint:[10,8], height:2 },
-  { slug:"michael-food-stalls", name:"Food Stalls", district:"Market District", x:41, y:66, icon:"food", kind:"landmark", footprint:[7,6], height:1 },
-  { slug:"michael-transit-hub", name:"Transit Hub", district:"Transport District", x:53, y:67, icon:"bus", kind:"terminal", footprint:[10,8], height:3 },
-  { slug:"michael-movie-theater", name:"Movie Theater", district:"Entertainment District", x:64, y:66, icon:"cinema", kind:"landmark", footprint:[8,7], height:2 },
-  { slug:"michael-nightlife-venue", name:"Nightlife Venue", district:"Entertainment District", x:76, y:66, icon:"nightlife", kind:"landmark", footprint:[9,8], height:3 },
-  { slug:"michael-casino", name:"Casino", district:"Entertainment District", x:87, y:67, icon:"casino", kind:"landmark", footprint:[8,7], height:3 },
-  { slug:"michael-black-market", name:"Black Market", district:"Market District", x:96, y:72, icon:"market", kind:"landmark", footprint:[6,6], height:1 },
-  { slug:"michael-convenience-store", name:"Convenience Store", district:"Commercial District", x:96, y:79, icon:"store", kind:"landmark", footprint:[5,4], height:1 },
-  { slug:"michael-seaport", name:"Seaport", district:"Port District", x:14, y:86, icon:"port", kind:"landmark", footprint:[14,9], height:3 },
-  { slug:"michael-train-station", name:"Train Station", district:"Transport District", x:35, y:85, icon:"train", kind:"terminal", footprint:[9,7], height:2 },
-  { slug:"michael-employment-center", name:"Employment Center", district:"Civic District", x:49, y:86, icon:"briefcase", kind:"landmark", footprint:[8,7], height:3 },
-  { slug:"michael-job-board", name:"Job Board", district:"Civic District", x:60, y:86, icon:"jobs", kind:"landmark", footprint:[6,5], height:2 },
-  { slug:"michael-ccyaba-center-office", name:"CCYABA Center Office", district:"Civic District", x:66, y:79, icon:"office", kind:"landmark", footprint:[7,6], height:3 },
-  { slug:"michael-city-hall", name:"City Hall", district:"Civic District", x:72, y:86, icon:"government", kind:"landmark", footprint:[8,8], height:4 },
-  { slug:"michael-license-center", name:"License Center", district:"Civic District", x:83, y:86, icon:"license", kind:"landmark", footprint:[7,6], height:2 },
-  { slug:"michael-gas-station", name:"Gas Station", district:"Commercial District", x:96, y:89, icon:"fuel", kind:"landmark", footprint:[6,5], height:1 },
-  { slug:"michael-busstop", name:"Busstop", district:"Transport District", x:86, y:95, icon:"busstop", kind:"terminal", footprint:[4,3], height:1 },
-  { slug:"michael-beach", name:"Beach", district:"Beachfront District", x:56, y:97, icon:"beach", kind:"recreation", footprint:[22,5], height:1 },
-];
-
-export const MICHAEL_ROADS: MichaelRoad[] = [
-  {id:"airport-perimeter",name:"Airport Perimeter",kind:"highway",points:[[28,8],[31,4],[66,4],[69,9],[67,16],[31,16],[28,8]]},
-  {id:"north-arterial",name:"Airport Boulevard",kind:"arterial",points:[[20,20],[32,20],[48,20],[63,20],[79,20],[91,21]]},
-  {id:"north-connector",name:"Stadium Link",kind:"arterial",points:[[79,20],[82,17],[83,13]]},
-  {id:"western-nightlife",name:"Island Avenue",kind:"street",points:[[20,20],[18,26],[18,38],[20,45],[26,50]]},
-  {id:"island-bridge",name:"Michael Island Bridge",kind:"bridge",points:[[18,29],[12,29],[8,29],[7,28]]},
-  {id:"western-residential",name:"Estate Boulevard",kind:"arterial",points:[[7,40],[17,40],[27,40],[38,40],[45,44],[49,48],[52,51]]},
-  {id:"central-ring-north",name:"Roundabout North Link",kind:"arterial",points:[[52,20],[52,33],[52,42],[52,44]]},
-  {id:"central-ring-east",name:"Civic Boulevard",kind:"arterial",points:[[58,51],[54,55],[54,58],[68,58],[82,58],[97,58]]},
-  {id:"central-ring-south",name:"Market Avenue",kind:"arterial",points:[[52,58],[48,62],[47,66],[47,76],[47,83]]},
-  {id:"central-ring-west",name:"Commercial Boulevard",kind:"arterial",points:[[20,58],[31,58],[41,60],[46,58],[52,58]]},
-  {id:"east-north-link",name:"Judiciary Road",kind:"street",points:[[63,20],[65,32],[73,33],[86,34],[93,36]]},
-  {id:"east-social-link",name:"Social Grounds Road",kind:"street",points:[[91,21],[94,27],[96,33]]},
-  {id:"health-security-link",name:"Hospital Road",kind:"arterial",points:[[58,39],[68,39],[78,39],[89,39],[96,42]]},
-  {id:"market-loop",name:"Market Loop",kind:"street",points:[[25,75],[29,75],[41,75],[53,75],[64,75],[76,75],[88,76],[92,77],[92,85]]},
-  {id:"south-civic-link",name:"Civic Centre Road",kind:"arterial",points:[[25,76],[25,91],[35,94],[49,94],[60,94],[72,94],[83,94],[96,92]]},
-  {id:"port-access",name:"Seaport Access",kind:"arterial",points:[[5,78],[8,82],[20,82],[26,86],[35,88]]},
-  {id:"beachfront-promenade",name:"Beachfront Promenade",kind:"promenade",points:[[5,93],[18,96],[35,98],[56,99],[77,98],[91,96],[98,92]]},
-  {id:"southern-coastal-road",name:"Coastal Highway",kind:"highway",points:[[7,89],[18,91],[34,91],[52,92],[72,92],[90,92],[98,89]]},
-  {id:"residential-grid-west",name:"Estate Local Streets",kind:"street",points:[[9,45],[10,54],[15,61],[22,59],[26,52]]},
-  {id:"campus-loop",name:"University Campus Road",kind:"street",points:[[32,20],[34,28],[43,31],[47,24],[48,20]]},
-  {id:"market-connector",name:"Market Connector",kind:"street",points:[[26,58],[37,58],[47,59],[58,58],[68,58],[79,58],[89,59],[96,62]]},
-  {id:"airport-south-connector",name:"Airport Access Road",kind:"arterial",points:[[48,16],[48,20],[48,33],[48,42],[52,44]]},
-  {id:"university-west-loop",name:"Campus West Loop",kind:"street",points:[[27,20],[27,29],[32,34],[44,34],[48,28],[48,20]]},
-  {id:"university-east-link",name:"Campus East Link",kind:"street",points:[[48,27],[55,27],[59,31],[59,39],[52,42]]},
-  {id:"government-grid",name:"Civic Quarter Street",kind:"street",points:[[58,20],[58,31],[68,32],[78,32],[89,31],[94,37]]},
-  {id:"stadium-approach-loop",name:"Stadium Approach",kind:"street",points:[[74,13],[76,6],[83,4],[90,6],[93,13],[90,20],[83,22],[76,20],[74,13]]},
-  {id:"west-neighbourhood-loop",name:"West Estate Loop",kind:"street",points:[[6,42],[5,51],[8,60],[17,64],[25,61],[28,53]]},
-  {id:"west-neighbourhood-cross",name:"Estate Cross Street",kind:"street",points:[[8,50],[18,51],[27,51],[34,48],[39,43]]},
-  {id:"central-commercial-grid",name:"Commercial Local Street",kind:"street",points:[[24,40],[24,50],[24,58],[31,60],[39,60],[47,59]]},
-  {id:"central-hospital-grid",name:"Hospital District Local Road",kind:"street",points:[[54,39],[54,47],[54,55],[67,56],[77,56],[89,56],[96,58]]},
-  {id:"east-security-cross",name:"Security District Connector",kind:"street",points:[[93,38],[93,58],[96,62]]},
-  {id:"market-south-grid",name:"Market South Street",kind:"street",points:[[25,68],[26,76],[35,79],[47,79],[59,79],[72,79],[85,80],[96,82]]},
-  {id:"southwest-harbour-road",name:"Harbour Boulevard",kind:"arterial",points:[[7,77],[13,82],[22,86],[29,88],[35,85]]},
-  {id:"south-civic-local",name:"Civic Centre Local Street",kind:"street",points:[[43,77],[43,87],[43,93],[55,94],[68,94],[82,93],[94,92]]},
-  {id:"east-coastal-connector",name:"East Coast Connector",kind:"street",points:[[93,59],[92,70],[92,82],[92,90],[96,92]]},
-  {id:"island-local-loop",name:"Island Loop Road",kind:"street",points:[[2,24],[3,19],[8,17],[13,20],[15,26],[14,32],[9,37],[3,34],[2,24]]},
-  {id:"outer-west-link",name:"Western Coast Road",kind:"street",points:[[5,42],[2,50],[2,65],[5,76],[7,89]]},
-  {id:"outer-east-link",name:"Eastern Coast Road",kind:"street",points:[[95,21],[99,30],[99,45],[98,58],[99,73],[98,88]]},
-  {id:"beach-access-west",name:"West Beach Access",kind:"street",points:[[35,91],[35,96],[45,98],[56,99]]},
-  {id:"beach-access-east",name:"East Beach Access",kind:"street",points:[[72,92],[72,97],[83,97],[91,96]]},
-];
-
-export const MICHAEL_HILLS:[number,number,number,number,number][] = [[5,69,5,7,2.1],[22,37,5,4,1.4],[32,38,4,3,1.1],[94,42,4,6,1.8],[72,95,5,2,1.2]];
-
-export function michaelWorldPoint(x:number,y:number):[number,number] {
-  return [(x-50)*3.25,(y-50)*3.25];
-}
-export function michaelMapPoint(x:number,z:number):[number,number] {
-  return [Math.max(0,Math.min(100,50+x/3.25)),Math.max(0,Math.min(100,50+z/3.25))];
-}
-export function getMichaelLandmark(slug:string){return MICHAEL_LANDMARKS.find(l=>l.slug===slug);}
-
-/** Collision boundary for Michael City's mainland and bridge-linked offshore island. */
-export function michaelCanStand(x:number,z:number,pad=0.5):boolean {
-  const mx=50+x/3.25,my=50+z/3.25;
-  const main=((mx-50)/53)**2+((my-51)/52)**2<=1;
-  const island=((mx-7)/8)**2+((my-28)/9)**2<=1;
-  if(!main&&!island){
-    // The bridge corridor is the only traversable connection across the water.
-    const onBridge=mx>=7&&mx<=19&&my>=27&&my<=31;
-    if(!onBridge)return false;
+// -------------------------------------------------------------------------------------------------
+// Terrain grid (0 water, 1 grass, 2 sand, 3 bridge/pier deck)
+// -------------------------------------------------------------------------------------------------
+let gridCache: Uint8Array | null = null;
+export function michaelGrid(): Uint8Array {
+  if (gridCache) return gridCache;
+  const out = new Uint8Array(MC_GRID.cols * MC_GRID.rows);
+  let k = 0;
+  for (const run of MC_GRID.rle.split(",")) {
+    const v = Number(run[0]), n = Number(run.slice(1));
+    out.fill(v, k, k + n); k += n;
   }
-  for(const l of MICHAEL_LANDMARKS){
-    if(l.kind==="recreation"||l.slug==="michael-city-roundabout")continue;
-    if(l.kind==="residential"){
-      for(let row=0;row<2;row++)for(let col=0;col<3;col++){
-        const hx=l.x+(col-1)*l.footprint[0]*.28,hy=l.y+(row-.5)*l.footprint[1]*.42;
-        if(Math.abs(mx-hx)<l.footprint[0]*.11+pad/3.25&&Math.abs(my-hy)<l.footprint[1]*.12+pad/3.25)return false;
-      }
-      continue;
+  gridCache = out;
+  return out;
+}
+/** Terrain class under a world point. */
+export function michaelTerrain(x: number, z: number): number {
+  const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
+  const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
+  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return 0;
+  return michaelGrid()[r * MC_GRID.cols + c];
+}
+
+// -------------------------------------------------------------------------------------------------
+// Landmarks
+// -------------------------------------------------------------------------------------------------
+type Meta = { name: string; district: MichaelDistrict; icon: string; kind: MichaelLandmark["kind"]; model: MichaelModel; height: number; pw: number; pd: number };
+const M = (name: string, district: MichaelDistrict, icon: string, kind: MichaelLandmark["kind"], model: MichaelModel, height: number, pw: number, pd: number): Meta => ({ name, district, icon, kind, model, height, pw, pd });
+/** Preferred building footprint (pw x pd) is clamped to the plot; plots keep a forecourt in front of the door. */
+const META: Record<string, Meta> = {
+  "michael-airport": M("Airport", "Airport District", "airport", "terminal", "airport", 12, 44, 12),
+  "michael-stadium": M("Stadium", "Stadium District", "stadium", "landmark", "stadium", 16, 62, 58),
+  "michael-island": M("Island (Bridge Access)", "Island District", "island", "recreation", "island", 4, 16, 12),
+  "michael-club-party": M("Club Party", "Nightlife District", "club", "landmark", "club", 10, 22, 26),
+  "michael-lounge": M("Lounge", "Nightlife District", "lounge", "landmark", "lounge", 6, 14, 13),
+  "michael-bar": M("Bar", "Nightlife District", "bar", "landmark", "bar", 5, 13, 11),
+  "michael-university": M("University Campus", "University District", "university", "landmark", "campus", 14, 40, 42),
+  "michael-government": M("Government Building", "Civic District", "government", "landmark", "government", 14, 36, 26),
+  "michael-federal-court": M("Federal Court of Law", "Legal District", "court", "landmark", "court", 12, 22, 30),
+  "michael-high-court": M("High Court", "Legal District", "court", "landmark", "court", 10, 22, 14),
+  "michael-social-grounds": M("Social Grounds", "Beachfront District", "park", "recreation", "park", 3, 18, 21),
+  "michael-estates": M("Estates", "Residential District", "house", "residential", "estates", 7, 18, 8),
+  "michael-residential-area": M("Residential Area", "Residential District", "house", "residential", "residential", 7, 25, 19),
+  "michael-retail-shops": M("Retail Shops", "Commercial District", "shop", "landmark", "retail", 8, 20, 36),
+  "michael-boutique": M("Boutique", "Commercial District", "boutique", "landmark", "boutique", 6, 22, 12),
+  "michael-car-dealership": M("Car Dealership", "Commercial District", "car", "landmark", "dealership", 6, 22, 11),
+  "michael-city-roundabout": M("City Roundabout", "Commercial District", "roundabout", "landmark", "roundabout", 20, 30, 36),
+  "michael-hospital": M("Hospital", "Healthcare District", "hospital", "landmark", "hospital", 17, 30, 30),
+  "michael-pharmacy": M("Pharmacy", "Healthcare District", "pharmacy", "landmark", "pharmacy", 5, 15, 14),
+  "michael-police-station": M("Police Station", "Security District", "police", "landmark", "police_station", 9, 15, 26),
+  "michael-police": M("Police", "Security District", "police", "landmark", "police_outpost", 5, 14, 14),
+  "michael-efcc-office": M("EFCC Office", "Security District", "efcc", "landmark", "efcc", 14, 14, 28),
+  "michael-groceries-stores": M("Groceries Stores", "Commercial District", "grocery", "landmark", "grocery", 6, 36, 14),
+  "michael-market-square": M("Market Square", "Market District", "market", "landmark", "market", 4, 36, 40),
+  "michael-food-stalls": M("Food Stalls", "Market District", "food", "landmark", "food_stalls", 3, 16, 50),
+  "michael-transit-hub": M("Transit Hub", "Transport District", "bus", "terminal", "transit", 9, 46, 24),
+  "michael-movie-theater": M("Movie Theater", "Entertainment District", "cinema", "landmark", "cinema", 11, 20, 28),
+  "michael-nightlife-venue": M("Nightlife Venue", "Entertainment District", "nightlife", "landmark", "nightlife", 11, 26, 28),
+  "michael-casino": M("Casino", "Entertainment District", "casino", "landmark", "casino", 12, 16, 16),
+  "michael-black-market": M("Black Market", "Market District", "market", "landmark", "black_market", 3, 28, 22),
+  "michael-convenience-store": M("Convenience Store", "Commercial District", "store", "landmark", "convenience", 4, 14, 11),
+  "michael-seaport": M("Seaport", "Port District", "port", "landmark", "seaport", 8, 26, 18),
+  "michael-train-station": M("Train Station", "Transport District", "train", "terminal", "train", 8, 22, 30),
+  "michael-employment-center": M("Employment Center", "Civic District", "briefcase", "landmark", "employment", 12, 26, 24),
+  "michael-job-board": M("Job Board", "Civic District", "jobs", "landmark", "job_board", 8, 26, 22),
+  "michael-ccyaba-center-office": M("CCYABA Center Office", "Civic District", "office", "landmark", "office", 15, 20, 12),
+  "michael-city-hall": M("City Hall", "Civic District", "government", "landmark", "city_hall", 16, 30, 34),
+  "michael-license-center": M("License Center", "Civic District", "license", "landmark", "license", 8, 28, 28),
+  "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
+  "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
+  "michael-beach": M("Beach", "Beachfront District", "beach", "recreation", "beach", 3, 120, 22),
+};
+/** Models that fill the whole plot instead of one building with a forecourt. */
+const OPEN_PLOT = new Set<MichaelModel>(["campus", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "busstop"]);
+const YAW: Record<string, number> = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
+
+function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
+  const yaw = YAW[slot.side], s = Math.sin(yaw), c = Math.cos(yaw);
+  const lw = slot.side === "N" || slot.side === "S" ? slot.w : slot.d, ld = slot.side === "N" || slot.side === "S" ? slot.d : slot.w;
+  let bw: number, bd: number, zc: number;
+  if (OPEN_PLOT.has(meta.model)) { bw = lw; bd = ld; zc = 0; }
+  else { bw = Math.max(6, Math.min(meta.pw, lw - 3)); bd = Math.max(6, Math.min(meta.pd, ld - 6)); zc = -ld / 2 + bd / 2 + 1.5; }
+  const bx = slot.cx + zc * s, bz = slot.cz + zc * c;
+  const swap = slot.side === "E" || slot.side === "W";
+  const zDoor = OPEN_PLOT.has(meta.model) ? ld / 2 + 2.6 : zc + bd / 2 + 3;
+  const door: [number, number] = [slot.cx + zDoor * s, slot.cz + zDoor * c];
+  const xPct = 50 + slot.cx / MX, yPct = 50 + slot.cz / MZ;
+  return {
+    slug, name: meta.name, district: meta.district, x: xPct, y: yPct, icon: meta.icon, kind: meta.kind, model: meta.model,
+    footprint: [slot.w / MX, slot.d / MZ], height: meta.height,
+    cx: slot.cx, cz: slot.cz, slotW: lw, slotD: ld, side: slot.side, yaw,
+    bx, bz, bw: swap ? bd : bw, bd: swap ? bw : bd, door,
+  };
+}
+
+export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => frame(k, MC_SLOTS[k], META[k]));
+export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug); }
+/** Local->world helper for a landmark frame: local +z is the door direction. */
+export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {
+  const s = Math.sin(l.yaw), c = Math.cos(l.yaw);
+  return [l.cx + lx * c + lz * s, l.cz - lx * s + lz * c];
+}
+
+// -------------------------------------------------------------------------------------------------
+// Residential lots (estates and the residential area): shared by renderer and collision
+// -------------------------------------------------------------------------------------------------
+export type MichaelHouse = { x: number; z: number; w: number; d: number; floors: number; tint: number; roof: number };
+function inPoly(p: [number, number], poly: [number, number][]) {
+  let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins;
+  }
+  return ins;
+}
+export function michaelInParcel(id: number, x: number, z: number): boolean {
+  const p = MC_PARCELS.find(q => q.id === id);
+  return !!p && inPoly([x, z], p.poly);
+}
+let housesCache: MichaelHouse[] | null = null;
+export function michaelHouses(): MichaelHouse[] {
+  if (housesCache) return housesCache;
+  const out: MichaelHouse[] = [];
+  for (const pid of [27, 20, 31]) {
+    const p = MC_PARCELS.find(q => q.id === pid); if (!p) continue;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (const [x, z] of p.poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    for (let z = z0 + 6; z < z1 - 4; z += 7) for (let x = x0 + 4; x < x1 - 2; x += 7) {
+      const jx = x + (rnd("hx" + pid + x + z) - .5) * 1.6, jz = z + (rnd("hz" + pid + x + z) - .5) * 1.6;
+      const w = 4.6 + rnd("hw" + x + z) * 1.2, d = 5.2 + rnd("hd" + x + z) * 1.2, m = .5;
+      const ok = [[-w / 2 - m, -d / 2 - m], [w / 2 + m, -d / 2 - m], [w / 2 + m, d / 2 + m], [-w / 2 - m, d / 2 + m], [0, 0]].every(([dx, dz]) => inPoly([jx + dx, jz + dz], p.poly));
+      const nearSlot = ['michael-estates','michael-residential-area'].some(k => { const sl = MC_SLOTS[k]; return sl && Math.abs(jx - sl.cx) < 11 && Math.abs(jz - sl.cz) < 9 + (sl.d / 2); });
+      if (ok && !nearSlot) out.push({ x: jx, z: jz, w, d, floors: rnd("hf" + x + z) < .25 ? 2 : 1, tint: Math.floor(rnd("ht" + x + z) * 6), roof: Math.floor(rnd("hr" + x + z) * 4) });
     }
-    const dx=Math.abs(mx-l.x),dy=Math.abs(my-l.y);
-    if(dx<l.footprint[0]/2+pad/3.25&&dy<l.footprint[1]/2+pad/3.25)return false;
   }
+  housesCache = out;
+  return out;
+}
+
+// -------------------------------------------------------------------------------------------------
+// Roads (map percent polylines, used by the minimap and traffic)
+// -------------------------------------------------------------------------------------------------
+const toMap = (x: number, z: number): [number, number] => [50 + x / MX, 50 + z / MZ];
+export const MICHAEL_ROADS: MichaelRoad[] = MC_ROADS.map((r: McRoad) => ({
+  id: r.id, name: "", kind: r.kind === "pier" ? "street" : r.kind, points: r.pts.map(p => toMap(p[0], p[1])),
+}));
+export { MC_ROADS, MC_PARCELS };
+
+// -------------------------------------------------------------------------------------------------
+// Collision and ground height
+// -------------------------------------------------------------------------------------------------
+/** Solid building rectangles (centre, half sizes), axis aligned in world space. */
+export function michaelSolids(): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  for (const l of MICHAEL_LANDMARKS) {
+    if (l.kind === "recreation" || l.model === "roundabout" || l.model === "estates" || l.model === "residential" || l.model === "busstop") continue;
+    if (l.model === "stadium") { out.push([l.cx, l.cz, 30, 28]); continue; }
+    if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") continue;
+    if (l.model === "airport") { out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]); continue; }
+    out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
+  }
+  for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);
+  return out;
+}
+let solidsCache: [number, number, number, number][] | null = null;
+export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
+  const t = michaelTerrain(x, z);
+  if (t === 0) return false;
+  // keep a little margin from open water
+  if (michaelTerrain(x + pad * 2, z) === 0 && michaelTerrain(x - pad * 2, z) === 0) return false;
+  solidsCache = solidsCache ?? michaelSolids();
+  for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false;
   return true;
 }
-export function michaelSurfaceY(x:number,z:number):number {
-  const mx=50+x/3.25,my=50+z/3.25;
-  for(const road of MICHAEL_ROADS){
-    for(let i=1;i<road.points.length;i++){
-      const a=road.points[i-1],b=road.points[i],dx=b[0]-a[0],dy=b[1]-a[1];
-      const t=Math.max(0,Math.min(1,((mx-a[0])*dx+(my-a[1])*dy)/(dx*dx+dy*dy||1)));
-      const d=Math.hypot(mx-a[0]-t*dx,my-a[1]-t*dy)*3.25;
-      if(d<(road.kind==="highway"?4.8:road.kind==="arterial"?3.6:road.kind==="bridge"?3.8:road.kind==="promenade"?2.3:2.6))return road.kind==="bridge"?.24:.04;
+
+let roadIndex: { r: McRoad; segs: [number, number, number, number][] }[] | null = null;
+function roadNear(x: number, z: number): { kind: McRoad["kind"] } | null {
+  roadIndex = roadIndex ?? MC_ROADS.map(r => ({ r, segs: r.pts.slice(1).map((p, i) => [r.pts[i][0], r.pts[i][1], p[0], p[1]] as [number, number, number, number]) }));
+  for (const { r, segs } of roadIndex) {
+    for (const [ax, az, bx, bz] of segs) {
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+      const t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1);
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r.w / 2 + 1.2) return { kind: r.kind };
     }
   }
-  return .14;
+  return null;
 }
-export function michaelTripSeconds(from:[number,number],to:[number,number],mode:string):number {
-  const distance=Math.hypot(to[0]-from[0],to[1]-from[1]);
-  const speed=mode==="suv"?20:mode==="uber"||mode==="indrive"?17:13;
-  return Math.max(7,Math.min(48,distance/speed*1.8+5));
+export function michaelSurfaceY(x: number, z: number): number {
+  const road = roadNear(x, z);
+  if (road) return road.kind === "bridge" ? 0.5 : road.kind === "pier" ? 0.3 : 0.04;
+  const t = michaelTerrain(x, z);
+  return t === 3 ? 0.3 : 0.04;
+}
+
+/** Ride time in seconds between two WORLD points. */
+export function michaelTripSeconds(from: [number, number], to: [number, number], mode: string): number {
+  const distance = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const speed = mode === "suv" ? 22 : mode === "uber" || mode === "indrive" ? 19 : 15;
+  return Math.max(7, Math.min(60, distance / speed + 5));
+}
+
+// -------------------------------------------------------------------------------------------------
+// Road routing: rides and navigation follow the traced road graph
+// -------------------------------------------------------------------------------------------------
+let graph: { adj: Map<number, { to: number; len: number; road: number; rev: boolean }[]>; nodes: [number, number][] } | null = null;
+function roadGraph() {
+  if (graph) return graph;
+  const nodes = MC_NODES_REF;
+  const adj = new Map<number, { to: number; len: number; road: number; rev: boolean }[]>();
+  MC_ROADS.forEach((r, i) => {
+    let len = 0; for (let k = 1; k < r.pts.length; k++) len += Math.hypot(r.pts[k][0] - r.pts[k - 1][0], r.pts[k][1] - r.pts[k - 1][1]);
+    (adj.get(r.a) ?? adj.set(r.a, []).get(r.a)!).push({ to: r.b, len, road: i, rev: false });
+    (adj.get(r.b) ?? adj.set(r.b, []).get(r.b)!).push({ to: r.a, len, road: i, rev: true });
+  });
+  graph = { adj, nodes };
+  return graph;
+}
+function nearestNode(p: [number, number]) {
+  const { nodes } = roadGraph(); let best = 0, bd = 1e9;
+  nodes.forEach((n, i) => { const d = Math.hypot(n[0] - p[0], n[1] - p[1]); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+/** Drivable polyline (world points) from one world point to another, along the roads. */
+export function michaelRoute(from: [number, number], to: [number, number]): [number, number][] {
+  const { adj, nodes } = roadGraph();
+  const a = nearestNode(from), b = nearestNode(to);
+  const dist = new Map<number, number>([[a, 0]]), prev = new Map<number, { n: number; road: number; rev: boolean }>();
+  const open = new Set<number>([a]);
+  while (open.size) {
+    let u = -1, du = 1e18; for (const n of open) { const d = dist.get(n)!; if (d < du) { du = d; u = n; } }
+    open.delete(u); if (u === b) break;
+    for (const e of adj.get(u) ?? []) { const nd = du + e.len; if (nd < (dist.get(e.to) ?? 1e18)) { dist.set(e.to, nd); prev.set(e.to, { n: u, road: e.road, rev: e.rev }); open.add(e.to); } }
+  }
+  const path: [number, number][] = [];
+  if (b !== a && !prev.has(b)) return [from, to];
+  let cur = b; const segs: [number, number][][] = [];
+  while (cur !== a) { const p = prev.get(cur)!; const pts = MC_ROADS[p.road].pts.map(q => [q[0], q[1]] as [number, number]); segs.push(p.rev ? pts.reverse() : pts); cur = p.n; }
+  segs.reverse().forEach(s => s.forEach(pt => path.push(pt)));
+  if (!path.length) path.push(nodes[a]);
+  return [from, ...path, to];
+}
+export function michaelRouteSeconds(from: [number, number], to: [number, number], mode: string): number {
+  const r = michaelRoute(from, to); let len = 0;
+  for (let i = 1; i < r.length; i++) len += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]);
+  return Math.max(7, Math.min(70, michaelTripSeconds([0, 0], [len, 0], mode)));
 }
