@@ -129,7 +129,7 @@ function terrain(){
  };
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   const x0=-WORLD.half+i*step,z0=-WORLD.half+j*step;
-  const hs=[H[i]![j]!,H[i+1]![j]!,H[i+1]![j+1]!,H[i]![j+1]!];
+  const hs:[number,number,number,number]=[H[i]![j]!,H[i+1]![j]!,H[i+1]![j+1]!,H[i]![j+1]!];
   if(hs.every(h=>h<-3.2))continue;                           // deep sea: the water plane is enough
   const col=colAt(x0+step/2,z0+step/2,(hs[0]+hs[1]+hs[2]+hs[3])/4);
   const g=chunkAt(x0+step/2,z0+step/2);
@@ -351,7 +351,7 @@ function stadium(l:Landmark){
   box(q[0]-Math.cos(gyaw)*1.7,1.2,q[1]-Math.sin(gyaw)*1.7,1.4,1,.2,gyaw,hex("#2b2f33"));}
  // flag poles
  // car park lines
- for(let i=0;i<10;i++){const a=-.9+i*.15,q=[x+Math.cos(a)*(l.r-7),z+Math.sin(a)*(l.r-7)];box(q[0],.06,q[1],.1,.02,3,a,C.white);}
+ for(let i=0;i<10;i++){const a=-.9+i*.15,q:[number,number]=[x+Math.cos(a)*(l.r-7),z+Math.sin(a)*(l.r-7)];box(q[0],.06,q[1],.1,.02,3,a,C.white);}
 }
 function airport(l:Landmark){
  const rw=RUNWAY,len=rw.x1-rw.x0,cx=(rw.x0+rw.x1)/2;
@@ -703,7 +703,7 @@ function compound(l:Landmark){
  if(l.kind==="park"){
   const[px,pz]=P(-4,2);disc(px,.06,pz,5.2,22,hex("#4f9fc2"));disc(px,.07,pz,4.6,22,hex("#5eb0d1"));          // pond
   for(const[du,dv,w,d]of ([[0,0,2.2,l.r*1.6],[0,-4,l.r*1.5,2]] as const)){const[a,c]=P(du,dv);box(a,.07,c,w,.04,d,l.yaw,hex("#e6dcc2"));}
-  {const[a,c]=P(6,-4);box(a,0,c,5,.3,5,l.yaw,hex("#cfc8b4"));box(a,2.8,c,5.8,.25,5.8,l.yaw,hex("#8a4a35"));for(const[du,dv]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const[x1,z1]=P(6+du*2.2,-4+dv*2.2);cyl(x1,.3,z1,.14,.14,2.5,6,hex("#d8d1bf"),false);}}
+  {const[a,c]=P(6,-4);box(a,0,c,5,.3,5,l.yaw,hex("#cfc8b4"));box(a,2.8,c,5.8,.25,5.8,l.yaw,hex("#8a4a35"));for(const[du,dv]of ([[-1,-1],[1,-1],[-1,1],[1,1]] as const)){const[x1,z1]=P(6+du*2.2,-4+dv*2.2);cyl(x1,.3,z1,.14,.14,2.5,6,hex("#d8d1bf"),false);}}
   {const[a,c]=P(6,6);for(let k=0;k<3;k++)box(a+k*1.6,0,c,1.2,.9+k*.4,1.2,0,hex(["#e0b13d","#c0472f","#3f7fa6"][k]!));cyl(a,0,c+2.2,.08,.08,2.4,5,hex("#888"),false);}   // playground
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.3,rr=l.r*(.55+rnd(l.id+i)*.35),[tx,tz]=P(Math.cos(a)*rr,Math.sin(a)*rr);if(i%4===0)palm(tx,tz,.9,l.id+"p"+i);else tree(tx,tz,.95,l.id+"t"+i);}
   for(let i=0;i<4;i++){const[a,c]=P(-2+i*2.2,l.r*.32);box(a,.05,c,1.4,.5,.45,l.yaw,hex("#8b6040"));}
