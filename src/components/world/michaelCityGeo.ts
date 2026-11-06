@@ -7,7 +7,7 @@ import {
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
 import { MC, MC_GRID, MC_ROADS, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
-  MICHAEL_LANDMARKS, michaelGrid, michaelHouses, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
+  MICHAEL_LANDMARKS, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
   type MichaelLandmark,
 } from "./michaelCityLayout";
 
@@ -624,18 +624,113 @@ function airport(f: Fr) {
   plane(-w * .3, d * .3 - 1, "#1f8a4c"); plane(w * .22, -d * .08 + 0, "#2b6aa0");
   for (let i = 0; i < 6; i++) f.car(w * .4 + (i % 3) * 2.8, d * .12 + Math.floor(i / 3) * 5, 0, ["#d9d9d4", "#2f4f7a", "#c0392b"][i % 3]!);
 }
+/** Flat polygon (parcel) fill, fan-triangulated from its centroid. */
+function polyFill(poly: Vec[], y: number, col: string) {
+  let cx = 0, cz = 0; for (const [x, z] of poly) { cx += x; cz += z; } cx /= poly.length; cz /= poly.length;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[j]!, b = poly[i]!;
+    const ny = (a[1] - cz) * (b[0] - cx) - (a[0] - cx) * (b[1] - cz);
+    const g = chunkAt((a[0] + b[0] + cx) / 3, (a[1] + b[1] + cz) / 3);
+    if (ny > 0) g.tri([cx, y, cz], [a[0], y, a[1]], [b[0], y, b[1]], hex(col)); else g.tri([cx, y, cz], [b[0], y, b[1]], [a[0], y, a[1]], hex(col));
+  }
+}
+/** Working cargo port on the diagonal harbour parcel: paved apron, container yard, gantry cranes on the quay, ships alongside, customs gatehouse. */
 function seaport(f: Fr) {
-  const w = f.sw, d = f.sd, cc = ["#c9503a", "#2f6fb5", "#d9a82f", "#3f9a5b", "#8b4aa8", "#d9d9d4"];
-  f.slab(0, 0, w + 8, d + 10, "#8c8f90", GROUND + .03);
+  const sea = MC_PARCELS.find(q => q.id === 47); if (!sea) return;
+  const cc = ["#c9503a", "#2f6fb5", "#d9a82f", "#3f9a5b", "#8b4aa8", "#d9d9d4", "#e07a2f"];
+  polyFill(sea.poly as Vec[], GROUND + .03, "#8a8d8e");
+  const inl = MC_PARCELS.find(q => q.id === 42); if (inl) polyFill(inl.poly as Vec[], GROUND + .03, "#7d8183");
+  // quay edge = the parcel edge that faces the water (south-west); u runs along the quay, v points out over the water
+  const a = sea.poly[1]!, b = sea.poly[2]!, el = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  let nx = -(b[1] - a[1]) / el, nz = (b[0] - a[0]) / el;
+  const waterDist = (sx: number, sz: number) => { for (let d = 4; d < 90; d += 3) if (michaelTerrain((a[0] + b[0]) / 2 + sx * d, (a[1] + b[1]) / 2 + sz * d) === 0) return d; return 999; };
+  if (waterDist(-nx, -nz) < waterDist(nx, nz)) { nx = -nx; nz = -nz; }
+  const yaw = Math.atan2(nx, nz), s = Math.sin(yaw), c = Math.cos(yaw);
+  const ux = c, uz = -s;                                         // along-quay unit vector
+  const mid: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const W = (u: number, v: number): Vec => [mid[0] + u * ux + v * nx, mid[1] + u * uz + v * nz];
+  // quay rail + bollards
+  const QV = -9;   // crane track sits inside the apron, behind the coastal road
+  for (let u = -el / 2 + 3; u < el / 2 - 2; u += 5) { const p = W(u, QV - .8); box(p[0], 0, p[1], .5, .55, .5, yaw, hex("#3b4348")); }
+  const rail = W(0, QV - 1.6); box(rail[0], .05, rail[1], el - 6, .12, .3, yaw, hex("#2e3236")); const rail2 = W(0, QV - 9.2); box(rail2[0], .05, rail2[1], el - 6, .12, .3, yaw, hex("#2e3236"));
+  // three gantry cranes (legs on both rails, boom over the ship)
+  for (const u of [-el * .3, el * .22]) {
+    for (const lv of [QV - 1.6, QV - 9.2]) for (const lu of [-3.6, 3.6]) { const p = W(u + lu, lv); box(p[0], .05, p[1], .7, 15, .7, yaw, hex("#e4a83b")); }
+    const top = W(u, QV - 5.4); box(top[0], 15, top[1], 9, .9, 8.4, yaw, hex("#e4a83b"), hex("#c98a22"));
+    const boom = W(u, QV + 8); box(boom[0], 15.4, boom[1], 1.5, .8, 24, yaw, hex("#d9d2c0"), hex("#e4a83b"));
+    const cab = W(u + 1.8, QV - 5.4); box(cab[0], 16, cab[1], 2.2, 1.7, 2.2, yaw, hex("#3b6f8a"));
+    const spr = W(u, QV + 14); box(spr[0], 8.4, spr[1], 2.6, 1.1, 5.6, yaw, hex("#6b7479")); box(spr[0], 10.2, spr[1], .16, 5.2, .16, yaw, hex("#2e3236"));
+  }
+  // ships moored alongside, found out on the water
+  [[-el * .2, "#233f58", "#d94b3d"], [el * .25, "#7a2a2a", "#2f6fb5"]].forEach(([u, hull, trim], i) => {
+    let v = 16; while (v < 60) { const q1 = W(u as number, v), q2 = W(u as number, v + 8); if (michaelTerrain(q1[0], q1[1]) === 0 && michaelTerrain(q2[0], q2[1]) === 0) break; v += 2; }
+    const p = W(u as number, v + 3);
+    box(p[0], -.35, p[1], 34, 3.6, 7.6, yaw, hex(hull as string), hex("#45596a")); box(p[0], 3.2, p[1], 34.4, .3, 8, yaw, hex(trim as string));
+    const bridge = W(u as number - 12, v + 3); box(bridge[0], 3.5, bridge[1], 5, 4.4, 6, yaw, hex("#e8e4d8"), hex("#c8c3b4")); box(bridge[0], 7.6, bridge[1], 3.4, 1.2, 4, yaw, hex("#8fc3d0"));
+    for (let k = 0; k < 6; k++) for (let L = 0; L < 2; L++) { const q = W((u as number) - 5 + k * 4.2, v + 3 + (L ? 1.7 : -1.7)); box(q[0], 3.5, q[1], 4, 2.5, 2.5, yaw, hex(cc[(k + L + i * 3) % cc.length]!)); }
+  });
+  // container yard behind the cranes: stacks in rows along the quay, aisles every fourth row
+  const door = f.l.door;
   let n = 0;
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const lx = -w * .45 + c * 4.4, lz = -d * .3 + r * 3.6, h = 1 + (rnd("c" + n) < .5 ? 1 : 0) + (rnd("d" + n) < .25 ? 1 : 0); n++; for (let k = 0; k < h; k++) f.box(lx, lz, 4, 2.6, 2.6, cc[(n + k) % 6]!, .1 + k * 2.6); }
-  f.box(w * .1, d * .52, 16, 6.2, 8, "#aab3b6", 0, "#667075"); f.box(-w * .35, d * .62, 8, 3.4, 5, "#e3dccb", 0, "#8d6b42");   // warehouse + customs office
-  for (const sx of [-1, 1]) { const lx = sx * w * .34, lz = -d * .5 - 3; for (const px of [-1.8, 1.8]) for (const pz of [-3, 3]) f.cyl(lx + px, lz + pz, .22, .22, 13, "#e4a83b", .1, 6, false); f.box(lx, lz, 4.4, .5, 8, "#e4a83b", 13); f.box(lx, lz - 6, 2, .5, 18, "#e4a83b", 12.4); }   // gantry cranes
-  f.box(-w * .45, d * .1, 3, 4, 3, "#c9ccce", 0, "#7a7d7f");
-  // ships moored in the bay (water side) and a bulk crane
-  for (const [sx, sz, col] of [[-w * .62, -d * .2, "#2a4a63"], [-w * .5, -d * .75, "#7a2a2a"]] as [number, number, string][]) {
-    f.box(sx, sz, 5.2, 3, 22, col, -.2, "#445a68"); f.box(sx, sz + 7, 3.6, 3.4, 4, "#e8e4d8", 2.8, "#c8c3b4");
-    for (let i = 0; i < 5; i++) f.box(sx, sz - 7 + i * 2.8, 3.6, 2.3, 2.5, cc[(i + 1) % 6]!, 2.8);
+  for (let v = QV - 13; v > -70; v -= 3.2) {
+    if (Math.round((-v + QV - 13) / 3.2) % 4 === 3) continue;
+    for (let u = -el / 2 - 20; u < el / 2 + 40; u += 6.5) {
+      const corners = [[-3.1, -1.4], [3.1, -1.4], [3.1, 1.4], [-3.1, 1.4]];
+      const ok = corners.every(([du, dv]) => { const q = W(u + du!, v + dv!); return inPoly(q, sea.poly as Vec[]); });
+      const q = W(u, v);
+      if (!ok || Math.hypot(q[0] - door[0], q[1] - door[1]) < 9 || rnd("pc" + n++) < .06) continue;
+      const hgt = 1 + (rnd("ph" + n) < .55 ? 1 : 0) + (rnd("pi" + n) < .25 ? 1 : 0);
+      for (let k = 0; k < hgt; k++) box(q[0], k * 2.7, q[1], 6.1, 2.6, 2.45, yaw, hex(cc[Math.floor(rnd("pk" + n + k) * cc.length)]!), hex("#9aa0a3"));
+    }
+  }
+  // customs gatehouse and port office at the entrance
+  f.box(-4, f.sd / 2 - 1.5, 6, 3.4, 4, "#e3dccb", 0, "#8d6b42"); f.box(5, f.sd / 2 - 1.5, 1.4, 3, 1.4, "#c9ccce", 0, "#7a7d7f");
+  f.box(0, f.sd / 2 - 1.5, 2.4, .2, .3, "#d94b3d", 1.1);
+}
+/** Green belts: trees, palms and the odd bench on parcels that have no landmark, so no block reads as bare grass. */
+function greenBelts() {
+  const taken = new Set<number>([...MC_SLOT_PARCELS, ...michaelBlockBuildings().map(b => b.parcel)]);
+  const solids = michaelSolids();
+  for (const p of MC_PARCELS) {
+    if (taken.has(p.id) || p.id === 53) continue;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (const [x, z] of p.poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    let n = 0;
+    for (let z = z0; z < z1; z += 8) for (let x = x0; x < x1; x += 8) {
+      const px = x + rnd("gx" + p.id + x + z) * 8, pz = z + rnd("gz" + p.id + x + z) * 8;
+      if (!michaelInParcel(p.id, px, pz) || !onLand(px, pz) || solids.some(([cx, cz, hw, hd]) => Math.abs(px - cx) < hw + 2 && Math.abs(pz - cz) < hd + 2)) continue;
+      if (![[3, 0], [-3, 0], [0, 3], [0, -3]].every(([dx, dz]) => michaelInParcel(p.id, px + dx!, pz + dz!))) continue;
+      const r = rnd("gr" + p.id + x + z);
+      if (r < .62) tree(px, pz, .85 + rnd("gs" + x + z) * .5, "g" + p.id + x + z);
+      else if (r < .84) palm(px, pz, .9 + rnd("gp" + x + z) * .35, "gp" + p.id + x + z);
+      else if (n++ % 3 === 0) { box(px, 0, pz, 1.8, .45, .6, 0, hex("#8b6a48")); box(px, .45, pz - .3, 1.8, .5, .12, 0, hex("#8b6a48")); }
+    }
+  }
+}
+/** Infill blocks: shop-house rows with awnings and signs on free parcels, corrugated warehouses on the inland port yard. */
+function blockBuildings() {
+  const walls = ["#e8d9b8", "#d9a05e", "#b8cfc0", "#e2b5a0", "#c7d0dc", "#e9e0cf"], awn = ["#c0453a", "#2f6fb5", "#3f9a5b", "#d9a82f", "#8b4aa8", "#e07a2f"];
+  for (const b of michaelBlockBuildings()) {
+    const s = Math.sin(b.yaw), c = Math.cos(b.yaw), key = "bb" + b.x + b.z;
+    const W = (lx: number, lz: number): Vec => [b.x + lx * c + lz * s, b.z - lx * s + lz * c];
+    const floors = Math.max(1, Math.round(b.h / 2.7));
+    if (b.parcel === 42) {                                                    // port warehouse
+      box(b.x, 0, b.z, b.w, b.h, b.d, b.yaw, hex(["#aab3b6", "#b9a98c", "#9db0b8"][b.style % 3]!), hex("#6e7a80"));
+      gable(b.x, b.h, b.z, b.w, b.d, 1.6, b.yaw, hex("#6f7d86"), .3);
+      for (let i = -1; i <= 1; i++) { const q = W(i * b.w * .28, b.d / 2 + .06); box(q[0], 0, q[1], 3.8, 4.4, .16, b.yaw, hex(["#c9503a", "#2f6fb5", "#d9a82f"][(i + 1) % 3]!)); }
+      const lot = W(0, b.d / 2 + 3.4); box(lot[0], .02, lot[1], b.w + 1, .14, 6, b.yaw, hex("#7d8183"));
+      continue;
+    }
+    const wc = walls[b.style]!, ac = awn[(b.style + 2) % 6]!;
+    box(b.x, 0, b.z, b.w, b.h, b.d, b.yaw, hex(wc), hex(shadeHex(wc, .8)));
+    windows(b.x, b.z, 0, b.w, b.d, floors, b.yaw, key, true, true);
+    box(b.x, b.h, b.z, b.w + .35, .4, b.d + .35, b.yaw, hex(shadeHex(wc, .7)));                       // parapet
+    const aw = W(0, b.d / 2 + .9); box(aw[0], 2.9, aw[1], b.w * .92, .14, 1.9, b.yaw, hex(ac));      // shopfront awning
+    const sg = W(0, b.d / 2 + .08); box(sg[0], 3.3, sg[1], b.w * .6, .8, .16, b.yaw, hex(awn[b.style]!));  // signboard
+    const pv = W(0, b.d / 2 + 2.6); box(pv[0], .1, pv[1], b.w + 1.4, .14, 4.6, b.yaw, hex("#d8d2c1"));  // pavement
+    for (let i = 0; i < 2; i++) { const q = W((i ? 1 : -1) * b.w * .3, b.d / 2 + .3); if (floors > 1) box(q[0], 4.8, q[1], 1, .8, .6, b.yaw, hex("#e6e6e0")); }  // AC units
+    if (rnd("bt" + key) < .6) { const q = W(b.w / 2 + 1.4, b.d / 2 + 1.8); tree(q[0], q[1], .8, key); }
+    if (rnd("bc" + key) < .35) { const q = W(-b.w / 2 + 1.6, b.d / 2 + 3.6); parkedCar(q[0], q[1], b.yaw + Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#e0a82f"][b.style % 4]!); }
   }
 }
 function beach(f: Fr) {
@@ -668,18 +763,34 @@ function estates(f: Fr) {
   }
 }
 let HOUSES_DONE = false;
+/** Houses: bungalow (gable + porch), villa (2 storey, balcony), duplex (two doors), flat block (flat roof, balconies, water tank). Each has a fenced yard and gate. */
 function houses() {
   if (HOUSES_DONE) return; HOUSES_DONE = true;
-  const walls = ["#e9dfc4", "#e3c7b0", "#cfd9c9", "#dbd2bd", "#e8c9bd", "#c9d6dc"], roofs = ["#9b4a35", "#7c6a58", "#a7552f", "#566370"];
+  const walls = ["#e9dfc4", "#e3c7b0", "#cfd9c9", "#dbd2bd", "#e8c9bd", "#c9d6dc"], roofs = ["#9b4a35", "#7c6a58", "#a7552f", "#566370"], doors = ["#6b3a22", "#2f5d86", "#3f7a4f", "#8a2f2f"];
   for (const h of michaelHouses()) {
-    const wc = walls[h.tint]!, H = h.floors * 2.7;
+    const wc = walls[h.tint]!, H = h.floors * 2.7, rc = roofs[h.roof]!, k = h.kind, key = "h" + h.x + h.z;
     box(h.x, 0, h.z, h.w, H, h.d, 0, hex(wc), hex(shadeHex(wc, .85)));
-    windows(h.x, h.z, 0, h.w, h.d, h.floors, 0, "h" + h.x + h.z, true, false);
-    gable(h.x, H, h.z, h.w, h.d, 1.6 + h.floors * .2, 0, hex(roofs[h.roof]!), .35);
-    box(h.x, .1, h.z + h.d / 2 + 2.2, h.w + 2.4, .3, 4, 0, hex("#d8d2c1")); // yard slab
-    box(h.x, 0, h.z + h.d / 2 + 4.1, h.w + 2.6, .9, .2, 0, hex("#d4cdb8")); // compound wall
-    if (rnd("hc" + h.x + h.z) < .4) parkedCar(h.x + h.w / 2 - 1.2, h.z + h.d / 2 + 2.4, Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555"][Math.floor(rnd("hcc" + h.x) * 4)]!);
-    if (rnd("ht" + h.x + h.z) < .5) tree(h.x - h.w / 2 - 1.1, h.z + h.d / 2 + 1.5, .8, "ht" + h.x + h.z);
+    windows(h.x, h.z, 0, h.w, h.d, h.floors, 0, key, true, false);
+    const fz = h.z + h.d / 2;
+    if (k === "flat") {
+      box(h.x, H, h.z, h.w + .3, .35, h.d + .3, 0, hex("#c9c2b0"));                                           // parapet slab
+      for (let f = 1; f < h.floors; f++) for (const sx of [-1, 1]) box(h.x + sx * h.w * .26, f * 2.7 - .1, fz + .5, h.w * .3, .12, 1.1, 0, hex("#d8d2c1"));  // balconies
+      box(h.x + h.w * .25, H + .35, h.z - h.d * .2, 1.5, 1.8, 1.5, 0, hex("#4a6f8f"));                          // roof water tank
+      cyl(h.x + h.w * .25, H + 2.15, h.z - h.d * .2, .8, .8, .3, 8, hex("#3f5d78"));
+    } else {
+      gable(h.x, H, h.z, h.w, h.d, 1.5 + h.floors * .25, 0, hex(rc), .35);
+      if (k === "villa") box(h.x, 2.6, fz + .55, h.w * .6, .14, 1.1, 0, hex("#d8d2c1"));                         // first-floor balcony
+      if (k === "duplex") box(h.x, 0, fz, .25, H, .08, 0, hex("#b9ae96"));                                       // party-wall line
+      if (k === "bungalow") { box(h.x - h.w * .15, 0, fz + .65, h.w * .5, .2, 1.3, 0, hex("#d8d2c1")); box(h.x - h.w * .15, 2.2, fz + .65, h.w * .55, .14, 1.4, 0, hex(shadeHex(rc, 1.1))); }  // porch
+    }
+    box(h.x, .02, fz + .4, 1.1, .05, 1.4, 0, hex(doors[(h.tint + h.roof) % 4]!));                               // front door mat / door colour
+    box(h.x, .1, fz + 1.7, h.w + 1.4, .12, 2.7, 0, hex("#d8d2c1"));                                           // paved front yard
+    // compound wall with gate gap
+    const wz = fz + 3.1, half = h.w / 2 + .7;
+    box(h.x - half / 2 - .7, 0, wz, half - .7, 1, .18, 0, hex("#d4cdb8")); box(h.x + half / 2 + .7, 0, wz, half - .7, 1, .18, 0, hex("#d4cdb8"));
+    box(h.x - .75, 0, wz, .3, 1.5, .3, 0, hex("#a89e86")); box(h.x + .75, 0, wz, .3, 1.5, .3, 0, hex("#a89e86")); box(h.x, .1, wz, 1.2, .9, .06, 0, hex("#3b4a55"));
+    if (rnd("hc" + key) < (k === "flat" ? .8 : .4)) parkedCar(h.x + h.w / 2 - .9, fz + 1.8, Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555"][Math.floor(rnd("hcc" + key) * 4)]!);
+    if (rnd("ht" + key) < .55) tree(h.x - h.w / 2 - 1.1, fz + 1.4, .8, "ht" + key);
   }
 }
 function park(f: Fr) {
@@ -745,6 +856,8 @@ export function buildMichaelCityGeo(): MichaelChunk[] {
   terrain();
   roads();
   houses();
+  blockBuildings();
+  greenBelts();
   for (const l of MICHAEL_LANDMARKS) building(l);
   fillers();
   cache = collectChunks();

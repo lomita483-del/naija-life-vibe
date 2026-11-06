@@ -174,7 +174,8 @@ export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number,
 // -------------------------------------------------------------------------------------------------
 // Residential lots (estates and the residential area): shared by renderer and collision
 // -------------------------------------------------------------------------------------------------
-export type MichaelHouse = { x: number; z: number; w: number; d: number; floors: number; tint: number; roof: number };
+export type MichaelHouseKind = "bungalow" | "villa" | "duplex" | "flat";
+export type MichaelHouse = { x: number; z: number; w: number; d: number; floors: number; tint: number; roof: number; kind: MichaelHouseKind };
 function inPoly(p: [number, number], poly: [number, number][]) {
   let ins = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -188,6 +189,7 @@ export function michaelInParcel(id: number, x: number, z: number): boolean {
   return !!p && inPoly([x, z], p.poly);
 }
 let housesCache: MichaelHouse[] | null = null;
+/** Dense, varied housing for the Estates and the Residential Area: bungalows, villas, duplexes and small flat blocks on a grid clipped to each parcel. */
 export function michaelHouses(): MichaelHouse[] {
   if (housesCache) return housesCache;
   const out: MichaelHouse[] = [];
@@ -195,15 +197,72 @@ export function michaelHouses(): MichaelHouse[] {
     const p = MC_PARCELS.find(q => q.id === pid); if (!p) continue;
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
     for (const [x, z] of p.poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    for (let z = z0 + 6; z < z1 - 4; z += 7) for (let x = x0 + 4; x < x1 - 2; x += 7) {
-      const jx = x + (rnd("hx" + pid + x + z) - .5) * 1.6, jz = z + (rnd("hz" + pid + x + z) - .5) * 1.6;
-      const w = 4.6 + rnd("hw" + x + z) * 1.2, d = 5.2 + rnd("hd" + x + z) * 1.2, m = .5;
-      const ok = [[-w / 2 - m, -d / 2 - m], [w / 2 + m, -d / 2 - m], [w / 2 + m, d / 2 + m], [-w / 2 - m, d / 2 + m], [0, 0]].every(([dx, dz]) => inPoly([jx + dx!, jz + dz!], p.poly));
-      const nearSlot = ['michael-estates','michael-residential-area'].some(k => { const sl = MC_SLOTS[k]; return sl && Math.abs(jx - sl.cx) < 11 && Math.abs(jz - sl.cz) < 9 + (sl.d / 2); });
-      if (ok && !nearSlot) out.push({ x: jx, z: jz, w, d, floors: rnd("hf" + x + z) < .25 ? 2 : 1, tint: Math.floor(rnd("ht" + x + z) * 6), roof: Math.floor(rnd("hr" + x + z) * 4) });
+    // candidate points on a fine grid, visited in a deterministic shuffled order and packed greedily (rectangle test incl. front yard)
+    const cands: [number, number, number][] = [];
+    for (let z = z0 + 3; z < z1 - 3; z += 1) for (let x = x0 + 3; x < x1 - 3; x += 1) cands.push([x, z, rnd("hs" + pid + x + z)]);
+    cands.sort((a, b) => (Math.round(a[1] / 6) - Math.round(b[1] / 6)) || (a[0] - b[0]));
+    const mine: MichaelHouse[] = [];
+    for (const [x, z] of cands) {
+      const r = rnd("hk" + pid + x + z);
+      const kind: MichaelHouseKind = r < .42 ? "bungalow" : r < .7 ? "villa" : r < .88 ? "duplex" : "flat";
+      const w = kind === "flat" ? 6.6 : kind === "duplex" ? 6.4 : kind === "villa" ? 5.2 : 4.6 + rnd("hw" + x + z) * .6;
+      const d = kind === "flat" ? 5.6 : kind === "duplex" ? 4.8 : kind === "villa" ? 5 : 4.4 + rnd("hd" + x + z) * .5;
+      const m = .7;
+      const ok = [[-w / 2 - m, -d / 2 - m], [w / 2 + m, -d / 2 - m], [w / 2 + m, d / 2 + 3], [-w / 2 - m, d / 2 + 3], [0, 0], [0, d / 2 + 3]].every(([dx, dz]) => inPoly([x + dx!, z + dz!], p.poly));
+      if (!ok || michaelTerrain(x, z) !== 1) continue;
+      const nearSlot = ['michael-estates', 'michael-residential-area'].some(k => { const sl = MC_SLOTS[k]; return sl && Math.abs(x - sl.cx) < sl.w / 2 + 6 && Math.abs(z - sl.cz) < sl.d / 2 + 6; });
+      if (nearSlot) continue;
+      if (mine.some(h => Math.abs(x - h.x) < (w + h.w) / 2 + 1.6 && Math.abs(z - h.z) < (d + h.d) / 2 + 3.4)) continue;
+      mine.push({ x, z, w, d, kind, floors: kind === "flat" ? 3 + (rnd("hf" + x + z) < .4 ? 1 : 0) : kind === "villa" ? 2 : 1, tint: Math.floor(rnd("ht" + x + z) * 6), roof: Math.floor(rnd("hr" + x + z) * 4) });
     }
+    out.push(...mine);
   }
   housesCache = out;
+  return out;
+}
+
+// -------------------------------------------------------------------------------------------------
+// Infill blocks: shop-house rows / apartments on the free city parcels, port sheds on the inland port yard
+// -------------------------------------------------------------------------------------------------
+export type MichaelBlockBuilding = { x: number; z: number; w: number; d: number; yaw: number; h: number; style: number; parcel: number };
+/** Front-facing yaw of a parcel: its longest edge is the street side, so fronts point outward across it. */
+export function michaelParcelFrame(poly: [number, number][]): { yaw: number; cx: number; cz: number } {
+  let cx = 0, cz = 0; for (const [x, z] of poly) { cx += x; cz += z; } cx /= poly.length; cz /= poly.length;
+  let best = 0, bx = 0, bz = 0, mx = 0, mz = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[j]!, b = poly[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > best) { best = l; bx = b[0] - a[0]; bz = b[1] - a[1]; mx = (a[0] + b[0]) / 2; mz = (a[1] + b[1]) / 2; }
+  }
+  let nx = -bz, nz = bx; if (nx * (mx - cx) + nz * (mz - cz) < 0) { nx = -nx; nz = -nz; }
+  return { yaw: Math.atan2(nx, nz), cx, cz };
+}
+const BLOCK_PARCELS: { id: number; kind: "shops" | "port" }[] = [{ id: 26, kind: "shops" }, { id: 44, kind: "shops" }, { id: 9, kind: "shops" }, { id: 21, kind: "shops" }, { id: 3, kind: "shops" }, { id: 42, kind: "port" }];
+/** Parcels that host a landmark slot (so infill and green belts leave them alone). */
+export const MC_SLOT_PARCELS: number[] = Object.values(MC_SLOTS).map(sl => sl.parcel);
+let blockCache: MichaelBlockBuilding[] | null = null;
+export function michaelBlockBuildings(): MichaelBlockBuilding[] {
+  if (blockCache) return blockCache;
+  const out: MichaelBlockBuilding[] = [];
+  for (const { id, kind } of BLOCK_PARCELS) {
+    const p = MC_PARCELS.find(q => q.id === id); if (!p) continue;
+    const { yaw, cx, cz } = michaelParcelFrame(p.poly), s = Math.sin(yaw), c = Math.cos(yaw);
+    const W = (u: number, v: number): [number, number] => [cx + u * c + v * s, cz - u * s + v * c];
+    const cands: [number, number][] = [];
+    for (let v = 45; v >= -45; v -= 1.5) for (let u = -70; u <= 70; u += 1.5) cands.push([u, v]);
+    const mine: MichaelBlockBuilding[] = [];
+    for (const [u, v] of cands) {
+      const r = rnd("bb" + id + u + v);
+      const w = kind === "port" ? 16 + r * 6 : 9 + Math.floor(r * 4) * 1.6, d = kind === "port" ? 9 : 8 + rnd("bd" + id + u) * 2;
+      const m = kind === "port" ? .8 : 1.4, fe = kind === "port" ? .8 : 2.6;
+      const corners = [[-w / 2 - m, -d / 2 - m], [w / 2 + m, -d / 2 - m], [w / 2 + m, d / 2 + m + fe], [-w / 2 - m, d / 2 + m + fe]];
+      if (!corners.every(([du, dv]) => { const [x, z] = W(u + du!, v + dv!); return inPoly([x, z], p.poly) && michaelTerrain(x, z) === 1; })) continue;
+      if (mine.some(b => { const dx = (b.x - W(u, v)[0]), dz = (b.z - W(u, v)[1]); const lu = dx * c - dz * s, lv = dx * s + dz * c; return Math.abs(lu) < (w + b.w) / 2 + 1.2 && Math.abs(lv) < (d + b.d) / 2 + 3.2; })) continue;
+      const [x, z] = W(u, v);
+      mine.push({ x, z, w, d, yaw, h: kind === "port" ? 7 + r * 2 : 2.7 * (2 + Math.floor(rnd("bh" + id + u + v) * 3)), style: Math.floor(rnd("bs" + id + u + v) * 6), parcel: id });
+    }
+    out.push(...mine);
+  }
+  blockCache = out;
   return out;
 }
 
@@ -230,6 +289,7 @@ export function michaelSolids(): [number, number, number, number][] {
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
   }
   for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);
+  for (const b of michaelBlockBuildings()) { const s = Math.abs(Math.sin(b.yaw)), c = Math.abs(Math.cos(b.yaw)); out.push([b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2]); }
   return out;
 }
 let solidsCache: [number, number, number, number][] | null = null;
