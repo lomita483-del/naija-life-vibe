@@ -2753,6 +2753,152 @@ export type Database = {
         }
         Relationships: []
       }
+      university_majors: {
+        Row: {
+          code: string
+          degree: string
+          name: string
+          passage: string
+          perk: string
+          questions: Json
+          tuition: number
+        }
+        Insert: {
+          code: string
+          degree: string
+          name: string
+          passage: string
+          perk: string
+          questions: Json
+          tuition: number
+        }
+        Update: {
+          code?: string
+          degree?: string
+          name?: string
+          passage?: string
+          perk?: string
+          questions?: Json
+          tuition?: number
+        }
+        Relationships: []
+      }
+      university_results: {
+        Row: {
+          correct: number
+          created_at: string
+          grade: string
+          id: string
+          passed: boolean
+          percent: number
+          player_id: string
+          points: number
+          semester: number
+          studied: boolean
+        }
+        Insert: {
+          correct: number
+          created_at?: string
+          grade: string
+          id?: string
+          passed: boolean
+          percent: number
+          player_id: string
+          points: number
+          semester: number
+          studied?: boolean
+        }
+        Update: {
+          correct?: number
+          created_at?: string
+          grade?: string
+          id?: string
+          passed?: boolean
+          percent?: number
+          player_id?: string
+          points?: number
+          semester?: number
+          studied?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "university_results_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      university_students: {
+        Row: {
+          attended: number[]
+          cgpa: number | null
+          created_at: string
+          cycle_start: string | null
+          degree_class: string | null
+          exam_taken: boolean
+          graduated_at: string | null
+          major: string | null
+          matric_number: string | null
+          player_id: string
+          semester: number
+          status: string
+          studied: boolean
+          tuition_paid: boolean
+          updated_at: string
+        }
+        Insert: {
+          attended?: number[]
+          cgpa?: number | null
+          created_at?: string
+          cycle_start?: string | null
+          degree_class?: string | null
+          exam_taken?: boolean
+          graduated_at?: string | null
+          major?: string | null
+          matric_number?: string | null
+          player_id: string
+          semester?: number
+          status?: string
+          studied?: boolean
+          tuition_paid?: boolean
+          updated_at?: string
+        }
+        Update: {
+          attended?: number[]
+          cgpa?: number | null
+          created_at?: string
+          cycle_start?: string | null
+          degree_class?: string | null
+          exam_taken?: boolean
+          graduated_at?: string | null
+          major?: string | null
+          matric_number?: string | null
+          player_id?: string
+          semester?: number
+          status?: string
+          studied?: boolean
+          tuition_paid?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "university_students_major_fkey"
+            columns: ["major"]
+            isOneToOne: false
+            referencedRelation: "university_majors"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "university_students_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_achievements: {
         Row: {
           achievement_id: string
@@ -2940,6 +3086,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _uni_pay: {
+        Args: {
+          _amount: number
+          _kind: string
+          _meta: Json
+          _pid: string
+          _uid: string
+        }
+        Returns: undefined
+      }
+      _uni_player: {
+        Args: { _at_campus?: boolean }
+        Returns: {
+          bal: number
+          pid: string
+          uid: string
+        }[]
+      }
+      _uni_state: { Args: { _pid: string }; Returns: Json }
       admin_actor_role: { Args: never; Returns: string }
       admin_can: { Args: { _action: string }; Returns: boolean }
       admin_console_snapshot: { Args: never; Returns: Json }
@@ -3319,6 +3484,17 @@ export type Database = {
         Args: { _location_id: string; _mode: string; _speed_boost?: boolean }
         Returns: Json
       }
+      university_attend_lecture: { Args: never; Returns: Json }
+      university_bukka_meal: { Args: never; Returns: Json }
+      university_catalog: { Args: never; Returns: Json }
+      university_exam_start: { Args: never; Returns: Json }
+      university_exam_submit: { Args: { _answers: number[] }; Returns: Json }
+      university_matriculate: { Args: never; Returns: Json }
+      university_pay_tuition: { Args: never; Returns: Json }
+      university_register: { Args: { _major: string }; Returns: Json }
+      university_resit: { Args: never; Returns: Json }
+      university_status: { Args: never; Returns: Json }
+      university_study: { Args: never; Returns: Json }
       update_character_style: {
         Args: {
           _hair_color: string
