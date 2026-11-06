@@ -3,7 +3,10 @@ import { buildMichaelCityGeo } from "./michaelCityGeo";
 import {
   MICHAEL_LANDMARKS,
   MICHAEL_ROADS,
+  michaelBlockBuildings,
   michaelCanStand,
+  michaelHouses,
+  michaelInParcel,
   michaelMapPoint,
   michaelRoute,
   michaelTripSeconds,
@@ -88,5 +91,19 @@ describe("Michael City master layout", () => {
     const b = michaelWorldPoint(83,13);
     expect(Number.isFinite(michaelTripSeconds(a,b,"uber"))).toBe(true);
     expect(michaelTripSeconds(a,b,"uber")).toBeGreaterThan(0);
+  });
+
+  it("infill housing and blocks stay inside their parcels, clear of landmark gates and road centrelines", () => {
+    const houses = michaelHouses();
+    expect(houses.length).toBeGreaterThan(30);
+    expect(new Set(houses.map(h => h.kind)).size).toBeGreaterThanOrEqual(3);
+    const blocks = michaelBlockBuildings();
+    expect(blocks.length).toBeGreaterThan(8);
+    for (const b of blocks) expect(michaelInParcel(b.parcel, b.x, b.z)).toBe(true);
+    for (const l of MICHAEL_LANDMARKS) {
+      for (const h of houses) expect(Math.hypot(h.x - l.door[0], h.z - l.door[1])).toBeGreaterThan(3);
+      for (const b of blocks) expect(Math.hypot(b.x - l.door[0], b.z - l.door[1])).toBeGreaterThan(Math.max(b.w, b.d) / 2 + .5);
+      expect(michaelCanStand(l.door[0], l.door[1], .4)).toBe(true);
+    }
   });
 });
