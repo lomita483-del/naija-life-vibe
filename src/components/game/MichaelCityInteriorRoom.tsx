@@ -10,7 +10,7 @@ import { getMichaelLandmark, type MichaelModel } from "@/components/world/michae
  * z in [-9,9], the street door is at z=+8.65.
  */
 type Rect = [number, number, number, number]; // cx, cz, half width, half depth
-export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string };
+export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub" };
 export type InteriorStaff = { name: string; x: number; z: number; gender: "male" | "female"; shirt: string };
 type Zone = { x: number; z: number; text: string };
 type Layout = { floor: string; wall: string; props: ReactNode; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; zones: Zone[] };
@@ -136,9 +136,9 @@ function layoutFor(model: MichaelModel | undefined, name: string): Layout {
     }
     case "campus":
       return { ...base, floor: "#b59a78", wall: "#d9d3c4",
-        props: <><Prop position={[0, .12, -6.2]} size={[16, .24, 3]} color="#8a7458" /><Prop position={[0, .95, -7]} size={[2.4, .9, 1]} color="#6c4a30" /><Screen x={0} y={3.6} z={-8.8} w={9} color="#1d4a60" />{[-8, -4, 0, 4, 8].flatMap(x => [-2, 1, 4].map(z => <group key={x + "_" + z}><Prop position={[x, .75, z]} size={[2.4, .12, .9]} color="#9a7048" /><Prop position={[x, .38, z + .05]} size={[2.2, .76, .12]} color="#6b4c32" /><Seat x={x} z={z + 1} r={Math.PI} color="#315a82" /></group>))}</>,
+        props: <><Prop position={[0, .12, -6.2]} size={[16, .24, 3]} color="#8a7458" /><Prop position={[0, .95, -7]} size={[2.4, .9, 1]} color="#6c4a30" /><Prop position={[-10.8, .55, -7.4]} size={[3.2, 1.1, 1]} color="#2f5d7c" /><Prop position={[-10.8, 2.2, -8.7]} size={[3.6, .8, .2]} color="#d9a441" glow="#d9a441" /><Prop position={[10.8, .12, -7]} size={[4, .24, 3]} color="#7c2f3f" /><Prop position={[9.6, 1.6, -8.4]} size={[.3, 3.2, .3]} color="#d9a441" /><Prop position={[12, 1.6, -8.4]} size={[.3, 3.2, .3]} color="#d9a441" /><Prop position={[10.8, 3.2, -8.4]} size={[2.7, .3, .3]} color="#d9a441" /><Prop position={[-10.8, .55, 8.1]} size={[3.2, 1.1, 1]} color="#8a4b2a" /><Screen x={0} y={3.6} z={-8.8} w={9} color="#1d4a60" />{[-8, -4, 0, 4, 8].flatMap(x => [-2, 1, 4].map(z => <group key={x + "_" + z}><Prop position={[x, .75, z]} size={[2.4, .12, .9]} color="#9a7048" /><Prop position={[x, .38, z + .05]} size={[2.2, .76, .12]} color="#6b4c32" /><Seat x={x} z={z + 1} r={Math.PI} color="#315a82" /></group>))}</>,
         blocks: [wBlock(0, -7, 2.4, 1), ...[-8, -4, 0, 4, 8].flatMap(x => [-2, 1, 4].map(z => wBlock(x, z, 2.5, 1.1)))],
-        spots: [S(0, -5.2, "🎓", "Lecturer's podium", "Prof. Eze: \"Today's lecture covers supply, demand and the Lagos informal economy.\""), S(10.8, 7, "📘", "Notice board", "Exam timetable, hostel allocation list and the student union election poster.")],
+        spots: [{ ...S(-10.4, -5.4, "🏛️", "Admissions & Administration Hub", "The registrar: \"Choose your major, pay your tuition and collect your semester requirements.\""), uni: "admissions" }, { ...S(10.4, -5.4, "🎓", "Matriculation Square", "Cap and gown ready. The Vice-Chancellor is about to begin the matriculation oath."), uni: "matric" }, { ...S(0, -5.2, "📚", "Lecture Hall & CBT Exam Center", "Prof. Eze: \"Today's lecture covers the syllabus. The CBT terminals open on Day 3 afternoon.\""), uni: "lectures" }, { ...S(-10.4, 6.2, "🍲", "Student Union Building & Campus Bukka", "Jollof rice, plantain and cold zobo. The SUB is buzzing with student gist."), uni: "sub" }, S(10.8, 7, "📘", "Notice board", "Exam timetable, hostel allocation list and the student union election poster.")],
         staff: [P("Prof. Eze", 2.4, -6.6, "male", "#6b4c32"), P("Student Amaka", -8, 6.4, "female", "#3b6fa5"), P("Student Tunde", 6, 6.4, "male", "#8a4b3a")],
         zones: [{ x: 0, z: -9, text: "Lecture Hall 1" }, { x: 8.5, z: 7.6, text: "Students' area" }] };
     case "cinema":
