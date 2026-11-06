@@ -13,7 +13,7 @@ import { isLiteGraphics } from "@/lib/graphics";
 import { MiniMap } from "@/components/MiniMap";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { nearestDoor } from "@/components/world/worldData";
-import { michaelRouteSeconds, michaelMapPoint } from "@/components/world/michaelCityLayout";
+import { michaelRidePlan, michaelMapPoint } from "@/components/world/michaelCityLayout";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
@@ -98,9 +98,9 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   useEffect(()=>{onNearby?.(nearby);},[nearby]);
   useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
-  useEffect(()=>{if(!player.location_id)return;let alive=true;const load=()=>void getNearbyPlayers(player.location_id).then(rows=>{if(alive)setNearby(rows);}).catch(()=>{if(alive)setNearby([]);});load();const timer=window.setInterval(load,15000);const channel=supabase.channel("lagos-scene:"+player.location_id,{config:{presence:{key:String(player.id)}}});channel.on("presence",{event:"sync"},()=>{const state=channel.presenceState() as Record<string,any[]>;const keys=Object.keys(state);setNearby(old=>old.map(p=>{const row=state[String(p.user_id)]?.[0];return {...p,online:keys.includes(String(p.user_id))||p.online,...(row?{map_x:Number(row.x??50),map_y:Number(row.y??50),skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style}:{})};}));});scenePresenceRef.current=channel;void channel.subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({user_id:player.id,location_id:player.location_id,x:player.map_x??50,y:player.map_y??50,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});});return()=>{alive=false;scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};},[player.id,player.location_id]);
+  useEffect(()=>{if(!player.location_id)return;let alive=true;const load=()=>void getNearbyPlayers(player.location_id).then(rows=>{if(alive)setNearby(rows);}).catch(()=>{if(alive)setNearby([]);});load();const timer=window.setInterval(load,15000);const channel=supabase.channel("lagos-scene:"+player.location_id,{config:{presence:{key:String(player.id)}}});channel.on("presence",{event:"sync"},()=>{const state=channel.presenceState() as Record<string,any[]>;const keys=Object.keys(state);setNearby(old=>old.map(p=>{const row=state[String(p.user_id)]?.[0];return {...p,online:keys.includes(String(p.user_id))||p.online,...(row?{map_x:Number(row.x??50),map_y:Number(row.y??50),gender:row.gender,skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style}:{})};}));});scenePresenceRef.current=channel;void channel.subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({user_id:player.id,location_id:player.location_id,x:player.map_x??50,y:player.map_y??50,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});});return()=>{alive=false;scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};},[player.id,player.location_id]);
 
-  useEffect(()=>{if(!scenePresenceRef.current)return;const activeCity=String(locations.find(l=>l.id===player.location_id)?.city_id??"oasis");const [mx,my]=activeCity==="michael_city"?michaelMapPoint(travelTarget[0],travelTarget[1]):[50+travelTarget[0]/4.1,50+travelTarget[1]/3.5];void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,locations]);
+  useEffect(()=>{if(!scenePresenceRef.current)return;const activeCity=String(locations.find(l=>l.id===player.location_id)?.city_id??"oasis");const [mx,my]=activeCity==="michael_city"?michaelMapPoint(travelTarget[0],travelTarget[1]):[50+travelTarget[0]/4.1,50+travelTarget[1]/3.5];void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,locations]);
 
   const current=locations.find((l)=>l.id===player.location_id) ?? null;
   const cityId=String(current?.city_id??"oasis");
@@ -111,7 +111,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       if(!scenePresenceRef.current)return;
       const activeCity=String(locations.find(l=>l.id===player.location_id)?.city_id??"oasis");
       const [mx,my]=activeCity==="michael_city"?michaelMapPoint(playerPos.x,playerPos.z):[50+playerPos.x/4.1,50+playerPos.z/3.5];
-      void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});
+      void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});
     },1000);
     return()=>window.clearInterval(timer);
   },[player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,locations]);
@@ -175,8 +175,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       const dest=locationPoint(selected),began=Date.now(); setTravelTarget(dest);
       const ride=await travelHustle(selected.id,rideMode);
       // The car comes to your door, you get in, it drives to the destination and you get out: wait for all of it.
-      const rideMs=Math.ceil((cityId==="michael_city"?michaelRouteSeconds(current?locationPoint(current):[30,30],dest,rideMode):tripSeconds(current?locationPoint(current):[30,30],dest,rideMode))*1000)+600;
-      await new Promise(resolve=>window.setTimeout(resolve,clamp(rideMs-(Date.now()-began),0,40000)));
+      const rideMs=Math.ceil((cityId==="michael_city"?michaelRidePlan(Number.isFinite(playerPos.x)?[playerPos.x,playerPos.z]:(current?locationPoint(current):[30,30]),dest,rideMode).total:tripSeconds(current?locationPoint(current):[30,30],dest,rideMode))*1000)+600;
+      await new Promise(resolve=>window.setTimeout(resolve,clamp(rideMs-(Date.now()-began),0,90000)));
       const updated = await getMyPlayer();
       if(updated) onPlayerChange(updated);
       if(ride?.message) window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:ride.message}));
@@ -198,6 +198,14 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     setInteriorOpen(true);
   };
 
+  // while a work shift runs the player is inside the workplace, not standing outside it
+  useEffect(()=>{
+    const open=()=>{if(current&&isEnterableLocation(current)){setInteriorLocation(current);setInteriorOpen(true);}};
+    const close=()=>setInteriorOpen(false);
+    window.addEventListener("lagos-open-interior",open);window.addEventListener("lagos-close-interior",close);
+    return()=>{window.removeEventListener("lagos-open-interior",open);window.removeEventListener("lagos-close-interior",close);};
+  });
+
   const handleAction = async () => {
     if (!selected) return;
     if (selected.id === player.location_id) {
@@ -208,7 +216,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     await travel();
   };
 
-  const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});
+  const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit"});
   const primaryLabel=traveling?"Ride in progress...":!selected?"Select a place":atSelected?(canEnter?"Enter Building":"You are here"):`Travel · ${rideMode.toUpperCase()}`;
   // When embedded in /game the nav bar sits at the bottom, so keep controls clear of it.
   const bottomPad=embedded?"pb-[calc(5.5rem+env(safe-area-inset-bottom))]":"pb-[calc(1rem+env(safe-area-inset-bottom))]";

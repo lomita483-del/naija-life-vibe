@@ -12,11 +12,12 @@ import {
  sidewalkLine, tripSeconds, walkable, anchorOfPoint, canStand, surfaceY, type Edge, type Vec,
 } from "@/components/world/worldData";
 import { buildWorldGeo } from "@/components/world/geo";
+import { skyNow, type Sky } from "@/lib/dayNight";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
-import { playerPos, moveInput } from "@/components/world/playerPos";
+import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
-import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelRoute, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -140,13 +141,13 @@ function Sea(){
  return <mesh ref={ref} rotation={[-Math.PI/2,0,0]} position={[0,WATER_Y,0]}><planeGeometry args={[WORLD.half*6,WORLD.half*6]}/><meshStandardMaterial color="#2f8aa6" roughness={.2} metalness={.1} transparent opacity={.84}/></mesh>;
 }
 /** Sun light that follows the camera focus so the shadow map stays sharp wherever you are. */
-function Sun({focus,lite}:{focus:RefObject<THREE.Vector3>;lite:boolean}){
+function Sun({focus,lite,sky}:{focus:RefObject<THREE.Vector3>;lite:boolean;sky:Sky}){
  const light=useRef<THREE.DirectionalLight>(null);
  useFrame(()=>{
   const l=light.current;if(!l)return;const f=focus.current;
-  l.position.set(f.x-40,f.y+62,f.z+30);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
+  l.position.set(f.x+sky.sunDir[0],f.y+sky.sunDir[1],f.z+sky.sunDir[2]);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
  });
- return <directionalLight ref={light} intensity={2.1} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
+ return <directionalLight ref={light} intensity={sky.sun} color={sky.sunColor} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
 }
 
 // ---------------------------------------------------------------------------
@@ -316,11 +317,9 @@ function MichaelTraffic({lite}:{lite:boolean}){
  useFrame(({clock})=>{
   cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]!<d)k++;const a=route.points[k-1]!,b=route.points[k]!,prev=route.lengths[k-1]!,next=route.lengths[k]!;const span=next-prev||1,t=(d-prev)/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
  });
- return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}>
-  <mesh position={[0,.55,0]} castShadow><boxGeometry args={[1.8,.65,3.3]}/><meshStandardMaterial color={car.color} roughness={.48}/></mesh>
-  <mesh position={[0,1.02,-.25]}><boxGeometry args={[1.42,.42,1.65]}/><meshStandardMaterial color="#9fc4d1" metalness={.22} roughness={.28}/></mesh>
-  <mesh position={[0,.2,1.45]}><boxGeometry args={[1.25,.18,.12]}/><meshStandardMaterial color="#f4e8c6" emissive="#e5d7a8" emissiveIntensity={.35}/></mesh>
- </group>)}</>;
+ // the same Taxi / SUV / sedan models that drive Oasis City
+ const fileOf=(i:number):CarFile|null=>lite?null:i%7===0?"Taxi":i%7===3?"SUV":CAR_MODELS[i%CAR_MODELS.length]??null;
+ return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}><Vehicle kind={i%7===0?"danfo":i%7===3?"suv":"car"} file={fileOf(i)} color={i%7===0?"#f2c431":car.color} scale={i%7===0?.95:.9}/></group>)}</>;
 }
 function MichaelAmbientNPCs({lite}:{lite:boolean}){
  const people=[
@@ -351,11 +350,14 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const[walking,setWalking]=useState(false);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK["danfo"]!;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
- const idlePos=useMemo(()=>cityId==="michael_city"?end:walkable(end),[end[0],end[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
- const startYaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;
+ // the idle spot only follows the destination once the trip is over, so the player is never teleported ahead of the car
+ const[settled,setSettled]=useState<Vec>(end);
+ useEffect(()=>{if(!moving)setSettled(end);},[end[0],end[1],moving]);// eslint-disable-line react-hooks/exhaustive-deps
+ const idlePos=useMemo(()=>cityId==="michael_city"?settled:walkable(settled),[settled[0],settled[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ const startYaw=cityId==="michael_city"?0:anchorOfPoint(settled).yaw;
  const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:startYaw,v:0});
  const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
- useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(settled).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const prevDriving=useRef(false);
  const stand=(x:number,z:number,pad:number)=>cityId==="michael_city"?michaelCanStand(x,z,pad):canStand(x,z,pad);
  useFrame(({clock},dt)=>{
@@ -366,9 +368,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
     if(cityId==="michael_city"){
-     const from=lastIdle.current,to=end,route=michaelRoute(from,to),cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]!+Math.hypot(route[i]![0]-route[i-1]![0],route[i]![1]-route[i-1]![1]));
-     const len=cum[cum.length-1]||1,total=Math.max(7,Math.min(70,michaelTripSeconds([0,0],[len,0],rideMode??"danfo")));
-     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),d=u*len;let k=1;while(k<cum.length-1&&cum[k]!<d)k++;const a=route[k-1]!,b=route[k]!,sp=cum[k]!-cum[k-1]!||1,t=(d-cum[k-1]!)/sp,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),carVisible=u>.12&&u<.9;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
+     const plan=michaelRidePlan([lastIdle.current[0],lastIdle.current[1]],[end[0],end[1]],rideMode??"danfo");
      planRef.current={plan,t0:clock.elapsedTime};
     }else{
      const from=anchorOfPoint(lastIdle.current);
@@ -448,21 +448,27 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
 }
 /** Third-person camera behind the player (on foot) or behind the car (riding / driving); the eye button switches to the map view. */
 function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject<ControlsRef|null>}){
- const{camera}=useThree();
+ const{camera,gl}=useThree();
  const st=useRef({yaw:0,prev:"sky" as "ground"|"sky",snap:true});
+ // drag to look around the character, pinch / wheel to zoom (ground view only; the map view has OrbitControls)
+ useEffect(()=>{if(mode!=="ground")return;resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit);},[mode,gl]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
   const c=controlsRef.current,cam=camera as THREE.PerspectiveCamera,r=st.current;
   if(mode==="ground"){
    if(c)c.enabled=false;
-   const car=playerPos.inCar,back=car?8.2:4.1,h=car?3.5:2.2,lookH=car?1.1:1.55;
+   const car=playerPos.inCar,z=camOrbit.zoom,back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z,lookH=car?1.1:1.55;
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
    const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
    r.yaw+=diff*(1-Math.exp(-(car?4:5.5)*dt));
-   const y=playerPos.y??0,tx=playerPos.x-Math.sin(r.yaw)*back,tz=playerPos.z-Math.cos(r.yaw)*back;
+   // when you let go and walk forward the camera swings back behind the character
+   if(!camOrbit.dragging&&Math.abs(moveInput.fwd)>.1)camOrbit.yaw*=Math.exp(-1.8*dt);
+   const ay=r.yaw+camOrbit.yaw;
+   const y=playerPos.y??0,tx=playerPos.x-Math.sin(ay)*back,tz=playerPos.z-Math.cos(ay)*back;
    const k=r.prev!=="ground"?1:1-Math.exp(-14*dt);
    camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+h-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
-   camera.lookAt(playerPos.x+Math.sin(r.yaw)*(car?5:2.2),y+lookH,playerPos.z+Math.cos(r.yaw)*(car?5:2.2));
+   const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
+   camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6);
    const fov=car?62:58;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
    if(c)c.target.set(playerPos.x,0,playerPos.z);
   }else{
@@ -492,7 +498,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
   if(v>.25)faceAngle(g,Math.atan2(dx,dz),dt);
   const w=v>.25;if(w!==walking)setWalking(w);
  });
- return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
+ return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={avatarUrlFor((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
@@ -501,12 +507,15 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const current=locations.find(l=>l.id===player.location_id),cityId=String(current?.city_id??"oasis"),cityLocations=locations.filter(l=>String(l.city_id??"oasis")===cityId),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
+ // real Nigeria time (WAT): refresh the sky every 20 seconds
+ const[sky,setSky]=useState<Sky>(()=>skyNow());
+ useEffect(()=>{const t=window.setInterval(()=>setSky(skyNow()),20000);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  return <>
-  <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#bcd3e0",190,520]}/>
-  <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
-  <Sun focus={focus} lite={lite}/>
+  <color attach="background" args={[sky.bg]}/><fog attach="fog" args={[sky.fog,190,520]}/>
+  <ambientLight intensity={sky.ambient}/><hemisphereLight args={[sky.hemiSky,sky.hemiGround,sky.hemi]}/>
+  <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
   {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}

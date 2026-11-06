@@ -200,7 +200,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
   };
 
   const mood = Number(player.happiness ?? player.mood ?? 92);
-  const timeText = now.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
+  const timeText = now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos", hour: "numeric", minute: "2-digit" });
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-[#142817] text-white">
