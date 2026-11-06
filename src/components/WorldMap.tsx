@@ -198,6 +198,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     setInteriorOpen(true);
   };
 
+  useEffect(()=>{const r=()=>{void getMyPlayer().then(p=>{if(p)onPlayerChange(p);});};window.addEventListener("lagos-refresh-player",r);return()=>window.removeEventListener("lagos-refresh-player",r);});
   // while a work shift runs the player is inside the workplace, not standing outside it
   useEffect(()=>{
     const open=()=>{if(current&&isEnterableLocation(current)){setInteriorLocation(current);setInteriorOpen(true);}};
