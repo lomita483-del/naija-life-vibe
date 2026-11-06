@@ -1,15 +1,19 @@
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { getCityNpcs, type Player, type Location } from "@/lib/game";
 import * as THREE from "three";
-import { ArrowLeft, DoorOpen, MessageCircle, Send, Dumbbell, Trophy, Music2, Play, Check, Clock3 } from "lucide-react";
+import { ArrowLeft, Smartphone, Eye, MessageCircle, Send, Dumbbell, Trophy, Music2, Play, Check, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, michaelInteriorStaff } from "@/components/game/MichaelCityInteriorRoom";
 import { InteriorRoom, GymRoom, ClubRoom, StadiumRoom, clampInterior, clampStadium } from "@/components/game/InteriorRoom";
 import { isLiteGraphics } from "@/lib/graphics";
+import { Joystick, type StickValue } from "@/components/game/Joystick";
+import { camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
+import { formatNaira } from "@/lib/lagosHustle";
 import { getVenueGroupSessions, startVenueGroupSession, joinVenueGroupSession, completeVenueGroupSession, type VenueGroupSession } from "@/lib/lagosHustle";
 import { getVenueGroupKind, animationForVenueGroup, type VenueGroupKind } from "@/lib/venueActivities";
 
@@ -31,21 +35,78 @@ function Mover({x,z,children}:{x:number;z:number;children:ReactNode}){
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
 }
 
-function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location}:{player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location}) {
- useEffect(()=>{const key=(e:KeyboardEvent)=>{const target=e.target as HTMLElement|null;if(target&&(["INPUT","TEXTAREA","BUTTON"].includes(target.tagName)||target.isContentEditable))return;const step=.5;let [x,z]=position;if(["ArrowLeft","a","A"].includes(e.key))x-=step;else if(["ArrowRight","d","D"].includes(e.key))x+=step;else if(["ArrowUp","w","W"].includes(e.key))z-=step;else if(["ArrowDown","s","S"].includes(e.key))z+=step;else return;e.preventDefault();onPosition(clampForVenue(kind,x,z,position));};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[position,onPosition,kind]);
- const floorClick=(x:number,z:number)=>onPosition(clampForVenue(kind,x,z,position));
+/** Third-person follow camera: sits behind the character, drag to orbit, pinch / wheel to zoom, kept inside the room. */
+function FollowCam({position,kind}:{position:[number,number];kind:VenueGroupKind|null}){
+ const{camera,gl}=useThree();
+ const tgt=useRef({x:position[0],z:position[1]});
+ useEffect(()=>{resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit,{minPitch:-.1,maxPitch:.75,minZoom:.5,maxZoom:1.8});},[gl]);
+ useFrame((_,dt)=>{
+  dt=Math.min(dt,.05);
+  const k=1-Math.exp(-9*dt);
+  tgt.current.x+=(position[0]-tgt.current.x)*k;tgt.current.z+=(position[1]-tgt.current.z)*k;
+  const heading=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=(kind==="football"?7:4.4)*z*Math.cos(camOrbit.pitch*.7),h=(kind==="football"?3.6:2.3)*z+Math.sin(camOrbit.pitch)*4.5*z;
+  let cx=tgt.current.x-Math.sin(heading)*back,cz=tgt.current.z-Math.cos(heading)*back;
+  if(kind!=="football"){cx=Math.max(-12.2,Math.min(12.2,cx));cz=Math.max(-8.6,Math.min(8.9,cz));}
+  camera.position.set(cx,h,cz);
+  camera.lookAt(tgt.current.x+Math.sin(heading)*1.6,1.35,tgt.current.z+Math.cos(heading)*1.6);
+  const cam=camera as THREE.PerspectiveCamera;if(Math.abs(cam.fov-58)>.1){cam.fov=58;cam.updateProjectionMatrix();}
+ });
+ return null;
+}
+/** Moves the character from the stick or the keyboard, relative to wherever the camera is looking. */
+function StickMover({stick,position,onPosition,kind,onWalking}:{stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void}){
+ const{camera}=useThree();
+ const keys=useRef(new Set<string>()),cur=useRef<[number,number]>(position),since=useRef(0),walking=useRef(false);
+ useEffect(()=>{
+  const typing=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;return !!t&&(["INPUT","TEXTAREA"].includes(t.tagName)||t.isContentEditable);};
+  const dn=(e:KeyboardEvent)=>{if(typing(e))return;const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){keys.current.add(k);e.preventDefault();}};
+  const up=(e:KeyboardEvent)=>{keys.current.delete(e.key.toLowerCase());};
+  window.addEventListener("keydown",dn);window.addEventListener("keyup",up);
+  return()=>{window.removeEventListener("keydown",dn);window.removeEventListener("keyup",up);};
+ },[]);
+ useFrame((_,dt)=>{
+  dt=Math.min(dt,.05);
+  const K=keys.current;
+  const kx=(K.has("d")||K.has("arrowright")?1:0)-(K.has("a")||K.has("arrowleft")?1:0),ky=(K.has("w")||K.has("arrowup")?1:0)-(K.has("s")||K.has("arrowdown")?1:0);
+  let jx=stick.x,jy=stick.y;if(Math.hypot(jx,jy)<.06){jx=kx;jy=ky;}
+  const mag=Math.min(1,Math.hypot(jx,jy));
+  const moving=mag>.08;
+  if(moving!==walking.current){walking.current=moving;onWalking(moving);}
+  if(!moving){cur.current=position;since.current=0;return;}
+  // camera heading projected on the floor
+  const dirx=new THREE.Vector3();camera.getWorldDirection(dirx);
+  let fwdX=dirx.x,fwdZ=dirx.z;const fl=Math.hypot(fwdX,fwdZ)||1;fwdX/=fl;fwdZ/=fl;
+  const rightX=-fwdZ,rightZ=fwdX;
+  const speed=3.3*mag*(kind==="football"?1.5:1);
+  const dx=(fwdX*jy+rightX*jx)/Math.max(.001,mag)*speed*dt,dz=(fwdZ*jy+rightZ*jx)/Math.max(.001,mag)*speed*dt;
+  const next=clampForVenue(kind,cur.current[0]+dx,cur.current[1]+dz,cur.current);
+  cur.current=next;
+  since.current+=dt;
+  if(since.current>.07){since.current=0;onPosition(next);}
+ });
+ return null;
+}
+
+function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap}:{player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
+ const[walking,setWalking]=useState(false);
+ const floorClick=(x:number,z:number)=>{if(onFloorTap())return;onPosition(clampForVenue(kind,x,z,position));};
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
-  <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={animation} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></Mover>
+  <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":animation} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></Mover>
   {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={avatarUrlFor(g.gender)} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} name={g.name} animation={g.animation||"idle"} style={{...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{})}} scale={.85}/></Mover>)}
-  <OrbitControls enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[0,0,0]}/>
+  <StickMover stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
+  {view==="third"?<FollowCam position={position} kind={kind}/>:<OrbitControls enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[0,0,0]}/>}
  </>;
 }
 
 export function EnterableInterior({player,location,onExit}:{player:Player;location:Location;onExit:()=>void}) {
  const startPos:[number,number]=String(location.city_id??"")==="michael_city"?[1.2,6.4]:[0,3];
  const [position,setPosition]=useState<[number,number]>(startPos);
+ const [chatOpen,setChatOpen]=useState(false);
+ const [view,setView]=useState<"third"|"overview">("third");
+ const stick=useRef<StickValue>({x:0,y:0}).current;
+ const onFloorTap=()=>{const m=camOrbit.moved;camOrbit.moved=false;return m;};
  const positionRef=useRef<[number,number]>(startPos);
  const presenceRef=useRef<any>(null);
  const chatChannelRef=useRef<any>(null);
@@ -105,9 +166,10 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const finishGroup=async(id:string)=>{if(groupBusy)return;setGroupBusy(true);try{const result=await completeVenueGroupSession(id);if(result.expired)toast.error("This group session expired before it was completed.");else if(result.already_completed)toast.info("This group session was already completed.");else toast.success("Group activity completed. Eligible players still inside received their rewards.");await refreshGroupSessions();}catch(error){toast.error(error instanceof Error?error.message:"Could not complete this group activity.");}finally{setGroupBusy(false);}};
  const groupTitle=groupKind==="gym"?"Group workout":groupKind==="football"?"Stadium football":"Club social";
  const GroupIcon=groupKind==="gym"?Dumbbell:groupKind==="football"?Trophy:Music2;
- return <div className="fixed inset-0 z-[100] bg-[#101411] text-white">
-  <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-sm">{roomName}</b><span className="text-[10px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><span className="rounded-full bg-emerald-400/10 p-2 text-emerald-300"><DoorOpen size={18}/></span></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location}/></Canvas></div>
+ // portalled to <body>: the map lives in its own stacking context, which let the game HUD paint over interiors
+ return createPortal(<div className="fixed inset-0 z-[130] bg-[#101411] text-white">
+  <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-sm">{roomName}</b><span className="text-[10px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><div className="flex items-center gap-1.5"><button onClick={()=>setView(v=>v==="third"?"overview":"third")} aria-label="Switch camera view" className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[10px] font-black"><Eye size={14}/>{view==="third"?"Third person":"Overview"}</button><button onClick={()=>window.dispatchEvent(new CustomEvent("lagos-open-phone"))} aria-label="Open phone" className="rounded-full bg-emerald-400/15 p-2 text-emerald-300"><Smartphone size={16}/></button></div></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap}/></Canvas></div>
   {groupKind&&<div className="absolute left-1/2 top-[4.35rem] z-30 w-[min(94vw,390px)] -translate-x-1/2 rounded-2xl border border-emerald-300/20 bg-[#101713]/95 p-2.5 shadow-2xl backdrop-blur-xl">
    <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="flex items-center gap-1.5 text-[11px] font-black text-emerald-200"><GroupIcon size={14}/>{groupTitle}</div><p className="mt-0.5 text-[9px] text-white/60">Players in this venue can join the same live session</p></div><button disabled={groupBusy||!!mySession} onClick={()=>void startGroup()} className="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 text-[10px] font-black text-black disabled:opacity-45">{groupBusy?"Please wait":mySession?"Joined":"＋ Start group"}</button></div>
    {mySession&&<div className="mt-2 flex items-center gap-1.5 rounded-lg bg-emerald-400/10 px-2 py-1.5 text-[9px] text-emerald-100"><Check size={12}/><span>You're participating in this session. {Math.max(0,Math.ceil((new Date(mySession.ready_at).getTime()-clock)/1000))>0?"Stay in the venue until it is ready.":"Your group is ready to finish."}</span></div>}
@@ -115,7 +177,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
    {groupKind==="club"&&<button onClick={()=>setDancing(v=>!v)} className={"mt-2 w-full rounded-xl px-3 py-2 text-[10px] font-black "+(dancing?"bg-fuchsia-300 text-[#211327]":"bg-fuchsia-500/15 text-fuchsia-100")}>{dancing?"Stop dancing":"♪ Dance on the floor"}</button>}
   </div>}
   {nearSpot&&<button onClick={()=>useSpot(nearSpot)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-[#1d2a24] shadow-xl">{nearSpot.icon} {nearSpot.label}</button>}
-  <div className="absolute bottom-4 left-3 z-20 w-[min(300px,70vw)] rounded-2xl border border-white/10 bg-[#111713]/90 p-3 backdrop-blur-xl"><div className="mb-2 flex items-center gap-2 text-xs font-black"><MessageCircle size={14} className="text-emerald-300"/> Nearby conversation</div><div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">{chat.slice(-5).map((m,i)=><p key={i}><b className="text-amber-200">{m.name}:</b> {m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();void send()}} className="mt-2 flex gap-2"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something..." className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"/><button className="rounded-xl bg-emerald-500 px-3 text-black"><Send size={14}/></button></form>{near.length>0&&<div className="mt-2 flex flex-wrap gap-1">{near.map(g=><button key={g.key} onClick={()=>void greet(g)} className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] text-emerald-200">Wave at {g.name}</button>)}</div>}</div>
-  <div className="absolute bottom-4 right-3 z-20 flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-[#111713]/90 p-2 backdrop-blur-xl"><button onClick={()=>moveBy(0,-.8)} className="h-9 w-10 rounded-lg bg-white/10">↑</button><div className="flex gap-1"><button onClick={()=>moveBy(-.8,0)} className="h-9 w-10 rounded-lg bg-white/10">←</button><button onClick={()=>moveBy(0,.8)} className="h-9 w-10 rounded-lg bg-emerald-500/80 text-black">↓</button><button onClick={()=>moveBy(.8,0)} className="h-9 w-10 rounded-lg bg-white/10">→</button></div><span className="mt-1 text-[9px] text-white/65">WASD / arrows</span></div>
- </div>;
+  {!chatOpen&&<button onClick={()=>setChatOpen(true)} aria-label="Open chat" className="absolute bottom-5 left-4 z-20 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#111713]/90 text-emerald-300 shadow-xl backdrop-blur-xl"><MessageCircle size={20}/></button>}
+  {chatOpen&&<div className="absolute bottom-4 left-3 z-20 w-[min(300px,70vw)] rounded-2xl border border-white/10 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={()=>setChatOpen(false)} aria-label="Close chat" className="absolute right-2 top-2 text-xs text-white/60">✕</button><div className="mb-2 flex items-center gap-2 text-xs font-black"><MessageCircle size={14} className="text-emerald-300"/> Nearby conversation</div><div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">{chat.slice(-5).map((m,i)=><p key={i}><b className="text-amber-200">{m.name}:</b> {m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();void send()}} className="mt-2 flex gap-2"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something..." className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"/><button className="rounded-xl bg-emerald-500 px-3 text-black"><Send size={14}/></button></form>{near.length>0&&<div className="mt-2 flex flex-wrap gap-1">{near.map(g=><button key={g.key} onClick={()=>void greet(g)} className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] text-emerald-200">Wave at {g.name}</button>)}</div>}</div>}
+  <div className="absolute bottom-5 right-4 z-20 flex flex-col items-center gap-1"><Joystick value={stick} size={124}/><span className="rounded-full bg-black/40 px-2 py-0.5 text-[9px] text-white/70">Drag the screen to look around</span></div>
+ </div>,document.body);
 }

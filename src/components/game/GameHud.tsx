@@ -12,7 +12,7 @@ export type Activity={id:string;label:string;duration:number;started:number;kind
 /** Top pill (clock, mood, players here) and balance. */
 export function TopHud({clock,mood,playersHere,balance}:{clock:Date;mood:number;playersHere:number;balance:number}){
  return <header className="pointer-events-none fixed left-0 right-0 top-0 z-[90] flex items-start justify-between gap-2 p-3 sm:p-5">
-  <div className="pointer-events-auto flex max-w-[62%] items-center gap-2 rounded-full border border-white/10 bg-[#091511]/85 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="text-xs">◷</span><b className="text-xs">{clock.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</b><span className="text-white/30">·</span><span className="text-[10px] text-emerald-200">🙂 {mood>=80?"Very happy":mood>=60?"Happy":mood>=40?"Okay":"Low mood"}</span><span className="text-[10px] text-white/65">👥 {playersHere}</span></div>
+  <div className="pointer-events-auto flex max-w-[62%] items-center gap-2 rounded-full border border-white/10 bg-[#091511]/85 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="text-xs">◷</span><b className="text-xs">{clock.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit"})}</b><span className="text-white/30">·</span><span className="text-[10px] text-emerald-200">🙂 {mood>=80?"Very happy":mood>=60?"Happy":mood>=40?"Okay":"Low mood"}</span><span className="text-[10px] text-white/65">👥 {playersHere}</span></div>
   <div className="pointer-events-auto rounded-full border border-emerald-300/20 bg-[#091511]/90 px-3 py-2 text-xs font-black text-emerald-200 shadow-xl">{formatNaira(balance)}</div>
  </header>;
 }

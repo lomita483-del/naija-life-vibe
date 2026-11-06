@@ -198,6 +198,14 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     setInteriorOpen(true);
   };
 
+  // while a work shift runs the player is inside the workplace, not standing outside it
+  useEffect(()=>{
+    const open=()=>{if(current&&isEnterableLocation(current)){setInteriorLocation(current);setInteriorOpen(true);}};
+    const close=()=>setInteriorOpen(false);
+    window.addEventListener("lagos-open-interior",open);window.addEventListener("lagos-close-interior",close);
+    return()=>{window.removeEventListener("lagos-open-interior",open);window.removeEventListener("lagos-close-interior",close);};
+  });
+
   const handleAction = async () => {
     if (!selected) return;
     if (selected.id === player.location_id) {
@@ -208,7 +216,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     await travel();
   };
 
-  const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});
+  const mood=Number(player.happiness ?? player.mood ?? 92), time=now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit"});
   const primaryLabel=traveling?"Ride in progress...":!selected?"Select a place":atSelected?(canEnter?"Enter Building":"You are here"):`Travel · ${rideMode.toUpperCase()}`;
   // When embedded in /game the nav bar sits at the bottom, so keep controls clear of it.
   const bottomPad=embedded?"pb-[calc(5.5rem+env(safe-area-inset-bottom))]":"pb-[calc(1rem+env(safe-area-inset-bottom))]";

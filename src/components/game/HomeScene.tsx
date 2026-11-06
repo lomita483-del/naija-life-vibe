@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, type InteriorObjectKey } from "@/components/game/InteriorRoom";
 import { isWorkJob } from "@/lib/lagosHustle";
+import { Joystick, type StickValue } from "@/components/game/Joystick";
+import { camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { isLiteGraphics } from "@/lib/graphics";
 import type { Player } from "@/lib/game";
 import { formatNaira, type HustleState } from "@/lib/lagosHustle";
@@ -34,15 +36,19 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
  });
  return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
 }
-type CamMode="Above"|"Inside"|"Eyes"|"Yard";
+type CamMode="Third"|"Above"|"Inside"|"Eyes"|"Yard";
 /** Camera for the player's room. Above = high and slightly tilted over the whole room, Inside = front-on view into the room,
  * Eyes = first person at head height, looking where you walk. */
 function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number];facing:{current:number}}){
  const{camera}=useThree();
  const ctl=useRef<any>(null);
  const head=useRef<[number,number]>([position[0],position[1]]);
+ const{gl}=useThree();
+ // third person: drag the screen to orbit around the character, pinch / wheel to zoom
+ useEffect(()=>{if(mode!=="Third")return;resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit,{minPitch:-.1,maxPitch:.8,minZoom:.5,maxZoom:1.8});},[mode,gl]);
  useEffect(()=>{
   const c=camera as THREE.PerspectiveCamera;
+  if(mode==="Third"){head.current=[position[0],position[1]];c.fov=58;c.near=.1;c.updateProjectionMatrix();return;}
   if(mode==="Above")camera.position.set(0,25,9);
   else if(mode==="Yard")camera.position.set(0,31,18);
   else if(mode==="Inside")camera.position.set(0,9.5,16);
@@ -51,14 +57,50 @@ function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number
   if(mode==="Eyes"){head.current=[position[0],position[1]];}
  },[mode]);// eslint-disable-line react-hooks/exhaustive-deps
  useFrame((_,dt)=>{
+  if(mode==="Third"){
+   head.current[0]=THREE.MathUtils.damp(head.current[0],position[0],9,dt);head.current[1]=THREE.MathUtils.damp(head.current[1],position[1],9,dt);
+   const hd=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=4.6*z*Math.cos(camOrbit.pitch*.7),h=2.4*z+Math.sin(camOrbit.pitch)*4.6*z;
+   const[cx,cz]=clampInterior(head.current[0]-Math.sin(hd)*back,head.current[1]-Math.cos(hd)*back);
+   camera.position.set(cx,h,cz);camera.lookAt(head.current[0]+Math.sin(hd)*1.6,1.35,head.current[1]+Math.cos(hd)*1.6);
+   return;
+  }
   if(mode!=="Eyes")return;
   head.current[0]=THREE.MathUtils.damp(head.current[0],position[0],7,dt);
   head.current[1]=THREE.MathUtils.damp(head.current[1],position[1],7,dt);
   const f=facing.current,[x,z]=head.current;
   camera.position.set(x,1.65,z);camera.lookAt(x+Math.sin(f)*4,1.45,z+Math.cos(f)*4);
  });
- if(mode==="Eyes")return null;
+ if(mode==="Eyes"||mode==="Third")return null;
  return <OrbitControls ref={ctl} enablePan={false} enableZoom minDistance={mode==="Yard"?18:mode==="Above"?10:7} maxDistance={mode==="Yard"?38:mode==="Above"?30:22} minPolarAngle={mode==="Above"||mode==="Yard"?.05:.35} maxPolarAngle={mode==="Above"||mode==="Yard"?1.1:1.45}/>;
+}
+
+/** Moves the character from the joystick: relative to the camera in third person, otherwise to the screen. */
+function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickValue;mode:CamMode;position:[number,number];setPosition:(p:[number,number])=>void;facing:{current:number}}){
+ const cur=useRef<[number,number]>(position),since=useRef(0);
+ const keys=useRef(new Set<string>());
+ useEffect(()=>{
+  const typing=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;return !!t&&(["INPUT","TEXTAREA"].includes(t.tagName)||t.isContentEditable);};
+  const dn=(e:KeyboardEvent)=>{if(typing(e))return;const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){keys.current.add(k);e.preventDefault();}};
+  const up=(e:KeyboardEvent)=>{keys.current.delete(e.key.toLowerCase());};
+  window.addEventListener("keydown",dn);window.addEventListener("keyup",up);
+  return()=>{window.removeEventListener("keydown",dn);window.removeEventListener("keyup",up);};
+ },[]);
+ useFrame((_,dt)=>{
+  dt=Math.min(dt,.05);
+  const K=keys.current;
+  let jx=stick.x,jy=stick.y;
+  if(Math.hypot(jx,jy)<.06){jx=(K.has("d")||K.has("arrowright")?1:0)-(K.has("a")||K.has("arrowleft")?1:0);jy=(K.has("w")||K.has("arrowup")?1:0)-(K.has("s")||K.has("arrowdown")?1:0);}
+  const mag=Math.min(1,Math.hypot(jx,jy));
+  if(mag<.08){cur.current=position;since.current=0;return;}
+  const sp=3.2*mag*dt;let x=cur.current[0],z=cur.current[1];
+  if(mode==="Third"){const hd=Math.PI+camOrbit.yaw,fx=Math.sin(hd),fz=Math.cos(hd),rx=-fz,rz=fx;x+=(fx*jy+rx*jx)/mag*sp;z+=(fz*jy+rz*jx)/mag*sp;}
+  else if(mode==="Eyes"){facing.current-=jx*dt*2.2;const f=facing.current;x+=Math.sin(f)*jy*sp;z+=Math.cos(f)*jy*sp;}
+  else{x+=jx/mag*sp;z+=-jy/mag*sp;}
+  const next:[number,number]=mode==="Yard"?[THREE.MathUtils.clamp(x,-20,20),THREE.MathUtils.clamp(z,-16,18)]:clampInterior(x,z);
+  cur.current=next;since.current+=dt;
+  if(since.current>.07){since.current=0;setPosition(next);}
+ });
+ return null;
 }
 
 function HomeYard({player,position,setPosition,animation,lite}:{player:Player;position:[number,number];setPosition:(p:[number,number])=>void;animation:AvatarMode;lite:boolean}){
@@ -101,9 +143,10 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const toggleTask=(id:string)=>{setTasksDone(old=>{const next=old.includes(id)?old.filter(x=>x!==id):[...old,id];let nextStreak=streak;const day=new Date().toDateString();let completedDay="";try{const saved=JSON.parse(localStorage.getItem("michael-home-dailies-"+player.id)||"{}");completedDay=saved.completedDay||"";}catch{}if(next.length===taskList.length&&old.length!==taskList.length&&completedDay!==day){nextStreak=streak+1;completedDay=day;}try{localStorage.setItem("michael-home-dailies-"+player.id,JSON.stringify({day,done:next,streak:nextStreak,completedDay}));}catch{}setStreak(nextStreak);return next;});};
 
  const[selected,setSelected]=useState<InteriorObjectKey|null>(null);
- const[cameraMode,setCameraMode]=useState<CamMode>("Above");
+ const[cameraMode,setCameraMode]=useState<CamMode>("Third");
+ const stick=useRef<StickValue>({x:0,y:0}).current;
  const facing=useRef(Math.PI);
- const modeRef=useRef<CamMode>("Above");modeRef.current=cameraMode;
+ const modeRef=useRef<CamMode>("Third");modeRef.current=cameraMode;
  const[lite,setLite]=useState(false);
  const[homeName,setHomeName]=useState("Your Home");
  const[homeItems,setHomeItems]=useState(0);
@@ -129,20 +172,19 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const mode:AvatarMode=rideWalking?"walk":animationForActivity(action?.id);
  useEffect(()=>{const arriving=(e:Event)=>{const d=(e as CustomEvent).detail as {mode?:string}|undefined;setRideMessage(d?.mode==="walk"?"Walking out to your destination…":d?.mode==="car"?"Heading to your car outside…":"Your driver is on the way. Walking out to meet your ride…");setPosition([0,8.7]);setRideWalking(true);const t=window.setTimeout(()=>setRideWalking(false),2600);return()=>window.clearTimeout(t);};window.addEventListener("lagos-ride-arriving",arriving);return()=>window.removeEventListener("lagos-ride-arriving",arriving);},[]);
  return <div className="fixed inset-0 z-[120] bg-[#101511] text-white">
-  <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">🚪 Go Outside</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Above","Yard","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-2 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m}</button>)}</div></div>
+  <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#101a14]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="rounded-full bg-white/10 px-3 py-2 text-xs font-bold">🚪 Go Outside</button><div className="min-w-0 text-center"><b className="block truncate text-sm">{homeName}</b><span className="text-[9px] text-white/45">{["","Face-Me-I-Face-You","Studio Apartment","Luxury Flat","Penthouse"][Math.min(4,Math.max(1,housingTier))]} · {homeItems} furnishings</span></div><div className="flex gap-1">{(["Third","Above","Yard","Inside","Eyes"] as const).map(m=><button key={m} onClick={()=>setCameraMode(m)} className={"rounded-lg px-1.5 py-2 text-[9px] font-bold "+(cameraMode===m?"bg-emerald-400 text-black":"bg-white/10")}>{m==="Third"?"3rd":m}</button>)}</div></div>
 
   <div className="absolute left-3 right-3 top-[4.15rem] z-30 grid grid-cols-[1fr_auto] gap-2 pointer-events-none">
    <div className="pointer-events-auto rounded-2xl border border-white/10 bg-[#091511]/90 p-2.5 shadow-xl backdrop-blur-xl">
-    <div className="flex items-center justify-between gap-2"><b className="text-[10px] text-emerald-200">{now.toLocaleDateString("en-NG",{weekday:"short",day:"numeric",month:"short"})}</b><span className="text-[10px] font-black">{now.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</span><span className="text-[10px]">🙂 {mood>=80?"Very happy":mood>=60?"Happy":mood>=40?"Okay":"Low mood"}</span><b className="text-[10px] text-emerald-200">{formatNaira(balance)}</b></div>
+    <div className="flex items-center justify-between gap-2"><b className="text-[10px] text-emerald-200">{now.toLocaleDateString("en-NG",{timeZone:"Africa/Lagos",weekday:"short",day:"numeric",month:"short"})}</b><span className="text-[10px] font-black">{now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit"})}</span><span className="text-[10px]">🙂 {mood>=80?"Very happy":mood>=60?"Happy":mood>=40?"Okay":"Low mood"}</span><b className="text-[10px] text-emerald-200">{formatNaira(balance)}</b></div>
     <div className="mt-2 grid grid-cols-5 gap-1">{[["Hunger","🍲",state?.hunger],["Energy","⚡",state?.energy],["Hygiene","🧼",state?.hygiene],["Fun","🎮",state?.fun],["Health","❤️",state?.health]].map(([label,icon,value])=><button key={String(label)} onClick={onOpenNeeds} className="text-left"><span className="text-[9px]">{icon} <span className="text-white/65">{label}</span></span><span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-emerald-400" style={{width:Math.max(0,Math.min(100,Number(value??75)))+"%"}}/></span></button>)}</div>
    </div>
-   <div className="pointer-events-auto flex flex-col gap-1.5"><button onClick={()=>{setTasksOpen(v=>!v);setActivitiesOpen(false);}} className="rounded-xl border border-amber-300/30 bg-[#172018]/95 px-3 py-2 text-[10px] font-black text-amber-200">📅 Daily tasks · {tasksDone.length}/3 🔥{streak}</button><button onClick={()=>{setActivitiesOpen(v=>!v);setTasksOpen(false);}} className="rounded-xl border border-emerald-300/30 bg-[#10251d]/95 px-3 py-2 text-[10px] font-black text-emerald-200">⚡ Activities</button></div>
+   <div className="pointer-events-auto flex flex-col gap-1.5"><button onClick={()=>{setTasksOpen(v=>!v);setActivitiesOpen(false);}} className="rounded-xl border border-amber-300/30 bg-[#172018]/95 px-3 py-2 text-[10px] font-black text-amber-200">📅 Daily tasks · {tasksDone.length}/3 🔥{streak}</button><button onClick={()=>{setActivitiesOpen(v=>!v);setTasksOpen(false);}} className="rounded-xl border border-emerald-300/30 bg-[#10251d]/95 px-3 py-2 text-[10px] font-black text-emerald-200">⚡ Activities</button><button type="button" onClick={onOpenPhone} className="rounded-xl border border-white/20 bg-[#10251d]/95 px-3 py-2 text-[10px] font-black text-white">📱 Phone</button></div>
   </div>
   {tasksOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-amber-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Daily home goals</b><button onClick={()=>setTasksOpen(false)}>✕</button></div><p className="mb-2 text-[9px] text-white/50">Complete all three to build your daily streak.</p>{taskList.map(([id,label,icon])=><div key={id} className="mb-1 flex items-center gap-2 rounded-xl bg-white/[.06] p-2"><span>{icon}</span><b className="min-w-0 flex-1 text-[10px]">{label}</b><button onClick={()=>toggleTask(id)} className={"rounded-lg px-2 py-1 text-[9px] font-black "+(tasksDone.includes(id)?"bg-emerald-400 text-black":"bg-white/10")}>{tasksDone.includes(id)?"Done ✓":"Claim"}</button></div>)}<div className="mt-2 text-[10px] font-bold text-amber-200">🔥 {streak} day streak</div></div>}
   {activitiesOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-emerald-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Quick activities</b><button onClick={()=>setActivitiesOpen(false)}>✕</button></div>{taskList.map(([id,label,icon,action])=><button key={id} onClick={()=>{onAction(action,label,action==="sleep"?30:action==="bath"?12:8);setActivitiesOpen(false);}} className="mb-1 flex w-full items-center gap-2 rounded-xl bg-white/[.06] p-2 text-left text-[10px] font-bold">{icon} {label}<span className="ml-auto text-emerald-200">Start →</span></button>)}<button onClick={()=>{onOpenNeeds();setActivitiesOpen(false);}} className="mt-1 w-full rounded-xl bg-white/10 p-2 text-[10px] font-bold">Open all needs & activities</button></div>}
-  <button type="button" onClick={onOpenPhone} className="absolute right-4 top-[4.7rem] z-40 flex items-center gap-2 rounded-full border border-white/15 bg-[#10251d]/95 px-4 py-2.5 text-xs font-black text-white shadow-xl backdrop-blur"><span>📱</span> Phone</button>
-  <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,23,8.5],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=INTERIOR_OBJECTS.find(x=>x.id===id);if(o)setPosition(clampInterior(o.position[0]+(o.position[0]>0?-1.4:1.4),o.position[2]+1.2));}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing}/></Canvas></div>
-  <div className="absolute bottom-4 left-4 z-30 grid h-28 w-28 touch-none place-items-center rounded-full border border-white/20 bg-[#111a15]/75 shadow-xl backdrop-blur" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(e.buttons===0)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/(r.width/2);const dz=(e.clientY-r.top-r.height/2)/(r.height/2);if(cameraMode==="Eyes"){facing.current-=dx*.06;const f=facing.current,fw=-dz*.12;setPosition(([x,z])=>clampInterior(x+Math.sin(f)*fw,z+Math.cos(f)*fw));}else setPosition(([x,z])=>cameraMode==="Yard"?[THREE.MathUtils.clamp(x+dx*.12,-20,20),THREE.MathUtils.clamp(z+dz*.12,-16,18)]:clampInterior(x+dx*.12,z+dz*.12));setSelected(null);}}><div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-400/90 text-xs font-black text-black">MOVE</div></div>
+  <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,23,8.5],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=INTERIOR_OBJECTS.find(x=>x.id===id);if(o)setPosition(clampInterior(o.position[0]+(o.position[0]>0?-1.4:1.4),o.position[2]+1.2));}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing}/><HomeStickMover stick={stick} mode={cameraMode} position={position} setPosition={setPosition} facing={facing}/></Canvas></div>
+  <div className="absolute bottom-4 left-4 z-30"><Joystick value={stick} size={124}/></div>
   {prompt&&!action&&<div className="absolute bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-2xl border border-emerald-300/30 bg-[#101a14]/95 p-3 shadow-2xl"><p className="mb-2 text-xs font-bold">{prompt.icon} {prompt.label}</p><button onClick={()=>onAction(prompt.action,prompt.label,prompt.duration)} className="rounded-xl bg-emerald-400 px-5 py-2 text-xs font-black text-black">Confirm activity</button></div>}
   {action&&<div className="absolute inset-x-4 bottom-24 z-40 rounded-2xl border border-white/10 bg-[#101a14]/95 p-4 shadow-2xl"><div className="flex items-center justify-between"><b className="text-sm">{action.kind==="work"?"💼 ":""}{action.label}</b><button onClick={onCancel} className="text-xs font-bold text-red-300">Tap to cancel ×</button></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400 transition-[width]" style={{width:(progress*100)+"%"}}/></div><p className="mt-1 text-right text-[9px] text-white/40">{Math.round(progress*100)}% · {Math.max(0,Math.ceil(action.duration*(1-progress)))}s left</p></div>}
  </div>;

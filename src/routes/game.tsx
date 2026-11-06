@@ -26,6 +26,7 @@ function Game(){
  const[needsTab,setNeedsTab]=useState<"Needs"|"Career">("Needs");
  const[phoneOpen,setPhoneOpen]=useState(false);
  const[homeSceneOpen,setHomeSceneOpen]=useState(false);
+ useEffect(()=>{const open=()=>setPhoneOpen(true);window.addEventListener("lagos-open-phone",open);return()=>window.removeEventListener("lagos-open-phone",open);},[]);
  const[locations,setLocations]=useState<Location[]>([]);
  const[locationName,setLocationName]=useState("Lagos Hustle");
  const[focusId,setFocusId]=useState<string|null>(null);
@@ -95,7 +96,7 @@ function Game(){
    setJobPrompt(false);setPhoneOpen(false);setHomeSceneOpen(false);setJobCommute(null);
    const p=await getMyPlayer();if(p)setPlayer(p);
    window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:s.workplace_location_id,mode:"job"}})),1200);
-   window.setTimeout(()=>{void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working")setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});}).catch(()=>{});},11000);
+   window.setTimeout(()=>{void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working"){setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});window.dispatchEvent(new CustomEvent("lagos-open-interior"));}}).catch(()=>{});},11000);
    toast.success("Your ride is here",{description:(s.cross_city_commute?"Your employer shuttle is taking you across to ":"Your driver is taking you to ")+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to start today's shift.");}
  };
@@ -106,7 +107,7 @@ function Game(){
  const finishDailyJob=async(early:boolean)=>{
   if(jobEndBusy)return;setJobEndBusy(true);
   try{
-   const result=await endPlayerJobShift(early);setJobShift(null);setJobCommute("to-home");
+   const result=await endPlayerJobShift(early);setJobShift(null);window.dispatchEvent(new CustomEvent("lagos-close-interior"));setJobCommute("to-home");
    const p=await getMyPlayer();if(p)setPlayer(p);
    setJobStatus(await getPlayerJobStatus());
    toast.success(early?"Shift closed early":"Workday complete",{description:"You earned "+formatNaira(result.payout)+(early?" for "+Math.floor(result.seconds_worked/60)+" minutes of work.":" full pay.")+(result.cross_city_return?" Your employer shuttle is taking you back to "+(result.return_terminal_name||"your home city")+".":" Your ride is taking you home.")});

@@ -12,9 +12,10 @@ import {
  sidewalkLine, tripSeconds, walkable, anchorOfPoint, canStand, surfaceY, type Edge, type Vec,
 } from "@/components/world/worldData";
 import { buildWorldGeo } from "@/components/world/geo";
+import { skyNow, type Sky } from "@/lib/dayNight";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
-import { playerPos, moveInput } from "@/components/world/playerPos";
+import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
 import { michaelCanStand, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
@@ -140,13 +141,13 @@ function Sea(){
  return <mesh ref={ref} rotation={[-Math.PI/2,0,0]} position={[0,WATER_Y,0]}><planeGeometry args={[WORLD.half*6,WORLD.half*6]}/><meshStandardMaterial color="#2f8aa6" roughness={.2} metalness={.1} transparent opacity={.84}/></mesh>;
 }
 /** Sun light that follows the camera focus so the shadow map stays sharp wherever you are. */
-function Sun({focus,lite}:{focus:RefObject<THREE.Vector3>;lite:boolean}){
+function Sun({focus,lite,sky}:{focus:RefObject<THREE.Vector3>;lite:boolean;sky:Sky}){
  const light=useRef<THREE.DirectionalLight>(null);
  useFrame(()=>{
   const l=light.current;if(!l)return;const f=focus.current;
-  l.position.set(f.x-40,f.y+62,f.z+30);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
+  l.position.set(f.x+sky.sunDir[0],f.y+sky.sunDir[1],f.z+sky.sunDir[2]);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
  });
- return <directionalLight ref={light} intensity={2.1} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
+ return <directionalLight ref={light} intensity={sky.sun} color={sky.sunColor} castShadow={!lite} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
 }
 
 // ---------------------------------------------------------------------------
@@ -447,21 +448,27 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
 }
 /** Third-person camera behind the player (on foot) or behind the car (riding / driving); the eye button switches to the map view. */
 function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject<ControlsRef|null>}){
- const{camera}=useThree();
+ const{camera,gl}=useThree();
  const st=useRef({yaw:0,prev:"sky" as "ground"|"sky",snap:true});
+ // drag to look around the character, pinch / wheel to zoom (ground view only; the map view has OrbitControls)
+ useEffect(()=>{if(mode!=="ground")return;resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit);},[mode,gl]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
   const c=controlsRef.current,cam=camera as THREE.PerspectiveCamera,r=st.current;
   if(mode==="ground"){
    if(c)c.enabled=false;
-   const car=playerPos.inCar,back=car?8.2:4.1,h=car?3.5:2.2,lookH=car?1.1:1.55;
+   const car=playerPos.inCar,z=camOrbit.zoom,back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z,lookH=car?1.1:1.55;
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
    const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
    r.yaw+=diff*(1-Math.exp(-(car?4:5.5)*dt));
-   const y=playerPos.y??0,tx=playerPos.x-Math.sin(r.yaw)*back,tz=playerPos.z-Math.cos(r.yaw)*back;
+   // when you let go and walk forward the camera swings back behind the character
+   if(!camOrbit.dragging&&Math.abs(moveInput.fwd)>.1)camOrbit.yaw*=Math.exp(-1.8*dt);
+   const ay=r.yaw+camOrbit.yaw;
+   const y=playerPos.y??0,tx=playerPos.x-Math.sin(ay)*back,tz=playerPos.z-Math.cos(ay)*back;
    const k=r.prev!=="ground"?1:1-Math.exp(-14*dt);
    camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+h-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
-   camera.lookAt(playerPos.x+Math.sin(r.yaw)*(car?5:2.2),y+lookH,playerPos.z+Math.cos(r.yaw)*(car?5:2.2));
+   const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
+   camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6);
    const fov=car?62:58;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
    if(c)c.target.set(playerPos.x,0,playerPos.z);
   }else{
@@ -500,12 +507,15 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const current=locations.find(l=>l.id===player.location_id),cityId=String(current?.city_id??"oasis"),cityLocations=locations.filter(l=>String(l.city_id??"oasis")===cityId),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
+ // real Nigeria time (WAT): refresh the sky every 20 seconds
+ const[sky,setSky]=useState<Sky>(()=>skyNow());
+ useEffect(()=>{const t=window.setInterval(()=>setSky(skyNow()),20000);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  return <>
-  <color attach="background" args={["#bcd3e0"]}/><fog attach="fog" args={["#bcd3e0",190,520]}/>
-  <ambientLight intensity={1.0}/><hemisphereLight args={["#e7f4ff","#71856c",1.0]}/>
-  <Sun focus={focus} lite={lite}/>
+  <color attach="background" args={[sky.bg]}/><fog attach="fog" args={[sky.fog,190,520]}/>
+  <ambientLight intensity={sky.ambient}/><hemisphereLight args={[sky.hemiSky,sky.hemiGround,sky.hemi]}/>
+  <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
   {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BriefcaseBusiness, Clock3, Home, MessageSquareText, CarFront } from "lucide-react";
+import { BriefcaseBusiness, MessageSquareText } from "lucide-react";
 
 type Scene={title:string;body:string;options:{id:"careful"|"quick"|"collaborate";label:string;reply:string}[]};
 const scenes:Scene[]=[
@@ -26,15 +26,20 @@ export function JobShiftOverlay({jobTitle,startedAt,scheduledEndAt,sceneCount,on
  useEffect(()=>{if(left===0&&!ended.current){const t=window.setTimeout(()=>{if(!ended.current){ended.current=true;onEndRef.current(false);}},2500);return()=>window.clearTimeout(t);}return undefined;},[left]);
  useEffect(()=>{if(sceneCount<5&&elapsed>=(sceneCount+1)*300){setScene(s=>s??scenes[Math.min(sceneCount,scenes.length-1)]??null);}},[elapsed,sceneCount]);
  const choose=async(id:"careful"|"quick"|"collaborate")=>{if(busy)return;setBusy(true);try{await onChoice(id);setScene(null);}finally{setBusy(false);}};
- return <div className="fixed inset-0 z-[190] flex items-end justify-center bg-black/65 p-3 backdrop-blur-sm sm:items-center">
-  <section className="w-full max-w-md overflow-hidden rounded-[2rem] border border-emerald-300/20 bg-[#0b1718] text-white shadow-2xl">
-   <div className="bg-gradient-to-r from-[#075b48] to-[#142e3c] p-4"><div className="flex items-center justify-between"><span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.18em] text-emerald-100"><BriefcaseBusiness size={14}/> On duty</span><span className="rounded-full bg-white/10 px-2 py-1 text-[9px]">30-minute shift</span></div><h2 className="mt-2 text-xl font-black">{jobTitle}</h2><p className="mt-1 text-[11px] text-white/65">Stay on duty until your shift ends to earn the full pay.</p></div>
-   <div className="p-4"><div className="flex items-center justify-between"><span className="flex items-center gap-2 text-xs font-bold text-white/65"><Clock3 size={15}/> Time remaining</span><strong className="text-3xl tabular-nums text-emerald-300">{mins}:{secs}</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{width:(progress*100)+"%"}}/></div><div className="mt-2 flex justify-between text-[9px] text-white/40"><span>{Math.floor(elapsed/60)} minutes worked</span><span>{sceneCount}/5 work interactions</span></div>
-    <div className="mt-4 rounded-2xl bg-white/[.06] p-3"><div className="flex items-center gap-2 text-xs font-black"><CarFront size={15} className="text-emerald-300"/> You're at work</div><p className="mt-1 text-[10px] leading-relaxed text-white/55">Your shift is being recorded. Work interactions appear every five minutes. Your ride home is arranged when you finish.</p></div>
-    {scene&&<div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/10 p-3"><div className="flex items-center gap-2 text-xs font-black text-amber-200"><MessageSquareText size={15}/> Work scene · {sceneCount+1}</div><h3 className="mt-2 text-sm font-black">{scene.title}</h3><p className="mt-1 text-xs leading-relaxed text-white/70">{scene.body}</p><div className="mt-3 space-y-2">{scene.options.map(o=><button key={o.id} disabled={busy} onClick={()=>void choose(o.id)} className="w-full rounded-xl bg-white/10 px-3 py-2.5 text-left text-[11px] font-bold hover:bg-white/15 disabled:opacity-50">{o.label}</button>)}</div></div>}
-    <button onClick={()=>{ended.current=true;onEnd(true);}} className="mt-4 w-full rounded-xl border border-white/15 bg-white/10 py-3 text-xs font-black">End shift early & go home</button>
-    <p className="mt-2 text-center text-[9px] text-white/35">Early departure pays only for the minutes completed.</p>
+ // A slim banner at the top so the workplace stays visible; a work scene opens as a small card at the bottom.
+ return <div className="pointer-events-none fixed inset-x-0 top-0 z-[190] flex flex-col items-center gap-2 p-2">
+  <section className="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-emerald-300/25 bg-[#0b1718]/95 text-white shadow-xl">
+   <div className="flex items-center gap-3 px-3 py-2">
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><BriefcaseBusiness size={16}/></span>
+    <div className="min-w-0 flex-1"><b className="block truncate text-xs">On duty · {jobTitle}</b><div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{width:(progress*100)+"%"}}/></div></div>
+    <div className="text-right"><strong className="block text-base tabular-nums leading-none text-emerald-300">{mins}:{secs}</strong><span className="text-[8px] text-white/45">{sceneCount}/5 tasks</span></div>
+    <button onClick={()=>{ended.current=true;onEnd(true);}} className="shrink-0 rounded-lg bg-white/10 px-2 py-1.5 text-[9px] font-black">End early</button>
    </div>
   </section>
+  {scene&&<section className="pointer-events-auto fixed inset-x-3 bottom-4 mx-auto max-w-md rounded-2xl border border-amber-300/25 bg-[#17140a]/95 p-3 text-white shadow-2xl">
+   <div className="flex items-center gap-2 text-xs font-black text-amber-200"><MessageSquareText size={14}/> Work scene · {sceneCount+1}</div>
+   <h3 className="mt-1.5 text-sm font-black">{scene.title}</h3><p className="mt-1 text-[11px] leading-relaxed text-white/70">{scene.body}</p>
+   <div className="mt-2 space-y-1.5">{scene.options.map(o=><button key={o.id} disabled={busy} onClick={()=>void choose(o.id)} className="w-full rounded-xl bg-white/10 px-3 py-2 text-left text-[11px] font-bold disabled:opacity-50">{o.label}</button>)}</div>
+  </section>}
  </div>;
 }

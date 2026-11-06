@@ -39,12 +39,12 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const[app,setApp]=useState<AppId|null>(null);
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
   const[gpsTarget,setGpsTarget]=useState<Location|null>(null);
-  const time=now.toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit",hour12:false});
-  const date=now.toLocaleDateString("en-NG",{weekday:"long",day:"numeric",month:"long"});
+  const time=now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit",hour12:false});
+  const date=now.toLocaleDateString("en-NG",{timeZone:"Africa/Lagos",weekday:"long",day:"numeric",month:"long"});
   const home=()=>setApp(null);
   const here=locations.find(l=>String(l.id)===String(player.location_id));
 
-  return <div className="fixed inset-0 z-[160] grid place-items-center bg-black/70 p-3 backdrop-blur-sm" onClick={onClose}>
+  return <div className="fixed inset-0 z-[160] grid place-items-center bg-black/80 p-3" onClick={onClose}>
     <div onClick={e=>e.stopPropagation()} className="relative flex h-[min(780px,92vh)] w-[min(380px,100%)] flex-col overflow-hidden rounded-[3rem] border-[10px] border-[#1b1b1f] bg-black shadow-[0_0_0_2px_#3a3a40,0_30px_80px_rgba(0,0,0,.7)]">
       {/* wallpaper */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#183a5a] via-[#4a2f6b] to-[#e0745a]"/>
@@ -61,14 +61,14 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
         <span className="text-[11px] font-bold uppercase tracking-widest text-white/70">{date}</span>
         <span className="mt-1 text-[84px] font-extralight leading-none tracking-tight">{time}</span>
         <div className="mt-10 w-full space-y-2 text-left">
-          <div className="rounded-2xl bg-white/15 p-3 backdrop-blur-xl"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Banknote size={12}/>NAIRABANK · now</div><div className="mt-1 text-sm font-semibold">Balance {formatNaira(balance)}</div></div>
-          {here&&<div className="rounded-2xl bg-white/15 p-3 backdrop-blur-xl"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><MapPin size={12}/>MAPS · now</div><div className="mt-1 text-sm font-semibold">You are at {here.name}</div></div>}
-          {nearby.length>0&&<div className="rounded-2xl bg-white/15 p-3 backdrop-blur-xl"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Users size={12}/>CONTACTS · now</div><div className="mt-1 text-sm font-semibold">{nearby.length} {nearby.length===1?"person is":"people are"} around you</div></div>}
+          <div className="rounded-2xl bg-white/25 p-3"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Banknote size={12}/>NAIRABANK · now</div><div className="mt-1 text-sm font-semibold">Balance {formatNaira(balance)}</div></div>
+          {here&&<div className="rounded-2xl bg-white/25 p-3"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><MapPin size={12}/>MAPS · now</div><div className="mt-1 text-sm font-semibold">You are at {here.name}</div></div>}
+          {nearby.length>0&&<div className="rounded-2xl bg-white/25 p-3"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Users size={12}/>CONTACTS · now</div><div className="mt-1 text-sm font-semibold">{nearby.length} {nearby.length===1?"person is":"people are"} around you</div></div>}
         </div>
         <span className="mt-auto pb-5 text-xs font-semibold text-white/80">Tap to unlock</span>
       </button>:<>
         {app===null&&<div className="relative z-20 flex flex-1 flex-col px-5 pt-6">
-          <div className="mb-4 rounded-[1.6rem] border border-white/25 bg-white/15 p-3 shadow-xl backdrop-blur-xl">
+          <div className="mb-4 rounded-[1.6rem] border border-white/25 bg-white/25 p-3 shadow-xl">
             <button type="button" onClick={()=>setApp("profile")} className="flex w-full items-center gap-3 text-left">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-700 text-white shadow-lg ring-1 ring-white/30"><UserRoundCog size={29}/></span>
               <span className="min-w-0 flex-1"><b className="block text-sm font-black text-white">Profile Settings</b><span className="mt-0.5 block text-[10px] text-white/75">Character, appearance & saved slots</span></span>
@@ -81,7 +81,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
               <span className="text-[10.5px] font-medium text-white drop-shadow">{a.label}</span>
             </button>)}
           </div>
-          <div className="mt-auto mb-5 flex justify-around rounded-[2rem] bg-white/20 p-3 backdrop-blur-2xl">
+          <div className="mt-auto mb-5 flex justify-around rounded-[2rem] bg-black/25 p-3">
             {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg "+a.grad}>{a.icon}</button>;})}
           </div>
         </div>}
@@ -109,7 +109,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
 }
 
 function AppBar({title,onBack}:{title:string;onBack:()=>void}){
-  return <div className="flex items-center gap-2 border-b border-black/5 bg-white/90 px-3 py-2.5 backdrop-blur"><button type="button" onClick={onBack} aria-label="Back" className="grid h-8 w-8 place-items-center rounded-full bg-black/5"><ArrowLeft size={16}/></button><b className="text-sm">{title}</b></div>;
+  return <div className="flex items-center gap-2 border-b border-black/5 bg-white/90 px-3 py-2.5"><button type="button" onClick={onBack} aria-label="Back" className="grid h-8 w-8 place-items-center rounded-full bg-black/5"><ArrowLeft size={16}/></button><b className="text-sm">{title}</b></div>;
 }
 
 function BankApp({balance,nearby,onTransfer,preset,clearPreset}:{balance:number;nearby:NearbyPlayer[];onTransfer:(id:string,amount:number)=>Promise<void>;preset:NearbyPlayer|null;clearPreset:()=>void}){
