@@ -6,26 +6,19 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-// The dev-only TanStack devtools plugin injects `data-tsd-source="file:line:col"` onto every
-// JSX element for its "Go to Source" feature. react-three-fiber treats that attribute as a
-// nested prop path (data -> tsd -> source) and throws "Cannot set data-tsd-source", blanking
-// every R3F canvas. Strip the marker after injection, including quoted/computed object keys
-// emitted by different JSX transforms. Production builds never inject it.
+// TanStack devtools injects `data-tsd-source` into JSX for its "Go to Source" feature.
+// R3F interprets the hyphenated attribute as a nested Three.js prop and crashes. Strip it
+// from JSX before React compiles the scene; a post-compile object-key regex can miss variants.
 function stripTsdSourceAttributes() {
   return {
     name: "strip-data-tsd-source-r3f-fix",
-    enforce: "post" as const,
+    enforce: "pre" as const,
     apply: "serve" as const,
     transform(code: string, id: string) {
       if (!/\.m?[jt]sx?($|\?)/.test(id)) return null;
       if (!code.includes("data-tsd-source")) return null;
-      // The injector emits either a JSX attribute (`data-tsd-source="..."`) or a
-      // compiled props-object key (`"data-tsd-source": "..."`). Some JSX transforms
-      // wrap quoted property names in brackets, so strip that representation too.
-      const out = code
-        .replace(/\[?\s*(?:["']?data-tsd-source["']?)\s*\]?\s*:\s*(?:"[^"]*"|'[^']*'|\{[^}]*\}|[^,}]+)\s*,?/g, "")
-        // Also remove raw JSX attributes if the devtools injector runs before JSX compilation.
-        .replace(/\sdata-tsd-source=(?:"[^"]*"|'[^']*'|\{[^}]*\})/g, "");
+      // Run after the devtools pre-transform but before React's JSX transform.
+      const out = code.replace(/\sdata-tsd-source(?:\s*=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\}))?/g, "");
       if (out === code) return null;
       return { code: out, map: null };
     },
