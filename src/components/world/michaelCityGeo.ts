@@ -5,9 +5,9 @@ import {
   type Chunk,
 } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
-import { MC, MC_GRID, MC_ROADS, MC_PARCELS, type McRoad } from "./michaelCityMap";
+import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
-  MICHAEL_LANDMARKS, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
+  MICHAEL_LANDMARKS, MC_ROADS, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
   type MichaelLandmark,
 } from "./michaelCityLayout";
 

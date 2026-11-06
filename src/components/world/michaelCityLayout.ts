@@ -8,7 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
-import { MC, MC_GRID, MC_ROADS, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
+import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
 export type MichaelDistrict =
@@ -50,6 +50,28 @@ export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; poi
 
 /** Master-map slots plus the gym borrowed from Oasis City (free parcel 19, north-east of the roundabout). */
 const MC_SLOTS: Record<string, McSlot> = { ...MC_SLOTS_BASE, "michael-gym": { parcel: 19, cx: 39, cz: -82, w: 42, d: 26, side: "S" } };
+
+/**
+ * The traced road centre-lines have only a handful of vertices, so bends and the roundabout ring
+ * show as straight facets. Corner-cutting (Chaikin) rounds every interior bend while the end points
+ * (the junctions) stay exactly where the map puts them.
+ */
+function smoothPts(pts: [number, number][], iters = 3): [number, number][] {
+  let p = pts;
+  if (p.length < 3) return p;
+  for (let k = 0; k < iters; k++) {
+    const q: [number, number][] = [p[0]!], last = p.length - 2;
+    for (let i = 0; i <= last; i++) {
+      const a = p[i]!, b = p[i + 1]!;
+      if (i > 0) q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+      if (i < last) q.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    q.push(p[p.length - 1]!);
+    p = q;
+  }
+  return p;
+}
+export const MC_ROADS: McRoad[] = MC_ROADS_RAW.map(r => ({ ...r, pts: smoothPts(r.pts) }));
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
@@ -240,6 +262,7 @@ const BLOCK_PARCELS: { id: number; kind: "shops" | "port" }[] = [{ id: 26, kind:
 /** Parcels that host a landmark slot (so infill and green belts leave them alone). */
 export const MC_SLOT_PARCELS: number[] = Object.values(MC_SLOTS).map(sl => sl.parcel);
 let blockCache: MichaelBlockBuilding[] | null = null;
+const RB_C = michaelWorldPoint(808 / 15.36, 431 / 10.24);
 export function michaelBlockBuildings(): MichaelBlockBuilding[] {
   if (blockCache) return blockCache;
   const out: MichaelBlockBuilding[] = [];
@@ -258,6 +281,7 @@ export function michaelBlockBuildings(): MichaelBlockBuilding[] {
       if (!corners.every(([du, dv]) => { const [x, z] = W(u + du!, v + dv!); return inPoly([x, z], p.poly) && michaelTerrain(x, z) === 1; })) continue;
       if (mine.some(b => { const dx = (b.x - W(u, v)[0]), dz = (b.z - W(u, v)[1]); const lu = dx * c - dz * s, lv = dx * s + dz * c; return Math.abs(lu) < (w + b.w) / 2 + 1.2 && Math.abs(lv) < (d + b.d) / 2 + 3.2; })) continue;
       const [x, z] = W(u, v);
+      if (Math.hypot((x - RB_C[0]) / 1.2, (z - RB_C[1]) / 1.3) < 32) continue; // the roundabout island holds only the monument
       mine.push({ x, z, w, d, yaw, h: kind === "port" ? 7 + r * 2 : 2.7 * (2 + Math.floor(rnd("bh" + id + u + v) * 3)), style: Math.floor(rnd("bs" + id + u + v) * 6), parcel: id });
     }
     out.push(...mine);
@@ -273,7 +297,7 @@ const toMap = (x: number, z: number): [number, number] => [50 + x / MX, 50 + z /
 export const MICHAEL_ROADS: MichaelRoad[] = MC_ROADS.map((r: McRoad) => ({
   id: r.id, name: "", kind: r.kind === "pier" ? "street" : r.kind, points: r.pts.map(p => toMap(p[0], p[1])),
 }));
-export { MC_ROADS, MC_PARCELS };
+export { MC_PARCELS };
 
 // -------------------------------------------------------------------------------------------------
 // Collision and ground height
@@ -373,4 +397,56 @@ export function michaelRouteSeconds(from: [number, number], to: [number, number]
   const r = michaelRoute(from, to); let len = 0;
   for (let i = 1; i < r.length; i++) len += Math.hypot(r[i]![0] - r[i - 1]![0], r[i]![1] - r[i - 1]![1]);
   return Math.max(7, Math.min(70, michaelTripSeconds([0, 0], [len, 0], mode)));
+}
+
+export type MichaelRideFrame = {
+  phase: "approach" | "board" | "ride" | "exit" | "done";
+  car: { x: number; y: number; z: number; yaw: number; visible: boolean };
+  person: { x: number; z: number; yaw: number; visible: boolean; walking: boolean };
+};
+const routeLen = (r: [number, number][]) => { let l = 0; for (let i = 1; i < r.length; i++) l += Math.hypot(r[i]![0] - r[i - 1]![0], r[i]![1] - r[i - 1]![1]); return l; };
+function alongRoute(r: [number, number][], d: number): { x: number; z: number; yaw: number } {
+  let acc = 0;
+  for (let i = 1; i < r.length; i++) {
+    const a = r[i - 1]!, b = r[i]!, s = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (s < 1e-6) continue;
+    if (acc + s >= d || i === r.length - 1) { const t = Math.max(0, Math.min(1, (d - acc) / s)); return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; }
+    acc += s;
+  }
+  const p = r[r.length - 1] ?? [0, 0]; return { x: p[0], z: p[1], yaw: 0 };
+}
+/** Where a hailed car starts from: somewhere on the roads 30–120 m (by road) from the pick-up point. */
+function rideSpawn(from: [number, number]): [number, number][] {
+  const offs: [number, number][] = [[60, 0], [-60, 0], [0, 60], [0, -60], [90, 40], [-90, -40], [40, 90], [-40, -90]];
+  for (const o of offs) {
+    const p: [number, number] = [from[0] + o[0], from[1] + o[1]];
+    if (!michaelCanStand(p[0], p[1], 1.5)) continue;
+    const r = michaelRoute(p, from), l = routeLen(r);
+    if (l > 30 && l < 130) return r;
+  }
+  return [[from[0] - 4, from[1]], from];
+}
+/**
+ * A taxi ride in Michael City: the car is hailed from along the road, drives up to where the
+ * player stands, the player gets in, it drives them along the roads to the destination, and
+ * they get out and walk to the door. The player is never moved before the car reaches them.
+ */
+export function michaelRidePlan(from: [number, number], to: [number, number], mode: string) {
+  const approach = rideSpawn(from), ride = michaelRoute(from, to);
+  const la = routeLen(approach), lr = routeLen(ride);
+  const ta = Math.max(3, Math.min(14, michaelTripSeconds([0, 0], [la, 0], mode))), tb = 1.4;
+  const tc = Math.max(5, Math.min(60, michaelTripSeconds([0, 0], [lr, 0], mode))), te = 2.2;
+  const total = ta + tb + tc + te;
+  const stop = Math.max(0, lr - 3.5), drop = alongRoute(ride, stop);
+  const at = (t: number): MichaelRideFrame => {
+    const ease = (u: number) => u * u * (3 - 2 * u);
+    if (t < ta) { const s = alongRoute(approach, la * (1 - Math.pow(1 - Math.max(0, t / ta), 2))); return { phase: "approach", car: { x: s.x, y: 0, z: s.z, yaw: s.yaw, visible: true }, person: { x: from[0], z: from[1], yaw: s.yaw + Math.PI, visible: true, walking: false } }; }
+    const s0 = alongRoute(ride, 0);
+    if (t < ta + tb) { const u = (t - ta) / tb; return { phase: "board", car: { x: s0.x, y: 0, z: s0.z, yaw: s0.yaw, visible: true }, person: { x: from[0], z: from[1], yaw: s0.yaw, visible: u < 0.6, walking: false } }; }
+    if (t < ta + tb + tc) { const u = ease((t - ta - tb) / tc), s = alongRoute(ride, stop * u); return { phase: "ride", car: { x: s.x, y: 0, z: s.z, yaw: s.yaw, visible: true }, person: { x: s.x, z: s.z, yaw: s.yaw, visible: false, walking: false } }; }
+    const u = Math.max(0, Math.min(1, (t - ta - tb - tc) / te)), end = ride[ride.length - 1]!;
+    const x = drop.x + (end[0] - drop.x) * ease(u), z = drop.z + (end[1] - drop.z) * ease(u);
+    return { phase: u >= 1 ? "done" : "exit", car: { x: drop.x, y: 0, z: drop.z, yaw: drop.yaw, visible: true }, person: { x, z, yaw: Math.atan2(end[0] - drop.x, end[1] - drop.z), visible: u > 0.1, walking: u > 0.1 && u < 0.95 } };
+  };
+  return { total, at };
 }

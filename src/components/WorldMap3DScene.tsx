@@ -16,7 +16,7 @@ import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
-import { michaelCanStand, michaelSurfaceY, michaelTripSeconds, michaelRoute, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -316,11 +316,9 @@ function MichaelTraffic({lite}:{lite:boolean}){
  useFrame(({clock})=>{
   cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]!<d)k++;const a=route.points[k-1]!,b=route.points[k]!,prev=route.lengths[k-1]!,next=route.lengths[k]!;const span=next-prev||1,t=(d-prev)/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
  });
- return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}>
-  <mesh position={[0,.55,0]} castShadow><boxGeometry args={[1.8,.65,3.3]}/><meshStandardMaterial color={car.color} roughness={.48}/></mesh>
-  <mesh position={[0,1.02,-.25]}><boxGeometry args={[1.42,.42,1.65]}/><meshStandardMaterial color="#9fc4d1" metalness={.22} roughness={.28}/></mesh>
-  <mesh position={[0,.2,1.45]}><boxGeometry args={[1.25,.18,.12]}/><meshStandardMaterial color="#f4e8c6" emissive="#e5d7a8" emissiveIntensity={.35}/></mesh>
- </group>)}</>;
+ // the same Taxi / SUV / sedan models that drive Oasis City
+ const fileOf=(i:number):CarFile|null=>lite?null:i%7===0?"Taxi":i%7===3?"SUV":CAR_MODELS[i%CAR_MODELS.length]??null;
+ return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}><Vehicle kind={i%7===0?"danfo":i%7===3?"suv":"car"} file={fileOf(i)} color={i%7===0?"#f2c431":car.color} scale={i%7===0?.95:.9}/></group>)}</>;
 }
 function MichaelAmbientNPCs({lite}:{lite:boolean}){
  const people=[
@@ -351,11 +349,14 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const[walking,setWalking]=useState(false);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK["danfo"]!;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
- const idlePos=useMemo(()=>cityId==="michael_city"?end:walkable(end),[end[0],end[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
- const startYaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;
+ // the idle spot only follows the destination once the trip is over, so the player is never teleported ahead of the car
+ const[settled,setSettled]=useState<Vec>(end);
+ useEffect(()=>{if(!moving)setSettled(end);},[end[0],end[1],moving]);// eslint-disable-line react-hooks/exhaustive-deps
+ const idlePos=useMemo(()=>cityId==="michael_city"?settled:walkable(settled),[settled[0],settled[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ const startYaw=cityId==="michael_city"?0:anchorOfPoint(settled).yaw;
  const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:startYaw,v:0});
  const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
- useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(end).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(settled).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const prevDriving=useRef(false);
  const stand=(x:number,z:number,pad:number)=>cityId==="michael_city"?michaelCanStand(x,z,pad):canStand(x,z,pad);
  useFrame(({clock},dt)=>{
@@ -366,9 +367,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
     if(cityId==="michael_city"){
-     const from=lastIdle.current,to=end,route=michaelRoute(from,to),cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]!+Math.hypot(route[i]![0]-route[i-1]![0],route[i]![1]-route[i-1]![1]));
-     const len=cum[cum.length-1]||1,total=Math.max(7,Math.min(70,michaelTripSeconds([0,0],[len,0],rideMode??"danfo")));
-     const plan={total,at:(elapsed:number)=>{const u=Math.max(0,Math.min(1,elapsed/total)),d=u*len;let k=1;while(k<cum.length-1&&cum[k]!<d)k++;const a=route[k-1]!,b=route[k]!,sp=cum[k]!-cum[k-1]!||1,t=(d-cum[k-1]!)/sp,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),carVisible=u>.12&&u<.9;return{car:{x,y:0,z,yaw,visible:carVisible},person:{x,z,yaw,visible:!carVisible,walking:!carVisible}};}};
+     const plan=michaelRidePlan([lastIdle.current[0],lastIdle.current[1]],[end[0],end[1]],rideMode??"danfo");
      planRef.current={plan,t0:clock.elapsedTime};
     }else{
      const from=anchorOfPoint(lastIdle.current);
@@ -492,7 +491,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
   if(v>.25)faceAngle(g,Math.atan2(dx,dz),dt);
   const w=v>.25;if(w!==walking)setWalking(w);
  });
- return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={DEFAULT_PLAYER_GLB} name={player.display_name||player.username} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
+ return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={avatarUrlFor((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
