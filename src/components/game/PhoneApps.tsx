@@ -27,7 +27,7 @@ const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i
 
 function Reaction({ done }: { done: (score: number) => void }) {
   const [phase, setPhase] = useState<"wait" | "go" | "early">("wait");
-  const t0 = useRef(0), timer = useRef<number>();
+  const t0 = useRef(0), timer = useRef<number | undefined>(undefined);
   useEffect(() => { timer.current = window.setTimeout(() => { t0.current = performance.now(); setPhase("go"); }, 1500 + Math.random() * 2500); return () => window.clearTimeout(timer.current); }, []);
   const tap = () => {
     if (phase === "wait") { window.clearTimeout(timer.current); setPhase("early"); done(0); return; }

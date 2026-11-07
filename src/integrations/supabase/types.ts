@@ -739,6 +739,89 @@ export type Database = {
           },
         ]
       }
+      companies: {
+        Row: {
+          created_at: string
+          funds: number
+          id: string
+          industry: string
+          last_collect: string
+          level: number
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          funds?: number
+          id?: string
+          industry: string
+          last_collect?: string
+          level?: number
+          name: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          funds?: number
+          id?: string
+          industry?: string
+          last_collect?: string
+          level?: number
+          name?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companies_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_members: {
+        Row: {
+          company_id: string
+          joined_at: string
+          player_id: string
+          role: string
+          salary: number
+          status: string
+        }
+        Insert: {
+          company_id: string
+          joined_at?: string
+          player_id: string
+          role?: string
+          salary?: number
+          status?: string
+        }
+        Update: {
+          company_id?: string
+          joined_at?: string
+          player_id?: string
+          role?: string
+          salary?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_members_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crime_incidents: {
         Row: {
           arrested: boolean
@@ -930,6 +1013,41 @@ export type Database = {
           votes_count?: number
         }
         Relationships: []
+      }
+      game_plays: {
+        Row: {
+          game: string
+          id: string
+          played_at: string
+          player_id: string
+          reward: number
+          score: number
+        }
+        Insert: {
+          game: string
+          id?: string
+          played_at?: string
+          player_id: string
+          reward: number
+          score: number
+        }
+        Update: {
+          game?: string
+          id?: string
+          played_at?: string
+          player_id?: string
+          reward?: number
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_plays_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       game_settings: {
         Row: {
@@ -2033,6 +2151,61 @@ export type Database = {
           },
         ]
       }
+      player_achievements: {
+        Row: {
+          earned_at: string
+          key: string
+          player_id: string
+        }
+        Insert: {
+          earned_at?: string
+          key: string
+          player_id: string
+        }
+        Update: {
+          earned_at?: string
+          key?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_achievements_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_activity_log: {
+        Row: {
+          action: string
+          at: string
+          id: number
+          player_id: string
+        }
+        Insert: {
+          action: string
+          at?: string
+          id?: number
+          player_id: string
+        }
+        Update: {
+          action?: string
+          at?: string
+          id?: number
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_activity_log_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_homes: {
         Row: {
           created_at: string
@@ -2320,6 +2493,93 @@ export type Database = {
           },
           {
             foreignKeyName: "player_presence_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_relationships: {
+        Row: {
+          affinity: number
+          created_at: string
+          id: string
+          kind: string
+          last_hangout: string | null
+          requester: string
+          status: string
+          updated_at: string
+          user_high: string
+          user_low: string
+        }
+        Insert: {
+          affinity?: number
+          created_at?: string
+          id?: string
+          kind: string
+          last_hangout?: string | null
+          requester: string
+          status?: string
+          updated_at?: string
+          user_high: string
+          user_low: string
+        }
+        Update: {
+          affinity?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          last_hangout?: string | null
+          requester?: string
+          status?: string
+          updated_at?: string
+          user_high?: string
+          user_low?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_relationships_requester_fkey"
+            columns: ["requester"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_relationships_user_high_fkey"
+            columns: ["user_high"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_relationships_user_low_fkey"
+            columns: ["user_low"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_savings: {
+        Row: {
+          accrued_at: string
+          balance: number
+          player_id: string
+        }
+        Insert: {
+          accrued_at?: string
+          balance?: number
+          player_id: string
+        }
+        Update: {
+          accrued_at?: string
+          balance?: number
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_savings_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: true
             referencedRelation: "players"
@@ -3086,6 +3346,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _company_of: { Args: { _pid: string }; Returns: string }
+      _credit: {
+        Args: {
+          _amount: number
+          _kind: string
+          _meta: Json
+          _pid: string
+          _uid: string
+        }
+        Returns: undefined
+      }
+      _savings_accrue: { Args: { _pid: string }; Returns: number }
       _uni_pay: {
         Args: {
           _amount: number
@@ -3105,6 +3377,7 @@ export type Database = {
         }[]
       }
       _uni_state: { Args: { _pid: string }; Returns: Json }
+      achievements_list: { Args: never; Returns: Json }
       admin_actor_role: { Args: never; Returns: string }
       admin_can: { Args: { _action: string }; Returns: boolean }
       admin_console_snapshot: { Args: never; Returns: Json }
@@ -3128,6 +3401,11 @@ export type Database = {
         Returns: undefined
       }
       attempt_crime: { Args: { _crime_type: string }; Returns: Json }
+      bank_overview: { Args: never; Returns: Json }
+      bank_savings_move: {
+        Args: { _amount: number; _deposit: boolean }
+        Returns: Json
+      }
       book_city_transport: {
         Args: {
           _destination_city_id: string
@@ -3141,6 +3419,26 @@ export type Database = {
         Returns: Json
       }
       claim_club_drop: { Args: { _drop_id: string }; Returns: Json }
+      company_cash: {
+        Args: { _amount: number; _deposit: boolean }
+        Returns: Json
+      }
+      company_collect: { Args: never; Returns: Json }
+      company_found: {
+        Args: { _industry: string; _name: string }
+        Returns: Json
+      }
+      company_hire: {
+        Args: { _role?: string; _salary: number; _username: string }
+        Returns: Json
+      }
+      company_leave_or_fire: { Args: { _player_id?: string }; Returns: Json }
+      company_respond_invite: {
+        Args: { _accept: boolean; _company_id: string }
+        Returns: Json
+      }
+      company_status: { Args: never; Returns: Json }
+      company_upgrade: { Args: never; Returns: Json }
       create_player_character: {
         Args: {
           _avatar: string
@@ -3201,6 +3499,8 @@ export type Database = {
       }
       ensure_lagos_system_rows: { Args: never; Returns: undefined }
       ensure_starter_home: { Args: never; Returns: undefined }
+      game_state: { Args: never; Returns: Json }
+      game_submit: { Args: { _game: string; _score: number }; Returns: Json }
       get_lagos_hustle_state: { Args: never; Returns: Json }
       get_my_account_identity: { Args: never; Returns: Json }
       get_my_home: { Args: never; Returns: Json }
@@ -3409,6 +3709,11 @@ export type Database = {
       }
       pay_legal_fine: { Args: { _case_id: string }; Returns: boolean }
       pay_weekly_rent: { Args: never; Returns: Json }
+      rel_end: { Args: { _id: string }; Returns: Json }
+      rel_hangout: { Args: { _id: string }; Returns: Json }
+      rel_list: { Args: never; Returns: Json }
+      rel_request: { Args: { _kind: string; _username: string }; Returns: Json }
+      rel_respond: { Args: { _accept: boolean; _id: string }; Returns: Json }
       rent_house: { Args: { _house_id: string }; Returns: Json }
       report_crime: {
         Args: { _description: string; _incident_id: string }

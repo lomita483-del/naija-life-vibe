@@ -6,28 +6,34 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-// TanStack devtools injects `data-tsd-source` into JSX for its "Go to Source" feature.
-// R3F interprets the hyphenated attribute as a nested Three.js prop and crashes. Strip it
-// from JSX before React compiles the scene; a post-compile object-key regex can miss variants.
-function stripTsdSourceAttributes() {
+// Lovable's Vite wrapper enables TanStack's source injector unconditionally in development.
+// React Three Fiber can interpret those DOM-only source tags as Three.js object props.
+function disableTanStackSourceInjection() {
   return {
-    name: "strip-data-tsd-source-r3f-fix",
-    enforce: "pre" as const,
-    apply: "serve" as const,
-    transform(code: string, id: string) {
-      if (!/\.m?[jt]sx?($|\?)/.test(id)) return null;
-      if (!code.includes("data-tsd-source")) return null;
-      // Run after the devtools pre-transform but before React's JSX transform.
-      const out = code.replace(/\sdata-tsd-source(?:\s*=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\}))?/g, "");
-      if (out === code) return null;
-      return { code: out, map: null };
+    name: "disable-tanstack-source-injection-for-r3f",
+    enforce: "post" as const,
+    configResolved(config: { plugins: Array<{ name: string; transform?: unknown }> }) {
+      const sourcePlugin = config.plugins.find(
+        (plugin) => plugin.name === "@tanstack/devtools:inject-source",
+      );
+      if (!sourcePlugin) return;
+
+      const transform = sourcePlugin.transform;
+      if (typeof transform === "function") {
+        sourcePlugin.transform = () => null;
+      } else if (transform && typeof transform === "object") {
+        sourcePlugin.transform = {
+          ...transform,
+          handler: () => null,
+        };
+      }
     },
   };
 }
 
 export default defineConfig({
   vite: {
-    plugins: [stripTsdSourceAttributes()],
+    plugins: [disableTanStackSourceInjection()],
   },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
