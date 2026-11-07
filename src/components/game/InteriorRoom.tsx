@@ -191,7 +191,7 @@ function Furniture({item,onSelect,active,interactive}:{item:InteriorObject;onSel
 }
 
 function Decor({id}:{id:DecorKey}){
- const m=(p:[number,number,number],a:[number,number,number],c:string,extra?:object,key?:string)=><mesh key={key} position={p} castShadow><boxGeometry args={a}/><meshStandardMaterial color={c} {...extra}/></mesh>;
+ const m=(p:[number,number,number],a:[number,number,number],c:string,extra?:object,key?:string)=><mesh {...(key ? {key} : {})} position={p} castShadow><boxGeometry args={a}/><meshStandardMaterial color={c} {...extra}/></mesh>;
  if(id==="rug")return <mesh position={[0,.03,0]} receiveShadow><boxGeometry args={[4.8,.06,3.2]}/><meshStandardMaterial color="#92714e"/></mesh>;
  if(id==="sofa")return <group>{m([0,.4,0],[3.8,.8,1.2],"#23624e")}{m([0,.95,-.5],[3.8,.9,.25],"#1c4f3f")}{m([-1.85,.7,0],[.3,.9,1.2],"#1c4f3f")}{m([1.85,.7,0],[.3,.9,1.2],"#1c4f3f")}{m([-.9,.88,.05],[1.5,.2,.9],"#2f7a62")}{m([.9,.88,.05],[1.5,.2,.9],"#2f7a62")}</group>;
  if(id==="coffee")return <group>{m([0,.42,0],[1.6,.1,.9],"#79533b")}{[[-.65,-.35],[.65,-.35],[-.65,.35],[.65,.35]].map(([x,z],i)=>m([x!,.2,z!],[.08,.4,.08],"#5c3d29",undefined,"l"+i))}</group>;
