@@ -329,6 +329,22 @@ export { MC_PARCELS };
 // -------------------------------------------------------------------------------------------------
 // Collision and ground height
 // -------------------------------------------------------------------------------------------------
+export type MichaelStarterHome = { x: number; z: number; yaw: number; w: number };
+let starterCache: MichaelStarterHome[] | null = null;
+/** Big Building starter homes laid out on the Residential Area plot (door faces local +z). */
+export function michaelStarterHomes(): MichaelStarterHome[] {
+  if (starterCache) return starterCache;
+  const l = MICHAEL_LANDMARKS.find(m => m.slug === "michael-residential-area");
+  const out: MichaelStarterHome[] = [];
+  if (l) {
+    const cols = Math.max(1, Math.floor((l.slotW - 4) / 9)), rows = Math.max(1, Math.floor((l.slotD - 6) / 9));
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const [x, z] = landmarkAt(l, (c - (cols - 1) / 2) * 9, -l.slotD / 2 + 7 + r * 9);
+      out.push({ x, z, yaw: l.yaw, w: 6 });
+    }
+  }
+  return (starterCache = out);
+}
 /** Solid building rectangles (centre, half sizes), axis aligned in world space. */
 export function michaelSolids(): [number, number, number, number][] {
   const out: [number, number, number, number][] = [];
@@ -340,6 +356,7 @@ export function michaelSolids(): [number, number, number, number][] {
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
   }
   for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);
+  for (const h of michaelStarterHomes()) out.push([h.x, h.z, 3.4, 3.4]);
   for (const b of michaelBlockBuildings()) { const s = Math.abs(Math.sin(b.yaw)), c = Math.abs(Math.cos(b.yaw)); out.push([b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2]); }
   return out;
 }

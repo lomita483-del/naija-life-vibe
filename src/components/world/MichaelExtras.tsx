@@ -3,7 +3,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { playerPos } from "./playerPos";
-import { MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
+import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
+import { michaelStarterHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
 
 // ---------------------------------------------------------------------------------------------------
 // Electric (LED) billboards by the roadside
@@ -137,4 +138,18 @@ export function MichaelMarketCrowd({ lite }: { lite: boolean }) {
     {plan.buyers.slice(0, nB).map((b, i) => <Standing key={"b" + i} lm={lm} lx={b.lx} lz={b.lz} facing={Math.PI} i={i + 5} name="Buyer" />)}
     {Array.from({ length: nW }, (_, i) => <Walker key={"w" + i} lm={lm} z={plan.aisles[i % plan.aisles.length]!} x0={-plan.half} x1={plan.half} phase={(i * .37) % 1} speed={.9 + (i % 3) * .25} i={i + 9} name={i % 3 ? "Shopper" : "Passer-by"} />)}
   </>;
+}
+
+
+// ---------------------------------------------------------------------------------------------------
+// Imported GLB buildings: hospital, harbour apartments and the starter (Big Building) homes
+// ---------------------------------------------------------------------------------------------------
+export function MichaelGlbBuildings() {
+  const hos = getMichaelLandmark("michael-hospital"), apt = getMichaelLandmark("michael-apartments");
+  const homes = useMemo(() => michaelStarterHomes(), []);
+  return <group>
+    {hos && <group position={[hos.bx, 0.04, hos.bz]} rotation={[0, hos.yaw, 0]}><GlbModel url={GLB_BUILDINGS.hospital} fit={{ z: hos.bd * 0.92 }} /></group>}
+    {apt && <group position={[apt.bx, 0.04, apt.bz]} rotation={[0, apt.yaw, 0]}><GlbModel url={GLB_BUILDINGS.apartment} fit={{ y: 30 }} /></group>}
+    {homes.map((h, i) => <group key={i} position={[h.x, 0.05, h.z]} rotation={[0, h.yaw, 0]}><GlbModel url={GLB_BUILDINGS.big} fit={{ x: h.w }} /></group>)}
+  </group>;
 }
