@@ -1,7 +1,9 @@
 import type { Location } from "@/lib/game";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { GlbModel } from "@/components/world/GlbModel";
+import { GLB_INTERIORS } from "@/components/world/glbBlocks";
 import { getMichaelLandmark, type MichaelModel } from "@/components/world/michaelCityLayout";
 
 /**
@@ -10,10 +12,10 @@ import { getMichaelLandmark, type MichaelModel } from "@/components/world/michae
  * z in [-9,9], the street door is at z=+8.65.
  */
 type Rect = [number, number, number, number]; // cx, cz, half width, half depth
-export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub" };
+export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: boolean };
 export type InteriorStaff = { name: string; x: number; z: number; gender: "male" | "female"; shirt: string };
 type Zone = { x: number; z: number; text: string };
-type Layout = { floor: string; wall: string; props: ReactNode; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; zones: Zone[] };
+type Layout = { glb?: { url: string; fit: number; rects: Rect[]; w: number; d: number }; start?: [number, number]; floor: string; wall: string; props: ReactNode; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; zones: Zone[] };
 
 function Prop({ position, size, color, rotation = 0, glow }: { position: [number, number, number]; size: [number, number, number]; color: string; rotation?: number; glow?: string }) {
   return <mesh position={position} rotation={[0, rotation, 0]} castShadow receiveShadow><boxGeometry args={size} /><meshStandardMaterial color={color} roughness={.72} {...(glow ? { emissive: glow, emissiveIntensity: .9 } : {})} /></mesh>;
@@ -202,6 +204,26 @@ function layoutFor(model: MichaelModel | undefined, name: string): Layout {
       return { ...base, floor: "#3a3f45", wall: "#2f4f66", props: null, blocks: [], spots: [], staff: [P("Trainer Kola", -8, 3, "male", "#ff7a1a"), P("Front Desk", 8, 6, "female", "#2f4f66")], zones: [] };
     case "stadium":
       return { ...base, props: null, blocks: [], spots: [], staff: [P("Referee", 0, 2, "male", "#111"), P("Steward", 8, 6, "female", "#ff7a1a")], zones: [] };
+    case "auction": {
+      return { ...base, floor: "#8a6a3c", wall: "#e8dcc0",
+        props: <>
+          <Prop position={[0, .25, -7]} size={[9, .5, 3]} color="#5a2c1c" /><Prop position={[0, 1.2, -7.4]} size={[1.2, 1.4, .8]} color="#3a2010" /><Prop position={[0, 1.95, -7.4]} size={[.7, .5, .3]} color="#d9a441" glow="#d9a441" />
+          <Screen x={0} z={-8.7} w={10} color="#6a4a12" />
+          {[-8, -5, -2, 2, 5, 8].map(x => [-1, 1, 3].map(z => <Seat key={x + "_" + z} x={x} z={z} color="#7a2433" r={Math.PI} />))}
+          <Prop position={[-9.5, 1.3, -4]} size={[3, 2.6, .3]} color="#f4ecd0" glow="#d9a441" /><Counter x={9} z={-5} w={4} color="#7a5a22" />
+        </>,
+        blocks: [wBlock(0, -7, 9, 3), cBlock(9, -5, 4), wBlock(-9.5, -4, 3, .5)],
+        spots: [{ x: -9.5, z: -3, icon: "🏠", label: "Property list", line: "", auction: true }, { x: 9, z: -3.6, icon: "💬", label: "Clerk", line: "Browse the list of houses for rent or sale at the board." }],
+        staff: [P("Auctioneer", 0, -5.2, "male", "#1b2a4a"), P("Clerk", 9, -6.3, "female", "#7a5a22")],
+        zones: [{ x: -9.5, z: -4, text: "HOUSES FOR RENT / SALE" }] };
+    }
+    case "apartments": {
+      const g = GLB_INTERIORS.houseInterior, D = 16, k = D / g.size[2], W = g.size[0] * k;
+      const rects: Rect[] = g.rects.map(([cx, cz, hw, hd]) => [(cx - .5) * W, (cz - .5) * D, hw * W, hd * D] as Rect);
+      let start: [number, number] = [0, D / 2 - 1.5];
+      outer: for (let z = D / 2 - 1; z > -D / 2; z -= .5) for (let x = 0; x < W / 2; x += .5) for (const sx of [x, -x]) if (!rects.some(([cx, cz, hw, hd]) => Math.abs(sx - cx) < hw + .5 && Math.abs(z - cz) < hd + .5)) { start = [sx, z]; break outer; }
+      return { ...base, glb: { url: "/models/interiors/house_interior.glb", fit: D, rects, w: W, d: D }, start, props: null, blocks: rects, spots: [], staff: [], zones: [] };
+    }
     default:
       return { ...base, props: <><Counter x={0} z={-5} w={6} /><Seat x={-6} z={2} /><Seat x={6} z={2} /><Screen x={0} z={-8.6} /></>, blocks: [cBlock(0, -5, 6)], spots: [S(0, -3.4, "💬", "Reception", "Welcome. How can we help you today?")], staff: [P("Receptionist", 0, -6.6, "female", "#4a6a7a")], zones: [] };
   }
@@ -222,12 +244,21 @@ export function michaelInteriorBlocked(location: Location, x: number, z: number,
   const { blocks } = layoutOf(location);
   return blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad);
 }
+export const michaelInteriorStart = (location: Location): [number, number] => layoutOf(location).start ?? [1.2, 6.4];
+/** Camera/walk limits [xMax, zMin, zMax] for a room. */
+export const michaelInteriorBounds = (location: Location): [number, number, number] => { const g = layoutOf(location).glb; return g ? [g.w / 2 - .4, -g.d / 2 + .4, g.d / 2 - .2] : [12.2, -8.6, 8.9]; };
 export const michaelInteriorSpots = (location: Location): InteriorSpot[] => layoutOf(location).spots;
 export const michaelInteriorStaff = (location: Location): InteriorStaff[] => layoutOf(location).staff;
 
 export function MichaelCityInteriorRoom({ location, onFloorClick }: { location: Location; onFloorClick: (x: number, z: number) => void }) {
   const L = layoutOf(location);
   const floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z);
+  if (L.glb) return <>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .01, 0]} onClick={floor}><planeGeometry args={[L.glb.w, L.glb.d]} /><meshBasicMaterial transparent opacity={0} /></mesh>
+    <Suspense fallback={null}><GlbModel url={L.glb.url} fit={{ z: L.glb.fit }} /></Suspense>
+    <mesh position={[0, .02, L.glb.d / 2 - .3]}><boxGeometry args={[2.4, .05, .35]} /><meshStandardMaterial color="#d6b76e" /></mesh>
+    <pointLight position={[0, 4, 0]} intensity={40} distance={20} />
+  </>;
   return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onClick={floor}><planeGeometry args={[25, 18]} /><meshStandardMaterial color={L.floor} roughness={.9} /></mesh>
     <Prop position={[0, 3, -9.2]} size={[25, 6, .5]} color={L.wall} /><Prop position={[-12.75, 3, 0]} size={[.5, 6, 18.4]} color={L.wall} /><Prop position={[12.75, 3, 0]} size={[.5, 6, 18.4]} color={L.wall} />
