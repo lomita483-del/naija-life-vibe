@@ -17,7 +17,7 @@ import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
-import { michaelCanStand, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -305,21 +305,134 @@ function LandmarkSigns(){
   <Html key={l.id} position={[l.x,l.kind==="village"?7:l.kind==="stadium"?22:l.kind==="refinery"?30:14,l.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-white/90 whitespace-nowrap">{l.name}</div></Html>)}
   {tower&&<Html position={[tower.x,40,tower.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-amber-200 whitespace-nowrap">Unity Tower</div></Html>}</>;
 }
+// ---------------------------------------------------------------------------------------------
+// Michael City traffic: cars drive on the right along the real road network, turn onto connecting
+// roads at junctions, keep a safe distance and stop at red lights. 4-way signals run a 28 s cycle.
+// ---------------------------------------------------------------------------------------------
+const SIGNAL_CYCLE=28;
+/** "g" | "y" | "r" for a car travelling on the given axis (ns = mostly north-south) at time t. */
+function signalFor(ns:boolean,t:number):"g"|"y"|"r"{
+ const c=((t%SIGNAL_CYCLE)+SIGNAL_CYCLE)%SIGNAL_CYCLE;
+ if(ns){return c<11?"g":c<13?"y":"r";}
+ return c>=13&&c<24?"g":c>=24&&c<26?"y":"r";
+}
+type TRoute={pts:[number,number][];len:number[];total:number;a:number;b:number;w:number};
+function useMichaelRoadNet(){
+ return useMemo(()=>{
+  const routes:TRoute[]=[];
+  MC_ROADS.forEach(r=>{
+   if(r.kind==="pier")return;
+   const len=[0];for(let i=1;i<r.pts.length;i++)len.push(len[i-1]!+Math.hypot(r.pts[i]![0]-r.pts[i-1]![0],r.pts[i]![1]-r.pts[i-1]![1]));
+   if(len[len.length-1]!<18)return;
+   routes.push({pts:r.pts,len,total:len[len.length-1]!,a:r.a,b:r.b,w:r.w});
+  });
+  const byNode=new Map<number,number[]>();
+  routes.forEach((r,i)=>{for(const n of [r.a,r.b]){(byNode.get(n)??byNode.set(n,[]).get(n)!).push(i);}});
+  const junctions=michaelJunctions();
+  const jOf=new Map<number,number>();junctions.forEach((j,i)=>jOf.set(j.node,i));
+  return{routes,byNode,junctions,jOf};
+ },[]);
+}
+function sampleRoute(r:TRoute,d:number,dir:1|-1){
+ const s=dir===1?d:r.total-d;let k=1;while(k<r.len.length-1&&r.len[k]!<s)k++;
+ const a=r.pts[k-1]!,b=r.pts[k]!,span=(r.len[k]!-r.len[k-1]!)||1,t=Math.max(0,Math.min(1,(s-r.len[k-1]!)/span));
+ let hx=(b[0]-a[0])*dir,hz=(b[1]-a[1])*dir;const hl=Math.hypot(hx,hz)||1;hx/=hl;hz/=hl;
+ const off=Math.min(2.1,r.w*.26);
+ return{x:a[0]+(b[0]-a[0])*t-hz*off,z:a[1]+(b[1]-a[1])*t+hx*off,hx,hz};
+}
 function MichaelTraffic({lite}:{lite:boolean}){
- const routes=useMemo(()=>MICHAEL_ROADS.filter(r=>r.kind==="arterial"||r.kind==="highway"||r.kind==="street").map(r=>{
-  const base=r.points.map(p=>michaelWorldPoint(p[0],p[1]));
-  const points=[...base,...base.slice(1,-1).reverse()];
-  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]!+Math.hypot(points[i]![0]-points[i-1]![0],points[i]![1]-points[i-1]![1]));
-  return{points,lengths,total:lengths[lengths.length-1]!};
- }).filter(r=>r.total>30),[]);
- const cars=useMemo(()=>Array.from({length:lite?10:26},(_,i)=>({route:i%routes.length,phase:(i*19.7)%Math.max(1,routes[i%routes.length]?.total??1),speed:5.2+(i%4)*1.25,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b"],i)})),[routes,lite]);
+ const net=useMichaelRoadNet();
+ const N=lite?16:44;
+ const cars=useRef(Array.from({length:N},(_,i)=>{
+  const route=(i*37)%net.routes.length,r=net.routes[route]!;
+  return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,vmax:6.5+(i%5)*1.1,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
+ })).current;
  const refs=useRef<Array<THREE.Group|null>>([]);
- useFrame(({clock})=>{
-  cars.forEach((car,i)=>{const route=routes[car.route],g=refs.current[i];if(!route||!g)return;let d=(clock.elapsedTime*car.speed+car.phase)%route.total,k=1;while(k<route.lengths.length-1&&route.lengths[k]!<d)k++;const a=route.points[k-1]!,b=route.points[k]!,prev=route.lengths[k-1]!,next=route.lengths[k]!;const span=next-prev||1,t=(d-prev)/span,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,.16,z);g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);});
+ useFrame(({clock},dt)=>{
+  dt=Math.min(dt,.05);const T=clock.elapsedTime;
+  cars.forEach((c,i)=>{
+   const r=net.routes[c.route]!;
+   let target=c.vmax;
+   const gap=r.total-c.d,endNode=c.dir===1?r.b:r.a,j=net.jOf.get(endNode);
+   if(j!==undefined&&gap<14&&gap>.5){
+    const sm=sampleRoute(r,Math.max(0,r.total-3),c.dir);
+    const ns=Math.abs(sm.hz)>Math.abs(sm.hx),L=signalFor(ns,T+j*5.3);
+    if(L==="r"||(L==="y"&&gap>6))target=Math.min(target,Math.max(0,(gap-3.2)*1.3));
+   }
+   // keep a safe distance from the car in front (same road, same direction)
+   for(let k=0;k<cars.length;k++){if(k===i)continue;const o=cars[k]!;if(o.route!==c.route||o.dir!==c.dir||o.d<=c.d)continue;const g=o.d-c.d;if(g<12)target=Math.min(target,Math.max(0,(g-6.5)*1.4));}
+   c.v+=Math.max(-10*dt,Math.min(3.2*dt,target-c.v));
+   c.d+=c.v*dt;
+   if(c.d>=r.total){
+    // arrive at the junction: pick a connecting road (or turn around at a dead end)
+    const options=(net.byNode.get(endNode)??[]).filter(x=>x!==c.route);
+    const nr=options.length?options[Math.floor(Math.random()*options.length)]!:c.route;
+    const n=net.routes[nr]!;
+    c.dir=options.length?(n.a===endNode?1:-1):(c.dir===1?-1:1);
+    c.route=nr;c.d=0;
+   }
+   const g=refs.current[i];if(!g)return;
+   const rr=net.routes[c.route]!,sp=sampleRoute(rr,Math.min(c.d,rr.total),c.dir);
+   g.position.set(sp.x,.16,sp.z);g.rotation.y=Math.atan2(sp.hx,sp.hz);
+  });
  });
- // the same Taxi / SUV / sedan models that drive Oasis City
  const fileOf=(i:number):CarFile|null=>lite?null:i%7===0?"Taxi":i%7===3?"SUV":CAR_MODELS[i%CAR_MODELS.length]??null;
  return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}><Vehicle kind={i%7===0?"danfo":i%7===3?"suv":"car"} file={fileOf(i)} color={i%7===0?"#f2c431":car.color} scale={i%7===0?.95:.9}/></group>)}</>;
+}
+/** Red / amber / green signal heads at every junction, in step with the cars' stop logic. */
+function MichaelSignals({lite}:{lite:boolean}){
+ const net=useMichaelRoadNet();
+ const heads=useMemo(()=>{
+  const out:{x:number;z:number;ns:boolean;j:number}[]=[];
+  net.junctions.forEach((j,i)=>{const o=7.2;out.push({x:j.x+o,z:j.z+o,ns:false,j:i},{x:j.x-o,z:j.z-o,ns:false,j:i},{x:j.x-o,z:j.z+o,ns:true,j:i},{x:j.x+o,z:j.z-o,ns:true,j:i});});
+  return out;
+ },[net]);
+ const posts=useRef<THREE.InstancedMesh>(null),lamps=useRef<THREE.InstancedMesh>(null);
+ const last=useRef(-1);
+ useEffect(()=>{
+  const m=posts.current;if(!m)return;const d=new THREE.Object3D();
+  heads.forEach((h,i)=>{d.position.set(h.x,1.9,h.z);d.updateMatrix();m.setMatrixAt(i,d.matrix);});m.instanceMatrix.needsUpdate=true;
+  const l=lamps.current;if(l){heads.forEach((h,i)=>{d.position.set(h.x,3.9,h.z);d.updateMatrix();l.setMatrixAt(i,d.matrix);});l.instanceMatrix.needsUpdate=true;}
+ },[heads]);
+ const col=useMemo(()=>({g:new THREE.Color("#2bd96b"),y:new THREE.Color("#ffc533"),r:new THREE.Color("#ff3b30")}),[]);
+ useFrame(({clock})=>{
+  const T=clock.elapsedTime,tick=Math.floor(T*2);if(tick===last.current)return;last.current=tick;
+  const l=lamps.current;if(!l)return;
+  heads.forEach((h,i)=>l.setColorAt(i,col[signalFor(h.ns,T+h.j*5.3)]));
+  if(l.instanceColor)l.instanceColor.needsUpdate=true;
+ });
+ if(lite&&heads.length>200)return null;
+ return <>
+  <instancedMesh ref={posts} args={[undefined,undefined,heads.length]}><cylinderGeometry args={[.09,.09,3.8,6]}/><meshStandardMaterial color="#3a3f45"/></instancedMesh>
+  <instancedMesh ref={lamps} args={[undefined,undefined,heads.length]}><boxGeometry args={[.42,.9,.42]}/><meshBasicMaterial color="#ffffff"/></instancedMesh>
+ </>;
+}
+/** Street lamps along the roads; they glow after dark (Lagos time). */
+function MichaelStreetLights({night,lite}:{night:number;lite:boolean}){
+ const spots=useMemo(()=>{
+  const out:{x:number;z:number}[]=[];
+  MC_ROADS.forEach(r=>{
+   if(r.kind==="pier"||r.kind==="street"&&r.w<5)return;
+   let acc=10;const gap=lite?60:34;
+   for(let i=1;i<r.pts.length;i++){
+    const a=r.pts[i-1]!,b=r.pts[i]!,seg=Math.hypot(b[0]-a[0],b[1]-a[1]);if(seg<1e-3)continue;
+    const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+1.4;
+    while(acc<seg){const t=acc/seg;out.push({x:a[0]+(b[0]-a[0])*t-hz*off,z:a[1]+(b[1]-a[1])*t+hx*off});acc+=gap;}
+    acc-=seg;
+   }
+  });
+  return out;
+ },[lite]);
+ const posts=useRef<THREE.InstancedMesh>(null),heads=useRef<THREE.InstancedMesh>(null);
+ useEffect(()=>{
+  const d=new THREE.Object3D();
+  spots.forEach((s,i)=>{d.position.set(s.x,2.6,s.z);d.updateMatrix();posts.current?.setMatrixAt(i,d.matrix);d.position.set(s.x,5.35,s.z);d.updateMatrix();heads.current?.setMatrixAt(i,d.matrix);});
+  if(posts.current)posts.current.instanceMatrix.needsUpdate=true;if(heads.current)heads.current.instanceMatrix.needsUpdate=true;
+ },[spots]);
+ return <>
+  <instancedMesh ref={posts} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.07,.1,5.2,6]}/><meshStandardMaterial color="#454b52"/></instancedMesh>
+  <instancedMesh ref={heads} args={[undefined,undefined,spots.length]}><sphereGeometry args={[.36,8,6]}/><meshStandardMaterial color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={night*3.2}/></instancedMesh>
+ </>;
 }
 function MichaelAmbientNPCs({lite}:{lite:boolean}){
  const people=[
@@ -518,7 +631,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
-  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>

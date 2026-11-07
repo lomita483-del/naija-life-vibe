@@ -450,3 +450,11 @@ export function michaelRidePlan(from: [number, number], to: [number, number], mo
   };
   return { total, at };
 }
+
+/** Road junctions (3+ roads meet) in world metres, for traffic signals. */
+export function michaelJunctions(): { node: number; x: number; z: number }[] {
+  const { adj, nodes } = roadGraph();
+  const out: { node: number; x: number; z: number }[] = [];
+  nodes.forEach((n, i) => { if ((adj.get(i)?.length ?? 0) >= 3) out.push({ node: i, x: n[0], z: n[1] }); });
+  return out;
+}
