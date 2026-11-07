@@ -17,14 +17,14 @@ export type MichaelDistrict =
   | "Nightlife District" | "Residential District" | "Commercial District"
   | "Healthcare District" | "Security District" | "Market District"
   | "Entertainment District" | "Transport District" | "Port District"
-  | "Beachfront District";
+  | "Beachfront District" | "Harbour District";
 
 export type MichaelModel =
   | "airport" | "stadium" | "seaport" | "beach" | "island" | "roundabout" | "estates" | "residential" | "park"
   | "campus" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
   | "government" | "city_hall" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
   | "market" | "food_stalls" | "black_market" | "retail" | "boutique" | "dealership" | "grocery" | "convenience"
-  | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license" | "gym";
+  | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license" | "gym" | "auction" | "apartments";
 
 export type MichaelLandmark = {
   slug: string; name: string; district: MichaelDistrict;
@@ -49,7 +49,13 @@ export type MichaelRoadKind = "highway" | "arterial" | "street" | "bridge" | "pr
 export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; points: [number, number][] };
 
 /** Master-map slots plus the gym borrowed from Oasis City (free parcel 19, north-east of the roundabout). */
-const MC_SLOTS: Record<string, McSlot> = { ...MC_SLOTS_BASE, "michael-gym": { parcel: 19, cx: 39, cz: -82, w: 42, d: 26, side: "S" } };
+const MC_SLOTS: Record<string, McSlot> = {
+  ...MC_SLOTS_BASE,
+  "michael-gym": { parcel: 19, cx: 39, cz: -82, w: 42, d: 26, side: "S" },
+  // Harbour Heights: reclaimed land south-west of the seaport
+  "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
+  "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
+};
 
 /**
  * The traced road centre-lines have only a handful of vertices, so bends and the roundabout ring
@@ -71,7 +77,17 @@ function smoothPts(pts: [number, number][], iters = 3): [number, number][] {
   }
   return p;
 }
-export const MC_ROADS: McRoad[] = MC_ROADS_RAW.map(r => ({ ...r, pts: smoothPts(r.pts) }));
+/** Harbour Heights road network: a spur from the seaport coast road (node 200) into the reclaimed land. */
+const HH_NODES: [number, number][] = [[-134.7, 205], [-203, 205], [-90, 205], [-134.7, 239]];
+export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES];
+const N0 = MC_NODES_REF.length;
+const HH_ROADS: McRoad[] = ([
+  [200, N0, "arterial", 8, [[-134.7, 166.8], [-134.7, 186], [-134.7, 205]]],
+  [N0, N0 + 1, "arterial", 8, [[-134.7, 205], [-170, 205], [-203, 205]]],
+  [N0, N0 + 2, "arterial", 8, [[-134.7, 205], [-112, 205], [-90, 205]]],
+  [N0, N0 + 3, "street", 6.4, [[-134.7, 205], [-134.7, 239]]],
+] as [number, number, McRoad["kind"], number, [number, number][]][]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
+export const MC_ROADS: McRoad[] = [...MC_ROADS_RAW, ...HH_ROADS].map(r => ({ ...r, pts: smoothPts(r.pts) }));
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
@@ -100,6 +116,15 @@ export function michaelGrid(): Uint8Array {
   for (const run of MC_GRID.rle.split(",")) {
     const v = Number(run[0]), n = Number(run.slice(1));
     out.fill(v, k, k + n); k += n;
+  }
+  // Harbour Heights: reclaimed land (rounded rectangle with a sand beach edge) south-west of the seaport
+  const R = { x0: -212, x1: -80, z0: 168, z1: 248, r: 16 };
+  for (let r = 0; r < MC_GRID.rows; r++) for (let c = 0; c < MC_GRID.cols; c++) {
+    const wx = ((c + .5) * MC_GRID.cell - MC.CX) * MC.S, wz = ((r + .5) * MC_GRID.cell - MC.CY) * MC.S * MC.ZS;
+    const qx = Math.abs(wx - (R.x0 + R.x1) / 2) - ((R.x1 - R.x0) / 2 - R.r), qz = Math.abs(wz - (R.z0 + R.z1) / 2) - ((R.z1 - R.z0) / 2 - R.r);
+    const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - R.r;
+    const i = r * MC_GRID.cols + c;
+    if (d < -4) { if (out[i] !== 3) out[i] = 1; } else if (d < 1.5 && out[i] === 0) out[i] = 2;
   }
   gridCache = out;
   return out;
@@ -160,6 +185,8 @@ const META: Record<string, Meta> = {
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
   "michael-gym": M("Gym & Fitness Centre", "Entertainment District", "dumbbell", "landmark", "gym", 8, 30, 15),
+  "michael-auction-house": M("Auction House", "Harbour District", "gavel", "landmark", "auction", 11, 40, 20),
+  "michael-apartments": M("Harbour Apartments", "Harbour District", "apartment", "landmark", "apartments", 30, 22, 12),
   "michael-beach": M("Beach", "Beachfront District", "beach", "recreation", "beach", 3, 120, 22),
 };
 /** Models that fill the whole plot instead of one building with a forecourt. */
@@ -359,7 +386,7 @@ export function michaelTripSeconds(from: [number, number], to: [number, number],
 let graph: { adj: Map<number, { to: number; len: number; road: number; rev: boolean }[]>; nodes: [number, number][] } | null = null;
 function roadGraph() {
   if (graph) return graph;
-  const nodes = MC_NODES_REF;
+  const nodes = MC_NODES;
   const adj = new Map<number, { to: number; len: number; road: number; rev: boolean }[]>();
   MC_ROADS.forEach((r, i) => {
     let len = 0; for (let k = 1; k < r.pts.length; k++) len += Math.hypot(r.pts[k]![0] - r.pts[k - 1]![0], r.pts[k]![1] - r.pts[k - 1]![1]);

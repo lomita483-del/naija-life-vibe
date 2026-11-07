@@ -395,16 +395,31 @@ function building(l: MichaelLandmark) {
       lowWall(f, 8, "#d8d2c0"); trees(f, 5); break;
     }
     case "hospital": {
-      lot(f, "#c4c8c8"); const w = f.bw, d = f.bd;
-      f.box(0, f.zc - d * .1, w * .5, 17, d * .7, "#eef2f1", 0, "#cfd8d8"); f.win(0, f.zc - d * .1, w * .5, d * .7, 7, 0, false, false);
-      f.box(-w * .36, f.zc + d * .12, w * .3, 11, d * .5, "#e3e9e8", 0, "#c4cfcf"); f.win(-w * .36, f.zc + d * .12, w * .3, d * .5, 4, 0, false, false);
-      f.box(w * .36, f.zc + d * .12, w * .3, 11, d * .5, "#e3e9e8", 0, "#c4cfcf"); f.win(w * .36, f.zc + d * .12, w * .3, d * .5, 4, 0, false, false);
-      f.box(0, f.zc + d * .45, w * .36, 4.4, 3.4, "#e7ecec", 0, "#a9b3b3"); f.win(0, f.zc + d * .45, w * .36, 3.4, 2, 0, true, false);
-      f.box(0, f.zc + d * .45 + 3.2, w * .5, .3, 5, "#d4504a", 3.3);                              // emergency canopy
-      f.box(0, f.zc - d * .1 + d * .35 + .1, 1.3, 4, .2, "#d63a3a", 9); f.box(0, f.zc - d * .1 + d * .35 + .1, 4, 1.3, .2, "#d63a3a", 10.4);
-      f.cyl(0, f.zc - d * .1, 3.4, 3.4, .15, "#e6e8e6", 17, 16); f.box(0, f.zc - d * .1, 2, .06, .5, "#d63a3a", 17.2);
+      // the building itself is the imported hospital model (drawn live in the scene); the ground, drive and emergency bay stay baked
+      lot(f, "#c4c8c8"); f.slab(0, f.sd / 2 - 4.5, f.sw * .7, 3, "#b9bcbc", PAVE + .01);
+      f.box(-f.sw * .3, f.sd / 2 - 6.2, 7, .4, 3.4, "#d4504a", 3.2); f.cyl(-f.sw * .3 - 3.2, f.sd / 2 - 6.2, .12, .12, 3.2, "#f4f4ef", 0, 6); f.cyl(-f.sw * .3 + 3.2, f.sd / 2 - 6.2, .12, .12, 3.2, "#f4f4ef", 0, 6);
       f.car(-f.sw * .25, f.sd / 2 - 3.2, Math.PI / 2, "#f4f4ef", "#d63a3a"); f.car(f.sw * .25, f.sd / 2 - 3.2, Math.PI / 2, "#d9dddf");
-      lowWall(f, 8, "#d9dedd"); trees(f, 4); break;
+      lowWall(f, 8, "#d9dedd"); trees(f, 5); break;
+    }
+    case "apartments": {
+      lot(f, "#b9b9b0"); f.slab(0, f.sd / 2 - 3.6, f.sw * .8, 2.4, "#c9c9c0", PAVE + .01);
+      for (let i = -2; i <= 2; i++) f.box(i * 3.4, f.sd / 2 - 1.4, 2.4, .1, 1.1, "#8a7a5e", 0.05);
+      f.car(f.sw * .3, f.sd / 2 - 3.2, Math.PI / 2, "#d9dddf", "#3d8fd9"); f.car(-f.sw * .3, f.sd / 2 - 3.2, Math.PI / 2, "#8e3b3b");
+      lowWall(f, 6, "#cfc7b6"); trees(f, 6); break;
+    }
+    case "auction": {
+      lot(f, "#b9b5a8"); f.slab(0, f.zc + f.bd / 2 + 4.5, f.sw * .55, 7, "#d9d3c4", PAVE + .01);
+      const w = f.bw, d = f.bd, h = l.height, gold = "#d1a845";
+      f.box(0, f.zc, w, h, d, "#efe5c8", 0, "#8d7a4a"); f.win(0, f.zc, w, d, Math.round(h / FLOOR), 0, true, false);
+      f.box(-w * .36, f.zc + 1, w * .26, h * .72, d * .8, "#e6dcbd", 0, "#8d7a4a"); f.box(w * .36, f.zc + 1, w * .26, h * .72, d * .8, "#e6dcbd", 0, "#8d7a4a");
+      for (let i = -2; i <= 2; i++) f.cyl(i * (w * .1), f.zc + d / 2 + 1.8, .5, .5, h * .74, "#f6f1e2", PAVE, 10);
+      f.box(0, f.zc + d / 2 + 1.8, w * .56, .7, 3.8, "#d8cfae", h * .74 + .14); f.gable(0, f.zc + d / 2 + 1.8, w * .56, 3.8, 2.4, "#c9bd94", h * .74 + .84, .2);
+      for (let k = 0; k < 4; k++) f.box(0, f.zc + d / 2 + 4.2 + k * .55, w * .34 - k * .4, .2, 1.2, "#cdc6b2", k * .18);
+      // giant gilded gavel on the roof
+      f.box(0, f.zc, 5.4, 1.5, 1.7, gold, h + 3.2); f.box(0, f.zc, 1.2, 4.2, .6, "#8a5a2b", h + .1); f.box(0, f.zc, 6.6, .3, 2, "#b88f2e", h + 2.9);
+      f.box(-w * .3, f.zc + d / 2 + .2, 3.2, 2.3, .15, "#8f2f3a", 3.6); f.box(w * .3, f.zc + d / 2 + .2, 3.2, 2.3, .15, "#8f2f3a", 3.6);  // banners
+      f.car(-f.sw * .3, f.sd / 2 - 3.2, Math.PI / 2, "#202428", "#d1a845"); f.car(f.sw * .32, f.sd / 2 - 3.2, Math.PI / 2, "#e3dfd2");
+      lowWall(f, 8, "#d9d0b8"); trees(f, 5); break;
     }
     case "pharmacy": {
       lot(f, "#adb2ad"); shell(f, { h: 5, wall: "#f0f3ee", glass: true, sign: "#2fa35a", canopy: "#2fa35a", trim: "#2fa35a" });
@@ -758,7 +773,9 @@ function estates(f: Fr) {
     f.box(-3, 0, 1.4, 4, 1.4, "#e9e1cf", 0); f.box(3, 0, 1.4, 4, 1.4, "#e9e1cf", 0); f.box(0, 0, 7.4, .8, 1, "#2f6a3f", 3.2);
     f.box(7, -2, 3, 2.6, 3, "#ddd2b6", 0, "#4f4b44");
   } else {
-    f.box(0, 0, 8, 3.6, 5, "#d6a05e", 0, "#7b4d2e"); f.box(0, 2.6, 8.4, .15, 1.6, "#d94b3d", 2.6);
+    // Starter homes: imported "Big Building" houses (drawn live), joined by a paved yard and path
+    f.slab(0, 0, f.sw - .6, f.sd - .6, "#7fae60", GROUND + .02); f.slab(0, f.sd * .1, f.sw - 3, 2.6, "#d6cfbd", PAVE); f.slab(0, 0, 2.2, f.sd - 2, "#d6cfbd", PAVE);
+    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) f.cyl(sx * (f.sw / 2 - 1.4), -f.sd / 2 + 3 + k * 6, .5, .5, 1.6, "#2f7a3f", 0, 8);
   }
 }
 let HOUSES_DONE = false;
