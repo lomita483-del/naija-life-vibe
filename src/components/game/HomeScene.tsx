@@ -1,4 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEmote, stopEmote } from "@/lib/emote";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -24,7 +25,7 @@ type Activity={id:string;label:string;duration:number;started:number;kind?:"home
 function Walker({player,position,mode,hidden=false}:{player:Player;position:[number,number];mode:AvatarMode;hidden?:boolean}){
  const ref=useRef<THREE.Group>(null);
  const moving=useRef(false),speedRef=useRef(0);
- const[walking,setWalking]=useState(false);
+ const[walking,setWalking]=useState(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  useFrame((_,dt)=>{
   const g=ref.current;if(!g)return;
   const dx=position[0]-g.position.x,dz=position[1]-g.position.z;
@@ -35,7 +36,7 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
   if(isMoving)g.rotation.y=Math.atan2(dx,dz);
   if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
  });
- return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":mode} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
+ return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":(mode==="idle"&&emote?emote:mode)} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style}} scale={.85}/></group>;
 }
 type CamMode="Third"|"Above"|"Inside"|"Eyes"|"Yard";
 /** Camera for the player's room. Above = high and slightly tilted over the whole room, Inside = front-on view into the room,

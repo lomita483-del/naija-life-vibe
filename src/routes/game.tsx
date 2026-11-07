@@ -9,6 +9,7 @@ import { achievementsList } from "@/lib/phoneApps";
 import { WorldMap } from "@/components/WorldMap";
 import { locationPoint } from "@/components/WorldMap3DScene";
 import { Bar, Action, ding } from "@/components/game/GamePrimitives";
+import { AnimWheel } from "@/components/game/AnimWheel";
 import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
 import { TopHud, NeedsStrip, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, ActivityBar, STATS, type Activity } from "@/components/game/GameHud";
@@ -225,6 +226,7 @@ function Game(){
    :tab==="housing"?<div className="p-4"><h2 className="mb-2 text-lg font-black">Housing</h2><p className="text-xs text-white/50">{tier} · Rent due in {rentClock}</p></div>:null}
   </div>}
 
+  <AnimWheel/>
   {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} state={state} balance={Number(state?.balance??player.balance??0)} mood={mood} onExit={()=>setHomeSceneOpen(false)} onOpenPhone={()=>setPhoneOpen(true)} onOpenNeeds={()=>{setNeedsTab("Needs");setNeedsOpen(true);}} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
   {needsOpen&&<NeedsSheet key={needsTab} state={state} players={nearby} initialTab={needsTab} busy={activityBusy||!!activity} onClose={()=>setNeedsOpen(false)} onStartJob={startJobFromSheet} onSelectPlayer={p=>{setNeedsOpen(false);setSelectedNearby(p);}}/>}
   {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onShowOnMap={id=>{setFocusId(id);setTab("map");setPhoneOpen(false);}} onPlayerUpdate={setPlayer}/>}

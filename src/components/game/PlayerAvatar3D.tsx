@@ -174,6 +174,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
   if(prev&&prev!==a)prev.fadeOut(.22);current.current=a;curKey.current=key??null;
  };
  const keyFor=(anim:string)=>{
+  if(anim.startsWith("UAL_")&&names.includes(anim))return{exact:anim,key:anim};
   const find=(list:string[])=>names.find(n=>!n.startsWith("UAL_")&&list.some(a=>n.toLowerCase().includes(a)));
   const ual=UAL_PREF[anim]&&names.includes("UAL_"+UAL_PREF[anim])?"UAL_"+UAL_PREF[anim]:undefined;
   const exact=ual??find(aliases[anim]??[]);
