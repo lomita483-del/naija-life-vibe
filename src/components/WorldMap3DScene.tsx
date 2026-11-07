@@ -17,7 +17,7 @@ import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
-import { michaelCanStand, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -434,6 +434,40 @@ function MichaelStreetLights({night,lite}:{night:number;lite:boolean}){
   <instancedMesh ref={heads} args={[undefined,undefined,spots.length]}><sphereGeometry args={[.36,8,6]}/><meshStandardMaterial color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={night*3.2}/></instancedMesh>
  </>;
 }
+/** Trees and palms planted along the roadsides (grass only, never inside buildings), instanced. */
+function MichaelRoadsideTrees({lite}:{lite:boolean}){
+ const spots=useMemo(()=>{
+  const out:{x:number;z:number;s:number;palm:boolean}[]=[];let n=0;
+  MC_ROADS.forEach(r=>{
+   if(r.kind==="pier")return;
+   let acc=6;const gap=lite?44:24;
+   for(let i=1;i<r.pts.length;i++){
+    const a=r.pts[i-1]!,b=r.pts[i]!,seg=Math.hypot(b[0]-a[0],b[1]-a[1]);if(seg<1e-3)continue;
+    const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+3.2;
+    while(acc<seg){
+     const t=acc/seg,j=(Math.sin(n*12.9898)*43758.5453)%1,x=a[0]+(b[0]-a[0])*t+hz*off,z=a[1]+(b[1]-a[1])*t-hx*off;n++;
+     if(michaelTerrain(x,z)===1&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
+     acc+=gap*(.85+Math.abs(j)*.3);
+    }
+    acc-=seg;
+   }
+  });
+  return out;
+ },[lite]);
+ const trunks=useRef<THREE.InstancedMesh>(null),crowns=useRef<THREE.InstancedMesh>(null);
+ useEffect(()=>{
+  const d=new THREE.Object3D();
+  spots.forEach((s,i)=>{
+   d.rotation.set(0,i,0);d.scale.setScalar(s.s);d.position.set(s.x,1.5*s.s,s.z);d.updateMatrix();trunks.current?.setMatrixAt(i,d.matrix);
+   d.position.set(s.x,(s.palm?4.2:3.6)*s.s,s.z);d.scale.set(s.s*(s.palm?1.3:1),s.s*(s.palm?.5:1),s.s*(s.palm?1.3:1));d.updateMatrix();crowns.current?.setMatrixAt(i,d.matrix);
+  });
+  if(trunks.current)trunks.current.instanceMatrix.needsUpdate=true;if(crowns.current)crowns.current.instanceMatrix.needsUpdate=true;
+ },[spots]);
+ return <>
+  <instancedMesh ref={trunks} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.14,.24,3,6]}/><meshStandardMaterial color="#7a5a3c"/></instancedMesh>
+  <instancedMesh ref={crowns} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,0]}/><meshStandardMaterial color="#3d8a47" flatShading/></instancedMesh>
+ </>;
+}
 function MichaelAmbientNPCs({lite}:{lite:boolean}){
  const people=[
   {name:"Market Trader",slug:"michael-market-square",gender:"female",shirt:"#c55a45"},
@@ -631,7 +665,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
-  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
