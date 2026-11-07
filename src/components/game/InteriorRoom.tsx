@@ -16,6 +16,24 @@ export const INTERIOR_OBJECTS:InteriorObject[]=[
  {id:"laptop",label:"Laptop · Work a shift",action:"tech_shift",duration:30,position:[-4,0,5],color:"#9b9c99",icon:"💻"}
 ];
 const PUBLIC_INTERIOR_POSITIONS:Record<InteriorObjectKey,[number,number,number]>={fridge:[-5,0,2],stove:[-3,0,2],bed:[5,0,-3],shower:[5,0,3],toilet:[7,0,3],tv:[-5,0,-3],laptop:[0,0,-3]};
+export type Placement={x:number;z:number;rot:number};
+export type Placements=Record<string,Placement>;
+export type DecorKey="sofa"|"coffee"|"rug"|"plant"|"shelf"|"dining"|"lamp"|"wardrobe";
+export const HOME_DECOR:{id:DecorKey;label:string;icon:string;position:[number,number,number]}[]=[
+ {id:"sofa",label:"Sofa",icon:"🛋️",position:[-6,0,2.4]},
+ {id:"coffee",label:"Coffee table",icon:"☕",position:[-6,0,.6]},
+ {id:"rug",label:"Rug",icon:"🟫",position:[-6,0,1.4]},
+ {id:"plant",label:"Plant",icon:"🪴",position:[11,0,-1]},
+ {id:"shelf",label:"Bookshelf",icon:"📚",position:[-12,0,-1.5]},
+ {id:"dining",label:"Dining table",icon:"🍽️",position:[0,0,-2.5]},
+ {id:"lamp",label:"Floor lamp",icon:"💡",position:[-2,0,8]},
+ {id:"wardrobe",label:"Wardrobe",icon:"🚪",position:[10,0,-8.3]}
+];
+/** Everything in the home the player can pick up and move. */
+export const MOVABLE_LABELS:Record<string,{label:string;icon:string}>={...Object.fromEntries(INTERIOR_OBJECTS.map(o=>[o.id,{label:o.label.split(" · ")[0]!,icon:o.icon}])),...Object.fromEntries(HOME_DECOR.map(d=>[d.id,{label:d.label,icon:d.icon}]))};
+export const defaultPlacement=(id:string):Placement=>{const o=INTERIOR_OBJECTS.find(x=>x.id===id)??HOME_DECOR.find(x=>x.id===id);return {x:o?.position[0]??0,z:o?.position[2]??0,rot:0};};
+export const placementOf=(pl:Placements|undefined,id:string):Placement=>pl?.[id]??defaultPlacement(id);
+export const clampItem=(x:number,z:number):[number,number]=>[THREE.MathUtils.clamp(x,-11.6,11.6),THREE.MathUtils.clamp(z,-8.6,8.6)];
 export const clampInterior=(x:number,z:number,bounds:{x:number;z:number}=INTERIOR_BOUNDS):[number,number]=>[THREE.MathUtils.clamp(x,-bounds.x,bounds.x),THREE.MathUtils.clamp(z,-bounds.z,bounds.z)];
 /** Walkable area on the stadium pitch: wider than the home interiors. */
 export const STADIUM_BOUNDS={x:12.5,z:8.5};
@@ -119,9 +137,7 @@ function BungalowShell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,
   {box(0,1.1,9.86,2.2,2.2,.12,"frontDoor","#74472d")}
   {box(-7,.55,-8.7,10,.95,1.2,"kitchenCounter","#7a5237")}{box(-7,1.05,-8.7,10,.12,1.3,"kitchenTop","#ded6c6")}
   {[-10,-7,-4].map(x=>box(x,2.15,-9.72,2.4,1.25,.35,"cab"+x,"#18594e"))}
-  {box(10,.95,-8.8,3.8,1.9,1,"wardrobe","#704b31")}
   {box(7,.02,6,11,.08,7,"bathTile","#a9c5c2")}{box(11,.7,8.7,1.3,1.4,.8,"vanity","#e8ece8")}{box(11,1.9,8.25,1.4,1,.1,"mirror","#7fa9aa")}
-  {box(-7,.28,2.2,4.8,.12,3.2,"rug","#92714e")}{box(-6,.55,2.2,3.8,.85,1.15,"sofa","#23624e")}
   {box(-11,.55,6.5,2.4,1.1,.35,"tvConsole","#79543a")}{box(-11,1.65,6.42,2.1,1.25,.12,"tv","#111b20")}
   {[-8,0,8].flatMap(x=>[-7,2,8].map(z=><group key={x+":"+z} position={[x,2.92,z]}><mesh><cylinderGeometry args={[.32,.32,.08,16]}/><meshStandardMaterial color="#f4d99d" emissive="#f4d99d" emissiveIntensity={.8}/></mesh><pointLight position={[0,-.15,0]} intensity={.35} distance={6} color="#ffe4b5"/></group>))}
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.1,16]} receiveShadow><planeGeometry args={[36,12]}/><meshStandardMaterial color="#66864d" roughness={1}/></mesh>
@@ -175,7 +191,25 @@ function Furniture({item,onSelect,active,interactive}:{item:InteriorObject;onSel
  </group>;
 }
 
-export function InteriorRoom({tier,selected,onSelect,onFloorClick,interactive=true,layout="public"}:{tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public"}){
- const objects=layout==="home"?INTERIOR_OBJECTS:INTERIOR_OBJECTS.map(o=>({...o,position:PUBLIC_INTERIOR_POSITIONS[o.id]}));
- return <group><Shell tier={tier} layout={layout} {...(onFloorClick?{onFloorClick}:{})}/>{objects.map(o=><Furniture key={o.id} item={o} {...(onSelect?{onSelect}:{})} active={selected===o.id} interactive={interactive}/>)}</group>;
+function Decor({id}:{id:DecorKey}){
+ const m=(p:[number,number,number],a:[number,number,number],c:string,extra?:object,key?:string)=><mesh key={key} position={p} castShadow><boxGeometry args={a}/><meshStandardMaterial color={c} {...extra}/></mesh>;
+ if(id==="rug")return <mesh position={[0,.03,0]} receiveShadow><boxGeometry args={[4.8,.06,3.2]}/><meshStandardMaterial color="#92714e"/></mesh>;
+ if(id==="sofa")return <group>{m([0,.4,0],[3.8,.8,1.2],"#23624e")}{m([0,.95,-.5],[3.8,.9,.25],"#1c4f3f")}{m([-1.85,.7,0],[.3,.9,1.2],"#1c4f3f")}{m([1.85,.7,0],[.3,.9,1.2],"#1c4f3f")}{m([-.9,.88,.05],[1.5,.2,.9],"#2f7a62")}{m([.9,.88,.05],[1.5,.2,.9],"#2f7a62")}</group>;
+ if(id==="coffee")return <group>{m([0,.42,0],[1.6,.1,.9],"#79533b")}{[[-.65,-.35],[.65,-.35],[-.65,.35],[.65,.35]].map(([x,z],i)=>m([x!,.2,z!],[.08,.4,.08],"#5c3d29",undefined,"l"+i))}</group>;
+ if(id==="plant")return <group>{<mesh position={[0,.35,0]}><cylinderGeometry args={[.4,.3,.7,12]}/><meshStandardMaterial color="#a8603e"/></mesh>}{[0,1,2,3,4].map(i=><mesh key={i} position={[Math.sin(i*1.26)*.3,1.1+i*.1,Math.cos(i*1.26)*.3]} rotation={[Math.cos(i*1.26)*.4,0,-Math.sin(i*1.26)*.4]}><sphereGeometry args={[.42,8,6]}/><meshStandardMaterial color={i%2?"#2f7a40":"#3f9150"}/></mesh>)}</group>;
+ if(id==="shelf")return <group>{m([0,1.2,0],[.5,2.4,2.4],"#6b4a33")}{[.4,1,1.6,2.1].map((y,i)=><group key={i}>{m([.05,y,0],[.45,.06,2.3],"#8a6444")}{[-.7,0,.7].map((z,j)=>m([.08,y+.22,z],[.3,.36,.35],["#b5483a","#3c6d9c","#d7a53c"][(i+j)%3]!,undefined,"b"+j))}</group>)}</group>;
+ if(id==="dining")return <group>{m([0,.78,0],[2.4,.1,1.3],"#8a6444")}{[[-1,-.5],[1,-.5],[-1,.5],[1,.5]].map(([x,z],i)=>m([x!,.38,z!],[.1,.76,.1],"#5c3d29",undefined,"d"+i))}{[[-.7,-1],[.7,-1],[-.7,1],[.7,1]].map(([x,z],i)=>m([x!,.28,z!],[.5,.56,.5],"#d6c6a6",undefined,"c"+i))}</group>;
+ if(id==="lamp")return <group><mesh position={[0,.04,0]}><cylinderGeometry args={[.3,.3,.08,12]}/><meshStandardMaterial color="#333a36"/></mesh><mesh position={[0,.95,0]}><cylinderGeometry args={[.04,.04,1.8,8]}/><meshStandardMaterial color="#333a36"/></mesh><mesh position={[0,1.95,0]}><cylinderGeometry args={[.2,.4,.45,12]}/><meshStandardMaterial color="#f4d99d" emissive="#f4d99d" emissiveIntensity={.8}/></mesh><pointLight position={[0,1.9,0]} intensity={.5} distance={6} color="#ffe4b5"/></group>;
+ return <group>{m([0,.95,0],[3.8,1.9,1],"#704b31")}{m([-.95,.95,.52],[.04,1.7,.02],"#4a3120")}{m([.95,.95,.52],[.04,1.7,.02],"#4a3120")}{m([0,.95,.52],[.04,1.7,.02],"#4a3120")}</group>;
+}
+export type Rearrange={picked:string|null;onPick:(id:string|null)=>void};
+
+export function InteriorRoom({tier,selected,onSelect,onFloorClick,interactive=true,layout="public",placements,rearrange}:{tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public";placements?:Placements;rearrange?:Rearrange}){
+ const home=layout==="home";
+ const objects=home?INTERIOR_OBJECTS.map(o=>{const p=placementOf(placements,o.id);return {...o,position:[p.x,0,p.z] as [number,number,number],rot:p.rot};}):INTERIOR_OBJECTS.map(o=>({...o,position:PUBLIC_INTERIOR_POSITIONS[o.id],rot:0}));
+ const ring=(id:string)=>rearrange?.picked===id;
+ return <group><Shell tier={tier} layout={layout} {...(onFloorClick?{onFloorClick}:{})}/>
+  {objects.map(o=><group key={o.id} rotation={[0,o.rot,0]} position={[o.position[0],0,o.position[2]]}><Furniture item={{...o,position:[0,0,0]}} {...(onSelect?{onSelect}:{})} active={rearrange?ring(o.id):selected===o.id} interactive={interactive&&!rearrange}/>{rearrange&&<mesh position={[0,1,0]} onClick={e=>{e.stopPropagation();rearrange.onPick(o.id);}}><boxGeometry args={[2.6,2.2,2.6]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}</group>)}
+  {home&&HOME_DECOR.map(d=>{const p=placementOf(placements,d.id);return <group key={d.id} position={[p.x,0,p.z]} rotation={[0,p.rot,0]}><Decor id={d.id}/>{ring(d.id)&&<mesh position={[0,.06,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.4,1.6,32]}/><meshBasicMaterial color="#f5cb6b"/></mesh>}{rearrange&&<mesh position={[0,d.id==="rug"?.1:1,0]} onClick={e=>{e.stopPropagation();rearrange.onPick(d.id);}}><boxGeometry args={d.id==="rug"?[4.8,.2,3.2]:[3.2,2.2,2.4]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}</group>;})}
+ </group>;
 }

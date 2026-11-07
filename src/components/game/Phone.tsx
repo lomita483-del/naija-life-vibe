@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
-import { ArrowLeft, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
+import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import type { Location } from "@/lib/game";
 import { formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, bookCityTransport, getPlayerJobStatus, hirePlayerJob, type PlayerJobStatus, type CityTransportMode, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
 import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
+import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
+import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -22,6 +24,12 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
   {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
   {id:"travel",label:"City Travel",icon:<Plane size={26}/>,grad:"from-sky-500 to-indigo-700"},
+  {id:"games",label:"Games",icon:<Gamepad2 size={26}/>,grad:"from-indigo-500 to-purple-700"},
+  {id:"relations",label:"Relationships",icon:<Heart size={26}/>,grad:"from-pink-500 to-rose-600"},
+  {id:"companies",label:"Companies",icon:<Building2 size={26}/>,grad:"from-slate-600 to-slate-900"},
+  {id:"stores",label:"Stores",icon:<ShoppingBag size={26}/>,grad:"from-orange-400 to-red-600"},
+  {id:"achievements",label:"Achievements",icon:<Trophy size={26}/>,grad:"from-yellow-400 to-amber-600"},
+  {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
 ];
 const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Danfo",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
 const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
@@ -39,9 +47,10 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const[app,setApp]=useState<AppId|null>(null);
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
   const[gpsTarget,setGpsTarget]=useState<Location|null>(null);
-  const time=now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit",hour12:false});
+  const time=now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit",hour12:!loadSettings().clock24});
   const date=now.toLocaleDateString("en-NG",{timeZone:"Africa/Lagos",weekday:"long",day:"numeric",month:"long"});
   const home=()=>setApp(null);
+  const refreshPlayer=()=>{void getMyPlayer().then(p=>{if(p)onPlayerUpdate(p);});};
   const here=locations.find(l=>String(l.id)===String(player.location_id));
 
   return <div className="fixed inset-0 z-[160] grid place-items-center bg-black/80 p-3" onClick={onClose}>
@@ -96,6 +105,12 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="jobs"&&<JobsApp/>}
             {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
             {app==="travel"&&<CityTravelApp here={here??null} locations={locations} onShowOnMap={onShowOnMap} onBooked={p=>{onPlayerUpdate(p);onClose();}}/>}
+            {app==="games"&&<GamesApp onChanged={refreshPlayer}/>}
+            {app==="relations"&&<RelationshipsApp onChanged={refreshPlayer}/>}
+            {app==="companies"&&<CompaniesApp onChanged={refreshPlayer}/>}
+            {app==="stores"&&<StoresApp balance={balance} onChanged={refreshPlayer}/>}
+            {app==="achievements"&&<AchievementsApp onChanged={refreshPlayer}/>}
+            {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
           </div>
         </div>}
@@ -127,7 +142,7 @@ function BankApp({balance,nearby,onTransfer,preset,clearPreset}:{balance:number;
     catch(e){toast.error(e instanceof Error?e.message:"Transfer failed");}
     finally{setBusy(false);}
   };
-  return <div className="p-3">
+  return <> <div className="p-3">
     <div className="rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-900 p-5 text-white shadow-lg">
       <div className="text-[10px] font-bold uppercase tracking-widest text-white/70">Available balance</div>
       <div className="mt-1 text-3xl font-black">{formatNaira(balance)}</div>
@@ -141,7 +156,9 @@ function BankApp({balance,nearby,onTransfer,preset,clearPreset}:{balance:number;
     <div className="mt-2 flex items-center rounded-xl border border-black/10 bg-white px-3"><span className="text-sm font-black text-black/40">₦</span><input value={amount} onChange={e=>setAmount(e.target.value)} type="number" inputMode="numeric" placeholder="0" className="w-full bg-transparent px-2 py-3 text-lg font-black outline-none"/></div>
     <div className="mt-2 flex gap-1.5">{[500,1000,5000,10000].map(v=><button key={v} type="button" onClick={()=>setAmount(String(v))} className="flex-1 rounded-lg bg-black/5 py-1.5 text-[11px] font-bold">{v>=1000?v/1000+"k":v}</button>)}</div>
     <button type="button" disabled={busy} onClick={()=>void send()} className="mt-3 w-full rounded-xl bg-emerald-600 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"Sending…":who?`Pay ${who.display_name||who.username}`:"Send naira"}</button>
-  </div>;
+  </div>
+  <BankExtras onChanged={()=>{window.dispatchEvent(new CustomEvent("lagos-refresh-player"));}}/>
+  </>;
 }
 
 function MessagesApp({player}:{player:Player}){
@@ -334,7 +351,10 @@ function JobsApp(){
 }
 
 function ContactsApp({nearby,onPay}:{nearby:NearbyPlayer[];onPay:(p:NearbyPlayer)=>void}){
+  const[friends,setFriends]=useState<Relationship[]>([]);
+  useEffect(()=>{void relList().then(l=>setFriends(l.filter(r=>r.status==="active"))).catch(()=>{});},[]);
   return <div className="p-3">
+    {friends.length>0&&<><div className="mb-1.5 px-1 text-[10px] font-black uppercase tracking-wider text-black/45">Friends & partners</div><div className="mb-4 space-y-1.5">{friends.map(r=><div key={r.id} className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm"><span className="grid h-10 w-10 place-items-center rounded-full bg-emerald-100 text-lg">{r.kind==="dating"?"💕":"🤝"}</span><div className="min-w-0 flex-1"><div className="truncate text-sm font-black">{r.other_name}</div><div className="text-[11px] text-black/50">@{r.other_username}</div></div><button type="button" onClick={()=>onPay({user_id:r.other_user_id,display_name:r.other_name,username:r.other_username} as unknown as NearbyPlayer)} className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-black text-white">Pay</button></div>)}</div><div className="mb-1.5 px-1 text-[10px] font-black uppercase tracking-wider text-black/45">Nearby</div></>}
     {nearby.length===0&&<p className="mt-8 text-center text-xs text-black/40">Nobody else is around right now.</p>}
     <div className="space-y-1.5">{nearby.map(p=><div key={p.user_id} className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
       <span className="grid h-10 w-10 place-items-center rounded-full bg-slate-400 font-black text-white">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span>

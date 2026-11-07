@@ -14,6 +14,7 @@ import { isLiteGraphics } from "@/lib/graphics";
 import { Joystick, type StickValue } from "@/components/game/Joystick";
 import { UniversityPanel } from "@/components/game/UniversityPanel";
 import type { UniTab } from "@/lib/university";
+import { joystickSize, loadSettings } from "@/lib/phoneApps";
 import { camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { formatNaira } from "@/lib/lagosHustle";
 import { getVenueGroupSessions, startVenueGroupSession, joinVenueGroupSession, completeVenueGroupSession, type VenueGroupSession } from "@/lib/lagosHustle";
@@ -107,7 +108,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const [position,setPosition]=useState<[number,number]>(startPos);
  const [chatOpen,setChatOpen]=useState(false);
  const [uniTab,setUniTab]=useState<UniTab|null>(null);
- const [view,setView]=useState<"third"|"overview">("third");
+ const [view,setView]=useState<"third"|"overview">(()=>loadSettings().interiorView);
  const stick=useRef<StickValue>({x:0,y:0}).current;
  const onFloorTap=()=>{const m=camOrbit.moved;camOrbit.moved=false;return m;};
  const positionRef=useRef<[number,number]>(startPos);
@@ -183,6 +184,6 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   {nearSpot&&<button onClick={()=>useSpot(nearSpot)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-[#1d2a24] shadow-xl">{nearSpot.icon} {nearSpot.label}</button>}
   {!chatOpen&&<button onClick={()=>setChatOpen(true)} aria-label="Open chat" className="absolute bottom-5 left-4 z-20 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#111713]/90 text-emerald-300 shadow-xl backdrop-blur-xl"><MessageCircle size={20}/></button>}
   {chatOpen&&<div className="absolute bottom-4 left-3 z-20 w-[min(300px,70vw)] rounded-2xl border border-white/10 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={()=>setChatOpen(false)} aria-label="Close chat" className="absolute right-2 top-2 text-xs text-white/60">✕</button><div className="mb-2 flex items-center gap-2 text-xs font-black"><MessageCircle size={14} className="text-emerald-300"/> Nearby conversation</div><div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">{chat.slice(-5).map((m,i)=><p key={i}><b className="text-amber-200">{m.name}:</b> {m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();void send()}} className="mt-2 flex gap-2"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something..." className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"/><button className="rounded-xl bg-emerald-500 px-3 text-black"><Send size={14}/></button></form>{near.length>0&&<div className="mt-2 flex flex-wrap gap-1">{near.map(g=><button key={g.key} onClick={()=>void greet(g)} className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] text-emerald-200">Wave at {g.name}</button>)}</div>}</div>}
-  <div className="absolute bottom-5 right-4 z-20 flex flex-col items-center gap-1"><Joystick value={stick} size={124}/><span className="rounded-full bg-black/40 px-2 py-0.5 text-[9px] text-white/70">Drag the screen to look around</span></div>
+  <div className="absolute bottom-5 right-4 z-20 flex flex-col items-center gap-1"><Joystick value={stick} size={joystickSize()}/><span className="rounded-full bg-black/40 px-2 py-0.5 text-[9px] text-white/70">Drag the screen to look around</span></div>
  </div>,document.body);
 }
