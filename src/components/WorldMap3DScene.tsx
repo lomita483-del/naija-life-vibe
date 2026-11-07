@@ -19,7 +19,7 @@ import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/c
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
 import { MichaelBillboards, MichaelTowerLights, MichaelMarketCrowd } from "@/components/world/MichaelExtras";
 import { MichaelNameSigns } from "@/components/world/MichaelNameSigns";
-import { michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -332,7 +332,8 @@ function useMichaelRoadNet(){
   routes.forEach((r,i)=>{for(const n of [r.a,r.b]){(byNode.get(n)??byNode.set(n,[]).get(n)!).push(i);}});
   const junctions=michaelJunctions();
   const jOf=new Map<number,number>();junctions.forEach((j,i)=>jOf.set(j.node,i));
-  return{routes,byNode,junctions,jOf};
+  const dirsAt=(node:number,x:number,z:number)=>(byNode.get(node)??[]).map(ri=>{const r=routes[ri]!,atA=r.a===node,p=atA?r.pts[Math.min(2,r.pts.length-1)]!:r.pts[Math.max(0,r.pts.length-3)]!;return Math.atan2(p[1]-z,p[0]-x);});
+  return{routes,byNode,junctions,jOf,dirsAt};
  },[]);
 }
 function sampleRoute(r:TRoute,d:number,dir:1|-1){
@@ -375,7 +376,7 @@ function MichaelTraffic({lite}:{lite:boolean}){
    }
    const g=refs.current[i];if(!g)return;
    const rr=net.routes[c.route]!,sp=sampleRoute(rr,Math.min(c.d,rr.total),c.dir);
-   g.position.set(sp.x,.16,sp.z);g.rotation.y=Math.atan2(sp.hx,sp.hz);
+   g.position.set(sp.x,michaelSurfaceY(sp.x,sp.z)+.12,sp.z);g.rotation.y=Math.atan2(sp.hx,sp.hz);
   });
  });
  const fileOf=(i:number):CarFile|null=>lite?null:i%7===0?"Taxi":i%7===3?"SUV":CAR_MODELS[i%CAR_MODELS.length]??null;
@@ -386,15 +387,15 @@ function MichaelSignals({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
  const heads=useMemo(()=>{
   const out:{x:number;z:number;ns:boolean;j:number}[]=[];
-  net.junctions.forEach((j,i)=>{const o=7.2;out.push({x:j.x+o,z:j.z+o,ns:false,j:i},{x:j.x-o,z:j.z-o,ns:false,j:i},{x:j.x-o,z:j.z+o,ns:true,j:i},{x:j.x+o,z:j.z-o,ns:true,j:i});});
+  net.junctions.forEach((j,i)=>{michaelJunctionCorners(j.x,j.z,net.dirsAt(j.node,j.x,j.z)).forEach(c=>out.push({x:c.x,z:c.z,ns:c.ns,j:i}));});
   return out;
  },[net]);
  const posts=useRef<THREE.InstancedMesh>(null),lamps=useRef<THREE.InstancedMesh>(null);
  const last=useRef(-1);
  useEffect(()=>{
   const m=posts.current;if(!m)return;const d=new THREE.Object3D();
-  heads.forEach((h,i)=>{d.position.set(h.x,1.9,h.z);d.updateMatrix();m.setMatrixAt(i,d.matrix);});m.instanceMatrix.needsUpdate=true;
-  const l=lamps.current;if(l){heads.forEach((h,i)=>{d.position.set(h.x,3.9,h.z);d.updateMatrix();l.setMatrixAt(i,d.matrix);});l.instanceMatrix.needsUpdate=true;}
+  heads.forEach((h,i)=>{d.position.set(h.x,michaelSurfaceY(h.x,h.z)+1.9,h.z);d.updateMatrix();m.setMatrixAt(i,d.matrix);});m.instanceMatrix.needsUpdate=true;
+  const l=lamps.current;if(l){heads.forEach((h,i)=>{d.position.set(h.x,michaelSurfaceY(h.x,h.z)+3.9,h.z);d.updateMatrix();l.setMatrixAt(i,d.matrix);});l.instanceMatrix.needsUpdate=true;}
  },[heads]);
  const col=useMemo(()=>({g:new THREE.Color("#2bd96b"),y:new THREE.Color("#ffc533"),r:new THREE.Color("#ff3b30")}),[]);
  useFrame(({clock})=>{
@@ -405,35 +406,56 @@ function MichaelSignals({lite}:{lite:boolean}){
  });
  if(lite&&heads.length>200)return null;
  return <>
-  <instancedMesh ref={posts} args={[undefined,undefined,heads.length]}><cylinderGeometry args={[.09,.09,3.8,6]}/><meshStandardMaterial color="#3a3f45"/></instancedMesh>
-  <instancedMesh ref={lamps} args={[undefined,undefined,heads.length]}><boxGeometry args={[.42,.9,.42]}/><meshBasicMaterial color="#ffffff"/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={posts} args={[undefined,undefined,heads.length]}><cylinderGeometry args={[.09,.09,3.8,6]}/><meshStandardMaterial color="#3a3f45"/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={lamps} args={[undefined,undefined,heads.length]}><boxGeometry args={[.42,.9,.42]}/><meshBasicMaterial color="#ffffff"/></instancedMesh>
  </>;
 }
-/** Street lamps along the roads; they glow after dark (Lagos time). */
+/** Street lamps along the roads. After dark (Lagos time) the heads glow, each throws a pool of light on the road and the nearest few cast real light. */
 function MichaelStreetLights({night,lite}:{night:number;lite:boolean}){
  const spots=useMemo(()=>{
-  const out:{x:number;z:number}[]=[];
+  const out:{x:number;z:number;y:number}[]=[];
   MC_ROADS.forEach(r=>{
    if(r.kind==="pier"||r.kind==="street"&&r.w<5)return;
-   let acc=10;const gap=lite?60:34;
+   let acc=10;const gap=lite?60:34;let side=1;
    for(let i=1;i<r.pts.length;i++){
     const a=r.pts[i-1]!,b=r.pts[i]!,seg=Math.hypot(b[0]-a[0],b[1]-a[1]);if(seg<1e-3)continue;
-    const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+1.4;
-    while(acc<seg){const t=acc/seg;out.push({x:a[0]+(b[0]-a[0])*t-hz*off,z:a[1]+(b[1]-a[1])*t+hx*off});acc+=gap;}
+    const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+(r.kind==="bridge"?-.5:1.5);
+    while(acc<seg){const t=acc/seg;side=-side;const x=a[0]+(b[0]-a[0])*t-hz*off*side,z=a[1]+(b[1]-a[1])*t+hx*off*side;
+     if(r.kind==="bridge"||michaelRoadClearance(x,z)>.5)out.push({x,z,y:r.kind==="bridge"?.5:.04});acc+=gap;}
     acc-=seg;
    }
   });
   return out;
  },[lite]);
- const posts=useRef<THREE.InstancedMesh>(null),heads=useRef<THREE.InstancedMesh>(null);
+ const posts=useRef<THREE.InstancedMesh>(null),heads=useRef<THREE.InstancedMesh>(null),pools=useRef<THREE.InstancedMesh>(null);
+ const poolMat=useRef<THREE.MeshBasicMaterial>(null),headMat=useRef<THREE.MeshStandardMaterial>(null);
+ const real=useRef<Array<THREE.PointLight|null>>([]),nextPick=useRef(0);
+ const NREAL=lite?3:6;
  useEffect(()=>{
   const d=new THREE.Object3D();
-  spots.forEach((s,i)=>{d.position.set(s.x,2.6,s.z);d.updateMatrix();posts.current?.setMatrixAt(i,d.matrix);d.position.set(s.x,5.35,s.z);d.updateMatrix();heads.current?.setMatrixAt(i,d.matrix);});
-  if(posts.current)posts.current.instanceMatrix.needsUpdate=true;if(heads.current)heads.current.instanceMatrix.needsUpdate=true;
+  spots.forEach((s,i)=>{
+   d.rotation.set(0,0,0);d.scale.set(1,1,1);
+   d.position.set(s.x,s.y+2.6,s.z);d.updateMatrix();posts.current?.setMatrixAt(i,d.matrix);
+   d.position.set(s.x,s.y+5.35,s.z);d.updateMatrix();heads.current?.setMatrixAt(i,d.matrix);
+   d.rotation.set(-Math.PI/2,0,0);d.position.set(s.x,s.y+.09,s.z);d.updateMatrix();pools.current?.setMatrixAt(i,d.matrix);
+  });
+  [posts,heads,pools].forEach(r=>{if(r.current)r.current.instanceMatrix.needsUpdate=true;});
  },[spots]);
+ useFrame(({clock})=>{
+  if(headMat.current)headMat.current.emissiveIntensity=night*3.6;
+  if(poolMat.current)poolMat.current.opacity=night*.42;
+  if(pools.current)pools.current.visible=night>.03;
+  if(night<.15){real.current.forEach(l=>{if(l)l.intensity=0;});return;}
+  if(clock.elapsedTime<nextPick.current)return;nextPick.current=clock.elapsedTime+.4;
+  const px=playerPos.x,pz=playerPos.z,best:{i:number;d:number}[]=[];
+  spots.forEach((s,i)=>{const d=(s.x-px)**2+(s.z-pz)**2;if(best.length<NREAL||d<best[best.length-1]!.d){best.push({i,d});best.sort((a,b)=>a.d-b.d);if(best.length>NREAL)best.pop();}});
+  real.current.forEach((l,k)=>{const b=best[k];if(!l||!b)return;const s=spots[b.i]!;l.position.set(s.x,s.y+5.2,s.z);l.intensity=night*22;});
+ });
  return <>
-  <instancedMesh ref={posts} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.07,.1,5.2,6]}/><meshStandardMaterial color="#454b52"/></instancedMesh>
-  <instancedMesh ref={heads} args={[undefined,undefined,spots.length]}><sphereGeometry args={[.36,8,6]}/><meshStandardMaterial color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={night*3.2}/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={posts} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.07,.1,5.2,6]}/><meshStandardMaterial color="#454b52"/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={heads} args={[undefined,undefined,spots.length]}><sphereGeometry args={[.36,8,6]}/><meshStandardMaterial ref={headMat} color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={0} toneMapped={false}/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={pools} args={[undefined,undefined,spots.length]}><circleGeometry args={[7.5,18]}/><meshBasicMaterial ref={poolMat} color="#ffcf80" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></instancedMesh>
+  {Array.from({length:NREAL},(_,k)=><pointLight key={k} ref={el=>{real.current[k]=el;}} color="#ffd9a0" intensity={0} distance={26} decay={1.6}/>)}
  </>;
 }
 /** Trees and palms planted along the roadsides (grass only, never inside buildings), instanced. */
@@ -448,7 +470,7 @@ function MichaelRoadsideTrees({lite}:{lite:boolean}){
     const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+3.2;
     while(acc<seg){
      const t=acc/seg,j=(Math.sin(n*12.9898)*43758.5453)%1,x=a[0]+(b[0]-a[0])*t+hz*off,z=a[1]+(b[1]-a[1])*t-hx*off;n++;
-     if(michaelTerrain(x,z)===1&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
+     if(michaelTerrain(x,z)===1&&michaelRoadClearance(x,z)>2.2&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
      acc+=gap*(.85+Math.abs(j)*.3);
     }
     acc-=seg;
@@ -461,13 +483,13 @@ function MichaelRoadsideTrees({lite}:{lite:boolean}){
   const d=new THREE.Object3D();
   spots.forEach((s,i)=>{
    d.rotation.set(0,i,0);d.scale.setScalar(s.s);d.position.set(s.x,1.5*s.s,s.z);d.updateMatrix();trunks.current?.setMatrixAt(i,d.matrix);
-   d.position.set(s.x,(s.palm?4.2:3.6)*s.s,s.z);d.scale.set(s.s*(s.palm?1.3:1),s.s*(s.palm?.5:1),s.s*(s.palm?1.3:1));d.updateMatrix();crowns.current?.setMatrixAt(i,d.matrix);
+   d.position.set(s.x,(s.palm?4.2:3.6)*s.s,s.z);d.scale.set(s.s*(s.palm?1.1:1),s.s*(s.palm?.6:1),s.s*(s.palm?1.1:1));d.updateMatrix();crowns.current?.setMatrixAt(i,d.matrix);
   });
   if(trunks.current)trunks.current.instanceMatrix.needsUpdate=true;if(crowns.current)crowns.current.instanceMatrix.needsUpdate=true;
  },[spots]);
  return <>
-  <instancedMesh ref={trunks} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.14,.24,3,6]}/><meshStandardMaterial color="#7a5a3c"/></instancedMesh>
-  <instancedMesh ref={crowns} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,0]}/><meshStandardMaterial color="#3d8a47" flatShading/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={trunks} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.14,.24,3,6]}/><meshStandardMaterial color="#7a5a3c"/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={crowns} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,0]}/><meshStandardMaterial color="#3d8a47" flatShading/></instancedMesh>
  </>;
 }
 function MichaelAmbientNPCs({lite}:{lite:boolean}){

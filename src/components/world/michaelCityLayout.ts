@@ -465,3 +465,49 @@ export function marketGrid(sw: number, sd: number) {
   const x0 = -((per - 1) * dx) / 2;
   return { n: per * rows, per, rows, x0, z0: -sd / 2 + 4, dx, dz, shopZ: sd / 2 - 4 };
 }
+
+// -------------------------------------------------------------------------------------------------
+// Road clearance: how far a point is from the nearest road surface (negative = on a road).
+// Used to keep trees, lamps and signal posts off the carriageway, including at crossings.
+// -------------------------------------------------------------------------------------------------
+type ClrSeg = { ax: number; az: number; bx: number; bz: number; half: number };
+let CLR_GRID: Map<string, ClrSeg[]> | null = null;
+const CLR_CELL = 40;
+function clrGrid() {
+  if (CLR_GRID) return CLR_GRID;
+  const g = new Map<string, ClrSeg[]>();
+  for (const r of MC_ROADS) {
+    if (r.kind === "pier") continue;
+    for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1]!, b = r.pts[i]!, half = r.w / 2 + (r.kind === "highway" ? 1.2 : .6), seg = { ax: a[0], az: a[1], bx: b[0], bz: b[1], half };
+      const x0 = Math.floor((Math.min(a[0], b[0]) - half - 4) / CLR_CELL), x1 = Math.floor((Math.max(a[0], b[0]) + half + 4) / CLR_CELL);
+      const z0 = Math.floor((Math.min(a[1], b[1]) - half - 4) / CLR_CELL), z1 = Math.floor((Math.max(a[1], b[1]) + half + 4) / CLR_CELL);
+      for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = cx + "," + cz; (g.get(k) ?? g.set(k, []).get(k)!).push(seg); }
+    }
+  }
+  return (CLR_GRID = g);
+}
+export function michaelRoadClearance(x: number, z: number): number {
+  const list = clrGrid().get(Math.floor(x / CLR_CELL) + "," + Math.floor(z / CLR_CELL));
+  let best = 99;
+  if (!list) return best;
+  for (const s of list) {
+    const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / l2));
+    const d = Math.hypot(x - (s.ax + dx * t), z - (s.az + dz * t)) - s.half;
+    if (d < best) best = d;
+  }
+  return best;
+}
+/** Corner spots next to a junction: one in the gap between each pair of neighbouring roads, always off the carriageway. */
+export function michaelJunctionCorners(jx: number, jz: number, dirs: number[]): { x: number; z: number; ns: boolean }[] {
+  const a = [...dirs].sort((p, q) => p - q), out: { x: number; z: number; ns: boolean }[] = [];
+  for (let i = 0; i < a.length; i++) {
+    const a0 = a[i]!, a1 = i + 1 < a.length ? a[i + 1]! : a[0]! + Math.PI * 2, mid = (a0 + a1) / 2;
+    for (let d = 5; d <= 22; d += 1) {
+      const x = jx + Math.cos(mid) * d, z = jz + Math.sin(mid) * d;
+      if (michaelRoadClearance(x, z) > 1.1) { out.push({ x, z, ns: Math.abs(Math.sin(a0)) > Math.abs(Math.cos(a0)) }); break; }
+    }
+  }
+  return out;
+}

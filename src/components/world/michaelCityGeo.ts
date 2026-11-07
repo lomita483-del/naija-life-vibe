@@ -237,20 +237,7 @@ function roads() {
   rg.forEach((g, gi) => {
     const { r, pts, len, cum } = g;
     if (r.kind === "pier") return;
-    if (r.kind !== "street" && len > 20) {
-      let side = gi % 2 ? 1 : -1;
-      for (let s = trimOf(pts[0]!) + 10; s < len - trimOf(pts[pts.length - 1]!) - 6; s += r.kind === "highway" ? 26 : 34) {
-        side = -side;
-        const a = sample(pts, cum, s), off = r.w / 2 + (r.kind === "bridge" ? -.4 : 1.2);
-        const x = a.x + -a.tz * side * off, z = a.z + a.tx * side * off;
-        if (r.kind !== "bridge" && !clearOfRoads(x, z, .9, gi)) continue;
-        const base = r.kind === "bridge" ? .5 : PAVE;
-        cyl(x, base, z, .13, .1, 5.2, 6, hex("#51595c"), false);
-        const ax = x - -a.tz * side * .8, az = z - a.tx * side * .8;
-        box((x + ax) / 2, base + 5.1, (z + az) / 2, .9, .12, .16, Math.atan2(a.tx, -a.tz) + Math.PI / 2 * 0, hex("#51595c"));
-        box(ax, base + 4.98, az, .75, .14, .32, 0, hex("#f4e7b0"), hex("#fff6cf"));
-      }
-    }
+    // street lamps and signal heads are drawn live (WorldMap3DScene) so they can light up at night and follow the signal cycle
     if (r.kind === "street" && len > 24) for (let s = 12; s < len - 10; s += 18) {
       const a = sample(pts, cum, s), side = Math.floor(s / 18) % 2 ? 1 : -1, off = r.w / 2 + 3.9;
       const x = a.x + -a.tz * side * off, z = a.z + a.tx * side * off;
@@ -258,18 +245,6 @@ function roads() {
       if (rnd("pm" + gi + s) < .3) palm(x, z, .9 + rnd("ps" + s) * .3, "mp" + gi + s); else tree(x, z, .85 + rnd("ts" + s) * .35, "mt" + gi + s);
     }
   });
-  // signal heads on four-way junctions of main roads
-  const sig = new Set<string>();
-  for (const g of rg) for (const end of [0, 1]) {
-    const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
-    if ((degree.get(k) ?? 0) < 4 || sig.has(k) || g.r.kind === "street") continue; sig.add(k);
-    for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as Vec[]) {
-      const w = (nodeW.get(k) ?? 8) / 2 + 2.2, x = p[0] + dx * w, z = p[1] + dz * w;
-      cyl(x, PAVE, z, .1, .1, 4.2, 6, hex("#3d4548"), false);
-      box(x, PAVE + 3.3, z, .5, 1.3, .4, 0, hex("#1f2528"));
-      box(x, PAVE + 3.95, z + .21, .28, .28, .06, 0, hex("#dd4a3d")); box(x, PAVE + 3.6, z + .21, .28, .28, .06, 0, hex("#e8b73a")); box(x, PAVE + 3.25, z + .21, .28, .28, .06, 0, hex("#47b36b"));
-    }
-  }
   void sc;
 }
 
