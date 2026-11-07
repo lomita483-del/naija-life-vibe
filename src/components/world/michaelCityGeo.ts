@@ -9,6 +9,7 @@ import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
   type MichaelLandmark,
+  marketGrid,
 } from "./michaelCityLayout";
 
 export type MichaelChunk = Chunk;
@@ -495,11 +496,34 @@ function building(l: MichaelLandmark) {
     }
     case "market": {
       f.slab(0, 0, f.sw - .6, f.sd - .6, "#b9a98a", GROUND + .02);
-      const cols = ["#d94b3d", "#e5b343", "#3d8fd9", "#4d9a58", "#b46fb0", "#e8e4d8"];
-      stalls(f, 28, cols, -f.sw / 2 + 4, -f.sd / 2 + 5, 4.6, 5.6, 7, 3, 2.6);
-      f.box(-f.sw / 2 + 3, f.sd / 2 - 6, 5, 3, 7, "#6c7f93", 0, "#3d4a5a"); f.box(f.sw / 2 - 4, f.sd / 2 - 6, 6, 3.4, 7, "#8f8a7f", 0, "#4f4b44");
+      const cols = ["#d94b3d", "#e5b343", "#3d8fd9", "#4d9a58", "#b46fb0", "#e8e4d8", "#e0702f", "#2fa3a0"];
+      const g = marketGrid(f.sw, f.sd);
+      stalls(f, g.n, cols, g.x0, g.z0, g.dx, g.dz, g.per, 3, 2.6);
+      // goods piled in front of the stalls: crates, sacks, fruit and cloth bundles
+      for (let i = 0; i < g.n; i++) {
+        const lx = g.x0 + (i % g.per) * g.dx, lz = g.z0 + Math.floor(i / g.per) * g.dz;
+        f.box(lx - 1, lz + 1.6, .7, .45, .6, "#8a6a3f", 0); f.box(lx + .9, lz + 1.55, .6, .55, .6, ["#d94b3d", "#e5b343", "#4d9a58", "#b46fb0"][i % 4]!, 0);
+      }
+      // a row of canopied shops along the back with painted awnings and shutters
+      const nShop = Math.max(3, Math.floor((f.sw - 18) / 5.8));
+      for (let i = 0; i < nShop; i++) {
+        const lx = (i - (nShop - 1) / 2) * 5.8, c = cols[(i * 3) % cols.length]!;
+        f.box(lx, g.shopZ, 5.4, 3.6, 3.2, ["#e8dcc2", "#d9c6a0", "#cfd8d4", "#e6cdb8"][i % 4]!, 0, "#6c5a45");
+        f.box(lx, g.shopZ - 1.9, 4.2, 2.2, .12, "#2b2f33", .2);                                          // shutter / doorway
+        f.box(lx, g.shopZ - 2.3, 5.8, .16, 2.2, c, 2.7);                                                 // canopy
+        f.box(lx, g.shopZ - 3.4, 5.8, .5, .1, shadeHex(c, .75), 2.65);                                   // canopy valance
+        for (const sx of [-1, 1]) f.cyl(lx + sx * 2.8, g.shopZ - 3.3, .07, .07, 2.7, "#6b5236", 0, 5, false);
+        f.box(lx, g.shopZ - 1.6, 1.6, .5, .5, "#b9904f", 0);                                            // display table
+      }
+      // umbrellas and tables across the open plaza
+      for (let i = 0; i < 6; i++) {
+        const lx = (i % 3 - 1) * 8, lz = g.z0 + g.rows * g.dz + 1.5 + Math.floor(i / 3) * 4.6, c = cols[(i * 2 + 1) % cols.length]!;
+        f.cyl(lx, lz, .06, .06, 2.4, "#555", 0, 5, false); f.cyl(lx, lz, 1.9, .12, .5, c, 2.2, 10); f.box(lx, lz, 1.1, .08, 1.1, "#8f6a45", .75);
+      }
+      // market gate arch and the old market halls
+      f.box(-f.sw / 2 + 3, f.sd / 2 - 1.2, 5, 3, 3.4, "#6c7f93", 0, "#3d4a5a"); f.box(f.sw / 2 - 3, f.sd / 2 - 1.2, 5, 3, 3.4, "#8f8a7f", 0, "#4f4b44");
       f.box(0, f.sd / 2 - .8, 8, .3, .4, "#e5b343", 3.8); f.cyl(-4, f.sd / 2 - .8, .2, .2, 3.8, "#f0efe8", 0, 6, false); f.cyl(4, f.sd / 2 - .8, .2, .2, 3.8, "#f0efe8", 0, 6, false);
-      f.car(f.sw / 2 - 4, f.sd / 2 - 3, Math.PI / 2, "#e3dfd2", "#3d8fd9"); break;
+      f.car(f.sw / 2 - 4, f.sd / 2 - 7, Math.PI / 2, "#e3dfd2", "#3d8fd9"); break;
     }
     case "food_stalls": {
       f.slab(0, 0, f.sw - .6, f.sd - .6, "#c7b891", GROUND + .02);
@@ -809,9 +833,18 @@ function roundabout(f: Fr) {
     const R = (a: number, k: number): number[] => [c[0] + Math.cos(a) * 15.5 * k, PAVE + .02, c[1] + Math.sin(a) * 17.5 * k];
     g.tri([c[0], PAVE + .04, c[1]], R(a1, .84), R(a0, .84), hex("#6aa94f")); g.quad(R(a0, 1), R(a1, 1), R(a1, .84), R(a0, .84), hex("#d4cdb8"));
   }
-  cyl(c[0], PAVE, c[1], 4.6, 4, 1.3, 16, hex("#d4cdb8")); cyl(c[0], PAVE + 1.3, c[1], 3.6, 3.4, .9, 16, hex("#5aa0b8"));
-  box(c[0], PAVE + 1.3, c[1], 2.2, 9, 2.2, 0, hex("#e9e3d2")); box(c[0], PAVE + 10.3, c[1], 1.4, 3, 1.4, 0, hex("#d1a845"));
-  cyl(c[0], PAVE + 13.3, c[1], .9, .05, 2.4, 6, hex("#d1a845"));
+  // City Tower: a slender landmark tower (about 40 m), stepped base, tapering shaft, lit observation deck and spire
+  cyl(c[0], PAVE, c[1], 7, 6.6, .9, 24, hex("#d4cdb8")); cyl(c[0], PAVE + .9, c[1], 5.6, 5.2, .8, 24, hex("#e1dac6"));
+  cyl(c[0], PAVE + 1.7, c[1], 4.4, 4.2, 1.1, 20, hex("#5aa0b8"));                                            // pool
+  cyl(c[0], PAVE + 1.7, c[1], 3.4, 3.0, 6, 16, hex("#e9e3d2"));                                              // drum base
+  cyl(c[0], PAVE + 7.7, c[1], 2.6, 1.5, 17, 16, hex("#ddd6c4"));                                             // tapering shaft
+  for (const [y, r] of [[10, 2.35], [15, 2.05], [20, 1.75]] as [number, number][]) cyl(c[0], PAVE + y, c[1], r + .15, r + .15, .35, 16, hex("#d1a845"));
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; box(c[0] + Math.cos(a) * 2.1, PAVE + 7.7, c[1] + Math.sin(a) * 2.1, .35, 17, .35, a, hex("#c7bfa8")); }
+  cyl(c[0], PAVE + 24.7, c[1], 1.6, 4.6, .9, 16, hex("#d1a845"));                                            // deck underside
+  cyl(c[0], PAVE + 25.6, c[1], 4.7, 4.7, 2.2, 20, hex("#2f4f66"));                                           // glazed observation deck
+  cyl(c[0], PAVE + 27.8, c[1], 5.1, 5.1, .4, 20, hex("#d1a845"));                                            // deck roof rim
+  cyl(c[0], PAVE + 28.2, c[1], 3.2, 1.2, 3.4, 16, hex("#e9e3d2"));                                           // cap
+  cyl(c[0], PAVE + 31.6, c[1], .55, .12, 9, 8, hex("#d1a845"));                                              // spire
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; if (i % 2) palm(c[0] + Math.cos(a) * 11.5, c[1] + Math.sin(a) * 13, .9, "rb" + i); else cyl(c[0] + Math.cos(a) * 11, PAVE, c[1] + Math.sin(a) * 12.5, 1, 1, .6, 6, hex("#e0b04a")); }
 }
 

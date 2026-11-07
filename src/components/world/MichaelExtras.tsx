@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
+import { playerPos } from "./playerPos";
+import { MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
+
+// ---------------------------------------------------------------------------------------------------
+// Electric (LED) billboards by the roadside
+// ---------------------------------------------------------------------------------------------------
+const ADS: { top: string; sub: string; a: string; b: string }[] = [
+  { top: "TALK MORE", sub: "Oasis Telecom · 5G now live", a: "#ff3d71", b: "#7a1d4a" },
+  { top: "SAVE SMART", sub: "Eko Bank · open an account on your phone", a: "#18c37d", b: "#0a4a35" },
+  { top: "JOLLOF KING", sub: "Fresh · Hot · Every day", a: "#ffb020", b: "#7a4a05" },
+  { top: "CITY EXPO 2026", sub: "Michael City · Fri to Sun", a: "#3d8bff", b: "#0f2f6a" },
+  { top: "DRIVE SAFE", sub: "Traffic lights are life", a: "#ff4040", b: "#5a1010" },
+  { top: "OWN A HOME", sub: "Estates now selling · call today", a: "#b86bff", b: "#3a1a6a" },
+  { top: "STUDY HARD", sub: "University of Lagos · admissions open", a: "#25c9d6", b: "#0b4a52" },
+];
+function adTexture(ad: (typeof ADS)[number]) {
+  const W = 1024, H = 410, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d")!;
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, ad.b); gr.addColorStop(1, "#05070d"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(0,0,0,.28)"; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2);   // LED scan lines
+  g.fillStyle = ad.a; g.fillRect(0, 0, W, 14); g.fillRect(0, H - 14, W, 14);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  let size = 150; g.font = `900 ${size}px "Arial Black", Impact, Arial, sans-serif`;
+  const w = g.measureText(ad.top).width; if (w > W * .88) { size *= W * .88 / w; g.font = `900 ${size}px "Arial Black", Impact, Arial, sans-serif`; }
+  g.shadowColor = ad.a; g.shadowBlur = 28; g.fillStyle = "#fff"; g.fillText(ad.top, W / 2, H * .42);
+  g.shadowBlur = 0; g.fillStyle = ad.a; g.font = `700 46px Arial, sans-serif`; g.fillText(ad.sub, W / 2, H * .76);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+export function MichaelBillboards({ night, lite }: { night: number; lite: boolean }) {
+  const spots = useMemo(() => {
+    const out: { x: number; z: number; yaw: number; off: number }[] = [];
+    const roads = MC_ROADS.filter(r => r.kind !== "pier" && r.kind !== "bridge" && r.pts.length > 3);
+    let k = 0;
+    for (const r of roads) {
+      const mid = Math.floor(r.pts.length / 2), a = r.pts[mid - 1]!, b = r.pts[mid]!;
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1) continue;
+      const hx = (b[0] - a[0]) / L, hz = (b[1] - a[1]) / L, side = k % 2 ? 1 : -1, off = r.w / 2 + 8;
+      const x = b[0] + hz * off * side, z = b[1] - hx * off * side;
+      if (michaelTerrain(x, z) !== 1 || !michaelCanStand(x, z, 4)) continue;
+      if (out.some(o => Math.hypot(o.x - x, o.z - z) < 140)) continue;
+      // face the road: direction from the board to the road centre
+      out.push({ x, z, yaw: Math.atan2(-hz * side, hx * side), off }); k++;
+      if (out.length >= (lite ? 4 : 8)) break;
+    }
+    return out;
+  }, [lite]);
+  const texs = useMemo(() => ADS.map(adTexture), []);
+  return <>{spots.map((s, i) => <Billboard key={i} s={s} i={i} texs={texs} night={night} />)}</>;
+}
+function Billboard({ s, i, texs, night }: { s: { x: number; z: number; yaw: number }; i: number; texs: THREE.Texture[]; night: number }) {
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ clock }) => {
+    const m = mat.current; if (!m) return;
+    const idx = (Math.floor(clock.elapsedTime / 5) + i * 2) % texs.length;
+    if (m.map !== texs[idx]) { m.map = texs[idx]!; m.emissiveMap = texs[idx]!; m.needsUpdate = true; }
+    m.emissiveIntensity = .55 + night * .9;
+  });
+  return (
+    <group position={[s.x, 0, s.z]} rotation={[0, s.yaw, 0]}>
+      {[-4.2, 4.2].map(x => <mesh key={x} position={[x, 4, 0]}><cylinderGeometry args={[.28, .36, 8, 8]} /><meshStandardMaterial color="#3a3f46" metalness={.5} roughness={.5} /></mesh>)}
+      <mesh position={[0, 9.6, 0]}><boxGeometry args={[12.6, 5.2, .5]} /><meshStandardMaterial color="#1b1e23" metalness={.6} roughness={.45} /></mesh>
+      <mesh position={[0, 9.6, .27]}><planeGeometry args={[12, 4.6]} /><meshStandardMaterial ref={mat} map={texs[i % texs.length]!} emissiveMap={texs[i % texs.length]!} emissive="#ffffff" emissiveIntensity={.8} toneMapped={false} /></mesh>
+      <mesh position={[0, 12.5, .1]}><boxGeometry args={[12.6, .25, 1.2]} /><meshStandardMaterial color="#2a2e34" /></mesh>
+    </group>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------
+// City Tower lighting: pulsing beacon on the spire and a warm glow on the observation deck
+// ---------------------------------------------------------------------------------------------------
+export function MichaelTowerLights({ night }: { night: number }) {
+  const [x, z] = useMemo(() => michaelWorldPoint(808 / 15.36, 431 / 10.24), []);
+  const beacon = useRef<THREE.MeshStandardMaterial>(null), deck = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ clock }) => {
+    if (beacon.current) beacon.current.emissiveIntensity = 1.2 + Math.max(0, Math.sin(clock.elapsedTime * 2.4)) * 3;
+    if (deck.current) deck.current.emissiveIntensity = .2 + night * 1.6;
+  });
+  const y0 = .16;
+  return <group position={[x, 0, z]}>
+    <mesh position={[0, y0 + 40.9, 0]}><sphereGeometry args={[.55, 12, 10]} /><meshStandardMaterial ref={beacon} color="#ff3b30" emissive="#ff2a20" toneMapped={false} /></mesh>
+    <pointLight position={[0, y0 + 41, 0]} color="#ff4a3a" intensity={night * 2.5} distance={40} />
+    <mesh position={[0, y0 + 26.7, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[4.75, .09, 6, 40]} /><meshStandardMaterial ref={deck} color="#ffe2a0" emissive="#ffcf70" toneMapped={false} /></mesh>
+  </group>;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Market Square crowd: sellers behind stalls, buyers at the counters, shoppers and passers-by walking
+// ---------------------------------------------------------------------------------------------------
+const TONES = ["#c55a45", "#d6a13f", "#4775a0", "#4d9367", "#8c4db0", "#d28b37", "#467e82", "#8e6849", "#b8456a", "#2f6f9f", "#7d8f3a", "#a0522d"];
+type Person = { gender: "male" | "female"; shirt: string };
+const person = (i: number): Person => ({ gender: i % 3 === 1 ? "male" : i % 2 ? "female" : "male", shirt: TONES[i % TONES.length]! });
+
+function Standing({ lm, lx, lz, facing, i, anim = "idle", name }: { lm: MichaelLandmark; lx: number; lz: number; facing: number; i: number; anim?: string; name: string }) {
+  const p = person(i), [x, z] = landmarkAt(lm, lx, lz);
+  return <group position={[x, .14, z]} rotation={[0, lm.yaw + facing, 0]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender} name={name} animation={anim} style={{ shirt: p.shirt }} scale={.72} /></group>;
+}
+function Walker({ lm, z, x0, x1, phase, speed, i, name }: { lm: MichaelLandmark; z: number; x0: number; x1: number; phase: number; speed: number; i: number; name: string }) {
+  const g = useRef<THREE.Group>(null), sp = useRef(1.2), p = person(i);
+  const len = Math.abs(x1 - x0);
+  useFrame(({ clock }) => {
+    const o = g.current; if (!o) return;
+    const u = ((clock.elapsedTime * speed + phase * len * 2) % (len * 2)), fwd = u < len, lx = fwd ? x0 + u : x1 - (u - len);
+    const [x, zz] = landmarkAt(lm, lx, z + Math.sin(clock.elapsedTime * .7 + phase * 9) * .5);
+    o.position.set(x, .14, zz); o.rotation.y = lm.yaw + (fwd ? Math.PI / 2 : -Math.PI / 2);
+  });
+  return <group ref={g}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender} name={name} animation="walk" speedRef={sp} style={{ shirt: p.shirt }} scale={.72} /></group>;
+}
+
+export function MichaelMarketCrowd({ lite }: { lite: boolean }) {
+  const lm = getMichaelLandmark("michael-market-square");
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!lm) return;
+    const id = window.setInterval(() => setNear(Math.hypot(playerPos.x - lm.cx, playerPos.z - lm.cz) < 160), 700);
+    return () => window.clearInterval(id);
+  }, [lm]);
+  const plan = useMemo(() => {
+    if (!lm) return null;
+    const g = marketGrid(lm.slotW, lm.slotD), sellers: { lx: number; lz: number }[] = [], buyers: { lx: number; lz: number }[] = [];
+    for (let i = 0; i < g.n; i++) {
+      const lx = g.x0 + (i % g.per) * g.dx, lz = g.z0 + Math.floor(i / g.per) * g.dz;
+      sellers.push({ lx, lz: lz - 1.75 });
+      if (i % 2 === 0) buyers.push({ lx: lx + (i % 4 ? .8 : -.8), lz: lz + 2.4 });
+    }
+    const aisles: number[] = []; for (let r = 0; r <= g.rows; r++) aisles.push(g.z0 + r * g.dz - g.dz / 2 + (r === g.rows ? g.dz * .35 : 0));
+    return { g, sellers, buyers, aisles, half: lm.slotW / 2 - 3 };
+  }, [lm]);
+  if (!lm || !plan || !near) return null;
+  const nS = lite ? 5 : 10, nB = lite ? 3 : 7, nW = lite ? 3 : 9;
+  return <>
+    {plan.sellers.filter((_, i) => i % Math.ceil(plan.sellers.length / nS) === 0).slice(0, nS).map((s, i) => <Standing key={"s" + i} lm={lm} lx={s.lx} lz={s.lz} facing={0} i={i} name="Seller" />)}
+    {plan.buyers.slice(0, nB).map((b, i) => <Standing key={"b" + i} lm={lm} lx={b.lx} lz={b.lz} facing={Math.PI} i={i + 5} name="Buyer" />)}
+    {Array.from({ length: nW }, (_, i) => <Walker key={"w" + i} lm={lm} z={plan.aisles[i % plan.aisles.length]!} x0={-plan.half} x1={plan.half} phase={(i * .37) % 1} speed={.9 + (i % 3) * .25} i={i + 9} name={i % 3 ? "Shopper" : "Passer-by"} />)}
+  </>;
+}

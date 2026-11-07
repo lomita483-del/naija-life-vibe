@@ -458,3 +458,10 @@ export function michaelJunctions(): { node: number; x: number; z: number }[] {
   nodes.forEach((n, i) => { if ((adj.get(i)?.length ?? 0) >= 3) out.push({ node: i, x: n[0], z: n[1] }); });
   return out;
 }
+
+/** Stall grid of the Market Square in the plot's local frame (shared by the geometry and the crowd). */
+export function marketGrid(sw: number, sd: number) {
+  const dx = 4.6, dz = 5, per = Math.max(3, Math.min(7, Math.floor((sw - 6) / dx) + 1)), rows = Math.max(2, Math.min(5, Math.floor((sd - 18) / dz)));
+  const x0 = -((per - 1) * dx) / 2;
+  return { n: per * rows, per, rows, x0, z0: -sd / 2 + 4, dx, dz, shopZ: sd / 2 - 4 };
+}
