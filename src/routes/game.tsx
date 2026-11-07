@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefcaseBusiness, Home } from "lucide-react";
 import { JobShiftOverlay } from "@/components/game/JobShiftOverlay";
 import { toast } from "sonner";
+import { achievementsList } from "@/lib/phoneApps";
 import { WorldMap } from "@/components/WorldMap";
 import { locationPoint } from "@/components/WorldMap3DScene";
 import { Bar, Action, ding } from "@/components/game/GamePrimitives";
@@ -137,6 +138,7 @@ function Game(){
  const sendTo=async(id:string,amount:number)=>{if(!id||!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid recipient and amount.");await transferLagosCash(id,amount);ding("down");toast.success("Naira sent");await refresh()};
 
  // One server-timed activity pipeline for both home actions and work shifts.
+ const achSeen=useRef(new Set<string>());
  const startActivity=async(action:string,label:string,duration:number)=>{
   if(activityBusy||activity)return;
   setActivityBusy(true);
@@ -163,6 +165,14 @@ function Game(){
       else if(result.cost){flashMoney("-"+formatNaira(result.cost),false);ding("down");}
       await refresh();
       if(activity.kind==="work")void getLagosLeaderboard().then(setLeaders).catch(()=>{});
+      // pay out any achievement this activity just unlocked
+      void achievementsList().then(list=>{
+       const seen=achSeen.current,fresh=list.filter(a=>a.earned&&seen.size>0&&!seen.has(a.key));
+       list.forEach(a=>{if(a.earned)seen.add(a.key);});
+       if(!seen.size)seen.add("_");
+       fresh.forEach(a=>{toast.success("🏆 "+a.title,{description:a.description+" · +"+formatNaira(a.reward)});flashMoney("+"+formatNaira(a.reward),true);});
+       if(fresh.length)void refresh();
+      }).catch(()=>{});
      }catch(e){toast.error(e instanceof Error?e.message:"Activity failed.");}
      finally{setActivity(null);setActivityProgress(0);}
     })();
