@@ -337,6 +337,18 @@ function useMichaelRoadNet(){
   return{routes,byNode,junctions,jOf,dirsAt};
  },[]);
 }
+/** A simple seated rider/driver figure for vehicles that came without one. */
+function Rider({x,y,z,shirt,helmet}:{x:number;y:number;z:number;shirt:string;helmet?:boolean}){
+ return <group position={[x,y,z]}>
+  <mesh position={[0,.32,0]} castShadow><boxGeometry args={[.46,.62,.28]}/><meshStandardMaterial color={shirt} roughness={.8}/></mesh>
+  <mesh position={[0,.78,.02]} castShadow><sphereGeometry args={[.17,10,8]}/><meshStandardMaterial color={helmet?"#d8d8d8":"#7a4a2c"} roughness={.7}/></mesh>
+  {helmet&&<mesh position={[0,.74,.12]}><boxGeometry args={[.26,.1,.1]}/><meshStandardMaterial color="#111" roughness={.3}/></mesh>}
+  <mesh position={[-.18,.0,.22]} rotation={[-1.2,0,0]} castShadow><boxGeometry args={[.14,.5,.14]}/><meshStandardMaterial color="#2a3550"/></mesh>
+  <mesh position={[.18,.0,.22]} rotation={[-1.2,0,0]} castShadow><boxGeometry args={[.14,.5,.14]}/><meshStandardMaterial color="#2a3550"/></mesh>
+  <mesh position={[-.3,.35,.25]} rotation={[-1.1,0,0]}><boxGeometry args={[.11,.5,.11]}/><meshStandardMaterial color={shirt}/></mesh>
+  <mesh position={[.3,.35,.25]} rotation={[-1.1,0,0]}><boxGeometry args={[.11,.5,.11]}/><meshStandardMaterial color={shirt}/></mesh>
+ </group>;
+}
 function sampleRoute(r:TRoute,d:number,dir:1|-1){
  const s=dir===1?d:r.total-d;let k=1;while(k<r.len.length-1&&r.len[k]!<s)k++;
  const a=r.pts[k-1]!,b=r.pts[k]!,span=(r.len[k]!-r.len[k-1]!)||1,t=Math.max(0,Math.min(1,(s-r.len[k-1]!)/span));
@@ -347,7 +359,7 @@ function sampleRoute(r:TRoute,d:number,dir:1|-1){
 type TVeh={kind:"obj"|"glb";file?:CarFile;url?:string;len:number;flip?:boolean;speed:number};
 const GLB_VEHICLES:Record<string,TVeh>={
  police:{kind:"glb",url:"/models/vehicles/police.glb",len:4.6,speed:1.25},
- jeep:{kind:"glb",url:"/models/vehicles/jeep.glb",len:4.5,flip:true,speed:1},
+ jeep:{kind:"glb",url:"/models/vehicles/jeep.glb",len:4.5,speed:1},
  convertible:{kind:"glb",url:"/models/vehicles/convertible.glb",len:4.7,flip:true,speed:1.1},
  bus:{kind:"glb",url:"/models/vehicles/bus.glb",len:11,speed:.8},
  moto:{kind:"glb",url:"/models/vehicles/motorcycle.glb",len:2.1,flip:true,speed:1.2},
@@ -400,7 +412,7 @@ function MichaelTraffic({lite}:{lite:boolean}){
  return <>{cars.map((car,i)=>{
   const v=vehOf(i,lite);
   return <group key={i} ref={el=>{refs.current[i]=el;}}>{v.kind==="glb"?
-   <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/></Suspense></GlbBoundary>
+   <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/>{v.name==="moto"&&<Rider x={0} y={.5} z={-.15} shirt={pick(["#d94b3d","#274f70","#d4ad48","#4d805b"],i)} helmet/>}{v.name==="jeep"&&<Rider x={.38} y={.55} z={.25} shirt={pick(["#e1e4e4","#274f70","#8a5a3c"],i)}/>}</></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={v.name==="taxi"?"#f2c431":car.color} scale={v.name==="taxi"?.95:.9}/>}</group>;})}</>;
 }
 /** Red / amber / green signal heads at every junction, in step with the cars' stop logic. */

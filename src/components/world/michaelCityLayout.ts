@@ -55,6 +55,10 @@ const MC_SLOTS: Record<string, McSlot> = {
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
+  // The Estates now own the whole west strip (old estate + old residential land): 4 columns x 5 rows of rental houses
+  "michael-estates": { parcel: -1, cx: -154.4, cz: 0, w: 96, d: 80.4, side: "S" },
+  // Residential Area (starter homes) moved to new land in Harbour Heights
+  "michael-residential-area": { parcel: -1, cx: -93, cz: 186, w: 74, d: 44, side: "S" },
 };
 
 /**
@@ -78,16 +82,48 @@ function smoothPts(pts: [number, number][], iters = 3): [number, number][] {
   return p;
 }
 /** Harbour Heights road network: a spur from the seaport coast road (node 200) into the reclaimed land. */
-const HH_NODES: [number, number][] = [[-134.7, 205], [-203, 205], [-90, 205], [-134.7, 239]];
+const HH_NODES: [number, number][] = [
+  [-134.7, 205], [-203, 205], [-90, 205], [-134.7, 239],
+  // Estates grid junctions (N0+4..)
+  [-179.8, -37], [-137.4, -37], [-179.8, 37], [-137.4, 37], [-112, 37], [-112, 5],
+  // Residential Area street (N0+10..)
+  [-134.7, 186], [-60, 186], [-60, 205],
+];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES];
 const N0 = MC_NODES_REF.length;
+const [EN1, EN2, ES1, ES2, ESE, EE1, RN0, RSE, RSS] = [N0 + 4, N0 + 5, N0 + 6, N0 + 7, N0 + 8, N0 + 9, N0 + 10, N0 + 11, N0 + 12];
+type RawRoad = [number, number, McRoad["kind"], number, [number, number][]];
 const HH_ROADS: McRoad[] = ([
-  [200, N0, "arterial", 8, [[-134.7, 166.8], [-134.7, 186], [-134.7, 205]]],
+  [200, RN0, "arterial", 8, [[-134.7, 166.8], [-134.7, 186]]],
+  [RN0, N0, "arterial", 8, [[-134.7, 186], [-134.7, 205]]],
   [N0, N0 + 1, "arterial", 8, [[-134.7, 205], [-170, 205], [-203, 205]]],
   [N0, N0 + 2, "arterial", 8, [[-134.7, 205], [-112, 205], [-90, 205]]],
   [N0, N0 + 3, "street", 6.4, [[-134.7, 205], [-134.7, 239]]],
-] as [number, number, McRoad["kind"], number, [number, number][]][]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
-export const MC_ROADS: McRoad[] = [...MC_ROADS_RAW, ...HH_ROADS].map(r => ({ ...r, pts: smoothPts(r.pts) }));
+  // Residential street, dead straight, looping back to the harbour arterial
+  [RN0, RSE, "street", 6.4, [[-134.7, 186], [-60, 186]]],
+  [RSE, RSS, "street", 6.4, [[-60, 186], [-60, 205]]],
+  [RSS, N0 + 2, "street", 6.4, [[-60, 205], [-90, 205]]],
+  // Estates: straight grid (two N-S streets, top and bottom links, east ring to the arterial)
+  [EN1, EN2, "street", 6.4, [[-179.8, -37], [-137.4, -37]]],
+  [EN2, 108, "street", 6.4, [[-137.4, -37], [-111, -37]]],
+  [ES1, ES2, "street", 6.4, [[-179.8, 37], [-137.4, 37]]],
+  [ES2, ESE, "street", 6.4, [[-137.4, 37], [-112, 37]]],
+  [EN1, ES1, "street", 6.4, [[-179.8, -37], [-179.8, 37]]],
+  [EN2, ES2, "street", 6.4, [[-137.4, -37], [-137.4, 37]]],
+  [108, 119, "street", 6.4, [[-111, -37], [-112, -22]]],
+  [119, EE1, "street", 6.4, [[-112, -22], [-112, 5]]],
+  [EE1, ESE, "street", 6.4, [[-112, 5], [-112, 37]]],
+  [133, EE1, "street", 6.4, [[-106, 5], [-112, 5]]],
+] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
+/** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
+const OLD_REMOVED = new Set([114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
+const OLD_REWIRED: Record<number, Partial<McRoad>> = {
+  101: { a: EN1, pts: [[-179.8, -37], [-172, -40], [-167, -41], [-165, -43], [-155, -48], [-151, -48], [-143, -53], [-115, -58]] },
+  176: { a: ES2, pts: [[-137.4, 37], [-137, 56]] },
+  177: { b: ES1, pts: [[-143, 57], [-145, 54], [-152, 51], [-179.8, 37]] },
+};
+const MC_ROADS_BASE: McRoad[] = MC_ROADS_RAW.flatMap((r, i) => OLD_REMOVED.has(i) ? [] : [OLD_REWIRED[i] ? { ...r, ...OLD_REWIRED[i] } as McRoad : r]);
+export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS].map(r => ({ ...r, pts: smoothPts(r.pts) }));
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
@@ -125,6 +161,12 @@ export function michaelGrid(): Uint8Array {
     const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - R.r;
     const i = r * MC_GRID.cols + c;
     if (d < -4) { if (out[i] !== 3) out[i] = 1; } else if (d < 1.5 && out[i] === 0) out[i] = 2;
+    // Estates (flat rectangle over the old winding west strip) and the new Residential Area patch
+    for (const P of [{ x0: -207, x1: -104, z0: -46, z1: 46, r: 8 }, { x0: -131, x1: -56, z0: 164, z1: 208, r: 6 }]) {
+      const px = Math.abs(wx - (P.x0 + P.x1) / 2) - ((P.x1 - P.x0) / 2 - P.r), pz = Math.abs(wz - (P.z0 + P.z1) / 2) - ((P.z1 - P.z0) / 2 - P.r);
+      const dd = Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - P.r;
+      if (dd < -2) { if (out[i] !== 3) out[i] = 1; } else if (dd < 1.5 && out[i] === 0) out[i] = 2;
+    }
   }
   gridCache = out;
   return out;
@@ -237,9 +279,12 @@ export function michaelInParcel(id: number, x: number, z: number): boolean {
   const p = MC_PARCELS.find(q => q.id === id);
   return !!p && inPoly([x, z], p.poly);
 }
+const INFILL_HOUSES = false;
 let housesCache: MichaelHouse[] | null = null;
 /** Dense, varied housing for the Estates and the Residential Area: bungalows, villas, duplexes and small flat blocks on a grid clipped to each parcel. */
 export function michaelHouses(): MichaelHouse[] {
+  // The old procedural infill houses were retired: the Estates and Residential Area now use the imported house models.
+  if (!INFILL_HOUSES) return [];
   if (housesCache) return housesCache;
   const out: MichaelHouse[] = [];
   for (const pid of [27, 20, 31]) {
@@ -313,8 +358,8 @@ export function michaelBlockBuildings(): MichaelBlockBuilding[] {
     }
     out.push(...mine);
   }
-  blockCache = out;
-  return out;
+  blockCache = out.filter(b => !(b.x > -210 && b.x < -100 && b.z > -48 && b.z < 48));
+  return blockCache;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -329,19 +374,33 @@ export { MC_PARCELS };
 // -------------------------------------------------------------------------------------------------
 // Collision and ground height
 // -------------------------------------------------------------------------------------------------
-export type MichaelStarterHome = { x: number; z: number; yaw: number; w: number };
+export type MichaelHomeKind = "two" | "a" | "b";
+/** An imported Kenney house: centre, facing (yaw turns door +z), kind, footprint width. */
+export type MichaelStarterHome = { x: number; z: number; yaw: number; w: number; kind: MichaelHomeKind };
+export type MichaelEstateLot = MichaelStarterHome & { x0: number; x1: number; z0: number; z1: number; /** +1 faces east (+x), -1 faces west */ face: 1 | -1 };
+export const ESTATE_GRID = { cols: [{ x0: -201, face: 1 }, { x0: -174.6, face: -1 }, { x0: -158.6, face: 1 }, { x0: -132.2, face: -1 }] as { x0: number; face: 1 | -1 }[], lotW: 16, rowPitch: 13.5, rows: 5, zStart: -33.75, streets: [-179.8, -137.4], rings: [-37, 37] };
+let estateCache: MichaelEstateLot[] | null = null;
+/** 20 two-storey rental houses: two blocks, each a street with 5 houses facing 5 houses; the back yards of the blocks meet. */
+export function michaelEstateHomes(): MichaelEstateLot[] {
+  if (estateCache) return estateCache;
+  const out: MichaelEstateLot[] = [], G = ESTATE_GRID;
+  for (const col of G.cols) for (let r = 0; r < G.rows; r++) {
+    const z0 = G.zStart + r * G.rowPitch, x0 = col.x0, x1 = x0 + G.lotW;
+    const hx = col.face === 1 ? x0 + 3 + 4 : x1 - 3 - 4;
+    out.push({ x: hx, z: z0 + G.rowPitch / 2, yaw: col.face === 1 ? Math.PI / 2 : -Math.PI / 2, w: 8, kind: "two", x0, x1, z0, z1: z0 + G.rowPitch, face: col.face });
+  }
+  return (estateCache = out);
+}
 let starterCache: MichaelStarterHome[] | null = null;
-/** Big Building starter homes laid out on the Residential Area plot (door faces local +z). */
+/** Residential Area: starter homes in the same "face me, face you" format along one straight street with no fences. */
+export const RES_STREET = { z: 186, x0: -128, lot: 11, per: 6, w: 6.4 };
 export function michaelStarterHomes(): MichaelStarterHome[] {
   if (starterCache) return starterCache;
-  const l = MICHAEL_LANDMARKS.find(m => m.slug === "michael-residential-area");
-  const out: MichaelStarterHome[] = [];
-  if (l) {
-    const cols = Math.max(1, Math.floor((l.slotW - 4) / 9)), rows = Math.max(1, Math.floor((l.slotD - 6) / 9));
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const [x, z] = landmarkAt(l, (c - (cols - 1) / 2) * 9, -l.slotD / 2 + 7 + r * 9);
-      out.push({ x, z, yaw: l.yaw, w: 6 });
-    }
+  const out: MichaelStarterHome[] = [], R = RES_STREET;
+  for (let k = 0; k < R.per; k++) {
+    const x = R.x0 + R.lot / 2 + k * R.lot;
+    out.push({ x, z: R.z - R.w / 2 - 1.8 - 1.5 - 3.75, yaw: 0, w: 7.5, kind: k % 2 ? "b" : "a" });
+    out.push({ x, z: R.z + R.w / 2 + 1.8 + 1.5 + 3.75, yaw: Math.PI, w: 7.5, kind: k % 2 ? "a" : "b" });
   }
   return (starterCache = out);
 }
@@ -356,7 +415,8 @@ export function michaelSolids(): [number, number, number, number][] {
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
   }
   for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);
-  for (const h of michaelStarterHomes()) out.push([h.x, h.z, 3.4, 3.4]);
+  for (const h of michaelStarterHomes()) out.push([h.x, h.z, 3.9, 3.9]);
+  for (const h of michaelEstateHomes()) out.push([h.x, h.z, 4.3, 4.3]);
   for (const b of michaelBlockBuildings()) { const s = Math.abs(Math.sin(b.yaw)), c = Math.abs(Math.cos(b.yaw)); out.push([b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2]); }
   return out;
 }

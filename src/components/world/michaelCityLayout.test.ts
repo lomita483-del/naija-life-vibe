@@ -95,8 +95,7 @@ describe("Michael City master layout", () => {
 
   it("infill housing and blocks stay inside their parcels, clear of landmark gates and road centrelines", () => {
     const houses = michaelHouses();
-    expect(houses.length).toBeGreaterThan(30);
-    expect(new Set(houses.map(h => h.kind)).size).toBeGreaterThanOrEqual(3);
+    expect(houses.length).toBe(0);
     const blocks = michaelBlockBuildings();
     expect(blocks.length).toBeGreaterThan(8);
     for (const b of blocks) expect(michaelInParcel(b.parcel, b.x, b.z)).toBe(true);

@@ -21,4 +21,4 @@ export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStr
   }, [gltf.scene, fit.x, fit.y, fit.z, shadows]);
   return <group rotation={[0, yaw + (flip ? Math.PI : 0), 0]}><group scale={[1, 1, zStretch]}><group position={off} scale={k}><primitive object={scene} /></group></group></group>;
 }
-export const GLB_BUILDINGS = { big: "/models/buildings/big_building.glb", apartment: "/models/buildings/apartment.glb", hospital: "/models/buildings/hospital.glb" } as const;
+export const GLB_BUILDINGS = { big: "/models/buildings/big_building.glb", apartment: "/models/buildings/apartment.glb", hospital: "/models/buildings/hospital.glb", houseA: "/models/buildings/house_a.glb", houseB: "/models/buildings/house_b.glb", two: "/models/buildings/two_story.glb" } as const;

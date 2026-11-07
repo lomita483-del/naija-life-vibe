@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { playerPos } from "./playerPos";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
-import { michaelStarterHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
+import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
 
 // ---------------------------------------------------------------------------------------------------
 // Electric (LED) billboards by the roadside
@@ -147,9 +147,11 @@ export function MichaelMarketCrowd({ lite }: { lite: boolean }) {
 export function MichaelGlbBuildings() {
   const hos = getMichaelLandmark("michael-hospital"), apt = getMichaelLandmark("michael-apartments");
   const homes = useMemo(() => michaelStarterHomes(), []);
+  const estate = useMemo(() => michaelEstateHomes(), []);
   return <group>
-    {hos && <group position={[hos.bx, 0.04, hos.bz]} rotation={[0, hos.yaw, 0]}><GlbModel url={GLB_BUILDINGS.hospital} fit={{ z: hos.bd * 0.92 }} /></group>}
+    {hos && <group position={[hos.bx, 0.04, hos.bz]} rotation={[0, hos.yaw, 0]}><GlbModel url={GLB_BUILDINGS.hospital} fit={{ z: hos.bd * 0.92 }} flip /></group>}
     {apt && <group position={[apt.bx, 0.04, apt.bz]} rotation={[0, apt.yaw, 0]}><GlbModel url={GLB_BUILDINGS.apartment} fit={{ y: 30 }} /></group>}
-    {homes.map((h, i) => <group key={i} position={[h.x, 0.05, h.z]} rotation={[0, h.yaw, 0]}><GlbModel url={GLB_BUILDINGS.big} fit={{ x: h.w }} /></group>)}
+    {homes.map((h, i) => <group key={"r" + i} position={[h.x, 0.05, h.z]} rotation={[0, h.yaw, 0]}><GlbModel url={h.kind === "a" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB} fit={{ x: h.w }} flip /></group>)}
+    {estate.map((h, i) => <group key={"e" + i} position={[h.x, 0.05, h.z]} rotation={[0, h.yaw, 0]}><GlbModel url={GLB_BUILDINGS.two} fit={{ x: h.w }} flip /></group>)}
   </group>;
 }

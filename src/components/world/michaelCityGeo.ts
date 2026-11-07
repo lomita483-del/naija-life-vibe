@@ -7,7 +7,7 @@ import {
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
-  MICHAEL_LANDMARKS, MC_ROADS, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
+  MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
   type MichaelLandmark,
   marketGrid,
 } from "./michaelCityLayout";
@@ -768,14 +768,59 @@ function island(f: Fr) {
   const lh = f.at(w * .9, -d * .2); cyl(lh[0], PAVE, lh[1], 1.5, 1, 11, 10, hex("#f0efe8")); cyl(lh[0], PAVE + 5, lh[1], 1.3, 1.1, 2, 10, hex("#c0392b")); cyl(lh[0], PAVE + 11, lh[1], 1.3, 1.3, 1.4, 10, hex("#ffe48a")); cyl(lh[0], PAVE + 12.4, lh[1], 1.6, .1, 1.1, 10, hex("#c0392b"));
   f.box(0, -d * .1, 4.4, 2.6, 4.4, "#e8e0cc", 0, "#7b4d2e");  // gazebo/picnic hut
 }
+/** A straight low fence along x (horizontal) or z (vertical) between two points with optional gate gaps [centre, width]. */
+function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [number, number][] = [], col = "#e8e2d2") {
+  const horiz = Math.abs(bz - az) < .01, a0 = horiz ? Math.min(ax, bx) : Math.min(az, bz), a1 = horiz ? Math.max(ax, bx) : Math.max(az, bz);
+  const fixed = horiz ? az : ax, gs = gaps.map(([c, w]) => [c - w / 2, c + w / 2] as [number, number]).sort((p, q) => p[0] - q[0]);
+  let cur = a0;
+  const seg = (u0: number, u1: number) => { if (u1 - u0 < .05) return; const m = (u0 + u1) / 2, l = u1 - u0; if (horiz) f.box(m, fixed, l, .95, .14, col, 0); else f.box(fixed, m, .14, .95, l, col, 0); };
+  for (const [g0, g1] of gs) { seg(cur, Math.max(cur, g0)); cur = Math.max(cur, g1); }
+  seg(cur, a1);
+  for (const u of [a0, a1, ...gs.flat()]) { if (horiz) f.box(u, fixed, .3, 1.25, .3, "#a89e86", 0); else f.box(fixed, u, .3, 1.25, .3, "#a89e86", 0); }
+}
 function estates(f: Fr) {
+  const ox = f.l.cx, oz = f.l.cz, G = ESTATE_GRID;
   if (f.l.model === "estates") {
-    f.box(-3, 0, 1.4, 4, 1.4, "#e9e1cf", 0); f.box(3, 0, 1.4, 4, 1.4, "#e9e1cf", 0); f.box(0, 0, 7.4, .8, 1, "#2f6a3f", 3.2);
-    f.box(7, -2, 3, 2.6, 3, "#ddd2b6", 0, "#4f4b44");
+    const X = (x: number) => x - ox, Z = (z: number) => z - oz;
+    const zEnd = G.zStart + G.rows * G.rowPitch;
+    // pavements along both sides of each street and the two link roads
+    for (const sx of G.streets) for (const sd of [-1, 1]) f.slab(X(sx + sd * 4.2), Z(0), 2, 80, "#d6cfbd", PAVE);
+    for (const rz of G.rings) for (const sd of [-1, 1]) f.slab(X(-150), Z(rz + sd * 4.2), 90, 2, "#d6cfbd", PAVE);
+    michaelEstateHomes().forEach((h, i) => {
+      const roadX = h.face === 1 ? h.x1 : h.x0, backX = h.face === 1 ? h.x0 : h.x1;
+      // lawn
+      f.slab(X((h.x0 + h.x1) / 2), Z((h.z0 + h.z1) / 2), h.x1 - h.x0 - .3, h.z1 - h.z0 - .3, i % 3 ? "#7fae60" : "#76a85a", GROUND + .03);
+      // fence: back and both sides full, road side with a pedestrian gate and a driveway gate
+      const gz = h.z, dz = h.z + 5.35;
+      fenceRun(f, X(backX), Z(h.z0), X(backX), Z(h.z1));
+      fenceRun(f, X(h.x0), Z(h.z0), X(h.x1), Z(h.z0));
+      if (i % G.rows === G.rows - 1) fenceRun(f, X(h.x0), Z(h.z1), X(h.x1), Z(h.z1));
+      fenceRun(f, X(roadX), Z(h.z0), X(roadX), Z(h.z1), [[gz, 1.6], [dz, 2.8]]);
+      // little gate leaves
+      f.box(X(roadX), Z(gz), .08, .9, 1.4, "#3b4a55", 0); f.box(X(roadX), Z(dz), .08, .8, 2.6, "#4a525a", 0);
+      // walkway gate -> door, driveway gate -> garage side, both reaching the pavement
+      const frontX = h.x + h.face * 4.05, mid = (frontX + roadX) / 2;
+      f.slab(X(mid), Z(gz), Math.abs(roadX - frontX) + .2, 1.4, "#e1dbc9", PAVE);
+      f.slab(X(h.x + h.face * 2), Z(dz), Math.abs(roadX - (h.x + h.face * 2)) + .2, 2.5, "#8d8f92", PAVE);
+      f.slab(X(roadX + h.face * 1), Z(gz), 2, 1.4, "#e1dbc9", PAVE); f.slab(X(roadX + h.face * 1), Z(dz), 2, 2.5, "#8d8f92", PAVE);
+      if (i % 2 === 0) f.car(X(roadX - h.face * 4.4), Z(dz), h.face === 1 ? Math.PI / 2 : -Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f", "#d4ad48"][i % 5]!);
+      f.tree(X(h.x - h.face * 0), Z(h.z0 + 1.6), .7); f.tree(X(roadX - h.face * 1.8), Z(h.z0 + 1.2), .6);
+    });
+    void zEnd;
   } else {
-    // Starter homes: imported "Big Building" houses (drawn live), joined by a paved yard and path
-    f.slab(0, 0, f.sw - .6, f.sd - .6, "#7fae60", GROUND + .02); f.slab(0, f.sd * .1, f.sw - 3, 2.6, "#d6cfbd", PAVE); f.slab(0, 0, 2.2, f.sd - 2, "#d6cfbd", PAVE);
-    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) f.cyl(sx * (f.sw / 2 - 1.4), -f.sd / 2 + 3 + k * 6, .5, .5, 1.6, "#2f7a3f", 0, 8);
+    // Residential Area: one straight street, "face me I face you" starter homes, no fences, driveway + walkway to each house
+    const R = RES_STREET, X = (x: number) => x - ox, Z = (z: number) => z - oz;
+    const len = 74;
+    for (const sd of [-1, 1]) f.slab(X(-93), Z(R.z + sd * (R.w / 2 + .9)), len, 1.8, "#d6cfbd", PAVE);
+    michaelStarterHomes().forEach((h, i) => {
+      const north = h.yaw === 0, dir = north ? 1 : -1;
+      const frontZ = h.z + dir * 3.75, edgeZ = R.z - dir * (R.w / 2 + 1.8), mid = (frontZ + edgeZ) / 2;
+      f.slab(X(h.x - 1.9), Z(mid), 1.3, Math.abs(edgeZ - frontZ) + .2, "#e1dbc9", PAVE);
+      f.slab(X(h.x + 2.2), Z((h.z + edgeZ) / 2), 2.6, Math.abs(edgeZ - h.z) + .2, "#8d8f92", PAVE);
+      f.slab(X(h.x), Z(h.z), 8.6, 8.6, "#7fae60", GROUND + .03);
+      if (i % 3 === 0) f.car(X(h.x + 2.2), Z(edgeZ - dir * 2.2), north ? 0 : Math.PI, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f"][i % 4]!);
+      f.tree(X(h.x - 3.2), Z(h.z - dir * 3.4), .7);
+    });
   }
 }
 let HOUSES_DONE = false;
