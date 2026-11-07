@@ -11,7 +11,10 @@ export const ANIMATIONS_GLB="/models/characters/animations.glb";
 export const avatarUrlFor=(gender?:string|null)=>String(gender??"").toLowerCase()==="female"?FEMALE_PLAYER_GLB:DEFAULT_PLAYER_GLB;
 
 /** World units the "walk" clip covers per second at timeScale 1. Walk speed is synced to this so feet do not slide. */
-export const WALK_BASE_SPEED=1;
+export const WALK_BASE_SPEED=1.4;
+export const ANIMATIONS_UAL_GLB="/models/characters/animations_ual.glb";
+/** Universal Animation Library clips (prefixed UAL_ on load) used for each game animation state. */
+const UAL_PREF:Record<string,string>={idle:"Idle_Loop",walk:"Walk_Loop",run:"Jog_Fwd_Loop",sprint:"Sprint_Loop",sit:"Sitting_Idle_Loop",talk:"Idle_Talking_Loop",dance:"Dance_Loop",drive:"Driving_Loop",interact:"Interact",pickup:"PickUp_Table",punch:"Punch_Cross",jab:"Punch_Jab",hit:"Hit_Chest",die:"Death01",crouch:"Crouch_Idle_Loop",sneak:"Crouch_Fwd_Loop",jump:"Jump_Loop",push:"Push_Loop",fix:"Fixing_Kneeling",roll:"Roll",sitTalk:"Sitting_Talking_Loop",formal:"Walk_Formal_Loop"};
 
 export type AvatarStyle = { skin?: string; hair?: string; hairColor?: string; shirt?: string; outfit?: string };
 const skinColors:Record<string,string>={deep:"#452719",dark:"#603a27",brown:"#805239",light_brown:"#b77b55",fair:"#e4b99a"};
@@ -23,12 +26,9 @@ const aliases:Record<string,string[]>={idle:["idle","breathing","standing"],walk
 let sharedClipsPromise:Promise<THREE.AnimationClip[]>|null=null;
 function loadSharedClips():Promise<THREE.AnimationClip[]>{
  if(!sharedClipsPromise){
-  sharedClipsPromise=new GLTFLoader().loadAsync(ANIMATIONS_GLB)
-   .then(g=>{
-    if(!g.animations.length)console.warn("animations.glb loaded but contains no clips.");
-    return g.animations;
-   })
-   .catch(error=>{console.warn("Shared avatar animations could not be loaded; using a simple bob instead.",error);return [] as THREE.AnimationClip[];});
+  const own=new GLTFLoader().loadAsync(ANIMATIONS_GLB).then(g=>g.animations).catch(error=>{console.warn("Shared avatar animations could not be loaded.",error);return [] as THREE.AnimationClip[];});
+  const ual=new GLTFLoader().loadAsync(ANIMATIONS_UAL_GLB).then(g=>g.animations.map(c=>{c.name="UAL_"+c.name;return c;})).catch(error=>{console.warn("UAL animations could not be loaded.",error);return [] as THREE.AnimationClip[];});
+  sharedClipsPromise=Promise.all([own,ual]).then(([a,b])=>[...a,...b]);
  }
  return sharedClipsPromise;
 }
@@ -167,26 +167,39 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
   return()=>{scene.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>x.dispose());});};
  },[scene,targets,skinTint,topColor,bottomColor,shoeColor]);
 
+ const curKey=useRef<string|null>(null);
+ const play=(key:string|undefined)=>{
+  const a=key?actions[key]:undefined;if(!a||curKey.current===key)return;
+  const prev=current.current;a.setLoop(THREE.LoopRepeat,Infinity);a.reset().setEffectiveWeight(1).fadeIn(.22).play();
+  if(prev&&prev!==a)prev.fadeOut(.22);current.current=a;curKey.current=key??null;
+ };
+ const keyFor=(anim:string)=>{
+  const find=(list:string[])=>names.find(n=>!n.startsWith("UAL_")&&list.some(a=>n.toLowerCase().includes(a)));
+  const ual=UAL_PREF[anim]&&names.includes("UAL_"+UAL_PREF[anim])?"UAL_"+UAL_PREF[anim]:undefined;
+  const exact=ual??find(aliases[anim]??[]);
+  return{exact,key:exact??(names.includes("UAL_Idle_Loop")?"UAL_Idle_Loop":find(aliases["idle"]??[]))??names[0]};
+ };
  useEffect(()=>{
-  const find=(list:string[])=>names.find(n=>list.some(a=>n.toLowerCase().includes(a)));
-  const exact=find(aliases[animation]??(aliases["idle"]??[]));
-  const key=exact??find(aliases["idle"]??[])??names[0];
+  const{exact,key}=keyFor(animation);
   // No clip for this state (for example "sleep"): keep the idle clip and add a gentle procedural pose.
   procedural.current=exact?"none":animation;
-  const action=key?actions[key]:undefined;
-  current.current=action??null;
-  if(!action)return;
-  action.setLoop(THREE.LoopRepeat,Infinity);
-  action.reset().setEffectiveWeight(1).fadeIn(.2).play();
-  return()=>{action.fadeOut(.2);};
+  curKey.current=null;current.current=null;
+  play(key);
+  return()=>{current.current?.fadeOut(.2);curKey.current=null;};
+ // eslint-disable-next-line react-hooks/exhaustive-deps
  },[actions,names,animation]);
 
  useFrame(({clock},dt)=>{
   mixer.update(dt);
-  const action=current.current;
+  let action=current.current;
   if(action){
    const follow=animation==="walk"&&speedRef&&procedural.current==="none";
-   action.setEffectiveTimeScale(follow?THREE.MathUtils.clamp(speedRef!.current/WALK_BASE_SPEED,.6,3):timeScale);
+   if(follow&&names.includes("UAL_Jog_Fwd_Loop")){
+    const v=speedRef!.current,want=v>5.2?"UAL_Sprint_Loop":v>3.1?"UAL_Jog_Fwd_Loop":"UAL_Walk_Loop";
+    if(names.includes(want)&&curKey.current!==want){play(want);action=current.current;}
+   }
+   const base=curKey.current==="UAL_Sprint_Loop"?6.2:curKey.current==="UAL_Jog_Fwd_Loop"?3.6:WALK_BASE_SPEED;
+   action?.setEffectiveTimeScale(follow?THREE.MathUtils.clamp(speedRef!.current/base,.5,2.2):timeScale);
   }
   const g=body.current;if(!g)return;
   const t=clock.elapsedTime,mode=procedural.current;

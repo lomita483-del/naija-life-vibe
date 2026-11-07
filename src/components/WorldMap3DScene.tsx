@@ -17,6 +17,7 @@ import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
+import { GlbModel } from "@/components/world/GlbModel";
 import { MichaelBillboards, MichaelTowerLights, MichaelMarketCrowd } from "@/components/world/MichaelExtras";
 import { MichaelNameSigns } from "@/components/world/MichaelNameSigns";
 import { michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners } from "@/components/world/michaelCityLayout";
@@ -343,12 +344,29 @@ function sampleRoute(r:TRoute,d:number,dir:1|-1){
  const off=Math.min(2.1,r.w*.26);
  return{x:a[0]+(b[0]-a[0])*t-hz*off,z:a[1]+(b[1]-a[1])*t+hx*off,hx,hz};
 }
+type TVeh={kind:"obj"|"glb";file?:CarFile;url?:string;len:number;flip?:boolean;speed:number};
+const GLB_VEHICLES:Record<string,TVeh>={
+ police:{kind:"glb",url:"/models/vehicles/police.glb",len:4.6,speed:1.25},
+ jeep:{kind:"glb",url:"/models/vehicles/jeep.glb",len:4.5,flip:true,speed:1},
+ convertible:{kind:"glb",url:"/models/vehicles/convertible.glb",len:4.7,flip:true,speed:1.1},
+ bus:{kind:"glb",url:"/models/vehicles/bus.glb",len:11,speed:.8},
+ moto:{kind:"glb",url:"/models/vehicles/motorcycle.glb",len:2.1,flip:true,speed:1.2},
+};
+/** Which vehicle car number i is: a mix of the original Oasis cars and the imported cars, buses and bikes. */
+const VEH_MIX=["taxi","car","jeep","suv","convertible","car","bus","police","car","moto","car","taxi","car","jeep","bus","car","convertible","suv"];
+function vehOf(i:number,lite:boolean):TVeh&{name:string}{
+ const name=VEH_MIX[i%VEH_MIX.length]!;
+ if(lite&&name==="bus")return{name:"car",kind:"obj",file:CAR_MODELS[i%CAR_MODELS.length]??null as any,len:4.4,speed:1};
+ const g=GLB_VEHICLES[name];if(g)return{name,...g};
+ const file:CarFile|undefined=name==="taxi"?"Taxi":name==="suv"?"SUV":CAR_MODELS[i%CAR_MODELS.length];
+ return{name,kind:"obj",...(file?{file}:{}),len:4.4,speed:1};
+}
 function MichaelTraffic({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
- const N=lite?16:44;
+ const N=lite?16:48;
  const cars=useRef(Array.from({length:N},(_,i)=>{
   const route=(i*37)%net.routes.length,r=net.routes[route]!;
-  return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,vmax:6.5+(i%5)*1.1,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
+  const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
  })).current;
  const refs=useRef<Array<THREE.Group|null>>([]);
  useFrame(({clock},dt)=>{
@@ -363,7 +381,7 @@ function MichaelTraffic({lite}:{lite:boolean}){
     if(L==="r"||(L==="y"&&gap>6))target=Math.min(target,Math.max(0,(gap-3.2)*1.3));
    }
    // keep a safe distance from the car in front (same road, same direction)
-   for(let k=0;k<cars.length;k++){if(k===i)continue;const o=cars[k]!;if(o.route!==c.route||o.dir!==c.dir||o.d<=c.d)continue;const g=o.d-c.d;if(g<12)target=Math.min(target,Math.max(0,(g-6.5)*1.4));}
+   for(let k=0;k<cars.length;k++){if(k===i)continue;const o=cars[k]!;if(o.route!==c.route||o.dir!==c.dir||o.d<=c.d)continue;const g=o.d-c.d;const need=c.len/2+o.len/2+2.4;if(g<need+6)target=Math.min(target,Math.max(0,(g-need)*1.4));}
    c.v+=Math.max(-10*dt,Math.min(3.2*dt,target-c.v));
    c.d+=c.v*dt;
    if(c.d>=r.total){
@@ -379,8 +397,11 @@ function MichaelTraffic({lite}:{lite:boolean}){
    g.position.set(sp.x,michaelSurfaceY(sp.x,sp.z)+.12,sp.z);g.rotation.y=Math.atan2(sp.hx,sp.hz);
   });
  });
- const fileOf=(i:number):CarFile|null=>lite?null:i%7===0?"Taxi":i%7===3?"SUV":CAR_MODELS[i%CAR_MODELS.length]??null;
- return <>{cars.map((car,i)=><group key={i} ref={el=>{refs.current[i]=el;}}><Vehicle kind={i%7===0?"danfo":i%7===3?"suv":"car"} file={fileOf(i)} color={i%7===0?"#f2c431":car.color} scale={i%7===0?.95:.9}/></group>)}</>;
+ return <>{cars.map((car,i)=>{
+  const v=vehOf(i,lite);
+  return <group key={i} ref={el=>{refs.current[i]=el;}}>{v.kind==="glb"?
+   <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/></Suspense></GlbBoundary>
+   :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={v.name==="taxi"?"#f2c431":car.color} scale={v.name==="taxi"?.95:.9}/>}</group>;})}</>;
 }
 /** Red / amber / green signal heads at every junction, in step with the cars' stop logic. */
 function MichaelSignals({lite}:{lite:boolean}){
