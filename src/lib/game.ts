@@ -1,6 +1,8 @@
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
 import { layoutLocations } from "@/components/world/worldData";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+import { installGuestGuard, isGuest, guestPlayer } from "@/lib/guest";
+installGuestGuard();
 const supabase: any = typedSupabase;
 
 // Backend types are regenerated after reconnect; keep game rows loosely typed.
@@ -43,12 +45,14 @@ export type LifeIdentity = {
 };
 
 export async function getCurrentUser() {
+  if (isGuest()) return { id: "guest-local", email: null, user_metadata: {}, is_guest: true } as any;
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
   return data.user;
 }
 
 export async function getMyPlayer(): Promise<Player | null> {
+  if (isGuest()) return guestPlayer();
   const user = await getCurrentUser();
   if (!user) return null;
   const { data, error } = await (supabase.from("players" as any).select("*").eq("user_id", user.id).maybeSingle() as any);

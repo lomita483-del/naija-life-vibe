@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Sparkles, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { clearGuest } from "@/lib/guest";
 
 type Mode = "login" | "register" | "forgot";
 
@@ -44,7 +45,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [message, setMessage] = useState("");
 
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setMessage("");
+    event.preventDefault(); setBusy(true); setMessage(""); clearGuest();
     try {
       if (mode === "forgot") {
         const cleanUsername = username.trim().replace(/^@/,"").toLowerCase();
@@ -184,6 +185,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
           <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/45">
             {mode !== "login" && <Link to="/login" className="hover:text-white">Sign in</Link>}
             {mode !== "register" && <Link to="/register" className="hover:text-white">Create account</Link>}
+            {mode === "login" && <Link to="/create-character" search={{ guest: 1 } as any} className="font-bold text-amber-300 hover:text-amber-200">Play as guest</Link>}
             {mode !== "forgot" && <Link to="/forgot-password" className="hover:text-white">Forgot password?</Link>}
           </div>
         </div>

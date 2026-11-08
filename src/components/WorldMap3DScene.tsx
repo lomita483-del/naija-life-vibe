@@ -7,7 +7,7 @@ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { nearestOnPoly } from "@/components/world/geom";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
-import { PlayerAvatar3D, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
+import { PlayerAvatar3D, lookExtras, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import {
  EDGES, LANDMARKS, MONUMENTS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
  sidewalkLine, tripSeconds, walkable, anchorOfPoint, canStand, surfaceY, type Edge, type Vec,
@@ -672,7 +672,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   <group ref={car} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
   <group ref={ownCar} visible={false}><Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/></group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
-   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(animation||"idle"))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} scale={.8}/>
+   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(animation||"idle"))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style}),...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.8}/>
   </group>
  </>;
 }

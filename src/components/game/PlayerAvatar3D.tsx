@@ -16,9 +16,9 @@ export const ANIMATIONS_UAL_GLB="/models/characters/animations_ual.glb";
 /** Universal Animation Library clips (prefixed UAL_ on load) used for each game animation state. */
 const UAL_PREF:Record<string,string>={idle:"Idle_Loop",walk:"Walk_Loop",run:"Jog_Fwd_Loop",sprint:"Sprint_Loop",sit:"Sitting_Idle_Loop",talk:"Idle_Talking_Loop",dance:"Dance_Loop",drive:"Driving_Loop",interact:"Interact",pickup:"PickUp_Table",punch:"Punch_Cross",jab:"Punch_Jab",hit:"Hit_Chest",die:"Death01",crouch:"Crouch_Idle_Loop",sneak:"Crouch_Fwd_Loop",jump:"Jump_Loop",push:"Push_Loop",fix:"Fixing_Kneeling",roll:"Roll",sitTalk:"Sitting_Talking_Loop",formal:"Walk_Formal_Loop"};
 
-export type AvatarStyle = { skin?: string; hair?: string; hairColor?: string; shirt?: string; outfit?: string };
+export type AvatarStyle = { skin?: string; hair?: string; hairColor?: string; shirt?: string; outfit?: string; face?: string; build?: string };
 const skinColors:Record<string,string>={deep:"#452719",dark:"#603a27",brown:"#805239",light_brown:"#b77b55",fair:"#e4b99a"};
-const colorNames:Record<string,string>={black:"#171513",brown:"#68432d",dark_brown:"#3b261d",blonde:"#c69a45",red:"#8c332c",burgundy:"#572332",white:"#eee9df",blue:"#2863a4",green:"#27734a",yellow:"#d4ad36",purple:"#74469b",pink:"#d878a5"};
+const colorNames:Record<string,string>={black:"#171513",brown:"#68432d",dark_brown:"#3b261d",blonde:"#c69a45",red:"#8c332c",burgundy:"#572332",grey:"#8d8d90",auburn:"#7a3a22",platinum:"#d9d3bf",white:"#eee9df",blue:"#2863a4",green:"#27734a",yellow:"#d4ad36",purple:"#74469b",pink:"#d878a5"};
 const aliases:Record<string,string[]>={idle:["idle","breathing","standing"],walk:["walk","walking","run"],eat:["eat","eating","chew"],sleep:["sleep","sleeping","lie"],bathe:["bathe","bath","shower"],sit:["sit","sitting"],work:["work","typing","working"],dance:["dance","dancing","party"],exercise:["exercise","workout","pushup","lifting","gym"],football:["football","soccer","dribble","kick","running","run"]};
 
 // Shared animation clips (public/models/characters/animations.glb).
@@ -127,6 +127,8 @@ function applyClothes(mat:THREE.MeshStandardMaterial,colors:{top:string;bottom:s
  mat.needsUpdate=true;
 }
 const BOTTOMS=["#2b3445","#3a3a37","#5a4535","#1f2a44","#46505c"];
+const FACES:Record<string,[number,number,number]>={oval:[1,1,1],round:[1.1,.97,1.1],narrow:[.9,1.07,.94],broad:[1.16,1,1.05]};
+const BUILDS:Record<string,number>={slim:.9,average:1,strong:1.12};
 const asHex=(v:string|undefined,fallback:string)=>v?(v.startsWith("#")?v:colorNames[v]??fallback):fallback;
 
 function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes}:RigProps){
@@ -141,6 +143,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  const mixer=useMemo(()=>new THREE.AnimationMixer(scene),[scene]);
  const actions=useMemo(()=>{const map:Record<string,THREE.AnimationAction>={};clips.forEach(c=>{map[c.name]=mixer.clipAction(c);});return map;},[mixer,clips]);
  const names=useMemo(()=>clips.map(c=>c.name),[clips]);
+ const headBone=useMemo(()=>{let b:THREE.Object3D|null=null;scene.traverse(o=>{if(!b&&(o as THREE.Bone).isBone&&/^(mixamorig:?)?head$/i.test(o.name))b=o;});return b as THREE.Object3D|null;},[scene]);
  const targets=useMemo(()=>({hair:new THREE.Color(colorNames[style.hairColor??"black"]??"#171513"),hairStyle:style.hair??"short"}),[style.hairColor,style.hair]);
 
  useEffect(()=>()=>{mixer.stopAllAction();mixer.uncacheRoot(scene);},[mixer,scene]);
@@ -192,6 +195,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
 
  useFrame(({clock},dt)=>{
   mixer.update(dt);
+  if(headBone){const f=FACES[style.face??"oval"]??FACES.oval!;headBone.scale.set(f[0],f[1],f[2]);}
   let action=current.current;
   if(action){
    const follow=animation==="walk"&&speedRef&&procedural.current==="none";
@@ -218,7 +222,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
   g.rotation.z=THREE.MathUtils.damp(g.rotation.z,rz,10,dt);
  });
 
- return <group scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body}><primitive object={scene}/></group>{name&&<Html position={[0,2.05,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
+ return <group scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><primitive object={scene}/></group>{name&&<Html position={[0,2.05,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {
@@ -234,4 +238,9 @@ export function PlayerAvatar3D(props:RigProps){
  useEffect(()=>{setUrl(props.url);},[props.url]);
  const fallback=<FallbackAvatar name={props.name} {...(props.selected!==undefined?{selected:props.selected}:{})} {...(props.onClick!==undefined?{onClick:props.onClick}:{})} {...(props.scale!==undefined?{scale:props.scale}:{})} {...(props.style!==undefined?{style:props.style}:{})} {...(props.gender!==undefined?{gender:props.gender}:{})}/>;
  return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url} skinTint={props.skinTint??skinColors[props.style?.skin??"brown"]??"#805239"}/></Suspense></AvatarLoadBoundary>;
+}
+
+/** Saved look of a player row as PlayerAvatar3D props (face, build, trousers and shoe colours). */
+export function lookExtras(p:any){
+ return {faceBuild:{face:p?.face_style||"oval",build:p?.build_style||"average"} as AvatarStyle,clothes:{...(p?.pants_color?{bottom:String(p.pants_color)}:{}),...(p?.shoe_color?{shoes:String(p.shoe_color)}:{})}};
 }

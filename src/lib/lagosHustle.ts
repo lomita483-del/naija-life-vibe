@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isGuest, guestHustleState } from "@/lib/guest";
 
 export type HustleBackground = "nepo_baby" | "lapo_hustler" | "japa_returnee";
 export type HustleState = {
@@ -15,8 +16,8 @@ const db:any=supabase;
 const asError=(e:any)=>e instanceof Error?e:new Error(e?.message||"Request failed.");
 
 export async function initializeLagosHustle(background:HustleBackground){const{data,error}=await db.rpc("initialize_lagos_hustle",{_background:background});if(error)throw error;return data;}
-export async function getHustleState(){const{data,error}=await db.rpc("get_lagos_hustle_state");if(error)throw error;return data as HustleState|null;}
-export async function tickHustle(){const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
+export async function getHustleState(){if(isGuest())return guestHustleState() as HustleState;const{data,error}=await db.rpc("get_lagos_hustle_state");if(error)throw error;return data as HustleState|null;}
+export async function tickHustle(){if(isGuest())return guestHustleState() as HustleState;const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
 export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
 export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
 export type CityTransportMode="flight"|"transit"|"train";

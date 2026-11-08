@@ -1,14 +1,19 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CharacterForm } from "@/components/CharacterForm";
+import { CharacterStudio } from "@/components/CharacterStudio";
 import { getCurrentUser, getMyPlayer } from "@/lib/game";
 
-export const Route = createFileRoute("/create-character")({ component: CreateCharacter });
+export const Route = createFileRoute("/create-character")({
+  validateSearch: (s: Record<string, unknown>): { guest?: number } => (s.guest ? { guest: 1 } : {}),
+  component: CreateCharacter,
+});
 
 function CreateCharacter() {
   const navigate = useNavigate();
-  const [ready, setReady] = useState(false);
+  const guest = Route.useSearch().guest === 1;
+  const [ready, setReady] = useState(guest);
   useEffect(() => {
+    if (guest) return;
     async function check() {
       try {
         const user = await getCurrentUser();
@@ -19,6 +24,6 @@ function CreateCharacter() {
       } catch { await navigate({ to: "/login" }); }
     }
     void check();
-  }, [navigate]);
-  return ready ? <CharacterForm /> : <div className="min-h-screen bg-[#070807] text-white grid place-items-center"><p className="text-sm text-white/40">Preparing character creation...</p></div>;
+  }, [navigate, guest]);
+  return ready ? <CharacterStudio guest={guest} /> : <div className="min-h-screen bg-[#070807] text-white grid place-items-center"><p className="text-sm text-white/40">Preparing character creation...</p></div>;
 }
