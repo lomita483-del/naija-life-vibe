@@ -163,11 +163,10 @@ function Placed({ url, x, z, yaw, fit, label, fallback }: { url: string; x: numb
   </group>;
 }
 export function MichaelGlbBuildings() {
-  const hos = getMichaelLandmark("michael-hospital"), apt = getMichaelLandmark("michael-apartments");
+  const apt = getMichaelLandmark("michael-apartments");
   const homes = useMemo(() => michaelStarterHomes(), []);
   const estate = useMemo(() => michaelEstateHomes(), []);
   return <group>
-    {hos && <Placed url={GLB_BUILDINGS.hospital} x={hos.bx} z={hos.bz} yaw={hos.yaw} fit={{ z: hos.bd * 0.92 }} label="hospital" fallback={null} />}
     {apt && <Placed url={GLB_BUILDINGS.apartment} x={apt.bx} z={apt.bz} yaw={apt.yaw} fit={{ y: 30 }} label="apartments" fallback={null} />}
     {homes.map((h, i) => <Placed key={"r" + i} url={h.kind === "a" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="residential house"
       fallback={<PlaceholderHouse w={h.w} h={4} roof="#4f9d86" wall="#e7d9bd" />} />)}

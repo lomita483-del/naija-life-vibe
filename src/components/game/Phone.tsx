@@ -31,7 +31,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"achievements",label:"Achievements",icon:<Trophy size={26}/>,grad:"from-yellow-400 to-amber-600"},
   {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
 ];
-const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Danfo",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
+const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Bus",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
 const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
 
 function useClock(){const[now,setNow]=useState(new Date());useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),15000);return()=>window.clearInterval(t);},[]);return now;}

@@ -99,7 +99,7 @@ function faceAngle(g:THREE.Object3D,target:number,dt:number,rate=10){
 }
 const RIDE_LOOK:Record<string,{file:CarFile;color:string;scale:number}>={
  danfo:{file:"Taxi",color:"#f2c431",scale:.95},
- uber:{file:"NormalCar1",color:"#1f2933",scale:.9},
+ uber:{file:"Taxi",color:"#f2c431",scale:.95},
  indrive:{file:"SportsCar2",color:"#2e9e5b",scale:.9},
  suv:{file:"SUV",color:"#3b4a5a",scale:.95},
 };
@@ -195,7 +195,7 @@ function Traffic({lite=false}:{lite?:boolean}){
   for(const c of sim.cars){const g=refs.current[c.id];if(!g)continue;const p=sim.pose(c);g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;}
  });
  const fileOf=(c:Car):CarFile|null=>lite?null:c.kind==="danfo"?"Taxi":c.kind==="suv"?"SUV":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]??null:null;
- return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}><Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={c.kind==="danfo"?.95:.9}/></group>)}</group>;
+ return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}>{c.kind==="danfo"?<GlbBoundary fallback={<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.95}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:8}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.9}/>}</group>)}</group>;
 }
 const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"] as [string,...string[]];
 const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"] as [string,...string[]];
@@ -361,7 +361,7 @@ type TVeh={kind:"obj"|"glb";file?:CarFile;url?:string;len:number;flip?:boolean;s
 const GLB_VEHICLES:Record<string,TVeh>={
  police:{kind:"glb",url:"/models/vehicles/police.glb",len:4.6,speed:1.25},
  jeep:{kind:"glb",url:"/models/vehicles/jeep.glb",len:4.5,speed:1},
- convertible:{kind:"glb",url:"/models/vehicles/convertible.glb",len:4.7,flip:true,speed:1.1},
+ convertible:{kind:"glb",url:"/models/vehicles/convertible.glb",len:4.7,speed:1.1},
  bus:{kind:"glb",url:"/models/vehicles/bus.glb",len:11,speed:.8},
  moto:{kind:"glb",url:"/models/vehicles/motorcycle.glb",len:2.1,flip:true,speed:1.2},
 };
@@ -513,13 +513,13 @@ function MichaelRoadsideTrees({lite}:{lite:boolean}){
   const out:{x:number;z:number;s:number;palm:boolean}[]=[];let n=0;
   MC_ROADS.forEach(r=>{
    if(r.kind==="pier")return;
-   let acc=6;const gap=lite?44:24;
+   let acc=6;const gap=lite?90:46;
    for(let i=1;i<r.pts.length;i++){
     const a=r.pts[i-1]!,b=r.pts[i]!,seg=Math.hypot(b[0]-a[0],b[1]-a[1]);if(seg<1e-3)continue;
     const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+3.2;
     while(acc<seg){
      const t=acc/seg,j=(Math.sin(n*12.9898)*43758.5453)%1,x=a[0]+(b[0]-a[0])*t+hz*off,z=a[1]+(b[1]-a[1])*t-hx*off;n++;
-     if(michaelTerrain(x,z)===1&&michaelRoadClearance(x,z)>2.2&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
+     if(michaelTerrain(x,z)===1&&!(x>-212&&x<-100&&z>-50&&z<50)&&!(x>-132&&x<-54&&z>162&&z<210)&&michaelRoadClearance(x,z)>2.6&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
      acc+=gap*(.85+Math.abs(j)*.3);
     }
     acc-=seg;
@@ -580,6 +580,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(settled).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
  const prevDriving=useRef(false);
  const stand=(x:number,z:number,pad:number)=>cityId==="michael_city"?michaelCanStand(x,z,pad):canStand(x,z,pad);
+ playerPos.stand=stand;
  useFrame(({clock},dt)=>{
   const p=person.current,c=car.current,oc=ownCar.current;if(!p||!c||!oc)return;
   dt=Math.min(dt,.05);
@@ -635,10 +636,12 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   }
   oc.visible=false;p.visible=true;
   if(viewMode==="ground"){
-   const sp=moveInput.fwd!==0?(moveInput.fwd>0?(moveInput.run?5.2:2.8):1.4):0;
-   me.yaw-=moveInput.turn*dt*2.4*(moveInput.fwd===0?.9:1);
+   // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
+   const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
+   const sp=mag>.12?(moveInput.run?5.2:2.8)*Math.min(1,.45+mag*.7):0;
+   if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-13*dt));}
    if(sp>0){
-    const step=sp*Math.sign(moveInput.fwd)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
+    const step=sp*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
     if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}
     else if(stand(me.x+dx,me.z,.5))me.x+=dx;
     else if(stand(me.x,me.z+dz,.5))me.z+=dz;
@@ -659,7 +662,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
  });
  return <>
-  <group ref={car} visible={false}><Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/></group>
+  <group ref={car} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
   <group ref={ownCar} visible={false}><Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/></group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
    <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(animation||"idle"))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} scale={.8}/>
@@ -670,6 +673,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
 function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject<ControlsRef|null>}){
  const{camera,gl}=useThree();
  const st=useRef({yaw:0,prev:"sky" as "ground"|"sky",snap:true});
+ const last=useRef<{x:number;z:number}|null>(null);
  // drag to look around the character, pinch / wheel to zoom (ground view only; the map view has OrbitControls)
  useEffect(()=>{if(mode!=="ground")return;resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit);},[mode,gl]);
  useFrame((_,dt)=>{
@@ -679,14 +683,16 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
    if(c)c.enabled=false;
    const car=playerPos.inCar,z=camOrbit.zoom,back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z,lookH=car?1.1:1.55;
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
-   const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
-   r.yaw+=diff*(1-Math.exp(-(car?4:5.5)*dt));
-   // when you let go and walk forward the camera swings back behind the character
-   if(!camOrbit.dragging&&Math.abs(moveInput.fwd)>.1)camOrbit.yaw*=Math.exp(-1.8*dt);
-   const ay=r.yaw+camOrbit.yaw;
-   const y=playerPos.y??0,tx=playerPos.x-Math.sin(ay)*back,tz=playerPos.z-Math.cos(ay)*back;
+   if(car){const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;r.yaw+=diff*(1-Math.exp(-4*dt));
+    // when you let go and drive forward the camera swings back behind the car
+    if(!camOrbit.dragging&&Math.abs(moveInput.fwd)>.1)camOrbit.yaw*=Math.exp(-1.8*dt);}
+   // on foot the camera stays where you put it (drag to look around), so the stick never fights the camera
+   const ay=r.yaw+camOrbit.yaw;playerPos.camYaw=ay;
+   const y=playerPos.y??0;let tx=playerPos.x-Math.sin(ay)*back,tz=playerPos.z-Math.cos(ay)*back,hh=h;
+   // never let walls or buildings sit between the camera and the character: pull the camera in
+   if(!car&&playerPos.stand){let tt=1;while(tt>.28&&!playerPos.stand(playerPos.x+(tx-playerPos.x)*tt,playerPos.z+(tz-playerPos.z)*tt,.2))tt-=.08;if(tt<1){tx=playerPos.x+(tx-playerPos.x)*tt;tz=playerPos.z+(tz-playerPos.z)*tt;hh=h+(1-tt)*2.2;}}
    const k=r.prev!=="ground"?1:1-Math.exp(-14*dt);
-   camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+h-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
+   camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+hh-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
    const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
    camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6);
    const fov=car?62:58;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
@@ -698,6 +704,9 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
     if(c){c.target.set(playerPos.x,0,playerPos.z);c.enabled=true;c.update();}
    }
    if(c)c.enabled=true;
+   // map view: keep following the player / the ride as it moves, whatever the zoom or angle
+   if(c&&r.prev!=="ground"){if(last.current){const dx=playerPos.x-last.current.x,dz=playerPos.z-last.current.z;if(Math.abs(dx)+Math.abs(dz)>.001&&Math.abs(dx)+Math.abs(dz)<40){camera.position.x+=dx;camera.position.z+=dz;c.target.x+=dx;c.target.z+=dz;c.update();}}}
+   last.current={x:playerPos.x,z:playerPos.z};
   }
   r.prev=mode;
  });

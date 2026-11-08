@@ -303,6 +303,7 @@ function lowWall(f: Fr, gap = 5, col = "#cfc7b6") {
   f.box(-gap / 2, z, .5, 1.5, .5, "#a89e86"); f.box(gap / 2, z, .5, 1.5, .5, "#a89e86");
 }
 function trees(f: Fr, n = 6) {
+  n = Math.ceil(n / 2);
   for (let i = 0; i < n; i++) { const lx = (rnd(f.l.slug + "x" + i) - .5) * (f.sw - 3), lz = -f.sd / 2 + 1.5 + rnd(f.l.slug + "z" + i) * Math.max(2, f.zc + f.bd / 2 + f.sd / 2 - f.bd - 1); if (Math.abs(lx) < f.bw / 2 + .8 && Math.abs(lz - f.zc) < f.bd / 2 + .8) continue; f.tree(lx, lz, .8 + rnd(f.l.slug + "s" + i) * .4); }
 }
 
@@ -395,11 +396,16 @@ function building(l: MichaelLandmark) {
       lowWall(f, 8, "#d8d2c0"); trees(f, 5); break;
     }
     case "hospital": {
-      // the building itself is the imported hospital model (drawn live in the scene); the ground, drive and emergency bay stay baked
-      lot(f, "#c4c8c8"); f.slab(0, f.sd / 2 - 4.5, f.sw * .7, 3, "#b9bcbc", PAVE + .01);
-      f.box(-f.sw * .3, f.sd / 2 - 6.2, 7, .4, 3.4, "#d4504a", 3.2); f.cyl(-f.sw * .3 - 3.2, f.sd / 2 - 6.2, .12, .12, 3.2, "#f4f4ef", 0, 6); f.cyl(-f.sw * .3 + 3.2, f.sd / 2 - 6.2, .12, .12, 3.2, "#f4f4ef", 0, 6);
+      lot(f, "#c4c8c8"); const w = f.bw, d = f.bd;
+      f.box(0, f.zc - d * .1, w * .5, 17, d * .7, "#eef2f1", 0, "#cfd8d8"); f.win(0, f.zc - d * .1, w * .5, d * .7, 7, 0, false, false);
+      f.box(-w * .36, f.zc + d * .12, w * .3, 11, d * .5, "#e3e9e8", 0, "#c4cfcf"); f.win(-w * .36, f.zc + d * .12, w * .3, d * .5, 4, 0, false, false);
+      f.box(w * .36, f.zc + d * .12, w * .3, 11, d * .5, "#e3e9e8", 0, "#c4cfcf"); f.win(w * .36, f.zc + d * .12, w * .3, d * .5, 4, 0, false, false);
+      f.box(0, f.zc + d * .45, w * .36, 4.4, 3.4, "#e7ecec", 0, "#a9b3b3"); f.win(0, f.zc + d * .45, w * .36, 3.4, 2, 0, true, false);
+      f.box(0, f.zc + d * .45 + 3.2, w * .5, .3, 5, "#d4504a", 3.3);                              // emergency canopy
+      f.box(0, f.zc - d * .1 + d * .35 + .1, 1.3, 4, .2, "#d63a3a", 9); f.box(0, f.zc - d * .1 + d * .35 + .1, 4, 1.3, .2, "#d63a3a", 10.4);
+      f.cyl(0, f.zc - d * .1, 3.4, 3.4, .15, "#e6e8e6", 17, 16); f.box(0, f.zc - d * .1, 2, .06, .5, "#d63a3a", 17.2);
       f.car(-f.sw * .25, f.sd / 2 - 3.2, Math.PI / 2, "#f4f4ef", "#d63a3a"); f.car(f.sw * .25, f.sd / 2 - 3.2, Math.PI / 2, "#d9dddf");
-      lowWall(f, 8, "#d9dedd"); trees(f, 5); break;
+      lowWall(f, 8, "#d9dedd"); trees(f, 4); break;
     }
     case "apartments": {
       lot(f, "#b9b9b0"); f.slab(0, f.sd / 2 - 3.6, f.sw * .8, 2.4, "#c9c9c0", PAVE + .01);
@@ -769,14 +775,14 @@ function island(f: Fr) {
   f.box(0, -d * .1, 4.4, 2.6, 4.4, "#e8e0cc", 0, "#7b4d2e");  // gazebo/picnic hut
 }
 /** A straight low fence along x (horizontal) or z (vertical) between two points with optional gate gaps [centre, width]. */
-function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [number, number][] = [], col = "#e8e2d2") {
+function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [number, number][] = [], col = "#df6a55") {
   const horiz = Math.abs(bz - az) < .01, a0 = horiz ? Math.min(ax, bx) : Math.min(az, bz), a1 = horiz ? Math.max(ax, bx) : Math.max(az, bz);
   const fixed = horiz ? az : ax, gs = gaps.map(([c, w]) => [c - w / 2, c + w / 2] as [number, number]).sort((p, q) => p[0] - q[0]);
   let cur = a0;
-  const seg = (u0: number, u1: number) => { if (u1 - u0 < .05) return; const m = (u0 + u1) / 2, l = u1 - u0; if (horiz) f.box(m, fixed, l, .95, .14, col, 0); else f.box(fixed, m, .14, .95, l, col, 0); };
+  const seg = (u0: number, u1: number) => { if (u1 - u0 < .05) return; const m = (u0 + u1) / 2, l = u1 - u0; if (horiz) f.box(m, fixed, l, .8, .14, col, 0, "#8f919a"); else f.box(fixed, m, .14, .8, l, col, 0, "#8f919a"); };
   for (const [g0, g1] of gs) { seg(cur, Math.max(cur, g0)); cur = Math.max(cur, g1); }
   seg(cur, a1);
-  for (const u of [a0, a1, ...gs.flat()]) { if (horiz) f.box(u, fixed, .3, 1.25, .3, "#a89e86", 0); else f.box(fixed, u, .3, 1.25, .3, "#a89e86", 0); }
+  for (const u of [a0, a1, ...gs.flat()]) { if (horiz) f.box(u, fixed, .3, 1.25, .3, "#8f919a", 0); else f.box(fixed, u, .3, 1.05, .3, "#8f919a", 0); }
 }
 function estates(f: Fr) {
   const ox = f.l.cx, oz = f.l.cz, G = ESTATE_GRID;
@@ -796,6 +802,11 @@ function estates(f: Fr) {
       fenceRun(f, X(h.x0), Z(h.z0), X(h.x1), Z(h.z0));
       if (i % G.rows === G.rows - 1) fenceRun(f, X(h.x0), Z(h.z1), X(h.x1), Z(h.z1));
       fenceRun(f, X(roadX), Z(h.z0), X(roadX), Z(h.z1), [[gz, 1.6], [dz, 2.8]]);
+      // yard: patio beside the door, hedge along the back fence, flower beds and a mailbox
+      f.slab(X(h.x + h.face * 4.6), Z(gz - 3.1), 2.2, 2.2, "#cfc7b5", PAVE);
+      f.box(X(backX + h.face * .7), Z((h.z0 + h.z1) / 2), .9, .7, h.z1 - h.z0 - 2.4, "#3f7d3f", 0);
+      for (const sz of [-1, 1]) { f.box(X(roadX - h.face * .9), Z(gz + sz * 1.5), .7, .35, 1.2, "#5b4636", 0); f.box(X(roadX - h.face * .9), Z(gz + sz * 1.5), .5, .55, .9, i % 2 ? "#e0a3c4" : "#f2c14e", .35); }
+      f.box(X(roadX - h.face * .5), Z(gz - 1.3), .3, 1, .3, "#4a525a", 0); f.box(X(roadX - h.face * .5), Z(gz - 1.3), .45, .3, .3, "#c0392b", 1);
       // little gate leaves
       f.box(X(roadX), Z(gz), .08, .9, 1.4, "#3b4a55", 0); f.box(X(roadX), Z(dz), .08, .8, 2.6, "#4a525a", 0);
       // walkway gate -> door, driveway gate -> garage side, both reaching the pavement
@@ -803,7 +814,7 @@ function estates(f: Fr) {
       f.slab(X(mid), Z(gz), Math.abs(roadX - frontX) + .2, 1.4, "#e1dbc9", PAVE);
       f.slab(X(h.x + h.face * 2), Z(dz), Math.abs(roadX - (h.x + h.face * 2)) + .2, 2.5, "#8d8f92", PAVE);
       f.slab(X(roadX + h.face * 1), Z(gz), 2, 1.4, "#e1dbc9", PAVE); f.slab(X(roadX + h.face * 1), Z(dz), 2, 2.5, "#8d8f92", PAVE);
-      f.tree(X(h.x - h.face * 0), Z(h.z0 + 1.6), .7); f.tree(X(roadX - h.face * 1.8), Z(h.z0 + 1.2), .6);
+      if (i % 2 === 0) f.tree(X(backX + h.face * 1.8), Z(h.z0 + 2.2), .6);
     });
     void zEnd;
   } else {
@@ -817,7 +828,7 @@ function estates(f: Fr) {
       f.slab(X(h.x), Z(mid), 1.3, Math.abs(edgeZ - frontZ) + .2, "#e1dbc9", PAVE);
       f.slab(X(h.x + 4.6), Z((h.z + edgeZ) / 2), 2.4, Math.abs(edgeZ - h.z) + .2, "#8d8f92", PAVE);
       f.slab(X(h.x), Z(h.z), 8.6, 8.6, "#7fae60", GROUND + .03);
-      f.tree(X(h.x - 3.2), Z(h.z - dir * 3.4), .7);
+      if (i % 2 === 0) f.tree(X(h.x - 4.4), Z(h.z - dir * 3.9), .6);
     });
   }
 }

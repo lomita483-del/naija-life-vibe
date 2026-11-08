@@ -246,7 +246,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       <b className="block text-[11px] font-black tracking-wider">{cityId==="michael_city"?"MICHAEL CITY":cityId==="downtown"?"DOWNTOWN CITY":"OASIS CITY"}</b>
       <span className="text-[8px] font-semibold text-amber-200">Live · Work · Play · Thrive</span>
     </div>}
-    {!immersive && <div className={"absolute left-1/2 z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto pb-1 "+(embedded?"top-[64px]":"top-[74px]")}>
+    {!immersive && <div className={"absolute left-1/2 z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto overscroll-x-contain touch-pan-x pointer-events-auto pb-1 [-webkit-overflow-scrolling:touch] "+(embedded?"top-[64px]":"top-[74px]")}>
       {regions.map((item)=>(
         <button key={item} type="button" onClick={()=>selectRegion(item)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg backdrop-blur-xl ${region===item?"border-[#1d3935]/10 bg-white/90 text-[#1d3935]":"border-white/30 bg-black/20 text-white/80"}`}>
           {item}
@@ -254,7 +254,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       ))}
     </div>}
 
-    {(!immersive || mode==="ground") && <div className={"pointer-events-none absolute left-4 z-50 sm:left-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
+    {(!immersive || mode==="ground") && <div className={"pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <div className="pointer-events-auto">{mode==="ground"?<Joystick/>:<DPad onMove={nudge}/>}</div>
     </div>}
 
@@ -297,7 +297,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
         </div>
 
         {!atSelected&&<div className="mb-2 grid grid-cols-4 gap-1.5">
-          {([["danfo","Danfo",Bus],["uber","Uber",CarFront],["indrive","InDrive",CarFront],["suv","SUV",CarFront]] as const).map(([mode,label,Icon])=><button key={mode} type="button" onClick={()=>setRideMode(mode)} className={`rounded-lg border px-2 py-2 text-[10px] font-black ${rideMode===mode?"border-emerald-700 bg-emerald-800 text-white":"border-[#1d3935]/10 bg-[#edf3f1] text-[#1d3935]"}`}><Icon size={14} className="mx-auto mb-1"/>{label}</button>)}
+          {([["danfo","Bus",Bus],["uber","Uber",CarFront],["indrive","InDrive",CarFront],["suv","SUV",CarFront]] as const).map(([mode,label,Icon])=><button key={mode} type="button" onClick={()=>setRideMode(mode)} className={`rounded-lg border px-2 py-2 text-[10px] font-black ${rideMode===mode?"border-emerald-700 bg-emerald-800 text-white":"border-[#1d3935]/10 bg-[#edf3f1] text-[#1d3935]"}`}><Icon size={14} className="mx-auto mb-1"/>{label}</button>)}
         </div>}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen || !selected} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
@@ -310,7 +310,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </div>
     </div>}
 
-    {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[30vh] w-48 overflow-hidden rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[236px]":"top-[246px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
+    {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[30vh] w-48 overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[236px]":"top-[246px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
     {profile && <div className="absolute inset-0 z-[80] grid place-items-center bg-black/55 p-4" onClick={()=>setProfile(null)}><section onClick={e=>e.stopPropagation()} className="w-full max-w-xs rounded-3xl border border-white/15 bg-[#10231e] p-5 text-white shadow-2xl"><button onClick={()=>setProfile(null)} className="float-right rounded-full bg-white/10 px-2 py-1 text-xs">✕</button><div className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-emerald-300/15 text-2xl">👤</div><h3 className="text-lg font-black">{profile.display_name||profile.username}</h3><p className="text-xs text-white/50">@{profile.username}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Housing tier</span><b className="mt-1 block">{profile.housing_tier??1}</b></div><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Status</span><b className="mt-1 block">{profile.online?"Online":"Offline"}</b></div><div className="col-span-2 rounded-xl bg-white/5 p-3"><span className="text-white/40">Title</span><b className="mt-1 block">{profile.title||"Lagos resident"}</b></div></div></section></div>}
   </div>;
