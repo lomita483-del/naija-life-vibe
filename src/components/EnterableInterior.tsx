@@ -52,6 +52,7 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
   const heading=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=(kind==="football"?7:4.4)*z*Math.cos(camOrbit.pitch*.7),h=(kind==="football"?3.6:2.3)*z+Math.sin(camOrbit.pitch)*4.5*z;
   let cx=tgt.current.x-Math.sin(heading)*back,cz=tgt.current.z-Math.cos(heading)*back;
   if(kind!=="football"){cx=Math.max(-bnd[0],Math.min(bnd[0],cx));cz=Math.max(bnd[1],Math.min(bnd[2],cz));}
+  if(activeBlocked){let tt=1;while(tt>.3&&activeBlocked(tgt.current.x+(cx-tgt.current.x)*tt,tgt.current.z+(cz-tgt.current.z)*tt))tt-=.08;if(tt<1){cx=tgt.current.x+(cx-tgt.current.x)*tt;cz=tgt.current.z+(cz-tgt.current.z)*tt;}}
   camera.position.set(cx,h,cz);
   camera.lookAt(tgt.current.x+Math.sin(heading)*1.6,1.35,tgt.current.z+Math.cos(heading)*1.6);
   const cam=camera as THREE.PerspectiveCamera;if(Math.abs(cam.fov-58)>.1){cam.fov=58;cam.updateProjectionMatrix();}
