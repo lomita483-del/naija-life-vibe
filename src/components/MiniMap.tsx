@@ -96,10 +96,12 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
 
 function fmtEta(s:number){const m=Math.max(1,Math.round(s/60*10)/10);return s<60?`${Math.round(s)}s`:`${m<10?m.toFixed(1).replace(".0",""):Math.round(m)} min`;}
 
+import { teleportTo, useGameAdmin } from "@/lib/adminTools";
 export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode,onSelect,onBook,embedded}:{
   locations:Location[];currentId:string|null;selectedId:string|null;busy:boolean;rideMode:RideMode;
   onRideMode:(m:RideMode)=>void;onSelect:(l:Location)=>void;onBook:(l:Location,m:RideMode)=>void;embedded?:boolean;
 }){
+ const isAdm=useGameAdmin();const[tapSpot,setTapSpot]=useState<[number,number]|null>(null);
   const[open,setOpen]=useState(false);
   const[query,setQuery]=useState("");
   const small=useRef<HTMLCanvasElement>(null),big=useRef<HTMLCanvasElement>(null);
@@ -169,7 +171,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
         <canvas ref={big} className="block h-full w-full"
           onPointerDown={e=>{(e.target as HTMLElement).setPointerCapture(e.pointerId);drag.current={x:e.clientX,z:e.clientY,cx:viewRef.current.cx,cz:viewRef.current.cz,moved:false};}}
           onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dz=e.clientY-d.z;if(Math.abs(dx)+Math.abs(dz)>5)d.moved=true;if(d.moved)setView(v=>({...v,cx:d.cx-dx/v.scale,cz:d.cz-dz/v.scale}));}}
-          onPointerUp={e=>{const d=drag.current;drag.current=null;if(!d||d.moved)return;const[x,z]=toWorld(e);let best:Location|null=null,bd=(16/viewRef.current.scale)**2;for(const{l,p}of live.current.pins){const dd=(p[0]-x)**2+(p[1]-z)**2;if(dd<bd){bd=dd;best=l;}}if(best)onSelect(best);}}/>
+          onPointerUp={e=>{const d=drag.current;drag.current=null;if(!d||d.moved)return;const[x,z]=toWorld(e);let best:Location|null=null,bd=(16/viewRef.current.scale)**2;for(const{l,p}of live.current.pins){const dd=(p[0]-x)**2+(p[1]-z)**2;if(dd<bd){bd=dd;best=l;}}if(best){onSelect(best);setTapSpot(null);}else if(isAdm)setTapSpot([x,z]);}}/>
         <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-full bg-white/95 text-[#1d3935] shadow-xl">
           <button type="button" aria-label="Zoom in" onClick={()=>zoomBy(1.3)} className="h-10 w-10 text-xl font-black">+</button>
           <button type="button" aria-label="Zoom out" onClick={()=>zoomBy(1/1.3)} className="h-10 w-10 border-t border-black/10 text-xl font-black">−</button>
@@ -180,7 +182,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
         </div>
       </div>
 
-      <div className="max-h-[52vh] overflow-y-auto rounded-t-3xl bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-[#162b29]">
+      <div className="max-h-[52vh] min-h-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-[#162b29]">
         {selected?<>
           <div className="mb-2 flex items-start gap-2">
             <div className="min-w-0 flex-1"><h3 className="truncate text-base font-black">{selected.name}</h3><p className="line-clamp-1 text-xs text-[#1d3935]/60">{selected.description||"Tap Book to ride there."}</p></div>
@@ -195,8 +197,10 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
             </button>
             <p className="text-center text-[10px] text-[#1d3935]/50">Fare is charged when the ride is confirmed.</p>
           </>}
+          {isAdm&&<button type="button" onClick={()=>{const p=locationPoint(selected);teleportTo(p[0],p[1]);setOpen(false);}} className="mt-1 w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-black">🛡️ Admin: teleport to {selected.name}</button>}
           <div className="my-3 border-t border-black/10"/>
         </>:<p className="mb-2 text-xs font-bold text-[#1d3935]/60">Tap a dot on the map, or pick a place below.</p>}
+        {isAdm&&tapSpot&&<button type="button" onClick={()=>{teleportTo(tapSpot[0],tapSpot[1]);setOpen(false);setTapSpot(null);}} className="mb-2 w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-black">🛡️ Admin: teleport to the spot you tapped</button>}
         <label className="mb-2 flex items-center gap-2 rounded-xl bg-[#edf3f1] px-3 py-2"><Search size={15} className="text-[#1d3935]/50"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search places" className="w-full bg-transparent text-sm outline-none"/></label>
         <div className="grid grid-cols-2 gap-1.5">
           {shown.map(l=><button key={String(l.id)} type="button" onClick={()=>{onSelect(l);const p=locationPoint(l);setView(v=>({...v,cx:p[0],cz:p[1]}));}} className={"truncate rounded-lg border px-2.5 py-2 text-left text-xs font-bold "+(String(l.id)===selectedId?"border-[#e2574c] bg-[#fdecea]":"border-[#1d3935]/10 bg-white")}>{String(l.id)===currentId?"📍 ":""}{l.name}</button>)}

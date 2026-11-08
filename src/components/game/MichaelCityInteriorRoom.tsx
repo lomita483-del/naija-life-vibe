@@ -262,7 +262,7 @@ export function MichaelCityInteriorRoom({ location, onFloorClick }: { location: 
   const floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z);
   if (L.glb) return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .01, 0]} onClick={floor}><planeGeometry args={[L.glb.w, L.glb.d]} /><meshBasicMaterial transparent opacity={0} /></mesh>
-    <Suspense fallback={null}><GlbModel url={L.glb.url} fit={{ z: L.glb.fit }} yStretch={.55} /></Suspense>
+    <Suspense fallback={null}><GlbModel url={L.glb.url} fit={{ z: L.glb.fit }} yStretch={.55} hideTop /></Suspense>
     <mesh position={[0, .02, L.glb.d / 2 - .3]}><boxGeometry args={[2.4, .05, .35]} /><meshStandardMaterial color="#d6b76e" /></mesh>
     <pointLight position={[0, 4, 0]} intensity={40} distance={20} />
   </>;

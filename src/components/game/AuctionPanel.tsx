@@ -22,7 +22,7 @@ export function AuctionPanel({ office, onSwitch, onClose, onChanged }: { office:
     try { const r = await fn(); toast.success(r.message); onChanged?.(); await after(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(""); }
   };
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-3 sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-3 sm:items-center" onClick={onClose}>
       <div className="max-h-[88vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-amber-300/25 bg-[#14110a] p-4 text-white shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between"><h2 className="text-sm font-black text-amber-200">{TITLE[office]}</h2>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full bg-white/10"><X size={16} /></button></div>

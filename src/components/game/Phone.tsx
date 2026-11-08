@@ -372,9 +372,15 @@ function ContactsApp({nearby,onPay}:{nearby:NearbyPlayer[];onPay:(p:NearbyPlayer
 }
 
 function AdminApp({onDone}:{onDone:()=>void}){
+  const[tab,setTab]=useState<"live"|"console">("live");
   const[rows,setRows]=useState<MapMark[]>([]);
   useEffect(()=>{void fetchMarks(new Date(Date.now()-3600_000).toISOString()).then(r=>setRows([...r].reverse())).catch(()=>setRows([]));},[]);
+  if(tab==="console")return <div className="flex h-[68vh] flex-col">
+    <div className="flex gap-2 p-2"><button type="button" onClick={()=>setTab("live")} className="rounded-lg bg-black/10 px-3 py-1.5 text-xs font-bold">← Live tools</button><a href="/admin" target="_blank" rel="noreferrer" className="ml-auto rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white">Open full page</a></div>
+    <iframe title="Admin console" src="/admin" className="min-h-0 w-full flex-1 border-0 bg-[#050706]"/>
+  </div>;
   return <div className="space-y-3 p-3">
+    <button type="button" onClick={()=>setTab("console")} className="w-full rounded-2xl bg-[#050706] px-4 py-4 text-left text-white shadow"><div className="text-sm font-black">🛡️ Admin Console</div><div className="text-[11px] text-white/60">Players, economy, housing, city, police, jobs, announcements, audit log and everything else.</div></button>
     <div className="rounded-2xl bg-amber-100 p-3 text-xs text-amber-950"><b>Admin tools.</b> While playing, tap the 🛡️ button on the right of the screen for Fly, Levitate and Speed (for you or a chosen player). Spots players mark on the map pop up with a 5-second countdown and teleport you automatically.</div>
     <b className="text-xs">Spots marked in the last hour</b>
     {rows.length===0&&<div className="text-xs text-black/50">No marked spots yet.</div>}

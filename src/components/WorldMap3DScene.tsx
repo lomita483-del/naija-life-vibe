@@ -666,7 +666,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    me.yaw=p.rotation.y;
   }
   lastIdle.current=[me.x,me.z];
-  playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
+  playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y+liftRef.current:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
  });
  return <>
   <group ref={car} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
