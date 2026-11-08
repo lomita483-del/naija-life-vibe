@@ -162,7 +162,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
       <span className="absolute bottom-1 left-1 rounded-full bg-black/55 px-2 py-0.5 text-[9px] font-black text-white">MAP · tap</span>
     </button>
 
-    {open&&<div className="fixed inset-0 z-[90] flex flex-col bg-[#10231e] text-white">
+    {open&&<div className="fixed inset-0 z-[140] flex flex-col bg-[#10231e] text-white">
       <div className="flex items-center gap-2 px-4 pb-2 pt-[calc(.75rem+env(safe-area-inset-top))]">
         <MapPin size={18} className="text-emerald-400"/><h2 className="flex-1 text-base font-black">{cityId==="michael_city"?"MICHAEL CITY map":"OASIS CITY map"} · pick a destination</h2>
         <button type="button" aria-label="Close map" onClick={()=>setOpen(false)} className="rounded-full bg-white/10 p-2"><X size={18}/></button>

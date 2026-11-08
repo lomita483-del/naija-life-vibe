@@ -18,6 +18,8 @@ function AdminTools({ myPlayerId }: { myPlayerId: string }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ id: string; name: string; username: string }[]>([]);
   const [boost, setB] = useState<Boost>({ fly: false, levitate: false, speed: 1 });
+  const [eagle, setEagle] = useState(0);
+  useEffect(() => { playerPos.eagle = eagle; return () => { playerPos.eagle = 0; }; }, [eagle]);
   const [mark, setMark] = useState<MapMark | null>(null);
   const [left, setLeft] = useState(5);
   const since = useRef(new Date().toISOString());
@@ -77,6 +79,8 @@ function AdminTools({ myPlayerId }: { myPlayerId: string }) {
       {target && <button type="button" onClick={() => setTarget(null)} className="text-left text-[10px] text-white/60 underline">Back to me</button>}
       <button type="button" className={btn(boost.fly)} onClick={() => void apply({ ...boost, fly: !boost.fly })}>🕊️ Fly</button>
       <button type="button" className={btn(boost.levitate)} onClick={() => void apply({ ...boost, levitate: !boost.levitate })}>🎈 Levitate</button>
+      {boost.fly && !target && <div className="flex items-center gap-1"><button type="button" className={btn(eagle > 0)} onClick={() => setEagle(e => e > 0 ? 0 : 60)}>🦅 Eagle eyes</button>
+        {eagle > 0 && <><button type="button" className={btn(false)} onClick={() => setEagle(e => Math.max(15, e * 0.75))}>＋</button><button type="button" className={btn(false)} onClick={() => setEagle(e => Math.min(400, e * 1.35))}>－</button></>}</div>}
       <button type="button" className={btn(boost.speed > 1)} onClick={() => void apply({ ...boost, speed: boost.speed >= 4 ? 1 : boost.speed + 1 })}>⚡ Speed ×{boost.speed}</button>
     </div>}
     {mark && <div className="fixed left-1/2 top-24 z-[260] w-[min(320px,92vw)] -translate-x-1/2 rounded-2xl border border-amber-300/40 bg-black/90 p-4 text-center text-white shadow-2xl">
