@@ -9,6 +9,8 @@ import { getLagosBillboards, travelHustle, getNearbyPlayers, arriveAtPlayerJob, 
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { markSpot } from "@/lib/adminTools";
+import { nearestDoor as nearestUnitDoor, unitInvite, unitLocation, type UnitDoor } from "@/lib/units";
+import { UnitPanel } from "@/components/game/UnitPanel";
 import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
 import { isLiteGraphics } from "@/lib/graphics";
 import { MiniMap } from "@/components/MiniMap";
@@ -78,6 +80,10 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
   const [moving,setMoving]=useState(false);
   const [interiorOpen,setInteriorOpen]=useState(false);
+  const [doorNear,setDoorNear]=useState<UnitDoor|null>(null);
+  const [doorPanel,setDoorPanel]=useState<UnitDoor|null>(null);
+  const [inviteOpen,setInviteOpen]=useState(false);
+  const [inviteName,setInviteName]=useState("");
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
   const [traveling,setTraveling]=useState(false);
   const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv"|"walk"|"car">("danfo");
@@ -143,6 +149,15 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     return()=>{window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);moveInput.fwd=0;moveInput.turn=0;moveInput.run=false;};
   },[mode,interiorOpen]);
   useEffect(()=>{moveInput.run=running;},[running]);
+  // house front doors in Michael City (estate + residential): show an Enter button when standing at one
+  useEffect(()=>{
+    if(mode!=="ground"||interiorOpen){setDoorNear(null);return;}
+    const t=window.setInterval(()=>{
+      const d=playerPos.city==="michael_city"&&!playerPos.inCar?nearestUnitDoor(playerPos.x,playerPos.z,5.2):null;
+      setDoorNear(prev=>prev?.code===d?.code?prev:d);
+    },350);
+    return()=>window.clearInterval(t);
+  },[mode,interiorOpen]);
   // which building door (if any) is within reach
   const doors=useMemo(()=>cityLocations.map(l=>({id:String(l.id),p:locationPoint(l) as [number,number]})),[cityLocations]);
   useEffect(()=>{
@@ -312,6 +327,10 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[30vh] w-48 overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[236px]":"top-[246px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
+    {doorNear&&!doorPanel&&!interiorOpen&&mode==="ground"&&<button type="button" onClick={()=>setDoorPanel(doorNear)} className="absolute bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black shadow-xl">🚪 Enter {doorNear.label}</button>}
+    {doorPanel&&<UnitPanel code={doorPanel.code} label={doorPanel.label} onClose={()=>setDoorPanel(null)} onEnter={slot=>{setInteriorLocation(unitLocation(doorPanel.code,slot,doorPanel.label) as unknown as Location);setInteriorOpen(true);setInviteOpen(false);setDoorPanel(null);}}/>}
+    {interiorOpen&&String((interiorLocation as any)?.slug??"").startsWith("unit-")&&<button type="button" onClick={()=>setInviteOpen(o=>!o)} className="absolute right-3 top-28 z-[90] rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-black shadow-lg">✉️ Invite</button>}
+    {inviteOpen&&interiorOpen&&<div className="absolute right-3 top-40 z-[90] flex w-60 gap-2 rounded-2xl bg-black/85 p-2"><input value={inviteName} onChange={e=>setInviteName(e.target.value)} placeholder="@username" className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-2 text-xs text-white outline-none"/><button type="button" onClick={()=>{const m=/^unit-(.+)-(\d)$/.exec(String((interiorLocation as any).slug));if(!m)return;void unitInvite(m[1]!,Number(m[2]),inviteName.trim()).then(r=>{toast.success(r.message);setInviteName("");setInviteOpen(false);}).catch(e=>toast.error((e as Error).message));}} className="rounded-lg bg-amber-300 px-3 text-xs font-black text-black">Send</button></div>}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>setInteriorOpen(false)} />}
     {profile && <div className="absolute inset-0 z-[80] grid place-items-center bg-black/55 p-4" onClick={()=>setProfile(null)}><section onClick={e=>e.stopPropagation()} className="w-full max-w-xs rounded-3xl border border-white/15 bg-[#10231e] p-5 text-white shadow-2xl"><button onClick={()=>setProfile(null)} className="float-right rounded-full bg-white/10 px-2 py-1 text-xs">✕</button><div className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-emerald-300/15 text-2xl">👤</div><h3 className="text-lg font-black">{profile.display_name||profile.username}</h3><p className="text-xs text-white/50">@{profile.username}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Housing tier</span><b className="mt-1 block">{profile.housing_tier??1}</b></div><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Status</span><b className="mt-1 block">{profile.online?"Online":"Offline"}</b></div><div className="col-span-2 rounded-xl bg-white/5 p-3"><span className="text-white/40">Title</span><b className="mt-1 block">{profile.title||"Lagos resident"}</b></div></div></section></div>}
   </div>;

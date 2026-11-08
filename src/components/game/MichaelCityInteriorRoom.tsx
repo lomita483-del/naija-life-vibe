@@ -12,7 +12,7 @@ import { getMichaelLandmark, type MichaelModel } from "@/components/world/michae
  * z in [-9,9], the street door is at z=+8.65.
  */
 type Rect = [number, number, number, number]; // cx, cz, half width, half depth
-export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: boolean };
+export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: "reception" | "buy" | "rent_estate" | "rent_res" | "dues" };
 export type InteriorStaff = { name: string; x: number; z: number; gender: "male" | "female"; shirt: string };
 type Zone = { x: number; z: number; text: string };
 type Layout = { glb?: { url: string; fit: number; rects: Rect[]; w: number; d: number }; start?: [number, number]; floor: string; wall: string; props: ReactNode; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; zones: Zone[] };
@@ -210,12 +210,19 @@ function layoutFor(model: MichaelModel | undefined, name: string): Layout {
           <Prop position={[0, .25, -7]} size={[9, .5, 3]} color="#5a2c1c" /><Prop position={[0, 1.2, -7.4]} size={[1.2, 1.4, .8]} color="#3a2010" /><Prop position={[0, 1.95, -7.4]} size={[.7, .5, .3]} color="#d9a441" glow="#d9a441" />
           <Screen x={0} z={-8.7} w={10} color="#6a4a12" />
           {[-8, -5, -2, 2, 5, 8].map(x => [-1, 1, 3].map(z => <Seat key={x + "_" + z} x={x} z={z} color="#7a2433" r={Math.PI} />))}
-          <Prop position={[-9.5, 1.3, -4]} size={[3, 2.6, .3]} color="#f4ecd0" glow="#d9a441" /><Counter x={9} z={-5} w={4} color="#7a5a22" />
+          <Prop position={[-9.5, 1.3, -4.4]} size={[3, 2.6, .3]} color="#f4ecd0" glow="#d9a441" /><Counter x={9} z={-5} w={4} color="#7a5a22" />
+          <Counter x={-9.5} z={-4.2} w={3.4} color="#7a5a22" /><Counter x={-9.5} z={.4} w={3.4} color="#5a4a8a" /><Counter x={9} z={.4} w={3.4} color="#2f6f5a" /><Counter x={-5.5} z={5.6} w={3.4} color="#4a6a7a" />
         </>,
-        blocks: [wBlock(0, -7, 9, 3), cBlock(9, -5, 4), wBlock(-9.5, -4, 3, .5)],
-        spots: [{ x: -9.5, z: -3, icon: "🏠", label: "Property list", line: "", auction: true }, { x: 9, z: -3.6, icon: "💬", label: "Clerk", line: "Browse the list of houses for rent or sale at the board." }],
-        staff: [P("Auctioneer", 0, -5.2, "male", "#1b2a4a"), P("Clerk", 9, -6.3, "female", "#7a5a22")],
-        zones: [{ x: -9.5, z: -4, text: "HOUSES FOR RENT / SALE" }] };
+        blocks: [wBlock(0, -7, 9, 3), cBlock(9, -5, 4), cBlock(-9.5, -4.2, 3.4), cBlock(-9.5, .4, 3.4), cBlock(9, .4, 3.4), cBlock(-5.5, 5.6, 3.4)],
+        spots: [
+          { x: -5.5, z: 4.2, icon: "💁", label: "Receptionist", line: "", auction: "reception" },
+          { x: -9.5, z: -2.7, icon: "🏛️", label: "Office 1 · Buy a building", line: "", auction: "buy" },
+          { x: -9.5, z: 1.9, icon: "🏘️", label: "Office 2 · Rent in the Estate", line: "", auction: "rent_estate" },
+          { x: 9, z: 1.9, icon: "🏠", label: "Office 3 · Rent in the Residential Area", line: "", auction: "rent_res" },
+          { x: 9, z: -3.6, icon: "🧾", label: "Office 4 · Pay rent & dues", line: "", auction: "dues" },
+        ],
+        staff: [P("Auctioneer", 0, -5.2, "male", "#1b2a4a"), P("Receptionist", -5.5, 6.9, "female", "#4a6a7a"), P("Buy Office", -9.5, -5.6, "male", "#7a5a22"), P("Estate Rentals", -9.5, -.9, "female", "#5a4a8a"), P("Residential Rentals", 9, -.9, "male", "#2f6f5a"), P("Dues Clerk", 9, -6.3, "female", "#7a5a22")],
+        zones: [{ x: -5.5, z: 7.4, text: "RECEPTION" }, { x: -9.5, z: -5.9, text: "OFFICE 1 · BUY A BUILDING" }, { x: -9.5, z: -1.3, text: "OFFICE 2 · ESTATE RENTALS" }, { x: 9, z: -1.3, text: "OFFICE 3 · RESIDENTIAL RENTALS" }, { x: 9, z: -6.9, text: "OFFICE 4 · PAY RENT & DUES" }] };
     }
     case "apartments": {
       const g = GLB_INTERIORS.houseInterior, D = 16, k = D / g.size[2], W = g.size[0] * k;
@@ -234,7 +241,7 @@ function layoutOf(location: Location): Layout {
   const slug = String(location.slug ?? ""), hit = cache.get(slug);
   if (hit) return hit;
   const lm = getMichaelLandmark(slug);
-  const out = layoutFor(lm?.model, String(location.name ?? ""));
+  const out = layoutFor(slug.startsWith("unit-") ? "apartments" : lm?.model, String(location.name ?? ""));
   cache.set(slug, out);
   return out;
 }
