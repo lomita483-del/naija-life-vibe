@@ -12,6 +12,7 @@ import { Bar, Action, ding } from "@/components/game/GamePrimitives";
 import { AnimWheel } from "@/components/game/AnimWheel";
 import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
+import { AdminOverlay } from "@/components/game/AdminOverlay";
 import { TopHud, NeedsStrip, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, ActivityBar, STATS, type Activity } from "@/components/game/GameHud";
 import { getCurrentUser, getMyPlayer, getLocations, getMyHome, returnHome, type Player, type Location } from "@/lib/game";
 import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosPresence, ensureLagosSystems, beginHomeAction, cancelHomeAction, beginWorkShift, cancelWorkShift, getWorkStatus, isWorkJob, WORK_JOBS, getPlayerJobStatus, startPlayerJobShift, skipPlayerJobToday, completePlayerJobInteraction, endPlayerJobShift, type PlayerJobStatus, type HustleState, type LeaderboardRow, type NearbyPlayer } from "@/lib/lagosHustle";
@@ -210,6 +211,7 @@ function Game(){
   {/* The single, full-screen 3D world. It switches to its map UI when the Map tab is active. */}
   <div className={"fixed inset-0 "+(mapOpen?"z-[80]":"z-0")}><WorldMap player={player} onPlayerChange={setPlayer} immersive={!mapOpen} embedded focusLocationId={focusId} onNearby={setNearby} {...(activity?{avatarAnimation:animationForActivity(activity.id)}:{})}/></div>
 
+  <AdminOverlay myPlayerId={String(player.id)}/>
   <TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>
   {!mapOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
   {!mapOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>setHomeSceneOpen(true)} onGoTo={()=>setTab("map")}/>}

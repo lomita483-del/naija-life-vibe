@@ -8,6 +8,7 @@ import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, travelWithT
 import { getLagosBillboards, travelHustle, getNearbyPlayers, arriveAtPlayerJob, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
+import { markSpot } from "@/lib/adminTools";
 import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
 import { isLiteGraphics } from "@/lib/graphics";
 import { MiniMap } from "@/components/MiniMap";
@@ -224,7 +225,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.5]} frameloop="always" shadows={!lite}>
-      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
+      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"oasis"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 

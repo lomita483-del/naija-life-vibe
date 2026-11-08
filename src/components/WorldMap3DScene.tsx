@@ -573,18 +573,22 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  // the idle spot only follows the destination once the trip is over, so the player is never teleported ahead of the car
  const[settled,setSettled]=useState<Vec>(end);
  useEffect(()=>{if(!moving)setSettled(end);},[end[0],end[1],moving]);// eslint-disable-line react-hooks/exhaustive-deps
- const idlePos=useMemo(()=>cityId==="michael_city"?settled:walkable(settled),[settled[0],settled[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ const[tp,setTp]=useState<Vec|null>(null);
+ useEffect(()=>{setTp(null);},[end[0],end[1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ const idlePos=useMemo<Vec>(()=>tp?tp:cityId==="michael_city"?settled:walkable(settled),[settled[0],settled[1],cityId,tp]);// eslint-disable-line react-hooks/exhaustive-deps
  const startYaw=cityId==="michael_city"?0:anchorOfPoint(settled).yaw;
  const pos=useRef({x:idlePos[0],y:0,z:idlePos[1],yaw:startYaw,v:0});
  const lastIdle=useRef<Vec>([idlePos[0],idlePos[1]]);
  useEffect(()=>{pos.current.x=idlePos[0];pos.current.z=idlePos[1];pos.current.y=0;pos.current.v=0;pos.current.yaw=cityId==="michael_city"?0:anchorOfPoint(settled).yaw;lastIdle.current=[idlePos[0],idlePos[1]];},[idlePos,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
- const prevDriving=useRef(false);
+ const prevDriving=useRef(false),liftRef=useRef(0);
  const stand=(x:number,z:number,pad:number)=>cityId==="michael_city"?michaelCanStand(x,z,pad):canStand(x,z,pad);
  playerPos.stand=stand;
  useFrame(({clock},dt)=>{
   const p=person.current,c=car.current,oc=ownCar.current;if(!p||!c||!oc)return;
   dt=Math.min(dt,.05);
   const me=pos.current;
+  playerPos.city=cityId;
+  if(playerPos.teleport){const t=playerPos.teleport;playerPos.teleport=null;setTp([t[0],t[1]]);me.x=t[0];me.z=t[1];}
   if(moving){
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
@@ -638,17 +642,20 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
-   const sp=mag>.12?(moveInput.run?5.2:2.8)*Math.min(1,.45+mag*.7):0;
+   const bst=playerPos.boost,sp=mag>.12?(moveInput.run?5.2:2.8)*Math.min(1,.45+mag*.7)*bst.speed*(bst.fly?1.8:1):0;
    if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-13*dt));}
    if(sp>0){
     const step=sp*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
-    if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}
+    if(bst.fly){me.x+=dx;me.z+=dz;}
+    else if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}
     else if(stand(me.x+dx,me.z,.5))me.x+=dx;
     else if(stand(me.x,me.z+dz,.5))me.z+=dz;
    }
    speedRef.current=sp;
    const w=sp>0;if(w!==walking)setWalking(w);
-   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);p.position.set(me.x,me.y,me.z);
+   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);
+   liftRef.current+=((bst.fly?9:bst.levitate?1.8:0)-liftRef.current)*Math.min(1,dt*3);
+   p.position.set(me.x,me.y+liftRef.current,me.z);
    faceAngle(p,me.yaw,dt,14);
   }else{
    // map view: stand where the map put us

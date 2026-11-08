@@ -4,6 +4,9 @@ import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
+import { ShieldCheck } from "lucide-react";
+import { fetchMarks, markSpot, teleportTo, useGameAdmin, type MapMark } from "@/lib/adminTools";
+import { playerPos } from "@/components/world/playerPos";
 import type { Location } from "@/lib/game";
 import { formatNaira, loadRecentLagosChat, sendLagosChat, subscribeLagosChat, bookCityTransport, getPlayerJobStatus, hirePlayerJob, type PlayerJobStatus, type CityTransportMode, type HustleChat, type NearbyPlayer } from "@/lib/lagosHustle";
 import { SocialFeed } from "@/components/game/GamePanels";
@@ -11,7 +14,7 @@ import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -29,6 +32,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"companies",label:"Companies",icon:<Building2 size={26}/>,grad:"from-slate-600 to-slate-900"},
   {id:"stores",label:"Stores",icon:<ShoppingBag size={26}/>,grad:"from-orange-400 to-red-600"},
   {id:"achievements",label:"Achievements",icon:<Trophy size={26}/>,grad:"from-yellow-400 to-amber-600"},
+  {id:"admin",label:"Admin",icon:<ShieldCheck size={26}/>,grad:"from-amber-500 to-red-700"},
   {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
 ];
 const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Bus",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
@@ -43,6 +47,8 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   onPlayerUpdate:(player:Player)=>void;
 }){
   const now=useClock();
+  const isAdm=useGameAdmin();
+  const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}};
   const[locked,setLocked]=useState(true);
   const[app,setApp]=useState<AppId|null>(null);
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
@@ -85,7 +91,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             </button>
           </div>
           <div className="grid grid-cols-4 gap-x-3 gap-y-5">
-            {APPS.filter(a=>a.id!=="profile").map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
+            {APPS.filter(a=>a.id!=="profile"&&(a.id!=="admin"||isAdm)).map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
               <span className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 "+a.grad}>{a.icon}</span>
               <span className="text-[10.5px] font-medium text-white drop-shadow">{a.label}</span>
             </button>)}
@@ -100,7 +106,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="bank"&&<BankApp balance={balance} nearby={nearby} onTransfer={onTransfer} preset={payTo} clearPreset={()=>setPayTo(null)}/>}
             {app==="messages"&&<MessagesApp player={player}/>}
             {app==="gram"&&<div className="p-3"><SocialFeed/></div>}
-            {app==="maps"&&<MapsApp locations={locations} here={here??null} markedId={gpsTarget?.id??null} onMark={setGpsTarget} onRide={()=>setApp("rides")}/>}
+            {app==="maps"&&<MapsApp locations={locations} here={here??null} markedId={gpsTarget?.id??null} onMark={l=>{setGpsTarget(l);markLoc(l);}} onRide={()=>setApp("rides")}/>}
             {app==="rides"&&<RidesApp locations={locations} here={here??null} initialDest={gpsTarget} onBooked={onClose}/>}
             {app==="jobs"&&<JobsApp/>}
             {app==="contacts"&&<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}
@@ -110,6 +116,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="companies"&&<CompaniesApp onChanged={refreshPlayer}/>}
             {app==="stores"&&<StoresApp balance={balance} onChanged={refreshPlayer}/>}
             {app==="achievements"&&<AchievementsApp onChanged={refreshPlayer}/>}
+            {app==="admin"&&isAdm&&<AdminApp onDone={onClose}/>}
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
           </div>
@@ -361,5 +368,19 @@ function ContactsApp({nearby,onPay}:{nearby:NearbyPlayer[];onPay:(p:NearbyPlayer
       <div className="min-w-0 flex-1"><div className="truncate text-sm font-black">{p.display_name||p.username}</div><div className="text-[11px] text-black/50">{p.title||"Around you"}{p.online?" · online":""}</div></div>
       <button type="button" onClick={()=>onPay(p)} className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-black text-white">Pay</button>
     </div>)}</div>
+  </div>;
+}
+
+function AdminApp({onDone}:{onDone:()=>void}){
+  const[rows,setRows]=useState<MapMark[]>([]);
+  useEffect(()=>{void fetchMarks(new Date(Date.now()-3600_000).toISOString()).then(r=>setRows([...r].reverse())).catch(()=>setRows([]));},[]);
+  return <div className="space-y-3 p-3">
+    <div className="rounded-2xl bg-amber-100 p-3 text-xs text-amber-950"><b>Admin tools.</b> While playing, tap the 🛡️ button on the right of the screen for Fly, Levitate and Speed (for you or a chosen player). Spots players mark on the map pop up with a 5-second countdown and teleport you automatically.</div>
+    <b className="text-xs">Spots marked in the last hour</b>
+    {rows.length===0&&<div className="text-xs text-black/50">No marked spots yet.</div>}
+    {rows.map(m=><div key={m.id} className="flex items-center justify-between rounded-xl bg-white p-2.5 text-xs shadow-sm">
+      <span><b>{m.player_name}</b><br/>{m.label}</span>
+      <button type="button" onClick={()=>{if(m.city_id!==playerPos.city){toast.message("That spot is in another city.");return;}teleportTo(m.map_x,m.map_y);onDone();}} className="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-white">Teleport</button>
+    </div>)}
   </div>;
 }
