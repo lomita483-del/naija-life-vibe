@@ -4,7 +4,7 @@ import type { Location } from "@/lib/game";
 import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
 import { playerPos } from "@/components/world/playerPos";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
-import { MICHAEL_ROADS, MICHAEL_LANDMARKS, MICHAEL_WORLD, michaelWorldPoint, michaelGrid } from "@/components/world/michaelCityLayout";
+import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, MICHAEL_WORLD, michaelWorldPoint, michaelGrid } from "@/components/world/michaelCityLayout";
 import { MC_GRID } from "@/components/world/michaelCityMap";
 let michaelTerrainCanvas:HTMLCanvasElement|null=null;
 function michaelTerrainImage(){
@@ -66,6 +66,8 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
         g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();
       }
     }
+    for(const h of michaelEstateHomes()){g.fillStyle="rgba(190,140,110,.55)";g.fillRect(X(h.x0),Z(h.z0),(h.x1-h.x0)*S,(h.z1-h.z0)*S);g.fillStyle="#b5694f";g.fillRect(X(h.x-4),Z(h.z-4),8*S,8*S);}
+    for(const h of michaelStarterHomes()){g.fillStyle="#4f9d86";g.fillRect(X(h.x-h.w/2),Z(h.z-h.w/2),h.w*S,h.w*S);}
     g.font=`${Math.round(9*dpr)}px system-ui,sans-serif`;g.textAlign="center";
     for(const lm of MICHAEL_LANDMARKS){
       g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(lm.cx),Z(lm.cz),Math.max(5*dpr,Math.min(lm.slotW,lm.slotD)*.45*S),0,Math.PI*2);g.fill();

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
@@ -144,14 +144,34 @@ export function MichaelMarketCrowd({ lite }: { lite: boolean }) {
 // ---------------------------------------------------------------------------------------------------
 // Imported GLB buildings: hospital, harbour apartments and the starter (Big Building) homes
 // ---------------------------------------------------------------------------------------------------
+/** Each imported building has its own error boundary so one bad file can never hide the others; a plain placeholder house shows instead. */
+class BuildingBoundary extends Component<{ fallback: ReactNode; label: string; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override componentDidCatch(e: unknown) { console.error("Building model failed to load:", this.props.label, e); }
+  override render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+function PlaceholderHouse({ w, h, roof, wall }: { w: number; h: number; roof: string; wall: string }) {
+  return <group>
+    <mesh position={[0, h / 2, 0]} castShadow><boxGeometry args={[w, h, w]} /><meshStandardMaterial color={wall} /></mesh>
+    <mesh position={[0, h + w * .16, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[w * .78, w * .32, 4]} /><meshStandardMaterial color={roof} /></mesh>
+  </group>;
+}
+function Placed({ url, x, z, yaw, fit, label, fallback }: { url: string; x: number; z: number; yaw: number; fit: { x?: number; y?: number; z?: number }; label: string; fallback: ReactNode }) {
+  return <group position={[x, 0.05, z]} rotation={[0, yaw, 0]}>
+    <BuildingBoundary label={label} fallback={fallback}><Suspense fallback={fallback}><GlbModel url={url} fit={fit} flip /></Suspense></BuildingBoundary>
+  </group>;
+}
 export function MichaelGlbBuildings() {
   const hos = getMichaelLandmark("michael-hospital"), apt = getMichaelLandmark("michael-apartments");
   const homes = useMemo(() => michaelStarterHomes(), []);
   const estate = useMemo(() => michaelEstateHomes(), []);
   return <group>
-    {hos && <group position={[hos.bx, 0.04, hos.bz]} rotation={[0, hos.yaw, 0]}><GlbModel url={GLB_BUILDINGS.hospital} fit={{ z: hos.bd * 0.92 }} flip /></group>}
-    {apt && <group position={[apt.bx, 0.04, apt.bz]} rotation={[0, apt.yaw, 0]}><GlbModel url={GLB_BUILDINGS.apartment} fit={{ y: 30 }} /></group>}
-    {homes.map((h, i) => <group key={"r" + i} position={[h.x, 0.05, h.z]} rotation={[0, h.yaw, 0]}><GlbModel url={h.kind === "a" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB} fit={{ x: h.w }} flip /></group>)}
-    {estate.map((h, i) => <group key={"e" + i} position={[h.x, 0.05, h.z]} rotation={[0, h.yaw, 0]}><GlbModel url={GLB_BUILDINGS.two} fit={{ x: h.w }} flip /></group>)}
+    {hos && <Placed url={GLB_BUILDINGS.hospital} x={hos.bx} z={hos.bz} yaw={hos.yaw} fit={{ z: hos.bd * 0.92 }} label="hospital" fallback={null} />}
+    {apt && <Placed url={GLB_BUILDINGS.apartment} x={apt.bx} z={apt.bz} yaw={apt.yaw} fit={{ y: 30 }} label="apartments" fallback={null} />}
+    {homes.map((h, i) => <Placed key={"r" + i} url={h.kind === "a" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="residential house"
+      fallback={<PlaceholderHouse w={h.w} h={4} roof="#4f9d86" wall="#e7d9bd" />} />)}
+    {estate.map((h, i) => <Placed key={"e" + i} url={GLB_BUILDINGS.two} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="estate house"
+      fallback={<PlaceholderHouse w={h.w} h={6} roof="#6b4a3a" wall="#b5694f" />} />)}
   </group>;
 }

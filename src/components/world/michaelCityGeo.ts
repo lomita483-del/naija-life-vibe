@@ -803,7 +803,6 @@ function estates(f: Fr) {
       f.slab(X(mid), Z(gz), Math.abs(roadX - frontX) + .2, 1.4, "#e1dbc9", PAVE);
       f.slab(X(h.x + h.face * 2), Z(dz), Math.abs(roadX - (h.x + h.face * 2)) + .2, 2.5, "#8d8f92", PAVE);
       f.slab(X(roadX + h.face * 1), Z(gz), 2, 1.4, "#e1dbc9", PAVE); f.slab(X(roadX + h.face * 1), Z(dz), 2, 2.5, "#8d8f92", PAVE);
-      if (i % 2 === 0) f.car(X(roadX - h.face * 4.4), Z(dz), h.face === 1 ? Math.PI / 2 : -Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f", "#d4ad48"][i % 5]!);
       f.tree(X(h.x - h.face * 0), Z(h.z0 + 1.6), .7); f.tree(X(roadX - h.face * 1.8), Z(h.z0 + 1.2), .6);
     });
     void zEnd;
@@ -815,10 +814,9 @@ function estates(f: Fr) {
     michaelStarterHomes().forEach((h, i) => {
       const north = h.yaw === 0, dir = north ? 1 : -1;
       const frontZ = h.z + dir * 3.75, edgeZ = R.z - dir * (R.w / 2 + 1.8), mid = (frontZ + edgeZ) / 2;
-      f.slab(X(h.x - 1.9), Z(mid), 1.3, Math.abs(edgeZ - frontZ) + .2, "#e1dbc9", PAVE);
-      f.slab(X(h.x + 2.2), Z((h.z + edgeZ) / 2), 2.6, Math.abs(edgeZ - h.z) + .2, "#8d8f92", PAVE);
+      f.slab(X(h.x), Z(mid), 1.3, Math.abs(edgeZ - frontZ) + .2, "#e1dbc9", PAVE);
+      f.slab(X(h.x + 4.6), Z((h.z + edgeZ) / 2), 2.4, Math.abs(edgeZ - h.z) + .2, "#8d8f92", PAVE);
       f.slab(X(h.x), Z(h.z), 8.6, 8.6, "#7fae60", GROUND + .03);
-      if (i % 3 === 0) f.car(X(h.x + 2.2), Z(edgeZ - dir * 2.2), north ? 0 : Math.PI, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f"][i % 4]!);
       f.tree(X(h.x - 3.2), Z(h.z - dir * 3.4), .7);
     });
   }

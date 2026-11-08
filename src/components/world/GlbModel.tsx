@@ -9,7 +9,7 @@ export type GlbFit = { x?: number; y?: number; z?: number };
  * (x = width, y = height, z = length), centred on x/z with its base on the ground, then yawed.
  * `flip` turns the model half a turn (many models face -z).
  */
-export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStretch = 1 }: { url: string; fit: GlbFit; yaw?: number; flip?: boolean; shadows?: boolean; zStretch?: number }) {
+export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStretch = 1, yStretch = 1 }: { url: string; fit: GlbFit; yaw?: number; flip?: boolean; shadows?: boolean; zStretch?: number; yStretch?: number }) {
   const gltf = useGLTF(url);
   const { scene, k, off } = useMemo(() => {
     const s = clone(gltf.scene) as THREE.Object3D;
@@ -19,6 +19,6 @@ export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStr
     s.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = shadows; m.receiveShadow = shadows; } });
     return { scene: s, k, off: new THREE.Vector3(-c.x * k, -box.min.y * k, -c.z * k) };
   }, [gltf.scene, fit.x, fit.y, fit.z, shadows]);
-  return <group rotation={[0, yaw + (flip ? Math.PI : 0), 0]}><group scale={[1, 1, zStretch]}><group position={off} scale={k}><primitive object={scene} /></group></group></group>;
+  return <group rotation={[0, yaw + (flip ? Math.PI : 0), 0]}><group scale={[1, yStretch, zStretch]}><group position={off} scale={k}><primitive object={scene} /></group></group></group>;
 }
 export const GLB_BUILDINGS = { big: "/models/buildings/big_building.glb", apartment: "/models/buildings/apartment.glb", hospital: "/models/buildings/hospital.glb", houseA: "/models/buildings/house_a.glb", houseB: "/models/buildings/house_b.glb", two: "/models/buildings/two_story.glb" } as const;

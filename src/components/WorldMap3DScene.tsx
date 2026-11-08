@@ -21,7 +21,7 @@ import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
 import { GlbModel } from "@/components/world/GlbModel";
 import { MichaelBillboards, MichaelTowerLights, MichaelMarketCrowd, MichaelGlbBuildings } from "@/components/world/MichaelExtras";
 import { MichaelNameSigns } from "@/components/world/MichaelNameSigns";
-import { michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners } from "@/components/world/michaelCityLayout";
+import { michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -416,6 +416,21 @@ function MichaelTraffic({lite}:{lite:boolean}){
    <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/>{v.name==="moto"&&<Rider x={0} y={.5} z={-.15} shirt={pick(["#d94b3d","#274f70","#d4ad48","#4d805b"],i)} helmet/>}{v.name==="jeep"&&<Rider x={.38} y={.55} z={.25} shirt={pick(["#e1e4e4","#274f70","#8a5a3c"],i)}/>}</></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={v.name==="taxi"?"#f2c431":car.color} scale={v.name==="taxi"?.95:.9}/>}</group>;})}</>;
 }
+/** Cars parked on the driveways of the Estates and the Residential Area, using the same imported vehicles as the traffic. */
+const PARK_IDX=[1,2,3,4,5,8,12,13,16,17],PARK_COLORS=["#d9d9d4","#2f4f7a","#c0392b","#555a5f","#d4ad48","#2e6a4f","#e8e2d2","#7a2e3a"];
+function MichaelParkedCars({lite}:{lite:boolean}){
+ const spots=useMemo(()=>{
+  const out:{x:number;z:number;yaw:number;k:number}[]=[];
+  michaelEstateHomes().forEach((h,i)=>{if(i%5===2)return;out.push({x:h.x+h.face*6.5,z:h.z+5.35,yaw:h.face===1?Math.PI/2:-Math.PI/2,k:i});});
+  michaelStarterHomes().forEach((h,i)=>{if(i%3===1)return;const north=h.yaw===0;out.push({x:h.x+4.6,z:h.z+(north?1:-1)*5.6,yaw:north?0:Math.PI,k:i+7});});
+  return out;
+ },[]);
+ return <>{spots.map((s,n)=>{
+  const v=vehOf(PARK_IDX[s.k%PARK_IDX.length]!,lite),col=PARK_COLORS[(s.k*3+1)%PARK_COLORS.length]!;
+  return <group key={n} position={[s.x,michaelSurfaceY(s.x,s.z)+.1,s.z]} rotation={[0,s.yaw+(n%2?Math.PI:0),0]}>{v.kind==="glb"?
+   <GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/></Suspense></GlbBoundary>
+   :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={col} scale={.9}/>}</group>;})}</>;
+}
 /** Red / amber / green signal heads at every junction, in step with the cars' stop logic. */
 function MichaelSignals({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
@@ -723,7 +738,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <Sea/>
-  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
