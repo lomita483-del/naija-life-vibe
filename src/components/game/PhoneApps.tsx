@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { COMPANY_INDUSTRIES, achievementsList, affinityLabel, bankOverview, bankSavingsMove, companyCash, companyCollect, companyFound, companyHire, companyLeaveOrFire, companyRespondInvite, companyStatus, companyUpgrade, gameState, gameSubmit, loadSettings, relEnd, relHangout, relList, relRequest, relRespond, saveSettings, storeCatalog, type Achievement, type BankOverview, type CompanyStatus, type GameState, type PhoneSettings, type Relationship, type StoreItem } from "@/lib/phoneApps";
+import { supabase } from "@/integrations/supabase/client";
+import { clearGuest } from "@/lib/guest";
 import { buyLagosItem } from "@/lib/lagosHustle";
 
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
@@ -199,6 +201,7 @@ export function SettingsApp() {
     <Section title="Graphics"><div className={card + " space-y-2"}><Seg value={s.graphics} options={[{ id: "auto", label: "Auto" }, { id: "lite", label: "Lite (faster)" }, { id: "high", label: "High" }]} onPick={v => set({ graphics: v })} /><p className="text-[10px] text-black/45">Lite turns off shadows and some detail for slower phones. Reopen the map to apply it.</p></div></Section>
     <Section title="Controls"><div className={card + " space-y-3"}><div><div className="mb-1 text-xs font-bold">Joystick size</div><Seg value={s.joystick} options={[{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }]} onPick={v => set({ joystick: v })} /></div><div><div className="mb-1 text-xs font-bold">Camera inside buildings</div><Seg value={s.interiorView} options={[{ id: "third", label: "Third person" }, { id: "overview", label: "Overview" }]} onPick={v => set({ interiorView: v })} /></div></div></Section>
     <Section title="Phone"><div className={card + " flex items-center justify-between"}><span className="text-xs font-bold">24-hour clock</span><button onClick={() => set({ clock24: !s.clock24 })} className={"h-7 w-12 rounded-full p-0.5 transition " + (s.clock24 ? "bg-emerald-600" : "bg-black/20")}><span className={"block h-6 w-6 rounded-full bg-white shadow transition " + (s.clock24 ? "translate-x-5" : "")} /></button></div></Section>
+    <Section title="Account"><div className={card}><button type="button" onClick={async () => { try { clearGuest(); await supabase.auth.signOut(); } catch { /* ignore */ } window.location.href = "/login"; }} className="w-full rounded-xl bg-red-500 py-3 text-sm font-black text-white">Log out</button></div></Section>
     <p className="px-1 text-[10px] text-black/40">Settings are saved on this device. Day and night follow Lagos time (WAT).</p>
   </div>;
 }

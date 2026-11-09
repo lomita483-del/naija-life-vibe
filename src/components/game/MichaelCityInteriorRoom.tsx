@@ -225,11 +225,11 @@ function layoutFor(model: MichaelModel | undefined, name: string): Layout {
         zones: [{ x: -5.5, z: 7.4, text: "RECEPTION" }, { x: -9.5, z: -5.9, text: "OFFICE 1 · BUY A BUILDING" }, { x: -9.5, z: -1.3, text: "OFFICE 2 · ESTATE RENTALS" }, { x: 9, z: -1.3, text: "OFFICE 3 · RESIDENTIAL RENTALS" }, { x: 9, z: -6.9, text: "OFFICE 4 · PAY RENT & DUES" }] };
     }
     case "apartments": {
-      const g = GLB_INTERIORS.houseInterior, D = 16, k = D / g.size[2], W = g.size[0] * k;
+      const g = GLB_INTERIORS.houseEmpty, D = 16, k = D / g.size[2], W = g.size[0] * k;
       const rects: Rect[] = g.rects.map(([cx, cz, hw, hd]) => [(cx - .5) * W, (cz - .5) * D, hw * W, hd * D] as Rect);
       let start: [number, number] = [0, D / 2 - 1.5];
       outer: for (let z = D / 2 - 1; z > -D / 2; z -= .5) for (let x = 0; x < W / 2; x += .5) for (const sx of [x, -x]) if (!rects.some(([cx, cz, hw, hd]) => Math.abs(sx - cx) < hw + .5 && Math.abs(z - cz) < hd + .5)) { start = [sx, z]; break outer; }
-      return { ...base, glb: { url: "/models/interiors/house_interior.glb", fit: D, rects, w: W, d: D }, start, props: null, blocks: rects, spots: [], staff: [], zones: [] };
+      return { ...base, glb: { url: "/models/interiors/house_empty.glb", fit: D, rects, w: W, d: D }, start, props: null, blocks: rects, spots: [], staff: [], zones: [] };
     }
     default:
       return { ...base, props: <><Counter x={0} z={-5} w={6} /><Seat x={-6} z={2} /><Seat x={6} z={2} /><Screen x={0} z={-8.6} /></>, blocks: [cBlock(0, -5, 6)], spots: [S(0, -3.4, "💬", "Reception", "Welcome. How can we help you today?")], staff: [P("Receptionist", 0, -6.6, "female", "#4a6a7a")], zones: [] };

@@ -137,6 +137,8 @@ function Game(){
 
  const flashMoney=(text:string,positive:boolean)=>{setMoneyFx({text,positive});window.setTimeout(()=>setMoneyFx(null),1100);};
  const refresh=async()=>{const[s,p]=await Promise.all([getHustleState(),getMyPlayer()]);setState(s);if(p)setPlayer(p);};
+ const refreshRef=useRef(refresh);refreshRef.current=refresh;
+ useEffect(()=>{const h=()=>{void refreshRef.current().catch(()=>undefined);};window.addEventListener("lagos-refresh-player",h);const t=window.setInterval(h,15000);return()=>{window.removeEventListener("lagos-refresh-player",h);window.clearInterval(t);};},[]);
  const resolveEncounter=async(choice:string)=>{if(!encounter)return;try{const {data,error}=await supabase.rpc("lagos_apply_encounter",{_event_type:encounter.type,_choice:choice});if(error)throw error;toast.success("Encounter resolved",{description:(typeof data==="object"&&data!==null&&!Array.isArray(data)&&data["success"])?"You handled it successfully.":"The street did not go your way."});setEncounter(null);await refresh()}catch(e){toast.error(e instanceof Error?e.message:"Encounter failed")}};
  const sendTo=async(id:string,amount:number)=>{if(!id||!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid recipient and amount.");await transferLagosCash(id,amount);ding("down");toast.success("Naira sent");await refresh()};
 
