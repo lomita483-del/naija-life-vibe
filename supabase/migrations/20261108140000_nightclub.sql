@@ -89,7 +89,7 @@ create or replace function public._club_hype(_slug text,_kind text,_me uuid,_tar
 language plpgsql security definer set search_path='' as $$
 declare mn text; tn text; last_at timestamptz; start_at timestamptz; dur int;
 begin
-  select last_at into last_at from public.club_cooldown where player_id=_me for update;
+  select c.last_at into last_at from public.club_cooldown c where c.player_id=_me for update;
   if last_at is not null and last_at>now()-interval '30 seconds' then
     raise exception 'Cool down: wait % more seconds before your next hype.', ceil(extract(epoch from (last_at+interval '30 seconds'-now())))::int; end if;
   insert into public.club_cooldown(player_id,last_at) values(_me,now()) on conflict (player_id) do update set last_at=excluded.last_at;

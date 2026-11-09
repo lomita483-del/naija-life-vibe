@@ -13,6 +13,9 @@ import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, 
 import { InteriorRoom, GymRoom, ClubRoom, StadiumRoom, clampInterior, clampStadium } from "@/components/game/InteriorRoom";
 import { isLiteGraphics } from "@/lib/graphics";
 import { Joystick, type StickValue } from "@/components/game/Joystick";
+import { ClubFX } from "@/components/game/ClubFX";
+import { ClubPanel, ClubBanner } from "@/components/game/ClubPanel";
+import { useClubFeed, useClubAudio } from "@/lib/club";
 import { AuctionPanel } from "@/components/game/AuctionPanel";
 import { UniversityPanel } from "@/components/game/UniversityPanel";
 import type { UniTab } from "@/lib/university";
@@ -94,7 +97,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view}:{view:"third
  return null;
 }
 
-function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap}:{player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
+function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx}:{fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
  const[walking,setWalking]=useState(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const floorClick=(x:number,z:number)=>{if(onFloorTap())return;onPosition(clampForVenue(kind,x,z,position));};
  return <>
@@ -102,6 +105,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
   <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??animation)} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></Mover>
   {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={avatarUrlFor(g.gender)} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} name={g.name} animation={g.animation||"idle"} style={{...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{})}} scale={.85}/></Mover>)}
+  {fx}
   <StickMover view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<OrbitControls enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[0,0,0]}/>}
  </>;
@@ -131,8 +135,12 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const [clock,setClock]=useState(Date.now());
  const roomName=location.name||"Building Interior";
  const groupKind=getVenueGroupKind(location);
+ const isClub=groupKind==="club";
+ const clubFeed=useClubFeed(location.slug,isClub);
+ const clubAudio=useClubAudio(isClub);
+ const inShowdown=isClub&&clubFeed.feed?.showdown?.status==="active"&&(clubFeed.feed.showdown.challenger_id===player.id||clubFeed.feed.showdown.opponent_id===player.id);
  const mySession=groupSessions.find(s=>s.joined)??null;
- const avatarAnimation=mySession?animationForVenueGroup(mySession.kind):(groupKind==="club"&&dancing?"dance":"idle");
+ const avatarAnimation=mySession?animationForVenueGroup(mySession.kind):(groupKind==="club"&&(dancing||inShowdown)?"dance":"idle");
  const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation});
  const refreshGroupSessions=async()=>{
   if(!groupKind)return;
@@ -178,7 +186,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  // portalled to <body>: the map lives in its own stacking context, which let the game HUD paint over interiors
  return createPortal(<div className="fixed inset-0 z-[130] bg-[#101411] text-white">
   <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-sm">{roomName}</b><span className="text-[10px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><div className="flex items-center gap-1.5"><button onClick={()=>setView(v=>v==="third"?"overview":"third")} aria-label="Switch camera view" className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[10px] font-black"><Eye size={14}/>{view==="third"?"Third person":"Overview"}</button><button onClick={()=>window.dispatchEvent(new CustomEvent("lagos-open-phone"))} aria-label="Open phone" className="rounded-full bg-emerald-400/15 p-2 text-emerald-300"><Smartphone size={16}/></button></div></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap}/></Canvas></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} fx={isClub?<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current}/>:undefined}/></Canvas></div>
+  {isClub&&<><ClubBanner feed={clubFeed.feed} offset={clubFeed.offset.current} audio={clubAudio}/><ClubPanel slug={location.slug} meId={player.id} position={position} guests={guests} feed={clubFeed.feed} refresh={clubFeed.refresh} audio={clubAudio}/></>}
   {groupKind&&<div className="absolute left-1/2 top-[4.35rem] z-30 w-[min(94vw,390px)] -translate-x-1/2 rounded-2xl border border-emerald-300/20 bg-[#101713]/95 p-2.5 shadow-2xl backdrop-blur-xl">
    <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="flex items-center gap-1.5 text-[11px] font-black text-emerald-200"><GroupIcon size={14}/>{groupTitle}</div><p className="mt-0.5 text-[9px] text-white/60">Players in this venue can join the same live session</p></div><button disabled={groupBusy||!!mySession} onClick={()=>void startGroup()} className="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 text-[10px] font-black text-black disabled:opacity-45">{groupBusy?"Please wait":mySession?"Joined":"＋ Start group"}</button></div>
    {mySession&&<div className="mt-2 flex items-center gap-1.5 rounded-lg bg-emerald-400/10 px-2 py-1.5 text-[9px] text-emerald-100"><Check size={12}/><span>You're participating in this session. {Math.max(0,Math.ceil((new Date(mySession.ready_at).getTime()-clock)/1000))>0?"Stay in the venue until it is ready.":"Your group is ready to finish."}</span></div>}
