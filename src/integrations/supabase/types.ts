@@ -437,6 +437,48 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_wallet: {
+        Row: {
+          balance: number
+          id: number
+        }
+        Insert: {
+          balance?: number
+          id?: number
+        }
+        Update: {
+          balance?: number
+          id?: number
+        }
+        Relationships: []
+      }
+      admin_wallet_tx: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          meta: Json | null
+          who: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          meta?: Json | null
+          who?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          meta?: Json | null
+          who?: string | null
+        }
+        Relationships: []
+      }
       association_members: {
         Row: {
           association_id: string
@@ -493,6 +535,104 @@ export type Database = {
         }
         Relationships: []
       }
+      auction_holdings: {
+        Row: {
+          created_at: string
+          house_code: string
+          id: string
+          mode: string
+          player_id: string
+          rent_until: string | null
+        }
+        Insert: {
+          created_at?: string
+          house_code: string
+          id?: string
+          mode: string
+          player_id: string
+          rent_until?: string | null
+        }
+        Update: {
+          created_at?: string
+          house_code?: string
+          id?: string
+          mode?: string
+          player_id?: string
+          rent_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_holdings_house_code_fkey"
+            columns: ["house_code"]
+            isOneToOne: false
+            referencedRelation: "auction_houses"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "auction_holdings_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      auction_houses: {
+        Row: {
+          area: string
+          bedrooms: number
+          buy_price: number
+          code: string
+          kind: string
+          name: string
+          rent_price: number
+          sort_order: number
+        }
+        Insert: {
+          area: string
+          bedrooms: number
+          buy_price: number
+          code: string
+          kind: string
+          name: string
+          rent_price: number
+          sort_order?: number
+        }
+        Update: {
+          area?: string
+          bedrooms?: number
+          buy_price?: number
+          code?: string
+          kind?: string
+          name?: string
+          rent_price?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      bank_vault: {
+        Row: {
+          balance: number
+          player_id: string
+        }
+        Insert: {
+          balance?: number
+          player_id: string
+        }
+        Update: {
+          balance?: number
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_vault_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       battle_pass: {
         Row: {
           season_id: string
@@ -544,6 +684,80 @@ export type Database = {
           location_id?: string
           message?: string | null
           owner_id?: string | null
+        }
+        Relationships: []
+      }
+      building_items: {
+        Row: {
+          building_slug: string
+          created_at: string
+          id: string
+          item_id: string
+          rot: number
+          x: number
+          z: number
+        }
+        Insert: {
+          building_slug: string
+          created_at?: string
+          id?: string
+          item_id: string
+          rot?: number
+          x: number
+          z: number
+        }
+        Update: {
+          building_slug?: string
+          created_at?: string
+          id?: string
+          item_id?: string
+          rot?: number
+          x?: number
+          z?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "building_items_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      car_catalog: {
+        Row: {
+          enabled: boolean
+          file: string
+          id: string
+          kind: string
+          name: string
+          price: number
+          seats: number
+          sort: number
+          top_speed: number
+        }
+        Insert: {
+          enabled?: boolean
+          file: string
+          id: string
+          kind: string
+          name: string
+          price: number
+          seats?: number
+          sort?: number
+          top_speed?: number
+        }
+        Update: {
+          enabled?: boolean
+          file?: string
+          id?: string
+          kind?: string
+          name?: string
+          price?: number
+          seats?: number
+          sort?: number
+          top_speed?: number
         }
         Relationships: []
       }
@@ -691,6 +905,56 @@ export type Database = {
           },
         ]
       }
+      club_bottles: {
+        Row: {
+          icon: string
+          id: string
+          name: string
+          price: number
+          sort: number
+          tier: number
+        }
+        Insert: {
+          icon: string
+          id: string
+          name: string
+          price: number
+          sort?: number
+          tier: number
+        }
+        Update: {
+          icon?: string
+          id?: string
+          name?: string
+          price?: number
+          sort?: number
+          tier?: number
+        }
+        Relationships: []
+      }
+      club_cooldown: {
+        Row: {
+          last_at: string
+          player_id: string
+        }
+        Insert: {
+          last_at: string
+          player_id: string
+        }
+        Update: {
+          last_at?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_cooldown_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_drops: {
         Row: {
           claimed_at: string | null
@@ -738,6 +1002,206 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      club_events: {
+        Row: {
+          amount: number
+          club_slug: string
+          created_at: string
+          ends_at: string
+          id: string
+          item: string | null
+          kind: string
+          player_id: string
+          player_name: string
+          show_at: string
+          target_id: string | null
+          target_name: string | null
+          tier: number
+          x: number | null
+          z: number | null
+        }
+        Insert: {
+          amount?: number
+          club_slug: string
+          created_at?: string
+          ends_at: string
+          id?: string
+          item?: string | null
+          kind: string
+          player_id: string
+          player_name: string
+          show_at: string
+          target_id?: string | null
+          target_name?: string | null
+          tier?: number
+          x?: number | null
+          z?: number | null
+        }
+        Update: {
+          amount?: number
+          club_slug?: string
+          created_at?: string
+          ends_at?: string
+          id?: string
+          item?: string | null
+          kind?: string
+          player_id?: string
+          player_name?: string
+          show_at?: string
+          target_id?: string | null
+          target_name?: string | null
+          tier?: number
+          x?: number | null
+          z?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_events_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_now: {
+        Row: {
+          id: number
+          started_at: string
+          track_id: string | null
+        }
+        Insert: {
+          id?: number
+          started_at?: string
+          track_id?: string | null
+        }
+        Update: {
+          id?: number
+          started_at?: string
+          track_id?: string | null
+        }
+        Relationships: []
+      }
+      club_showdown_votes: {
+        Row: {
+          showdown_id: string
+          side: string
+          voter_id: string
+        }
+        Insert: {
+          showdown_id: string
+          side: string
+          voter_id: string
+        }
+        Update: {
+          showdown_id?: string
+          side?: string
+          voter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_showdown_votes_showdown_id_fkey"
+            columns: ["showdown_id"]
+            isOneToOne: false
+            referencedRelation: "club_showdowns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_showdown_votes_voter_id_fkey"
+            columns: ["voter_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_showdowns: {
+        Row: {
+          challenger_id: string
+          challenger_name: string
+          club_slug: string
+          created_at: string
+          ends_at: string | null
+          id: string
+          opponent_id: string
+          opponent_name: string
+          started_at: string | null
+          status: string
+          votes_c: number
+          votes_o: number
+        }
+        Insert: {
+          challenger_id: string
+          challenger_name: string
+          club_slug: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          opponent_id: string
+          opponent_name: string
+          started_at?: string | null
+          status?: string
+          votes_c?: number
+          votes_o?: number
+        }
+        Update: {
+          challenger_id?: string
+          challenger_name?: string
+          club_slug?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          opponent_id?: string
+          opponent_name?: string
+          started_at?: string | null
+          status?: string
+          votes_c?: number
+          votes_o?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_showdowns_challenger_id_fkey"
+            columns: ["challenger_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_showdowns_opponent_id_fkey"
+            columns: ["opponent_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_tracks: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          id: string
+          path: string | null
+          title: string
+          url: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          path?: string | null
+          title: string
+          url: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          path?: string | null
+          title?: string
+          url?: string
+        }
+        Relationships: []
       }
       companies: {
         Row: {
@@ -1011,6 +1475,54 @@ export type Database = {
           office?: string
           season_number?: number
           votes_count?: number
+        }
+        Relationships: []
+      }
+      furniture_catalog: {
+        Row: {
+          category: string
+          color: string
+          enabled: boolean
+          icon: string
+          id: string
+          model_url: string | null
+          name: string
+          price: number
+          shape: string
+          size_d: number
+          size_h: number
+          size_w: number
+          sort: number
+        }
+        Insert: {
+          category: string
+          color?: string
+          enabled?: boolean
+          icon?: string
+          id: string
+          model_url?: string | null
+          name: string
+          price: number
+          shape?: string
+          size_d?: number
+          size_h?: number
+          size_w?: number
+          sort?: number
+        }
+        Update: {
+          category?: string
+          color?: string
+          enabled?: boolean
+          icon?: string
+          id?: string
+          model_url?: string | null
+          name?: string
+          price?: number
+          shape?: string
+          size_d?: number
+          size_h?: number
+          size_w?: number
+          sort?: number
         }
         Relationships: []
       }
@@ -2071,6 +2583,47 @@ export type Database = {
         }
         Relationships: []
       }
+      map_marks: {
+        Row: {
+          city_id: string
+          created_at: string
+          id: string
+          label: string
+          map_x: number
+          map_y: number
+          player_id: string
+          player_name: string
+        }
+        Insert: {
+          city_id?: string
+          created_at?: string
+          id?: string
+          label?: string
+          map_x: number
+          map_y: number
+          player_id: string
+          player_name: string
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          id?: string
+          label?: string
+          map_x?: number
+          map_y?: number
+          player_id?: string
+          player_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "map_marks_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nightlife_actions: {
         Row: {
           action_type: string
@@ -2199,6 +2752,113 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "player_activity_log_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_boosts: {
+        Row: {
+          fly: boolean
+          levitate: boolean
+          player_id: string
+          speed: number
+          updated_at: string
+        }
+        Insert: {
+          fly?: boolean
+          levitate?: boolean
+          player_id: string
+          speed?: number
+          updated_at?: string
+        }
+        Update: {
+          fly?: boolean
+          levitate?: boolean
+          player_id?: string
+          speed?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_boosts_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_cars: {
+        Row: {
+          active: boolean
+          car_id: string
+          created_at: string
+          id: string
+          player_id: string
+        }
+        Insert: {
+          active?: boolean
+          car_id: string
+          created_at?: string
+          id?: string
+          player_id: string
+        }
+        Update: {
+          active?: boolean
+          car_id?: string
+          created_at?: string
+          id?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_cars_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "car_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_cars_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_furniture: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          player_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          player_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_furniture_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_furniture_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"
@@ -2592,12 +3252,14 @@ export type Database = {
           avatar: string
           background: string
           balance: number
+          build_style: string | null
           clout_points: number
           created_at: string
           date_of_birth: string
           display_name: string
           efcc_risk: number
           energy: number
+          face_style: string | null
           gender: string
           hair_color: string
           hair_style: string
@@ -2614,8 +3276,10 @@ export type Database = {
           muted_until: string | null
           neighborhood: string
           outfit_style: string
+          pants_color: string | null
           phone_model: string
           shirt_color: string
+          shoe_color: string | null
           skill_corporate: number
           skill_hustle: number
           skill_street: number
@@ -2635,12 +3299,14 @@ export type Database = {
           avatar: string
           background?: string
           balance?: number
+          build_style?: string | null
           clout_points?: number
           created_at?: string
           date_of_birth: string
           display_name: string
           efcc_risk?: number
           energy?: number
+          face_style?: string | null
           gender: string
           hair_color?: string
           hair_style?: string
@@ -2657,8 +3323,10 @@ export type Database = {
           muted_until?: string | null
           neighborhood?: string
           outfit_style?: string
+          pants_color?: string | null
           phone_model?: string
           shirt_color?: string
+          shoe_color?: string | null
           skill_corporate?: number
           skill_hustle?: number
           skill_street?: number
@@ -2678,12 +3346,14 @@ export type Database = {
           avatar?: string
           background?: string
           balance?: number
+          build_style?: string | null
           clout_points?: number
           created_at?: string
           date_of_birth?: string
           display_name?: string
           efcc_risk?: number
           energy?: number
+          face_style?: string | null
           gender?: string
           hair_color?: string
           hair_style?: string
@@ -2700,8 +3370,10 @@ export type Database = {
           muted_until?: string | null
           neighborhood?: string
           outfit_style?: string
+          pants_color?: string | null
           phone_model?: string
           shirt_color?: string
+          shoe_color?: string | null
           skill_corporate?: number
           skill_hustle?: number
           skill_street?: number
@@ -3012,6 +3684,108 @@ export type Database = {
           transaction_type?: string
         }
         Relationships: []
+      }
+      unit_interiors: {
+        Row: {
+          area: string
+          building_code: string
+          mode: string | null
+          owner_player_id: string | null
+          rent_until: string | null
+          slot: number
+        }
+        Insert: {
+          area: string
+          building_code: string
+          mode?: string | null
+          owner_player_id?: string | null
+          rent_until?: string | null
+          slot: number
+        }
+        Update: {
+          area?: string
+          building_code?: string
+          mode?: string | null
+          owner_player_id?: string | null
+          rent_until?: string | null
+          slot?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_interiors_owner_player_id_fkey"
+            columns: ["owner_player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_invites: {
+        Row: {
+          building_code: string
+          expires_at: string
+          guest_player_id: string
+          slot: number
+        }
+        Insert: {
+          building_code: string
+          expires_at?: string
+          guest_player_id: string
+          slot: number
+        }
+        Update: {
+          building_code?: string
+          expires_at?: string
+          guest_player_id?: string
+          slot?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_invites_guest_player_id_fkey"
+            columns: ["guest_player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_knocks: {
+        Row: {
+          building_code: string
+          created_at: string
+          id: string
+          slot: number
+          status: string
+          visitor_id: string
+          visitor_name: string
+        }
+        Insert: {
+          building_code: string
+          created_at?: string
+          id?: string
+          slot: number
+          status?: string
+          visitor_id: string
+          visitor_name: string
+        }
+        Update: {
+          building_code?: string
+          created_at?: string
+          id?: string
+          slot?: number
+          status?: string
+          visitor_id?: string
+          visitor_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_knocks_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       university_majors: {
         Row: {
@@ -3346,6 +4120,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _auction_player: {
+        Args: never
+        Returns: {
+          pid: string
+          uid: string
+        }[]
+      }
+      _club_hype: {
+        Args: {
+          _amount: number
+          _item: string
+          _kind: string
+          _me: string
+          _slug: string
+          _target: string
+          _tier: number
+          _x: number
+          _z: number
+        }
+        Returns: undefined
+      }
       _company_of: { Args: { _pid: string }; Returns: string }
       _credit: {
         Args: {
@@ -3356,6 +4151,14 @@ export type Database = {
           _uid: string
         }
         Returns: undefined
+      }
+      _is_game_admin: { Args: never; Returns: boolean }
+      _player_at: {
+        Args: { _slug: string }
+        Returns: {
+          pid: string
+          uid: string
+        }[]
       }
       _savings_accrue: { Args: { _pid: string }; Returns: number }
       _uni_pay: {
@@ -3377,10 +4180,50 @@ export type Database = {
         }[]
       }
       _uni_state: { Args: { _pid: string }; Returns: Json }
+      _unit_active: {
+        Args: { _mode: string; _until: string }
+        Returns: boolean
+      }
+      _unit_me: { Args: never; Returns: string }
+      _unit_price: { Args: { _area: string; _what: string }; Returns: number }
+      _wallet_credit: {
+        Args: { _amount: number; _kind: string; _meta: Json; _who: string }
+        Returns: undefined
+      }
       achievements_list: { Args: never; Returns: Json }
       admin_actor_role: { Args: never; Returns: string }
+      admin_building_item_add: {
+        Args: { _item: string; _slug: string; _x: number; _z: number }
+        Returns: string
+      }
+      admin_building_item_delete: { Args: { _id: string }; Returns: undefined }
+      admin_building_item_move: {
+        Args: { _id: string; _rot: number; _x: number; _z: number }
+        Returns: undefined
+      }
       admin_can: { Args: { _action: string }; Returns: boolean }
+      admin_club_add_track: {
+        Args: { _path: string; _title: string; _url: string }
+        Returns: string
+      }
+      admin_club_play: { Args: { _id: string }; Returns: undefined }
+      admin_club_remove_track: { Args: { _id: string }; Returns: undefined }
       admin_console_snapshot: { Args: never; Returns: Json }
+      admin_find_players: { Args: { _q: string }; Returns: Json }
+      admin_furniture_upsert: {
+        Args: {
+          _category: string
+          _color: string
+          _enabled: boolean
+          _icon: string
+          _id: string
+          _model_url: string
+          _name: string
+          _price: number
+          _shape: string
+        }
+        Returns: undefined
+      }
       admin_log: {
         Args: {
           _action: string
@@ -3395,17 +4238,37 @@ export type Database = {
         Returns: Json
       }
       admin_player_detail: { Args: { _player_id: string }; Returns: Json }
+      admin_recent_marks: { Args: { _since: string }; Returns: Json }
       admin_search_players: { Args: { _query?: string }; Returns: Json }
+      admin_set_boost: {
+        Args: {
+          _fly: boolean
+          _levitate: boolean
+          _speed: number
+          _target: string
+        }
+        Returns: undefined
+      }
+      admin_wallet_get: { Args: never; Returns: Json }
+      admin_wallet_withdraw: { Args: { _amount: number }; Returns: Json }
       assert_player_playable: {
         Args: { _player_id: string }
         Returns: undefined
       }
       attempt_crime: { Args: { _crime_type: string }; Returns: Json }
+      auction_buy: { Args: { _code: string }; Returns: Json }
+      auction_list: { Args: never; Returns: Json }
+      auction_rent: { Args: { _code: string }; Returns: Json }
       bank_overview: { Args: never; Returns: Json }
       bank_savings_move: {
         Args: { _amount: number; _deposit: boolean }
         Returns: Json
       }
+      bank_transfer_username: {
+        Args: { _amount: number; _username: string }
+        Returns: Json
+      }
+      bank_vault_move: { Args: { _amount: number }; Returns: Json }
       book_city_transport: {
         Args: {
           _destination_city_id: string
@@ -3414,11 +4277,55 @@ export type Database = {
         }
         Returns: Json
       }
+      building_items_list: { Args: { _slug: string }; Returns: Json }
       buy_home_item: {
         Args: { _home_id: string; _item_id: string }
         Returns: Json
       }
+      car_buy: { Args: { _id: string }; Returns: Json }
+      car_catalog_list: { Args: never; Returns: Json }
+      car_set_active: { Args: { _id: string }; Returns: Json }
       claim_club_drop: { Args: { _drop_id: string }; Returns: Json }
+      club_bottles_list: { Args: never; Returns: Json }
+      club_buy_drink: {
+        Args: { _slug: string; _target: string; _x: number; _z: number }
+        Returns: Json
+      }
+      club_feed: { Args: { _slug: string }; Returns: Json }
+      club_next: { Args: { _prev: string }; Returns: undefined }
+      club_order_bottle: {
+        Args: {
+          _bottle: string
+          _slug: string
+          _target: string
+          _x: number
+          _z: number
+        }
+        Returns: Json
+      }
+      club_playlist: { Args: never; Returns: Json }
+      club_showdown_challenge: {
+        Args: { _slug: string; _target: string }
+        Returns: Json
+      }
+      club_showdown_respond: {
+        Args: { _accept: boolean; _id: string }
+        Returns: undefined
+      }
+      club_showdown_vote: {
+        Args: { _id: string; _side: string }
+        Returns: undefined
+      }
+      club_spray: {
+        Args: {
+          _amount: number
+          _slug: string
+          _target: string
+          _x: number
+          _z: number
+        }
+        Returns: Json
+      }
       company_cash: {
         Args: { _amount: number; _deposit: boolean }
         Returns: Json
@@ -3451,12 +4358,14 @@ export type Database = {
           avatar: string
           background: string
           balance: number
+          build_style: string | null
           clout_points: number
           created_at: string
           date_of_birth: string
           display_name: string
           efcc_risk: number
           energy: number
+          face_style: string | null
           gender: string
           hair_color: string
           hair_style: string
@@ -3473,8 +4382,10 @@ export type Database = {
           muted_until: string | null
           neighborhood: string
           outfit_style: string
+          pants_color: string | null
           phone_model: string
           shirt_color: string
+          shoe_color: string | null
           skill_corporate: number
           skill_hustle: number
           skill_street: number
@@ -3499,6 +4410,9 @@ export type Database = {
       }
       ensure_lagos_system_rows: { Args: never; Returns: undefined }
       ensure_starter_home: { Args: never; Returns: undefined }
+      furniture_buy: { Args: { _item: string }; Returns: Json }
+      furniture_catalog_list: { Args: never; Returns: Json }
+      furniture_mine: { Args: never; Returns: Json }
       game_state: { Args: never; Returns: Json }
       game_submit: { Args: { _game: string; _score: number }; Returns: Json }
       get_lagos_hustle_state: { Args: never; Returns: Json }
@@ -3644,6 +4558,7 @@ export type Database = {
         Args: { _location: string; _online?: boolean }
         Returns: Json
       }
+      lagos_random_background: { Args: never; Returns: string }
       lagos_resolve_trade: {
         Args: { _accept: boolean; _trade: string }
         Returns: Json
@@ -3693,6 +4608,10 @@ export type Database = {
         Args: { _kind: string; _location_id: string }
         Returns: Json
       }
+      map_mark_spot: {
+        Args: { _city?: string; _label: string; _x: number; _y: number }
+        Returns: undefined
+      }
       move_home_item: {
         Args: {
           _furniture_id: string
@@ -3702,6 +4621,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      my_active_car: { Args: never; Returns: Json }
+      my_boost: { Args: never; Returns: Json }
       nightlife_action: { Args: { _action: string }; Returns: Json }
       npc_dialogue: {
         Args: { _action: string; _npc_id: string }
@@ -3739,12 +4660,14 @@ export type Database = {
           avatar: string
           background: string
           balance: number
+          build_style: string | null
           clout_points: number
           created_at: string
           date_of_birth: string
           display_name: string
           efcc_risk: number
           energy: number
+          face_style: string | null
           gender: string
           hair_color: string
           hair_style: string
@@ -3761,8 +4684,10 @@ export type Database = {
           muted_until: string | null
           neighborhood: string
           outfit_style: string
+          pants_color: string | null
           phone_model: string
           shirt_color: string
+          shoe_color: string | null
           skill_corporate: number
           skill_hustle: number
           skill_street: number
@@ -3789,6 +4714,27 @@ export type Database = {
         Args: { _location_id: string; _mode: string; _speed_boost?: boolean }
         Returns: Json
       }
+      unit_buy_building: { Args: { _code: string }; Returns: Json }
+      unit_dues: { Args: never; Returns: Json }
+      unit_enter: { Args: { _code: string; _slot: number }; Returns: Json }
+      unit_invite: {
+        Args: { _code: string; _slot: number; _username: string }
+        Returns: Json
+      }
+      unit_knock: { Args: { _code: string; _slot: number }; Returns: string }
+      unit_knock_status: { Args: { _id: string }; Returns: string }
+      unit_market: { Args: { _area: string }; Returns: Json }
+      unit_panel: { Args: { _code: string }; Returns: Json }
+      unit_pay_dues: { Args: { _code: string; _slot: number }; Returns: Json }
+      unit_pending_knocks: { Args: never; Returns: Json }
+      unit_rent_interior: {
+        Args: { _code: string; _slot: number }
+        Returns: Json
+      }
+      unit_respond_knock: {
+        Args: { _accept: boolean; _id: string }
+        Returns: undefined
+      }
       university_attend_lecture: { Args: never; Returns: Json }
       university_bukka_meal: { Args: never; Returns: Json }
       university_catalog: { Args: never; Returns: Json }
@@ -3800,24 +4746,30 @@ export type Database = {
       university_resit: { Args: never; Returns: Json }
       university_status: { Args: never; Returns: Json }
       university_study: { Args: never; Returns: Json }
-      update_character_style: {
+      update_character_look: {
         Args: {
+          _build: string
+          _face: string
           _hair_color: string
           _hair_style: string
           _outfit_style: string
+          _pants_color: string
           _shirt_color: string
+          _shoe_color: string
           _skin: string
         }
         Returns: {
           avatar: string
           background: string
           balance: number
+          build_style: string | null
           clout_points: number
           created_at: string
           date_of_birth: string
           display_name: string
           efcc_risk: number
           energy: number
+          face_style: string | null
           gender: string
           hair_color: string
           hair_style: string
@@ -3834,8 +4786,72 @@ export type Database = {
           muted_until: string | null
           neighborhood: string
           outfit_style: string
+          pants_color: string | null
           phone_model: string
           shirt_color: string
+          shoe_color: string | null
+          skill_corporate: number
+          skill_hustle: number
+          skill_street: number
+          skill_tech: number
+          skin_tone: string
+          state_of_origin: string
+          status_note: string
+          style_rating: number
+          title: string | null
+          updated_at: string
+          user_id: string
+          username: string
+          vehicle_item_id: string | null
+          wanted_level: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "players"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_character_style: {
+        Args: {
+          _hair_color: string
+          _hair_style: string
+          _outfit_style: string
+          _shirt_color: string
+          _skin: string
+        }
+        Returns: {
+          avatar: string
+          background: string
+          balance: number
+          build_style: string | null
+          clout_points: number
+          created_at: string
+          date_of_birth: string
+          display_name: string
+          efcc_risk: number
+          energy: number
+          face_style: string | null
+          gender: string
+          hair_color: string
+          hair_style: string
+          health: number
+          heat_index: number
+          hunger: number
+          id: string
+          is_admin: boolean
+          is_banned: boolean
+          is_frozen: boolean
+          jail_until: string | null
+          laptop_item_id: string | null
+          location_id: string
+          muted_until: string | null
+          neighborhood: string
+          outfit_style: string
+          pants_color: string | null
+          phone_model: string
+          shirt_color: string
+          shoe_color: string | null
           skill_corporate: number
           skill_hustle: number
           skill_street: number
