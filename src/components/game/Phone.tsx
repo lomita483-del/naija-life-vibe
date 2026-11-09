@@ -5,6 +5,7 @@ import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { ShieldCheck, Landmark } from "lucide-react";
+import { AdminWallet } from "@/components/game/AdminWallet";
 import { MobileBank } from "@/components/game/MobileBank";
 import { fetchMarks, markSpot, teleportTo, useGameAdmin, type MapMark } from "@/lib/adminTools";
 import { playerPos } from "@/components/world/playerPos";
@@ -383,6 +384,7 @@ function AdminApp({onDone}:{onDone:()=>void}){
     <iframe title="Admin console" src="/admin" className="min-h-0 w-full flex-1 border-0 bg-[#050706]"/>
   </div>;
   return <div className="space-y-3 p-3">
+    <AdminWallet/>
     <button type="button" onClick={()=>setTab("console")} className="w-full rounded-2xl bg-[#050706] px-4 py-4 text-left text-white shadow"><div className="text-sm font-black">🛡️ Admin Console</div><div className="text-[11px] text-white/60">Players, economy, housing, city, police, jobs, announcements, audit log and everything else.</div></button>
     <div className="rounded-2xl bg-amber-100 p-3 text-xs text-amber-950"><b>Admin tools.</b> While playing, tap the 🛡️ button on the right of the screen for Fly, Levitate and Speed (for you or a chosen player). Spots players mark on the map pop up with a 5-second countdown and teleport you automatically.</div>
     <b className="text-xs">Spots marked in the last hour</b>

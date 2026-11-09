@@ -13,6 +13,8 @@ import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, 
 import { InteriorRoom, GymRoom, ClubRoom, StadiumRoom, clampInterior, clampStadium } from "@/components/game/InteriorRoom";
 import { isLiteGraphics } from "@/lib/graphics";
 import { Joystick, type StickValue } from "@/components/game/Joystick";
+import { AdminArrangePanel, BuildingFurniture3D } from "@/components/game/AdminArrange";
+import { useBuildingItems } from "@/lib/furniture";
 import { DealershipPanel } from "@/components/game/DealershipPanel";
 import { ClubFX } from "@/components/game/ClubFX";
 import { ClubPanel, ClubBanner } from "@/components/game/ClubPanel";
@@ -137,6 +139,10 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const roomName=location.name||"Building Interior";
  const groupKind=getVenueGroupKind(location);
  const isClub=groupKind==="club";
+ const publicBuilding=!location.slug.startsWith("unit-");
+ const bi=useBuildingItems(location.slug,publicBuilding);
+ const[biSel,setBiSel]=useState<string|null>(null);
+ const[biArr,setBiArr]=useState(false);
  const clubFeed=useClubFeed(location.slug,isClub);
  const clubAudio=useClubAudio(isClub);
  const inShowdown=isClub&&clubFeed.feed?.showdown?.status==="active"&&(clubFeed.feed.showdown.challenger_id===player.id||clubFeed.feed.showdown.opponent_id===player.id);
@@ -187,7 +193,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  // portalled to <body>: the map lives in its own stacking context, which let the game HUD paint over interiors
  return createPortal(<div className="fixed inset-0 z-[130] bg-[#101411] text-white">
   <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-sm">{roomName}</b><span className="text-[10px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><div className="flex items-center gap-1.5"><button onClick={()=>setView(v=>v==="third"?"overview":"third")} aria-label="Switch camera view" className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[10px] font-black"><Eye size={14}/>{view==="third"?"Third person":"Overview"}</button><button onClick={()=>window.dispatchEvent(new CustomEvent("lagos-open-phone"))} aria-label="Open phone" className="rounded-full bg-emerald-400/15 p-2 text-emerald-300"><Smartphone size={16}/></button></div></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} fx={isClub?<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current}/>:undefined}/></Canvas></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
+  {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {location.slug==="michael-car-dealership"&&<DealershipPanel/>}
   {isClub&&<><ClubBanner feed={clubFeed.feed} offset={clubFeed.offset.current} audio={clubAudio}/><ClubPanel slug={location.slug} meId={player.id} position={position} guests={guests} feed={clubFeed.feed} refresh={clubFeed.refresh} audio={clubAudio}/></>}
   {groupKind&&<div className="absolute left-1/2 top-[4.35rem] z-30 w-[min(94vw,390px)] -translate-x-1/2 rounded-2xl border border-emerald-300/20 bg-[#101713]/95 p-2.5 shadow-2xl backdrop-blur-xl">
