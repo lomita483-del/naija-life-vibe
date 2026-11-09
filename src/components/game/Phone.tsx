@@ -4,7 +4,8 @@ import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Landmark } from "lucide-react";
+import { MobileBank } from "@/components/game/MobileBank";
 import { fetchMarks, markSpot, teleportTo, useGameAdmin, type MapMark } from "@/lib/adminTools";
 import { playerPos } from "@/components/world/playerPos";
 import type { Location } from "@/lib/game";
@@ -14,7 +15,7 @@ import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -32,6 +33,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"companies",label:"Companies",icon:<Building2 size={26}/>,grad:"from-slate-600 to-slate-900"},
   {id:"stores",label:"Stores",icon:<ShoppingBag size={26}/>,grad:"from-orange-400 to-red-600"},
   {id:"achievements",label:"Achievements",icon:<Trophy size={26}/>,grad:"from-yellow-400 to-amber-600"},
+  {id:"mbank",label:"Mobile Banking",icon:<Landmark size={26}/>,grad:"from-indigo-600 to-emerald-700"},
   {id:"admin",label:"Admin",icon:<ShieldCheck size={26}/>,grad:"from-amber-500 to-red-700"},
   {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
 ];
@@ -116,6 +118,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="companies"&&<CompaniesApp onChanged={refreshPlayer}/>}
             {app==="stores"&&<StoresApp balance={balance} onChanged={refreshPlayer}/>}
             {app==="achievements"&&<AchievementsApp onChanged={refreshPlayer}/>}
+            {app==="mbank"&&<MobileBank onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}
             {app==="admin"&&isAdm&&<AdminApp onDone={onClose}/>}
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
