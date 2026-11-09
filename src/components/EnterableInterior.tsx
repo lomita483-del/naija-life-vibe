@@ -28,6 +28,7 @@ import { formatNaira } from "@/lib/lagosHustle";
 import { getVenueGroupSessions, startVenueGroupSession, joinVenueGroupSession, completeVenueGroupSession, type VenueGroupSession } from "@/lib/lagosHustle";
 import { getVenueGroupKind, animationForVenueGroup, type VenueGroupKind } from "@/lib/venueActivities";
 
+const CLUB_DANCERS:Guest[]=[["Tunde","male","#c0392b",-3.4,-1.8],["Ngozi","female","#8e44ad",-2.2,-0.9],["Emeka","male","#2980b9",-1,-2],["Funmi","female","#e67e22",.2,-1.1],["Chidi","male","#16a085",1.4,-1.9],["Amaka","female","#d35400",2.6,-.8],["Bayo","male","#f1c40f",3.5,-1.9],["Zainab","female","#e84393",-3,.6],["Ifeanyi","male","#27ae60",-.6,.9],["Sade","female","#6c5ce7",1.8,.5]].map(([n,g,c,x,z],i)=>({key:"dancer:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"dance"}));
 type Guest = { key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string };
 
 let activeBlocked:((x:number,z:number)=>boolean)|null=null;
@@ -66,6 +67,20 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
  return null;
 }
 /** Moves the character from the stick or the keyboard, relative to wherever the camera is looking. */
+/** Overview camera that follows the character (same idea as the Above view in the player's room). */
+function FollowOverview({position,kind}:{position:[number,number];kind:VenueGroupKind|null}){
+ const{camera}=useThree();
+ const ctl=useRef<any>(null);
+ const tgt=useRef<[number,number]>([position[0],position[1]]);
+ useFrame((_,dt)=>{
+  const c=ctl.current;if(!c)return;
+  const k=1-Math.exp(-6*Math.min(dt,.05));
+  const nx=tgt.current[0]+(position[0]-tgt.current[0])*k,nz=tgt.current[1]+(position[1]-tgt.current[1])*k;
+  const dx=nx-tgt.current[0],dz=nz-tgt.current[1];tgt.current=[nx,nz];
+  camera.position.x+=dx;camera.position.z+=dz;c.target.set(nx,0,nz);c.update();
+ });
+ return <OrbitControls ref={ctl} enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[position[0],0,position[1]]}/>;
+}
 function StickMover({stick,position,onPosition,kind,onWalking,view}:{view:"third"|"overview";stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void}){
  const{camera}=useThree();
  const keys=useRef(new Set<string>()),cur=useRef<[number,number]>(position),since=useRef(0),walking=useRef(false);
@@ -88,6 +103,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view}:{view:"third
   // camera heading projected on the floor
   const dirx=new THREE.Vector3();camera.getWorldDirection(dirx);
   let fwdX=dirx.x,fwdZ=dirx.z;const fl=Math.hypot(fwdX,fwdZ)||1;fwdX/=fl;fwdZ/=fl;
+  if(view!=="third"&&fl<.2){fwdX=0;fwdZ=-1;}
   if(view==="third"){const h=Math.PI+camOrbit.yaw;fwdX=Math.sin(h);fwdZ=Math.cos(h);}
   const rightX=-fwdZ,rightZ=fwdX;
   const speed=3.3*mag*(kind==="football"?1.5:1);
@@ -110,7 +126,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={avatarUrlFor(g.gender)} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} name={g.name} animation={g.animation||"idle"} style={{...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{})}} scale={.85}/></Mover>)}
   {fx}
   <StickMover view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
-  {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<OrbitControls enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[0,0,0]}/>}
+  {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
  </>;
 }
 
@@ -179,7 +195,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const greet=async(g:Guest)=>{const text="waves at "+g.name+" 👋";setChat(old=>[...old,{name:"System",text:"You waved at "+g.name+"."}].slice(-30));await chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text}});};
  const isMichael=String(location.city_id??"")==="michael_city";
  activeBlocked=isMichael?(x:number,z:number)=>michaelInteriorBlocked(location,x,z):null;
- const staff:Guest[]=isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,animation:"idle"})):[];
+ const staff:Guest[]=groupKind==="club"?CLUB_DANCERS:isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
  const nearSpot=spotsHere.find(sp=>Math.hypot(sp.x-position[0],sp.z-position[1])<2.6)??null;
  const useSpot=(sp:{label:string;line:string;uni?:UniTab;auction?:"reception"|"buy"|"rent_estate"|"rent_res"|"dues"})=>{if(sp.auction){setAuctionOpen(sp.auction);return;}if(sp.uni){setUniTab(sp.uni);return;}setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"is at the "+sp.label.toLowerCase()}});};
@@ -201,6 +217,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
    <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="flex items-center gap-1.5 text-[11px] font-black text-emerald-200"><GroupIcon size={14}/>{groupTitle}</div><p className="mt-0.5 text-[9px] text-white/60">Players in this venue can join the same live session</p></div><button disabled={groupBusy||!!mySession} onClick={()=>void startGroup()} className="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 text-[10px] font-black text-black disabled:opacity-45">{groupBusy?"Please wait":mySession?"Joined":"＋ Start group"}</button></div>
    {mySession&&<div className="mt-2 flex items-center gap-1.5 rounded-lg bg-emerald-400/10 px-2 py-1.5 text-[9px] text-emerald-100"><Check size={12}/><span>You're participating in this session. {Math.max(0,Math.ceil((new Date(mySession.ready_at).getTime()-clock)/1000))>0?"Stay in the venue until it is ready.":"Your group is ready to finish."}</span></div>}
    <div className="mt-2 max-h-28 space-y-1 overflow-y-auto">{groupSessions.length===0?<p className="rounded-lg bg-white/5 px-2 py-2 text-[9px] text-white/55">No open group session yet. Start one to invite players here.</p>:groupSessions.map(session=>{const seconds=Math.max(0,Math.ceil((new Date(session.ready_at).getTime()-clock)/1000));const ready=seconds===0;return <div key={session.session_id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-2 py-1.5"><div className="min-w-0"><b className="block truncate text-[10px] text-white/90">{session.host_name||"Player"} · {session.participant_count} player{session.participant_count===1?"":"s"}</b><span className="flex items-center gap-1 text-[9px] text-white/55"><Clock3 size={10}/>{ready?"Ready to finish":"Starts in "+seconds+"s"}</span></div>{session.joined?(ready?<button disabled={groupBusy} onClick={()=>void finishGroup(session.session_id)} className="flex shrink-0 items-center gap-1 rounded-lg bg-amber-300 px-2.5 py-1.5 text-[9px] font-black text-black disabled:opacity-50"><Check size={11}/> Finish</button>:<span className="shrink-0 rounded-lg bg-emerald-400/15 px-2 py-1.5 text-[9px] font-bold text-emerald-200">Joined</span>):ready?<span className="shrink-0 rounded-lg bg-white/5 px-2 py-1.5 text-[9px] text-white/45">Closed</span>:<button disabled={groupBusy||!!mySession} onClick={()=>void joinGroup(session.session_id)} className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1.5 text-[9px] font-bold text-white disabled:opacity-40"><Play size={10} className="mr-1 inline"/>Join</button>}</div>})}</div>
+   {groupKind==="club"&&<button onClick={()=>window.dispatchEvent(new CustomEvent("club-open-vip"))} className="mt-2 w-full rounded-xl bg-gradient-to-r from-fuchsia-500 to-amber-400 px-3 py-2.5 text-[11px] font-black text-black">🍾 VIP · Spray money · Bottles · Drinks · Showdown</button>}
    {groupKind==="club"&&<button onClick={()=>setDancing(v=>!v)} className={"mt-2 w-full rounded-xl px-3 py-2 text-[10px] font-black "+(dancing?"bg-fuchsia-300 text-[#211327]":"bg-fuchsia-500/15 text-fuchsia-100")}>{dancing?"Stop dancing":"♪ Dance on the floor"}</button>}
   </div>}
   {auctionOpen&&<AuctionPanel office={auctionOpen} onSwitch={setAuctionOpen} onClose={()=>setAuctionOpen(null)} onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}

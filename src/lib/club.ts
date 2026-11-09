@@ -39,8 +39,9 @@ export async function adminClubUpload(file: File): Promise<void> {
 export function useClubFeed(slug: string, enabled: boolean) {
   const [feed, setFeed] = useState<ClubFeed | null>(null);
   const offset = useRef(0);
+  const last = useRef("");
   const refresh = useCallback(async () => {
-    try { const f = await call<ClubFeed>("club_feed", { _slug: slug }); offset.current = new Date(f.server_now).getTime() - Date.now(); setFeed(f); } catch { /* not signed in / offline */ }
+    try { const f = await call<ClubFeed>("club_feed", { _slug: slug }); offset.current = new Date(f.server_now).getTime() - Date.now(); const key = JSON.stringify([f.cooldown, f.events.map(e => e.id), f.showdown]); if (key !== last.current) { last.current = key; setFeed(f); } } catch { /* not signed in / offline */ }
   }, [slug]);
   useEffect(() => {
     if (!enabled) return;

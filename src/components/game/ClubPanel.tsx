@@ -48,6 +48,7 @@ export function ClubPanel({ slug, meId, position, guests, feed, refresh, audio }
   const [busy, setBusy] = useState(false);
   const [cd, setCd] = useState(0);
   const file = useRef<HTMLInputElement>(null);
+  useEffect(() => { const h = () => setOpen(true); window.addEventListener("club-open-vip", h); return () => window.removeEventListener("club-open-vip", h); }, []);
   useEffect(() => { void clubBottles().then(setBottles).catch(() => undefined); }, []);
   useEffect(() => { setCd(feed?.cooldown ?? 0); }, [feed?.cooldown]);
   useEffect(() => { if (cd <= 0) return; const t = window.setTimeout(() => setCd(c => c - 1), 1000); return () => window.clearTimeout(t); }, [cd]);
@@ -68,7 +69,7 @@ export function ClubPanel({ slug, meId, position, guests, feed, refresh, audio }
   const tabBtn = (t: Tab, l: string) => <button key={t} type="button" onClick={() => setTab(t)} className={"shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black " + (tab === t ? "bg-fuchsia-400 text-black" : "bg-white/10 text-white/70")}>{l}</button>;
 
   return <>
-    <button type="button" onClick={() => setOpen(true)} className="fixed bottom-40 right-3 z-[60] rounded-full bg-gradient-to-r from-fuchsia-500 to-amber-400 px-4 py-3 text-xs font-black text-black shadow-xl">🍾 VIP · Spray</button>
+    <button type="button" onClick={() => setOpen(true)} className="fixed bottom-[13.5rem] right-3 z-[150] rounded-full bg-gradient-to-r from-fuchsia-500 to-amber-400 px-4 py-3 text-xs font-black text-black shadow-xl">🍾 VIP · Spray</button>
     {myChallenge && sd && createPortal(<div className="fixed left-1/2 top-40 z-[280] w-[min(340px,92vw)] -translate-x-1/2 rounded-2xl border border-fuchsia-300/40 bg-black/90 p-4 text-center text-white shadow-2xl">
       <div className="text-sm font-black">⚔️ {sd.challenger} challenges you to a dance showdown!</div>
       <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => void clubRespond(sd.id, true).then(refresh)} className="rounded-lg bg-emerald-400 py-2 text-xs font-black text-black">Accept</button><button type="button" onClick={() => void clubRespond(sd.id, false).then(refresh)} className="rounded-lg bg-white/15 py-2 text-xs font-black">Decline</button></div>

@@ -124,7 +124,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     return()=>window.clearInterval(timer);
   },[player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,locations]);
   useEffect(()=>{setRegion("All");},[cityId]);
-  const atSelected=!!selected&&selected.id===player.location_id;
+  const atSelected=!!selected&&(selected.id===player.location_id||(mode==="ground"&&nearDoor===String(selected.id)));
   const canEnter=atSelected&&isEnterableLocation(selected);
 
   const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);if(mode==="sky")setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
@@ -214,6 +214,13 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     setInteriorLocation(location);
     setInteriorOpen(true);
   };
+  // Already standing at the door (walked there): register arrival for free, then go in.
+  const enterHere = async (location: Location) => {
+    try {
+      if(location.id!==player.location_id){ await travelWithTransport(String(location.id),"walk"); const updated=await getMyPlayer(); if(updated)onPlayerChange(updated); }
+      setSelected(location); setInteriorLocation(location); setInteriorOpen(true);
+    } catch(error){ toast.error(error instanceof Error?error.message:"Could not enter."); }
+  };
 
   useEffect(()=>{const r=()=>{void getMyPlayer().then(p=>{if(p)onPlayerChange(p);});};window.addEventListener("lagos-refresh-player",r);return()=>window.removeEventListener("lagos-refresh-player",r);});
   // while a work shift runs the player is inside the workplace, not standing outside it
@@ -226,8 +233,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   const handleAction = async () => {
     if (!selected) return;
-    if (selected.id === player.location_id) {
-      if (isEnterableLocation(selected)) openInterior(selected);
+    if (atSelected) {
+      if (isEnterableLocation(selected)) void enterHere(selected);
       else toast.info("You are already at "+selected.name+".");
       return;
     }
@@ -297,8 +304,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
 
     {!immersive && mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
-      return <button type="button" onClick={()=>{if(here)openInterior(l);else{setSelected(l);}}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
-        <DoorOpen size={18}/>{here?(isEnterableLocation(l)?"Enter ":"At ")+l.name:l.name+" · tap to travel"}</button>;})()}
+      return <button type="button" onClick={()=>{if(isEnterableLocation(l))void enterHere(l);else setSelected(l);}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
+        <DoorOpen size={18}/>{isEnterableLocation(l)?"Enter ":here?"At ":""}{isEnterableLocation(l)||here?l.name:l.name+" · tap to travel"}</button>;})()}
 
     {!immersive && selected && <div className={"absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 shadow-[0_-20px_50px_rgba(42,72,63,.22)] "+bottomPad}>
       <div className="mx-auto max-w-3xl">
@@ -320,7 +327,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
           <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen || !selected} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
             {primaryLabel}
           </button>
-          <button type="button" onClick={()=>{ if (canEnter) openInterior(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
+          <button type="button" onClick={()=>{ if (canEnter) void enterHere(selected); else setSelected(null); }} className="rounded-xl border border-[#1d3935]/15 bg-[#edf3f1] px-4 py-3 text-sm font-black text-[#1d3935]">
             {canEnter ? "Open interior" : "Close"}
           </button>
         </div>
