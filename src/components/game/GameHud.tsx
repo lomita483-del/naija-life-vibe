@@ -11,7 +11,7 @@ export type Activity={id:string;label:string;duration:number;started:number;kind
 
 /** Top pill (clock, mood, players here) and balance. */
 export function TopHud({clock,mood,playersHere,balance}:{clock:Date;mood:number;playersHere:number;balance:number}){
- return <header className="pointer-events-none fixed left-0 right-0 top-0 z-[90] flex items-start justify-between gap-2 p-3 sm:p-5">
+ return <header className="pointer-events-none fixed left-0 right-0 top-0 z-[90] flex items-start justify-between gap-2 px-3 pb-3 pt-[calc(.75rem+env(safe-area-inset-top))] sm:px-5 sm:pb-5 sm:pt-[calc(1.25rem+env(safe-area-inset-top))]">
   <div className="pointer-events-auto flex max-w-[62%] items-center gap-2 rounded-full border border-white/10 bg-[#091511]/85 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="text-xs">◷</span><b className="text-xs">{clock.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit"})}</b><span className="text-white/30">·</span><span className="text-[10px] text-emerald-200">🙂 {mood>=80?"Very happy":mood>=60?"Happy":mood>=40?"Okay":"Low mood"}</span><span className="text-[10px] text-white/65">👥 {playersHere}</span></div>
   <div className="pointer-events-auto rounded-full border border-emerald-300/20 bg-[#091511]/90 px-3 py-2 text-xs font-black text-emerald-200 shadow-xl">{formatNaira(balance)}</div>
  </header>;
@@ -19,7 +19,7 @@ export function TopHud({clock,mood,playersHere,balance}:{clock:Date;mood:number;
 
 /** Compact needs strip (icon + mini bar). Tap opens the full sheet. */
 export function NeedsStrip({state,onOpen}:{state:HustleState|null;onOpen:()=>void}){
- return <div className="fixed left-3 top-[76px] z-[90] flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-[#091511]/85 p-2 shadow-xl backdrop-blur-xl">
+ return <div className="fixed left-3 top-[calc(76px+env(safe-area-inset-top))] z-[90] flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-[#091511]/85 p-2 shadow-xl backdrop-blur-xl">
   {STATS.slice(0,6).map(([k,,icon])=>{const value=Number(state?.[k]??75);const color=value<20?"bg-red-400":value<45?"bg-amber-300":"bg-emerald-400";return <button key={k} onClick={onOpen} className="flex w-[116px] items-center gap-2 text-left"><span className="w-4 text-center text-xs">{icon}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><span className={"block h-full rounded-full "+color} style={{width:Math.max(0,Math.min(100,value))+"%"}}/></span></button>;})}
   <button onClick={onOpen} className="mt-1 rounded-lg bg-white/10 px-2 py-1 text-[9px] font-black">NEEDS · GOALS · SKILLS</button>
  </div>;
@@ -27,7 +27,7 @@ export function NeedsStrip({state,onOpen}:{state:HustleState|null;onOpen:()=>voi
 
 /** Bottom sheet for the current location. */
 export function LocationSheet({locationName,mood,spots,onSpot,players,youName,onOpenPeople,onSelectPlayer,msg,setMsg,onSend,onGoHome,onGoTo}:{locationName:string;mood:string;spots:Location[];onSpot:(l:Location)=>void;players:NearbyPlayer[];youName:string;onOpenPeople:()=>void;onSelectPlayer:(p:NearbyPlayer)=>void;msg:string;setMsg:(v:string)=>void;onSend:()=>void;onGoHome:()=>void;onGoTo:()=>void}){
- return <div className="fixed bottom-[84px] left-3 right-3 z-[90] mx-auto max-w-2xl rounded-[1.7rem] border border-white/15 bg-[#08130f]/90 p-3 shadow-2xl backdrop-blur-2xl">
+  return <div className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] left-3 right-3 z-[90] mx-auto max-w-2xl rounded-[1.7rem] border border-white/15 bg-[#08130f]/90 p-3 shadow-2xl backdrop-blur-2xl">
   <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><p className="text-[8px] font-black uppercase tracking-[.2em] text-emerald-300">You are at</p><h2 className="truncate text-lg font-black">{locationName}</h2><p className="truncate text-[10px] text-white/45">{mood}</p></div><button onClick={onOpenPeople} className="rounded-xl bg-white/10 px-3 py-2 text-[10px] font-bold">👥 {players.length} here</button></div>
   <div className="mt-2 grid grid-cols-2 gap-2"><button onClick={onGoHome} className="rounded-xl bg-emerald-400 px-3 py-2 text-[11px] font-black text-black">🏠 Go home</button><button onClick={onGoTo} className="rounded-xl bg-white/10 px-3 py-2 text-[11px] font-black">📍 Go to…</button></div>
   {spots.length>0&&<><p className="mt-2 text-[8px] font-black uppercase tracking-[.2em] text-white/40">Spots nearby · tap to see them on the map</p><div className="mt-1 flex touch-pan-x gap-1.5 overflow-x-auto overscroll-x-contain">{spots.map(s=><button key={String(s.id)} onClick={()=>onSpot(s)} className="shrink-0 rounded-full border border-white/10 bg-white/[.06] px-3 py-1.5 text-[9px] font-bold">{s.name}</button>)}</div></>}
