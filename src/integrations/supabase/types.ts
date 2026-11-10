@@ -905,6 +905,57 @@ export type Database = {
           },
         ]
       }
+      civic_elections: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          office: string
+          reg_ends: string
+          result: string | null
+          status: string
+          vote_ends: string
+        }
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          office: string
+          reg_ends: string
+          result?: string | null
+          status?: string
+          vote_ends: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          office?: string
+          reg_ends?: string
+          result?: string | null
+          status?: string
+          vote_ends?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "civic_elections_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "civic_elections_office_fkey"
+            columns: ["office"]
+            isOneToOne: false
+            referencedRelation: "gov_offices"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       club_bottles: {
         Row: {
           icon: string
@@ -1425,6 +1476,98 @@ export type Database = {
           },
         ]
       }
+      election_ballots: {
+        Row: {
+          candidate_id: string
+          created_at: string
+          election_id: string
+          unit_id: number
+          voter_id: string
+        }
+        Insert: {
+          candidate_id: string
+          created_at?: string
+          election_id: string
+          unit_id: number
+          voter_id: string
+        }
+        Update: {
+          candidate_id?: string
+          created_at?: string
+          election_id?: string
+          unit_id?: number
+          voter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "election_ballots_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "election_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "election_ballots_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "civic_elections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "election_ballots_voter_id_fkey"
+            columns: ["voter_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      election_candidates: {
+        Row: {
+          election_id: string
+          id: string
+          party_id: string | null
+          player_id: string
+          votes: number
+        }
+        Insert: {
+          election_id: string
+          id?: string
+          party_id?: string | null
+          player_id: string
+          votes?: number
+        }
+        Update: {
+          election_id?: string
+          id?: string
+          party_id?: string | null
+          player_id?: string
+          votes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "election_candidates_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "civic_elections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "election_candidates_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "election_candidates_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       election_votes: {
         Row: {
           created_at: string
@@ -1585,6 +1728,152 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           value?: Json
+        }
+        Relationships: []
+      }
+      gov_announcements: {
+        Row: {
+          author: string | null
+          author_title: string
+          body: string
+          created_at: string
+          id: string
+          title: string
+        }
+        Insert: {
+          author?: string | null
+          author_title: string
+          body: string
+          created_at?: string
+          id?: string
+          title: string
+        }
+        Update: {
+          author?: string | null
+          author_title?: string
+          body?: string
+          created_at?: string
+          id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_announcements_author_fkey"
+            columns: ["author"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_holders: {
+        Row: {
+          id: string
+          office: string
+          party_id: string | null
+          player_id: string
+          since: string
+          source: string
+          until: string | null
+        }
+        Insert: {
+          id?: string
+          office: string
+          party_id?: string | null
+          player_id: string
+          since?: string
+          source?: string
+          until?: string | null
+        }
+        Update: {
+          id?: string
+          office?: string
+          party_id?: string | null
+          player_id?: string
+          since?: string
+          source?: string
+          until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_holders_office_fkey"
+            columns: ["office"]
+            isOneToOne: false
+            referencedRelation: "gov_offices"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "gov_holders_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_offices: {
+        Row: {
+          appointed_by: string | null
+          code: string
+          elected: boolean
+          rank: number
+          salary: number
+          seats: number
+          term_days: number
+          title: string
+        }
+        Insert: {
+          appointed_by?: string | null
+          code: string
+          elected?: boolean
+          rank: number
+          salary: number
+          seats?: number
+          term_days?: number
+          title: string
+        }
+        Update: {
+          appointed_by?: string | null
+          code?: string
+          elected?: boolean
+          rank?: number
+          salary?: number
+          seats?: number
+          term_days?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      gov_policy: {
+        Row: {
+          key: string
+          until: string | null
+          val: number
+        }
+        Insert: {
+          key: string
+          until?: string | null
+          val: number
+        }
+        Update: {
+          key?: string
+          until?: string | null
+          val?: number
+        }
+        Relationships: []
+      }
+      gov_treasury: {
+        Row: {
+          balance: number
+          id: number
+        }
+        Insert: {
+          balance?: number
+          id?: number
+        }
+        Update: {
+          balance?: number
+          id?: number
         }
         Relationships: []
       }
@@ -2704,6 +2993,128 @@ export type Database = {
           },
         ]
       }
+      p2p_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          from_id: string
+          id: string
+          note: string
+          status: string
+          to_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          from_id: string
+          id?: string
+          note?: string
+          status?: string
+          to_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          from_id?: string
+          id?: string
+          note?: string
+          status?: string
+          to_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "p2p_requests_from_id_fkey"
+            columns: ["from_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "p2p_requests_to_id_fkey"
+            columns: ["to_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parties: {
+        Row: {
+          acronym: string
+          chairman: string | null
+          color: string
+          created_at: string
+          fund: number
+          id: string
+          name: string
+          slogan: string
+        }
+        Insert: {
+          acronym: string
+          chairman?: string | null
+          color?: string
+          created_at?: string
+          fund?: number
+          id?: string
+          name: string
+          slogan?: string
+        }
+        Update: {
+          acronym?: string
+          chairman?: string | null
+          color?: string
+          created_at?: string
+          fund?: number
+          id?: string
+          name?: string
+          slogan?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parties_chairman_fkey"
+            columns: ["chairman"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      party_members: {
+        Row: {
+          joined_at: string
+          party_id: string
+          player_id: string
+          role: string
+        }
+        Insert: {
+          joined_at?: string
+          party_id: string
+          player_id: string
+          role?: string
+        }
+        Update: {
+          joined_at?: string
+          party_id?: string
+          player_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_members_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_members_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_achievements: {
         Row: {
           earned_at: string
@@ -3455,6 +3866,27 @@ export type Database = {
           },
         ]
       }
+      polling_units: {
+        Row: {
+          id: number
+          name: string
+          slug: string
+          ward: string
+        }
+        Insert: {
+          id: number
+          name: string
+          slug: string
+          ward: string
+        }
+        Update: {
+          id?: number
+          name?: string
+          slug?: string
+          ward?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar: string
@@ -3490,6 +3922,413 @@ export type Database = {
           username?: string
         }
         Relationships: []
+      }
+      rp_cases: {
+        Row: {
+          created_at: string
+          defendant: string
+          fine: number
+          id: string
+          jail_minutes: number
+          judge: string | null
+          kind: string
+          lawyer: string | null
+          officer: string | null
+          ruled_at: string | null
+          status: string
+          title: string
+          verdict: string | null
+        }
+        Insert: {
+          created_at?: string
+          defendant: string
+          fine?: number
+          id?: string
+          jail_minutes?: number
+          judge?: string | null
+          kind: string
+          lawyer?: string | null
+          officer?: string | null
+          ruled_at?: string | null
+          status?: string
+          title: string
+          verdict?: string | null
+        }
+        Update: {
+          created_at?: string
+          defendant?: string
+          fine?: number
+          id?: string
+          jail_minutes?: number
+          judge?: string | null
+          kind?: string
+          lawyer?: string | null
+          officer?: string | null
+          ruled_at?: string | null
+          status?: string
+          title?: string
+          verdict?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_cases_defendant_fkey"
+            columns: ["defendant"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_cases_judge_fkey"
+            columns: ["judge"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_cases_lawyer_fkey"
+            columns: ["lawyer"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_cases_officer_fkey"
+            columns: ["officer"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_cooldown: {
+        Row: {
+          key: string
+          player_id: string
+          until: string
+        }
+        Insert: {
+          key: string
+          player_id: string
+          until: string
+        }
+        Update: {
+          key?: string
+          player_id?: string
+          until?: string
+        }
+        Relationships: []
+      }
+      rp_crimes: {
+        Row: {
+          descr: string
+          efcc: number
+          fine: number
+          icon: string
+          jail: number
+          kind: string
+          label: string
+          need_license: string | null
+          reward_max: number
+          reward_min: number
+          risk: number
+          wanted: number
+        }
+        Insert: {
+          descr: string
+          efcc?: number
+          fine: number
+          icon: string
+          jail: number
+          kind: string
+          label: string
+          need_license?: string | null
+          reward_max: number
+          reward_min: number
+          risk: number
+          wanted: number
+        }
+        Update: {
+          descr?: string
+          efcc?: number
+          fine?: number
+          icon?: string
+          jail?: number
+          kind?: string
+          label?: string
+          need_license?: string | null
+          reward_max?: number
+          reward_min?: number
+          risk?: number
+          wanted?: number
+        }
+        Relationships: []
+      }
+      rp_duels: {
+        Row: {
+          challenger: string
+          created_at: string
+          id: string
+          log: string | null
+          opponent: string
+          stake: number
+          status: string
+          winner: string | null
+        }
+        Insert: {
+          challenger: string
+          created_at?: string
+          id?: string
+          log?: string | null
+          opponent: string
+          stake?: number
+          status?: string
+          winner?: string | null
+        }
+        Update: {
+          challenger?: string
+          created_at?: string
+          id?: string
+          log?: string | null
+          opponent?: string
+          stake?: number
+          status?: string
+          winner?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_duels_challenger_fkey"
+            columns: ["challenger"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_duels_opponent_fkey"
+            columns: ["opponent"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_love: {
+        Row: {
+          a: string
+          affection: number
+          b: string
+          id: string
+          since: string
+          status: string
+        }
+        Insert: {
+          a: string
+          affection?: number
+          b: string
+          id?: string
+          since?: string
+          status?: string
+        }
+        Update: {
+          a?: string
+          affection?: number
+          b?: string
+          id?: string
+          since?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_love_a_fkey"
+            columns: ["a"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_love_b_fkey"
+            columns: ["b"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_love_req: {
+        Row: {
+          created_at: string
+          from_id: string
+          id: string
+          kind: string
+          status: string
+          to_id: string
+        }
+        Insert: {
+          created_at?: string
+          from_id: string
+          id?: string
+          kind: string
+          status?: string
+          to_id: string
+        }
+        Update: {
+          created_at?: string
+          from_id?: string
+          id?: string
+          kind?: string
+          status?: string
+          to_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_love_req_from_id_fkey"
+            columns: ["from_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_love_req_to_id_fkey"
+            columns: ["to_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_notify: {
+        Row: {
+          body: string
+          created_at: string
+          id: number
+          player_id: string
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: number
+          player_id: string
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: number
+          player_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_notify_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_profile: {
+        Row: {
+          community_points: number
+          created_at: string
+          insured_until: string | null
+          licenses: string[]
+          national_id: string | null
+          player_id: string
+          school_level: number
+          school_points: number
+          wanted_touched: string
+        }
+        Insert: {
+          community_points?: number
+          created_at?: string
+          insured_until?: string | null
+          licenses?: string[]
+          national_id?: string | null
+          player_id: string
+          school_level?: number
+          school_points?: number
+          wanted_touched?: string
+        }
+        Update: {
+          community_points?: number
+          created_at?: string
+          insured_until?: string | null
+          licenses?: string[]
+          national_id?: string | null
+          player_id?: string
+          school_level?: number
+          school_points?: number
+          wanted_touched?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_profile_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_role_defs: {
+        Row: {
+          min_points: number | null
+          rank_level: number
+          role: string
+          salary: number
+          title: string
+        }
+        Insert: {
+          min_points?: number | null
+          rank_level: number
+          role: string
+          salary: number
+          title: string
+        }
+        Update: {
+          min_points?: number | null
+          rank_level?: number
+          role?: string
+          salary?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      rp_roles: {
+        Row: {
+          last_salary: string
+          player_id: string
+          points: number
+          rank_level: number
+          role: string
+          since: string
+        }
+        Insert: {
+          last_salary?: string
+          player_id: string
+          points?: number
+          rank_level?: number
+          role: string
+          since?: string
+        }
+        Update: {
+          last_salary?: string
+          player_id?: string
+          points?: number
+          rank_level?: number
+          role?: string
+          since?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_roles_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       social_post_comments: {
         Row: {
@@ -3611,6 +4450,102 @@ export type Database = {
           reposts_count?: number
           user_id?: string
           username?: string
+        }
+        Relationships: []
+      }
+      stadium_bets: {
+        Row: {
+          created_at: string
+          id: string
+          match_id: string
+          odds: number
+          payout: number | null
+          pick: string
+          player_id: string
+          stake: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          match_id: string
+          odds: number
+          payout?: number | null
+          pick: string
+          player_id: string
+          stake: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          match_id?: string
+          odds?: number
+          payout?: number | null
+          pick?: string
+          player_id?: string
+          stake?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stadium_bets_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "stadium_matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stadium_bets_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stadium_matches: {
+        Row: {
+          ag: number | null
+          away: string
+          cheer_away: number
+          cheer_home: number
+          created_at: string
+          hg: number | null
+          home: string
+          id: string
+          kickoff: string
+          odds_away: number
+          odds_draw: number
+          odds_home: number
+          status: string
+        }
+        Insert: {
+          ag?: number | null
+          away: string
+          cheer_away?: number
+          cheer_home?: number
+          created_at?: string
+          hg?: number | null
+          home: string
+          id?: string
+          kickoff: string
+          odds_away: number
+          odds_draw: number
+          odds_home: number
+          status?: string
+        }
+        Update: {
+          ag?: number | null
+          away?: string
+          cheer_away?: number
+          cheer_home?: number
+          created_at?: string
+          hg?: number | null
+          home?: string
+          id?: string
+          kickoff?: string
+          odds_away?: number
+          odds_draw?: number
+          odds_home?: number
+          status?: string
         }
         Relationships: []
       }
@@ -4115,11 +5050,51 @@ export type Database = {
         }
         Relationships: []
       }
+      voter_regs: {
+        Row: {
+          player_id: string
+          registered_at: string
+          unit_id: number
+          voter_no: string
+        }
+        Insert: {
+          player_id: string
+          registered_at?: string
+          unit_id: number
+          voter_no: string
+        }
+        Update: {
+          player_id?: string
+          registered_at?: string
+          unit_id?: number
+          voter_no?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voter_regs_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voter_regs_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "polling_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      _announce: {
+        Args: { _body: string; _pid: string; _title: string }
+        Returns: undefined
+      }
       _auction_player: {
         Args: never
         Returns: {
@@ -4152,7 +5127,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      _election_tick: { Args: never; Returns: undefined }
+      _is_admin_pid: { Args: { _pid: string }; Returns: boolean }
       _is_game_admin: { Args: never; Returns: boolean }
+      _match_tick: { Args: never; Returns: undefined }
+      _notify: {
+        Args: { _body: string; _pid: string; _title: string }
+        Returns: undefined
+      }
+      _office: { Args: { _office: string; _pid: string }; Returns: boolean }
+      _party_of: { Args: { _pid: string }; Returns: string }
+      _party_role: { Args: { _pid: string }; Returns: string }
       _player_at: {
         Args: { _slug: string }
         Returns: {
@@ -4160,7 +5145,44 @@ export type Database = {
           uid: string
         }[]
       }
+      _role_of: { Args: { _pid: string; _role: string }; Returns: number }
+      _rp_active: { Args: { _key: string }; Returns: boolean }
+      _rp_apply_verdict: {
+        Args: {
+          _fine: number
+          _id: string
+          _jail: number
+          _judge: string
+          _verdict: string
+        }
+        Returns: undefined
+      }
+      _rp_cd: {
+        Args: { _key: string; _pid: string; _secs: number }
+        Returns: undefined
+      }
+      _rp_credit: { Args: { _amt: number; _pid: string }; Returns: undefined }
+      _rp_free: { Args: { _pid: string }; Returns: undefined }
+      _rp_hurt: { Args: { _dmg: number; _pid: string }; Returns: undefined }
+      _rp_me: { Args: never; Returns: string }
+      _rp_need_at: {
+        Args: { _pid: string; _slug: string; _what: string }
+        Returns: undefined
+      }
+      _rp_pay_treasury: {
+        Args: { _amt: number; _kind: string; _pid: string }
+        Returns: undefined
+      }
+      _rp_pname: { Args: { _pid: string }; Returns: string }
+      _rp_points: { Args: { _n: number; _pid: string }; Returns: undefined }
+      _rp_policy: { Args: { _def: number; _key: string }; Returns: number }
+      _rp_prof: { Args: { _pid: string }; Returns: undefined }
+      _rp_slug: { Args: { _pid: string }; Returns: string }
+      _rp_wanted: { Args: { _delta: number; _pid: string }; Returns: undefined }
       _savings_accrue: { Args: { _pid: string }; Returns: number }
+      _top_title: { Args: { _pid: string }; Returns: string }
+      _tre_take: { Args: { _amt: number }; Returns: number }
+      _treasury_add: { Args: { _amt: number }; Returns: undefined }
       _uni_pay: {
         Args: {
           _amount: number
@@ -4224,6 +5246,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_gov_set: {
+        Args: { _office: string; _player: string }
+        Returns: undefined
+      }
       admin_log: {
         Args: {
           _action: string
@@ -4249,6 +5275,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_treasury_add: { Args: { _amt: number }; Returns: undefined }
       admin_wallet_get: { Args: never; Returns: Json }
       admin_wallet_withdraw: { Args: { _amount: number }; Returns: Json }
       assert_player_playable: {
@@ -4259,6 +5286,7 @@ export type Database = {
       auction_buy: { Args: { _code: string }; Returns: Json }
       auction_list: { Args: never; Returns: Json }
       auction_rent: { Args: { _code: string }; Returns: Json }
+      bail_pay: { Args: never; Returns: Json }
       bank_overview: { Args: never; Returns: Json }
       bank_savings_move: {
         Args: { _amount: number; _deposit: boolean }
@@ -4282,9 +5310,24 @@ export type Database = {
         Args: { _home_id: string; _item_id: string }
         Returns: Json
       }
+      candidate_register: {
+        Args: { _election: string; _use_party: boolean }
+        Returns: Json
+      }
       car_buy: { Args: { _id: string }; Returns: Json }
       car_catalog_list: { Args: never; Returns: Json }
       car_set_active: { Args: { _id: string }; Returns: Json }
+      case_hire_lawyer: {
+        Args: { _id: string; _lawyer: string }
+        Returns: Json
+      }
+      case_mine: { Args: never; Returns: Json }
+      case_pay: { Args: { _id: string }; Returns: Json }
+      case_plea: { Args: { _id: string }; Returns: Json }
+      casino_play: {
+        Args: { _bet: number; _game: string; _pick: string }
+        Returns: Json
+      }
       claim_club_drop: { Args: { _drop_id: string }; Returns: Json }
       club_bottles_list: { Args: never; Returns: Json }
       club_buy_drink: {
@@ -4326,6 +5369,7 @@ export type Database = {
         }
         Returns: Json
       }
+      community_service: { Args: never; Returns: Json }
       company_cash: {
         Args: { _amount: number; _deposit: boolean }
         Returns: Json
@@ -4408,6 +5452,28 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      crime_bribe: { Args: never; Returns: Json }
+      crime_catalog: { Args: never; Returns: Json }
+      crime_commit: { Args: { _kind: string }; Returns: Json }
+      doctor_treat: {
+        Args: { _service: string; _target: string }
+        Returns: Json
+      }
+      duel_challenge: {
+        Args: { _stake: number; _target: string }
+        Returns: undefined
+      }
+      duel_inbox: { Args: never; Returns: Json }
+      duel_respond: { Args: { _accept: boolean; _id: string }; Returns: Json }
+      election_list: { Args: never; Returns: Json }
+      election_open: {
+        Args: { _office: string; _reg_min: number; _vote_min: number }
+        Returns: Json
+      }
+      election_vote: {
+        Args: { _candidate: string; _election: string }
+        Returns: Json
+      }
       ensure_lagos_system_rows: { Args: never; Returns: undefined }
       ensure_starter_home: { Args: never; Returns: undefined }
       furniture_buy: { Args: { _item: string }; Returns: Json }
@@ -4421,6 +5487,12 @@ export type Database = {
       get_my_life_identity: { Args: never; Returns: Json }
       get_my_life_status: { Args: never; Returns: Json }
       get_public_game_settings: { Args: never; Returns: Json }
+      gov_announce: {
+        Args: { _body: string; _title: string }
+        Returns: undefined
+      }
+      gov_overview: { Args: never; Returns: Json }
+      gov_resign: { Args: { _office: string }; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -4432,7 +5504,16 @@ export type Database = {
         Args: { _case_id: string; _tier: string }
         Returns: Json
       }
+      hospital_emergency: { Args: never; Returns: Json }
+      hospital_insure: { Args: never; Returns: Json }
+      hospital_menu: { Args: never; Returns: Json }
+      hospital_treat: { Args: { _service: string }; Returns: Json }
       initialize_lagos_hustle: { Args: { _background: string }; Returns: Json }
+      judge_cases: { Args: never; Returns: Json }
+      judge_rule: {
+        Args: { _fine: number; _id: string; _jail: number; _verdict: string }
+        Returns: Json
+      }
       lagos_apply_encounter: {
         Args: { _choice: string; _event_type: string }
         Returns: Json
@@ -4608,10 +5689,21 @@ export type Database = {
         Args: { _kind: string; _location_id: string }
         Returns: Json
       }
+      lawyers_list: { Args: never; Returns: Json }
+      license_buy: { Args: { _kind: string }; Returns: Json }
+      love_activity: { Args: { _kind: string }; Returns: Json }
+      love_end: { Args: never; Returns: Json }
+      love_overview: { Args: never; Returns: Json }
+      love_request: {
+        Args: { _kind: string; _target: string }
+        Returns: undefined
+      }
+      love_respond: { Args: { _accept: boolean; _id: string }; Returns: Json }
       map_mark_spot: {
         Args: { _city?: string; _label: string; _x: number; _y: number }
         Returns: undefined
       }
+      minister_action: { Args: { _kind: string }; Returns: Json }
       move_home_item: {
         Args: {
           _furniture_id: string
@@ -4628,8 +5720,59 @@ export type Database = {
         Args: { _action: string; _npc_id: string }
         Returns: Json
       }
+      p2p_inbox: { Args: never; Returns: Json }
+      p2p_request: {
+        Args: { _amt: number; _note: string; _target: string }
+        Returns: undefined
+      }
+      p2p_respond: { Args: { _accept: boolean; _id: string }; Returns: Json }
+      p2p_send: {
+        Args: { _amt: number; _note: string; _target: string }
+        Returns: Json
+      }
+      party_create: {
+        Args: { _acr: string; _color: string; _name: string; _slogan: string }
+        Returns: Json
+      }
+      party_donate: { Args: { _amt: number }; Returns: undefined }
+      party_join: { Args: { _id: string }; Returns: undefined }
+      party_kick: { Args: { _target: string }; Returns: undefined }
+      party_leave: { Args: never; Returns: undefined }
+      party_list: { Args: never; Returns: Json }
+      party_members_list: { Args: { _id: string }; Returns: Json }
+      party_pay: { Args: { _amt: number; _target: string }; Returns: undefined }
+      party_set_role: {
+        Args: { _role: string; _target: string }
+        Returns: undefined
+      }
       pay_legal_fine: { Args: { _case_id: string }; Returns: boolean }
       pay_weekly_rent: { Args: never; Returns: Json }
+      pharmacy_buy: { Args: { _item: string }; Returns: Json }
+      player_search: { Args: { _q: string }; Returns: Json }
+      police_arrest: {
+        Args: { _minutes: number; _reason: string; _target: string }
+        Returns: Json
+      }
+      police_fine: {
+        Args: { _amount: number; _reason: string; _target: string }
+        Returns: Json
+      }
+      police_patrol: { Args: never; Returns: Json }
+      police_release: { Args: { _target: string }; Returns: undefined }
+      police_report: { Args: { _desc: string; _target: string }; Returns: Json }
+      police_wanted_list: { Args: never; Returns: Json }
+      polling_units_list: { Args: never; Returns: Json }
+      pres_appoint: {
+        Args: { _office: string; _target: string }
+        Returns: Json
+      }
+      pres_grant: {
+        Args: { _amt: number; _note: string; _target: string }
+        Returns: Json
+      }
+      pres_palliative: { Args: { _each: number }; Returns: Json }
+      pres_pardon: { Args: { _target: string }; Returns: Json }
+      pres_set_policy: { Args: { _key: string; _val: number }; Returns: Json }
       rel_end: { Args: { _id: string }; Returns: Json }
       rel_hangout: { Args: { _id: string }; Returns: Json }
       rel_list: { Args: never; Returns: Json }
@@ -4642,6 +5785,26 @@ export type Database = {
       }
       resolve_login_email: { Args: { _username: string }; Returns: string }
       resolve_recovery_email: { Args: { _username: string }; Returns: string }
+      role_apply: { Args: { _role: string }; Returns: Json }
+      role_appoint: {
+        Args: { _rank: number; _role: string; _target: string }
+        Returns: undefined
+      }
+      role_claim_salary: { Args: never; Returns: Json }
+      role_defs: { Args: never; Returns: Json }
+      role_quit: { Args: never; Returns: undefined }
+      rp_inbox: { Args: never; Returns: Json }
+      rp_inbox_clear: { Args: never; Returns: undefined }
+      rp_leaderboard: { Args: never; Returns: Json }
+      rp_players_here: { Args: never; Returns: Json }
+      rp_status: { Args: never; Returns: Json }
+      school_do: { Args: { _kind: string }; Returns: Json }
+      stadium_bet: {
+        Args: { _match: string; _pick: string; _stake: number }
+        Returns: Json
+      }
+      stadium_cheer: { Args: { _match: string; _team: string }; Returns: Json }
+      stadium_overview: { Args: never; Returns: Json }
       submit_player_report: {
         Args: {
           _category: string
@@ -4879,6 +6042,7 @@ export type Database = {
         Args: { _recovery_email: string; _username: string }
         Returns: boolean
       }
+      voter_register: { Args: { _unit: number }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator" | "player"
