@@ -4,7 +4,9 @@ import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
 import { toast } from "sonner";
-import { ShieldCheck, Landmark } from "lucide-react";
+import { ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
+import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
+import { GovernmentApp, PoliticsApp, SocialApp, BetsApp } from "@/components/game/CivicApps2";
 import { AdminWallet } from "@/components/game/AdminWallet";
 import { MobileBank } from "@/components/game/MobileBank";
 import { fetchMarks, markSpot, teleportTo, useGameAdmin, type MapMark } from "@/lib/adminTools";
@@ -16,7 +18,7 @@ import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -35,6 +37,14 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"stores",label:"Stores",icon:<ShoppingBag size={26}/>,grad:"from-orange-400 to-red-600"},
   {id:"achievements",label:"Achievements",icon:<Trophy size={26}/>,grad:"from-yellow-400 to-amber-600"},
   {id:"mbank",label:"Mobile Banking",icon:<Landmark size={26}/>,grad:"from-indigo-600 to-emerald-700"},
+  {id:"streets",label:"Streets & Police",icon:<ShieldAlert size={26}/>,grad:"from-slate-700 to-red-700"},
+  {id:"health",label:"Health",icon:<HeartPulse size={26}/>,grad:"from-rose-500 to-red-600"},
+  {id:"services",label:"City Services",icon:<IdCard size={26}/>,grad:"from-teal-600 to-emerald-700"},
+  {id:"courts",label:"Courts",icon:<Scale size={26}/>,grad:"from-stone-600 to-amber-700"},
+  {id:"gov",label:"Government",icon:<GovIcon size={26}/>,grad:"from-green-700 to-slate-800"},
+  {id:"politics",label:"Politics & Vote",icon:<Vote size={26}/>,grad:"from-blue-600 to-green-600"},
+  {id:"social",label:"Love & Social",icon:<Heart size={26}/>,grad:"from-pink-500 to-fuchsia-600"},
+  {id:"bets",label:"Bets & Casino",icon:<Dices size={26}/>,grad:"from-purple-600 to-indigo-700"},
   {id:"admin",label:"Admin",icon:<ShieldCheck size={26}/>,grad:"from-amber-500 to-red-700"},
   {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
 ];
@@ -120,6 +130,14 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="stores"&&<StoresApp balance={balance} onChanged={refreshPlayer}/>}
             {app==="achievements"&&<AchievementsApp onChanged={refreshPlayer}/>}
             {app==="mbank"&&<MobileBank onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}
+            {app==="streets"&&<StreetsApp/>}
+            {app==="health"&&<HealthApp/>}
+            {app==="courts"&&<CourtsApp/>}
+            {app==="services"&&<CityServicesApp/>}
+            {app==="gov"&&<GovernmentApp/>}
+            {app==="politics"&&<PoliticsApp/>}
+            {app==="social"&&<SocialApp/>}
+            {app==="bets"&&<BetsApp/>}
             {app==="admin"&&isAdm&&<AdminApp onDone={onClose}/>}
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
@@ -274,6 +292,7 @@ function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to book this trip.");}
   finally{setBusy(false);}
  };
+ if(destination==="oasis")return <div className="p-4"><h3 className="text-base font-black">Oasis City is closed</h3><p className="mt-2 text-sm text-slate-500">Oasis City is closed to travellers while Michael City is being upgraded. Everything — jobs, politics, police, nightlife, love and betting — now happens in Michael City.</p></div>;
  if(!supported)return <div className="p-4"><h3 className="text-base font-black">Intercity travel</h3><p className="mt-2 text-sm text-slate-500">Direct booking currently connects Oasis City and Michael City. Travel to either city terminal to use this service.</p></div>;
  return <div className="p-3">
   <div className="rounded-2xl bg-gradient-to-br from-[#102e45] to-[#254c73] p-4 text-white">

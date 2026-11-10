@@ -14,6 +14,19 @@ const TIER_BG = ["", "from-emerald-500 to-emerald-700", "from-emerald-400 to-yel
 type Tab = "spray" | "bottle" | "drink" | "showdown" | "music";
 
 /** Floating hype banner (current + queue) that every player in the club sees. */
+const RAIN: Record<string, string[]> = { spray: ["💸", "💵", "💰", "🤑"], bottle: ["🍾", "✨", "🥂", "🎉"], drink: ["🥂", "🍹", "✨"], showdown: ["⚔️", "🔥", "⭐"] };
+/** DOM particle rain + colour flash so hype moments are visible even without the 3D effects. */
+function ClubRain({ kind, tier }: { kind: string; tier: number }) {
+  const icons = RAIN[kind] ?? RAIN.spray;
+  const n = Math.min(46, 10 + tier * 6);
+  const bits = Array.from({ length: n }, (_, i) => ({ i, left: (i * 37 + (i % 5) * 11) % 100, delay: (i % 9) * 0.18, dur: 2.2 + (i % 6) * 0.35, size: 18 + (i % 4) * 8, icon: icons[i % icons.length] }));
+  const flash = ["#ff2bd6", "#ffd400", "#00e5ff", "#7cff3a"][tier % 4];
+  return <div className="pointer-events-none fixed inset-0 z-[138] overflow-hidden">
+    <div className="absolute inset-0" style={{ background: flash, animation: "clubflash .6s ease-in-out infinite" }} />
+    {bits.map(b => <span key={b.i} className="absolute top-0" style={{ left: b.left + "%", fontSize: b.size, animation: `clubfall ${b.dur}s linear ${b.delay}s infinite` }}>{b.icon}</span>)}
+  </div>;
+}
+
 export function ClubBanner({ feed, offset, audio }: { feed: ClubFeed | null; offset: number; audio: Audio }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick(n => n + 1), 500); return () => window.clearInterval(t); }, []);
@@ -23,6 +36,8 @@ export function ClubBanner({ feed, offset, audio }: { feed: ClubFeed | null; off
   const e = active[0];
   const sd = feed?.showdown;
   return createPortal(<>
+    <style>{`@keyframes clubpulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.05)}}@keyframes clubfall{0%{transform:translateY(-12vh) rotate(0deg);opacity:0}10%{opacity:1}100%{transform:translateY(110vh) rotate(540deg);opacity:.9}}@keyframes clubflash{0%,100%{opacity:0}50%{opacity:.28}}`}</style>
+    {e && <ClubRain key={e.id} kind={e.kind} tier={e.tier} />}
     {e && <div className={"pointer-events-none fixed left-1/2 top-24 z-[140] w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-gradient-to-r p-3 text-center text-black shadow-2xl " + TIER_BG[Math.min(6, e.tier)]} style={{ animation: "clubpulse .7s ease-in-out infinite alternate" }}>
       <div className="text-[10px] font-black tracking-widest">{tierTitle(e.kind, e.tier)}</div>
       <div className="text-lg font-black leading-tight">{e.player_name}</div>
