@@ -17,9 +17,9 @@ type Tab = "spray" | "bottle" | "drink" | "showdown" | "music";
 const RAIN: Record<string, string[]> = { spray: ["💸", "💵", "💰", "🤑"], bottle: ["🍾", "✨", "🥂", "🎉"], drink: ["🥂", "🍹", "✨"], showdown: ["⚔️", "🔥", "⭐"] };
 /** DOM particle rain + colour flash so hype moments are visible even without the 3D effects. */
 function ClubRain({ kind, tier }: { kind: string; tier: number }) {
-  const icons = RAIN[kind] ?? RAIN.spray;
+  const icons = RAIN[kind] ?? RAIN["spray"] ?? ["✨"];
   const n = Math.min(46, 10 + tier * 6);
-  const bits = Array.from({ length: n }, (_, i) => ({ i, left: (i * 37 + (i % 5) * 11) % 100, delay: (i % 9) * 0.18, dur: 2.2 + (i % 6) * 0.35, size: 18 + (i % 4) * 8, icon: icons[i % icons.length] }));
+  const bits = Array.from({ length: n }, (_, i) => ({ i, left: (i * 37 + (i % 5) * 11) % 100, delay: (i % 9) * 0.18, dur: 2.2 + (i % 6) * 0.35, size: 18 + (i % 4) * 8, icon: icons[i % icons.length] ?? "✨" }));
   const flash = ["#ff2bd6", "#ffd400", "#00e5ff", "#7cff3a"][tier % 4];
   return <div className="pointer-events-none fixed inset-0 z-[138] overflow-hidden">
     <div className="absolute inset-0" style={{ background: flash, animation: "clubflash .6s ease-in-out infinite" }} />
