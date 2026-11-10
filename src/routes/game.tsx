@@ -18,7 +18,17 @@ import { TopHud, NeedsStrip, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, A
 import { getCurrentUser, getMyPlayer, getLocations, getMyHome, returnHome, type Player, type Location } from "@/lib/game";
 import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosPresence, ensureLagosSystems, beginHomeAction, cancelHomeAction, beginWorkShift, cancelWorkShift, getWorkStatus, isWorkJob, WORK_JOBS, getPlayerJobStatus, startPlayerJobShift, skipPlayerJobToday, completePlayerJobInteraction, endPlayerJobShift, type PlayerJobStatus, type HustleState, type LeaderboardRow, type NearbyPlayer } from "@/lib/lagosHustle";
 
-export const Route=createFileRoute("/game")({component:Game});
+export const Route=createFileRoute("/game")({
+ component:Game,
+ head:()=>({meta:[
+  {title:"Your City — Oasis City Life"},
+  {name:"description",content:"Live, explore, meet other players and build your life in Oasis City."},
+  {property:"og:title",content:"Your City — Oasis City Life"},
+  {property:"og:description",content:"Live, explore, meet other players and build your life in Oasis City."},
+  {property:"og:type",content:"website"},
+  {name:"twitter:card",content:"summary"},
+ ]}),
+});
 const PANEL_TABS=[["dashboard","Life"],["market","Market"],["trading","Trading"],["social","Social"],["inventory","Inventory"],["housing","Housing"]] as const;
 
 function Game(){

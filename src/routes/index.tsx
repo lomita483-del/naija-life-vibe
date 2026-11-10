@@ -5,6 +5,16 @@ import { getCurrentUser, getMyPlayer } from "@/lib/game";
 
 export const Route = createFileRoute("/")({
   component: Index,
+  head: () => ({
+    meta: [
+      { title: "Oasis City Life — Enter Your City" },
+      { name: "description", content: "Sign in or create your character to enter Oasis City Life, a persistent Nigerian city-life simulation." },
+      { property: "og:title", content: "Oasis City Life — Enter Your City" },
+      { property: "og:description", content: "Sign in or create your character to enter a persistent Nigerian city-life simulation." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
 });
 
 function Index() {

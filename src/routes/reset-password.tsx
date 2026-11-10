@@ -4,7 +4,19 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/reset-password")({ component: ResetPassword });
+export const Route = createFileRoute("/reset-password")({
+  component: ResetPassword,
+  head: () => ({
+    meta: [
+      { title: "Choose a new password — Oasis City Life" },
+      { name: "description", content: "Set a new password for your Oasis City Life account." },
+      { property: "og:title", content: "Choose a new password — Oasis City Life" },
+      { property: "og:description", content: "Set a new password for your Oasis City Life account." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
 
 function ResetPassword() {
   const navigate = useNavigate();

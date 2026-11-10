@@ -4,7 +4,14 @@ import { UserRound, Shirt, Home as HomeIcon } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
 import { getLocations, getMyPlayer, formatNaira, type Location, type Player } from "@/lib/game";
 
-export const Route=createFileRoute("/profile")({component:Profile});
+export const Route=createFileRoute("/profile")({component:Profile,head:()=>({meta:[
+ {title:"Player Profile — Oasis City Life"},
+ {name:"description",content:"View your character, current location and life stats in Oasis City."},
+ {property:"og:title",content:"Player Profile — Oasis City Life"},
+ {property:"og:description",content:"View your character, current location and life stats in Oasis City."},
+ {property:"og:type",content:"website"},
+ {name:"twitter:card",content:"summary"},
+]})});
 
 function Profile(){
  const [player,setPlayer]=useState<Player|null>(null);const [location,setLocation]=useState<Location|null>(null);

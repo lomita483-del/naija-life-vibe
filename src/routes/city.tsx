@@ -4,7 +4,14 @@ import { GameShell } from "@/components/GameShell";
 import { useEffect, useState } from "react";
 import { getLocations, getMyPlayer, travelTo, getCityNpcs, talkToNpc, type Location, type CityNpc } from "@/lib/game";
 
-export const Route=createFileRoute("/city")({component:City});
+export const Route=createFileRoute("/city")({component:City,head:()=>({meta:[
+ {title:"Explore the City — Oasis City Life"},
+ {name:"description",content:"Explore Oasis City locations, meet local NPCs and travel around the city."},
+ {property:"og:title",content:"Explore the City — Oasis City Life"},
+ {property:"og:description",content:"Explore Oasis City locations, meet local NPCs and travel around the city."},
+ {property:"og:type",content:"website"},
+ {name:"twitter:card",content:"summary"},
+]})});
 
 function City(){
  const [locations,setLocations]=useState<Location[]>([]); const [currentId,setCurrentId]=useState<string|null>(null);

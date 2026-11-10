@@ -6,7 +6,14 @@ import type { ReactNode } from "react";
 import { Activity, AlertTriangle, BarChart3, Building2, Car, CheckCircle2, Coins, Database, Gavel, Home, LayoutDashboard, MapPinned, Megaphone, Package, Radio, RefreshCw, Search, ShieldCheck, Siren, Store, UserCog, Users } from "lucide-react";
 import { adminConsoleSnapshot, adminMutation, adminPlayerDetail, adminSearchPlayers, getAdminRole, formatNaira } from "@/lib/game";
 
-export const Route = createFileRoute("/admin")({ component: AdminConsole });
+export const Route = createFileRoute("/admin")({ component: AdminConsole, head: () => ({ meta: [
+  { title: "Game Administration — Oasis City Life" },
+  { name: "description", content: "Secure administration console for Oasis City Life." },
+  { property: "og:title", content: "Game Administration — Oasis City Life" },
+  { property: "og:description", content: "Secure administration console for Oasis City Life." },
+  { property: "og:type", content: "website" },
+  { name: "twitter:card", content: "summary" },
+] }) });
 type Section = "dashboard"|"players"|"economy"|"housing"|"transport"|"city"|"police"|"clubhouse"|"phone"|"npcs"|"jobs"|"businesses"|"items"|"events"|"announcements"|"reports"|"analytics"|"anti_cheat"|"audit"|"system"|"staff";
 const NAV = [
   ["dashboard","Dashboard",LayoutDashboard],["players","Players",Users],["economy","Economy",Coins],["housing","Housing",Home],
