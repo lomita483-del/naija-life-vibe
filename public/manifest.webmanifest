@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Oasis City Life — Nigerian City Life Simulation",
+  "short_name": "Oasis City",
+  "description": "A persistent Nigerian city-life simulation. Sign in, shape your character and explore Oasis City.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080a08",
+  "theme_color": "#080a08",
+  "icons": [
+    {
+      "src": "/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

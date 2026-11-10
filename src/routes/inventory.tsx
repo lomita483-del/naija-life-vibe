@@ -5,7 +5,14 @@ import { PackageOpen } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
 import { getMyInventory } from "@/lib/game";
 
-export const Route = createFileRoute("/inventory")({ component: Inventory });
+export const Route = createFileRoute("/inventory")({ component: Inventory, head: () => ({ meta: [
+  { title: "Inventory — Oasis City Life" },
+  { name: "description", content: "See the items and belongings collected by your Oasis City character." },
+  { property: "og:title", content: "Inventory — Oasis City Life" },
+  { property: "og:description", content: "See the items and belongings collected by your Oasis City character." },
+  { property: "og:type", content: "website" },
+  { name: "twitter:card", content: "summary" },
+] }) });
 
 function Inventory() {
   const [items, setItems] = useState<Awaited<ReturnType<typeof getMyInventory>>>([]);

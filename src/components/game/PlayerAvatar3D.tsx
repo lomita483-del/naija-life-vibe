@@ -195,7 +195,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
 
  useFrame(({clock},dt)=>{
   mixer.update(dt);
-  if(headBone){const f=FACES[style.face??"oval"]??FACES.oval!;headBone.scale.set(f[0],f[1],f[2]);}
+  if(headBone){const f=FACES[style.face??"oval"]??[1,1,1] as [number,number,number];headBone.scale.set(f[0],f[1],f[2]);}
   let action=current.current;
   if(action){
    const follow=animation==="walk"&&speedRef&&procedural.current==="none";

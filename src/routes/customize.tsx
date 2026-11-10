@@ -4,7 +4,14 @@ import { Palette, Shirt, UserRound } from "lucide-react";
 import { GameShell } from "@/components/GameShell";
 import { getMyPlayer, updateCharacterStyle } from "@/lib/game";
 
-export const Route=createFileRoute("/customize")({component:Customize});
+export const Route=createFileRoute("/customize")({component:Customize,head:()=>({meta:[
+ {title:"Character Studio — Oasis City Life"},
+ {name:"description",content:"Personalize your Oasis City character’s look, hair and outfit."},
+ {property:"og:title",content:"Character Studio — Oasis City Life"},
+ {property:"og:description",content:"Personalize your Oasis City character’s look, hair and outfit."},
+ {property:"og:type",content:"website"},
+ {name:"twitter:card",content:"summary"},
+]})});
 
 const skins:[string,string][]=[["deep","Deep"],["dark","Dark"],["brown","Brown"],["light_brown","Light brown"],["fair","Fair"]];
 const hairs:[string,string][]=[["short","Short"],["low_cut","Low cut"],["fade","Fade"],["afro","Afro"],["braids","Braids"],["locs","Locs"],["long","Long"],["ponytail","Ponytail"]];

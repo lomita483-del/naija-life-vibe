@@ -5,7 +5,14 @@ import { GameShell } from "@/components/GameShell";
 import { claimClubDrop, formatNaira, getLocations, getMyLifeStatus, getMyPlayer, getPublicGameSettings, nightlifeAction, travelTo, type Location } from "@/lib/game";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route=createFileRoute("/nightlife")({component:Nightlife});
+export const Route=createFileRoute("/nightlife")({component:Nightlife,head:()=>({meta:[
+ {title:"The Clubhouse — Oasis City Life"},
+ {name:"description",content:"Join the live music, nightlife and player events at Oasis City’s Clubhouse."},
+ {property:"og:title",content:"The Clubhouse — Oasis City Life"},
+ {property:"og:description",content:"Join the live music, nightlife and player events at Oasis City’s Clubhouse."},
+ {property:"og:type",content:"website"},
+ {name:"twitter:card",content:"summary"},
+]})});
 
 type Event={id:string;player_id?:string;action_type:string;amount:number;caption:string;created_at?:string;display_name?:string;tier?:string;bottles?:number};
 type Drop={id:string;value:number;pos_x:number;pos_y:number;claimed_by?:string|null};

@@ -4,8 +4,18 @@ import { CharacterStudio } from "@/components/CharacterStudio";
 import { getCurrentUser, getMyPlayer } from "@/lib/game";
 
 export const Route = createFileRoute("/create-character")({
-  validateSearch: (s: Record<string, unknown>): { guest?: number } => (s.guest ? { guest: 1 } : {}),
+  validateSearch: (s: Record<string, unknown>): { guest?: number } => (s["guest"] ? { guest: 1 } : {}),
   component: CreateCharacter,
+  head: () => ({
+    meta: [
+      { title: "Create your character — Oasis City Life" },
+      { name: "description", content: "Design your character and choose a name before stepping into Oasis City." },
+      { property: "og:title", content: "Create your character — Oasis City Life" },
+      { property: "og:description", content: "Design your character and choose a name before stepping into Oasis City." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
 });
 
 function CreateCharacter() {
