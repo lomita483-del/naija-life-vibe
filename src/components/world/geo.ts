@@ -503,7 +503,14 @@ function churchMosque(){
 }
 
 // ---- trees ----------------------------------------------------------------------------------
+/** Michael City thins its trees and keeps the roundabout clear (flowers go there instead). */
+export const TREE_RULES:{rb:[number,number]|null;rbR:number;keep:number}={rb:null,rbR:0,keep:1};
+function skipTree(x:number,z:number,seed:string){
+ if(TREE_RULES.rb&&Math.hypot(x-TREE_RULES.rb[0],(z-TREE_RULES.rb[1])/1.129)<TREE_RULES.rbR)return true;
+ return TREE_RULES.keep<1&&rnd(seed+"~k")>TREE_RULES.keep;
+}
 export function palm(x:number,z:number,s:number,seed:string){
+ if(skipTree(x,z,seed))return;
  const lean=(rnd(seed+"l")-.5)*1.2,h=5.5*s;
  cyl(x,0,z,.22*s,.14*s,h,5,hex("#7b5f42"),false);
  const tx=x+lean*.5,tz=z,g=chunkAt(x,z);
@@ -514,6 +521,7 @@ export function palm(x:number,z:number,s:number,seed:string){
  }
 }
 export function tree(x:number,z:number,s:number,seed:string){
+ if(skipTree(x,z,seed))return;
  cyl(x,0,z,.18*s,.26*s,1.9*s,5,hex("#6f5339"),false);
  const g=chunkAt(x,z),cols=[hex("#3f7e44"),hex("#4c8a4a"),hex("#36723e")];
  for(let k=0;k<2;k++){const r=(1.7-k*.5)*s,y=1.7*s+k*1.4*s,col=pick(cols,Math.floor(rnd(seed+k)*9));

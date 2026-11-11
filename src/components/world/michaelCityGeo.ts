@@ -1,7 +1,7 @@
 // MICHAEL CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import {
-  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar,
+  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES,
   type Chunk,
 } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
@@ -209,8 +209,8 @@ function roads() {
     if (done.has(k)) continue; done.add(k);
     const deg = degree.get(k) ?? 0, w = nodeW.get(k) ?? 6;
     if (g.r.kind === "bridge" || g.r.kind === "pier") continue;
-    if (deg >= 3) disc(p[0], ROAD + .003, p[1], w / 2 + .15, 16, hex("#33383c"));
-    else if (deg === 2) disc(p[0], ROAD + .002, p[1], w / 2, 10, hex("#33383c"));
+    if (deg >= 3) disc(p[0], ROAD + .003, p[1], w / 2 + .15, 16, C.road);
+    else if (deg === 2) disc(p[0], ROAD + .002, p[1], w / 2, 10, C.road);
     void end;
   }
   // zebra crossings on legs of larger junctions
@@ -872,12 +872,50 @@ function park(f: Fr) {
   f.box(-w * .3, -d * .3, 4, 3, 4, "#e5d6a8", 0, "#7b4d2e"); f.gable(-w * .3, -d * .3, 4, 4, 1.4, "#a05a33", 3, .3);
   for (let i = 0; i < 10; i++) f.tree((rnd("pk" + i) - .5) * (w - 3), (rnd("pl" + i) - .5) * (d - 3), .9 + rnd("pm" + i) * .4);
 }
+const FLOWERS = ["#e63b57", "#ffd23c", "#ff8fb8", "#f6f1e6", "#a96bff", "#ff7a2f", "#ff4fa0"];
+/** One flower: thin stem and a small cup-shaped bloom. */
+function bloom(x: number, y: number, z: number, col: string, s = 1) {
+  cyl(x, y, z, .025 * s, .025 * s, .32 * s, 4, hex("#3f8a3c"), false);
+  cyl(x, y + .3 * s, z, .04 * s, .17 * s, .13 * s, 6, hex(col), true, shade(hex(col), 1.18));
+}
+function flowerCluster(x: number, z: number, y: number, col: string, key: string) {
+  for (let k = 0; k < 3; k++) {
+    const a = rnd(key + "a" + k) * 6.283, d = .1 + rnd(key + "d" + k) * .3;
+    bloom(x + Math.cos(a) * d, y, z + Math.sin(a) * d, rnd(key + "c" + k) < .2 ? FLOWERS[Math.floor(rnd(key + k) * FLOWERS.length)]! : col, .85 + rnd(key + "s" + k) * .4);
+  }
+}
 function roundabout(f: Fr) {
-  const c = f.at(0, 0);
-  for (let i = 0; i < 40; i++) {
-    const a0 = i / 40 * Math.PI * 2, a1 = (i + 1) / 40 * Math.PI * 2, g = chunkAt(c[0], c[1]);
-    const R = (a: number, k: number): number[] => [c[0] + Math.cos(a) * 15.5 * k, PAVE + .02, c[1] + Math.sin(a) * 17.5 * k];
-    g.tri([c[0], PAVE + .04, c[1]], R(a1, .84), R(a0, .84), hex("#6aa94f")); g.quad(R(a0, 1), R(a1, 1), R(a1, .84), R(a0, .84), hex("#d4cdb8"));
+  const c = f.at(0, 0), ST = 1.129, RX = 17.1, RZ = RX * ST;
+  const P = (a: number, k: number, y: number): number[] => [c[0] + Math.cos(a) * RX * k, y, c[1] + Math.sin(a) * RZ * k];
+  const N = 72, domeY = (k: number) => PAVE + .12 + (1 - k * k) * .42;
+  for (let i = 0; i < N; i++) {
+    const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, g = chunkAt(c[0], c[1]);
+    // paved apron + kerb, then a gently domed lawn in three smooth rings
+    g.quad(P(a0, 1.07, PAVE + .01), P(a1, 1.07, PAVE + .01), P(a1, 1.0, PAVE + .01), P(a0, 1.0, PAVE + .01), hex("#cfc8b6"));
+    g.quad(P(a0, 1.0, PAVE + .12), P(a1, 1.0, PAVE + .12), P(a1, 1.0, PAVE + .01), P(a0, 1.0, PAVE + .01), hex("#e2dccb"));
+    g.quad(P(a0, 1.0, PAVE + .12), P(a1, 1.0, PAVE + .12), P(a1, .96, PAVE + .13), P(a0, .96, PAVE + .13), hex("#b9b2a0"));
+    const ks = [.96, .78, .52, .0];
+    for (let r = 0; r < 3; r++) {
+      const ka = ks[r]!, kb = ks[r + 1]!, col = hex(r === 0 ? "#5b9a46" : r === 1 ? "#63a44c" : "#6aaa52");
+      if (kb === 0) g.tri(P(a0, ka, domeY(ka)), P(a1, ka, domeY(ka)), [c[0], domeY(0), c[1]], col);
+      else g.quad(P(a0, ka, domeY(ka)), P(a1, ka, domeY(ka)), P(a1, kb, domeY(kb)), P(a0, kb, domeY(kb)), col);
+    }
+    // soil beds under the flower rings
+    for (const [k0, k1] of [[.60, .70], [.84, .93]] as [number, number][]) g.quad(P(a0, k1, domeY(k1) + .02), P(a1, k1, domeY(k1) + .02), P(a1, k0, domeY(k0) + .02), P(a0, k0, domeY(k0) + .02), hex("#5c4332"));
+  }
+  // flower rings on the island (two beds, banded colours)
+  for (const [k, n] of [[.65, 58], [.885, 76]] as [number, number][]) for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, p = P(a, k, 0), band = Math.floor(a / (Math.PI * 2) * 12 + (k > .8 ? 3 : 0)) % FLOWERS.length;
+    flowerCluster(p[0]!, p[2]!, domeY(k) + .03, FLOWERS[band]!, "rb" + k + i);
+  }
+  // low hedge segments between the flower rings
+  for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * Math.PI * 2, p = P(a, .775, 0); box(p[0]!, domeY(.775), p[2]!, 1.6, .5, .55, -a - Math.PI / 2 + Math.PI, hex("#3f8a3c")); }
+  // beautified surroundings: flower clusters on the open grass around the roundabout (trees are cleared here)
+  for (let z = c[1] - 62; z <= c[1] + 62; z += 3.6) for (let x = c[0] - 58; x <= c[0] + 58; x += 3.6) {
+    const e = Math.hypot(x - c[0], (z - c[1]) / ST); if (e < 29 || e > 56) continue;
+    const jx = x + (rnd("sx" + x + z) - .5) * 2, jz = z + (rnd("sz" + x + z) - .5) * 2;
+    if (rnd("sk" + x + z) < .5 || !onLand(jx, jz) || !clearOfRoads(jx, jz, 4.2) || !freeOfBuildings(jx, jz, 2.5)) continue;
+    flowerCluster(jx, jz, GROUND + .01, FLOWERS[Math.floor((Math.atan2(jz - c[1], jx - c[0]) + 3.2) / 6.4 * 8 + e / 14) % FLOWERS.length]!, "sf" + jx + jz);
   }
   // City Tower: a slender landmark tower (about 40 m), stepped base, tapering shaft, lit observation deck and spire
   cyl(c[0], PAVE, c[1], 7, 6.6, .9, 24, hex("#d4cdb8")); cyl(c[0], PAVE + .9, c[1], 5.6, 5.2, .8, 24, hex("#e1dac6"));
@@ -891,7 +929,6 @@ function roundabout(f: Fr) {
   cyl(c[0], PAVE + 27.8, c[1], 5.1, 5.1, .4, 20, hex("#d1a845"));                                            // deck roof rim
   cyl(c[0], PAVE + 28.2, c[1], 3.2, 1.2, 3.4, 16, hex("#e9e3d2"));                                           // cap
   cyl(c[0], PAVE + 31.6, c[1], .55, .12, 9, 8, hex("#d1a845"));                                              // spire
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; if (i % 2) palm(c[0] + Math.cos(a) * 11.5, c[1] + Math.sin(a) * 13, .9, "rb" + i); else cyl(c[0] + Math.cos(a) * 11, PAVE, c[1] + Math.sin(a) * 12.5, 1, 1, .6, 6, hex("#e0b04a")); }
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -906,7 +943,7 @@ function fillers() {
     const step = pid === 0 || pid === 8 ? 11 : 8;
     for (let z = z0 + 3; z < z1 - 2; z += step) for (let x = x0 + 3; x < x1 - 2; x += step) {
       const jx = x + (rnd("fx" + pid + x + z) - .5) * 5, jz = z + (rnd("fz" + pid + x + z) - .5) * 5;
-      if (!inPoly([jx, jz], p.poly) || !onLand(jx, jz) || !freeOfBuildings(jx, jz, 3) || rnd("fr" + pid + x + z) < .3) continue;
+      if (!inPoly([jx, jz], p.poly) || !onLand(jx, jz) || !freeOfBuildings(jx, jz, 3) || rnd("fr" + pid + x + z) < .55) continue;
       if (!clearOfRoads(jx, jz, 3)) continue;
       if (rnd("pf" + jx + jz) < .3) palm(jx, jz, .9 + rnd("pz" + jx) * .4, "fp" + pid + x + z); else tree(jx, jz, .9 + rnd("tz" + jx) * .5, "ft" + pid + x + z);
     }
@@ -930,6 +967,7 @@ let cache: MichaelChunk[] | null = null;
 export function buildMichaelCityGeo(): MichaelChunk[] {
   if (cache) return cache;
   beginChunks();
+  TREE_RULES.rb = michaelWorldPoint(808 / 15.36, 431 / 10.24); TREE_RULES.rbR = 62; TREE_RULES.keep = .42;
   SOLIDS = michaelSolids();
   HOUSES_DONE = false;
   terrain();
@@ -939,6 +977,7 @@ export function buildMichaelCityGeo(): MichaelChunk[] {
   greenBelts();
   for (const l of MICHAEL_LANDMARKS) building(l);
   fillers();
+  TREE_RULES.rb = null; TREE_RULES.keep = 1;
   cache = collectChunks();
   return cache;
 }

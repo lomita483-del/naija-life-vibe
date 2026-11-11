@@ -66,9 +66,14 @@ const MC_SLOTS: Record<string, McSlot> = {
  * show as straight facets. Corner-cutting (Chaikin) rounds every interior bend while the end points
  * (the junctions) stay exactly where the map puts them.
  */
-function smoothPts(pts: [number, number][], iters = 3): [number, number][] {
+function smoothPts(pts: [number, number][], iters = 4): [number, number][] {
   let p = pts;
   if (p.length < 3) return p;
+  // nearly straight roads become dead straight (the traced centre-lines wobble by a metre or two)
+  const a = p[0]!, b = p[p.length - 1]!, cl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  let dev = 0;
+  for (const q of p) dev = Math.max(dev, Math.abs((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / cl);
+  if (dev < 2.4) return [a, b];
   for (let k = 0; k < iters; k++) {
     const q: [number, number][] = [p[0]!], last = p.length - 2;
     for (let i = 0; i <= last; i++) {
@@ -80,6 +85,33 @@ function smoothPts(pts: [number, number][], iters = 3): [number, number][] {
     p = q;
   }
   return p;
+}
+/** The roundabout ring was a few straight facets; rebuild its roads as true circular arcs (the map is slightly stretched in z). */
+const RB_CENTER: [number, number] = [(808 / 15.36 - 50) * MC.W * MC.S / 100, (431 / 10.24 - 50) * MC.H * MC.S * MC.ZS / 100];
+const RB_STRETCH = 1.129, RB_RING_R = 23.2;
+const ell = (q: [number, number]) => Math.hypot(q[0] - RB_CENTER[0], (q[1] - RB_CENTER[1]) / RB_STRETCH);
+function ringArc(pts: [number, number][]): [number, number][] | null {
+  const ds = pts.map(ell);
+  if (Math.min(...ds) < 19.5 || Math.max(...ds) > 26.6) return null;
+  const ang = (q: [number, number]) => Math.atan2((q[1] - RB_CENTER[1]) / RB_STRETCH, q[0] - RB_CENTER[0]);
+  let sweep = 0;
+  for (let i = 1; i < pts.length; i++) { let d = ang(pts[i]!) - ang(pts[i - 1]!); while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; sweep += d; }
+  if (Math.abs(sweep) < 0.05 || Math.abs(sweep) > Math.PI * 1.2) return null;
+  const a0 = ang(pts[0]!), r0 = ds[0]!, r1 = ds[ds.length - 1]!, n = Math.max(6, Math.ceil(Math.abs(sweep) / (Math.PI / 30)));
+  const out: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, th = a0 + sweep * t, r = RB_RING_R + (r0 - RB_RING_R) * Math.pow(1 - t, 4) + (r1 - RB_RING_R) * Math.pow(t, 4);
+    out.push([RB_CENTER[0] + Math.cos(th) * r, RB_CENTER[1] + Math.sin(th) * r * RB_STRETCH]);
+  }
+  out[0] = pts[0]!; out[n] = pts[pts.length - 1]!;
+  return out;
+}
+/** Two streets ran side by side with a gap between them north of the roundabout; slide the western one against the eastern one. */
+const MERGE_X = 4.7, MERGE_IDS = new Set(["mc-road-47", "mc-road-71", "mc-road-77"]);
+function mergePair(r: McRoad): McRoad {
+  if (MERGE_IDS.has(r.id)) return { ...r, pts: r.pts.map(q => [MERGE_X, q[1]] as [number, number]) };
+  if (r.id === "mc-road-62" || r.id === "mc-road-63") return { ...r, pts: r.pts.map(q => (q[0] > 2.5 && q[0] < 3.3 && q[1] < -100 ? [MERGE_X, q[1]] : q) as [number, number]) };
+  return r;
 }
 /** Harbour Heights road network: a spur from the seaport coast road (node 200) into the reclaimed land. */
 const HH_NODES: [number, number][] = [
@@ -123,7 +155,7 @@ const OLD_REWIRED: Record<number, Partial<McRoad>> = {
   177: { b: ES1, pts: [[-143, 57], [-145, 54], [-152, 51], [-179.8, 37]] },
 };
 const MC_ROADS_BASE: McRoad[] = MC_ROADS_RAW.flatMap((r, i) => OLD_REMOVED.has(i) ? [] : [OLD_REWIRED[i] ? { ...r, ...OLD_REWIRED[i] } as McRoad : r]);
-export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS].map(r => ({ ...r, pts: smoothPts(r.pts) }));
+export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS].map(mergePair).map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }

@@ -433,28 +433,47 @@ function MichaelParkedCars({lite}:{lite:boolean}){
 function MichaelSignals({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
  const heads=useMemo(()=>{
-  const out:{x:number;z:number;ns:boolean;j:number}[]=[];
-  net.junctions.forEach((j,i)=>{michaelJunctionCorners(j.x,j.z,net.dirsAt(j.node,j.x,j.z)).forEach(c=>out.push({x:c.x,z:c.z,ns:c.ns,j:i}));});
+  const out:{x:number;z:number;ns:boolean;j:number;yaw:number}[]=[];
+  const rb=michaelWorldPoint(808/15.36,431/10.24);
+  net.junctions.forEach((j,i)=>{
+   const dirs=net.dirsAt(j.node,j.x,j.z);
+   if(dirs.length<3||Math.hypot(j.x-rb[0],(j.z-rb[1])/1.129)<40)return; // no signals on or beside the roundabout
+   const cs=michaelJunctionCorners(j.x,j.z,dirs);
+   // one signal pole on two opposite corners only
+   cs.forEach((c,k)=>{if(k%2===0)out.push({x:c.x,z:c.z,ns:c.ns,j:i,yaw:Math.atan2(c.x-j.x,c.z-j.z)});});
+  });
   return out;
  },[net]);
- const posts=useRef<THREE.InstancedMesh>(null),lamps=useRef<THREE.InstancedMesh>(null);
+ const poles=useRef<THREE.InstancedMesh>(null),housing=useRef<THREE.InstancedMesh>(null),red=useRef<THREE.InstancedMesh>(null),amb=useRef<THREE.InstancedMesh>(null),grn=useRef<THREE.InstancedMesh>(null);
  const last=useRef(-1);
  useEffect(()=>{
-  const m=posts.current;if(!m)return;const d=new THREE.Object3D();
-  heads.forEach((h,i)=>{d.position.set(h.x,michaelSurfaceY(h.x,h.z)+1.9,h.z);d.updateMatrix();m.setMatrixAt(i,d.matrix);});m.instanceMatrix.needsUpdate=true;
-  const l=lamps.current;if(l){heads.forEach((h,i)=>{d.position.set(h.x,michaelSurfaceY(h.x,h.z)+3.9,h.z);d.updateMatrix();l.setMatrixAt(i,d.matrix);});l.instanceMatrix.needsUpdate=true;}
+  const d=new THREE.Object3D();
+  heads.forEach((h,i)=>{
+   const y=michaelSurfaceY(h.x,h.z),sn=Math.sin(h.yaw),cs=Math.cos(h.yaw);
+   d.rotation.set(0,0,0);d.position.set(h.x,y+2.6,h.z);d.updateMatrix();poles.current?.setMatrixAt(i,d.matrix);
+   d.rotation.set(0,h.yaw,0);d.position.set(h.x+sn*.0,y+5.3,h.z+cs*.0);d.updateMatrix();housing.current?.setMatrixAt(i,d.matrix);
+   [[red,.52],[amb,0],[grn,-.52]].forEach(([r,dy])=>{const m=(r as any).current as THREE.InstancedMesh|null;if(!m)return;d.position.set(h.x+sn*.24,y+5.3+(dy as number),h.z+cs*.24);d.updateMatrix();m.setMatrixAt(i,d.matrix);});
+  });
+  [poles,housing,red,amb,grn].forEach(r=>{if(r.current)r.current.instanceMatrix.needsUpdate=true;});
+  last.current=-1;
  },[heads]);
- const col=useMemo(()=>({g:new THREE.Color("#2bd96b"),y:new THREE.Color("#ffc533"),r:new THREE.Color("#ff3b30")}),[]);
+ const lit=useMemo(()=>({r:new THREE.Color("#ff2a1f"),y:new THREE.Color("#ffb81c"),g:new THREE.Color("#22e46b"),dr:new THREE.Color("#3a0d0b"),dy:new THREE.Color("#3a2a08"),dg:new THREE.Color("#07301a")}),[]);
  useFrame(({clock})=>{
   const T=clock.elapsedTime,tick=Math.floor(T*2);if(tick===last.current)return;last.current=tick;
-  const l=lamps.current;if(!l)return;
-  heads.forEach((h,i)=>l.setColorAt(i,col[signalFor(h.ns,T+h.j*5.3)]));
-  if(l.instanceColor)l.instanceColor.needsUpdate=true;
+  heads.forEach((h,i)=>{
+   const st=signalFor(h.ns,T+h.j*5.3);
+   red.current?.setColorAt(i,st==="r"?lit.r:lit.dr);amb.current?.setColorAt(i,st==="y"?lit.y:lit.dy);grn.current?.setColorAt(i,st==="g"?lit.g:lit.dg);
+  });
+  [red,amb,grn].forEach(r=>{if(r.current?.instanceColor)r.current.instanceColor.needsUpdate=true;});
  });
- if(lite&&heads.length>200)return null;
+ if(lite&&heads.length>120)return null;
+ const n=heads.length;
  return <>
-  <instancedMesh frustumCulled={false} ref={posts} args={[undefined,undefined,heads.length]}><cylinderGeometry args={[.09,.09,3.8,6]}/><meshStandardMaterial color="#3a3f45"/></instancedMesh>
-  <instancedMesh frustumCulled={false} ref={lamps} args={[undefined,undefined,heads.length]}><boxGeometry args={[.42,.9,.42]}/><meshBasicMaterial color="#ffffff"/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={poles} args={[undefined,undefined,n]}><cylinderGeometry args={[.08,.11,5.2,8]}/><meshStandardMaterial color="#4a4f55" metalness={.4} roughness={.5}/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={housing} args={[undefined,undefined,n]}><boxGeometry args={[.5,1.65,.4]}/><meshStandardMaterial color="#17191c" roughness={.6}/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={red} args={[undefined,undefined,n]}><sphereGeometry args={[.17,10,8]}/><meshBasicMaterial color="#ffffff"/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={amb} args={[undefined,undefined,n]}><sphereGeometry args={[.17,10,8]}/><meshBasicMaterial color="#ffffff"/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={grn} args={[undefined,undefined,n]}><sphereGeometry args={[.17,10,8]}/><meshBasicMaterial color="#ffffff"/></instancedMesh>
  </>;
 }
 /** Street lamps along the roads. After dark (Lagos time) the heads glow, each throws a pool of light on the road and the nearest few cast real light. */
@@ -506,18 +525,19 @@ function MichaelStreetLights({night,lite}:{night:number;lite:boolean}){
  </>;
 }
 /** Trees and palms planted along the roadsides (grass only, never inside buildings), instanced. */
+const RBC=michaelWorldPoint(808/15.36,431/10.24);
 function MichaelRoadsideTrees({lite}:{lite:boolean}){
  const spots=useMemo(()=>{
   const out:{x:number;z:number;s:number;palm:boolean}[]=[];let n=0;
   MC_ROADS.forEach(r=>{
    if(r.kind==="pier")return;
-   let acc=6;const gap=lite?90:46;
+   let acc=6;const gap=lite?170:110;
    for(let i=1;i<r.pts.length;i++){
     const a=r.pts[i-1]!,b=r.pts[i]!,seg=Math.hypot(b[0]-a[0],b[1]-a[1]);if(seg<1e-3)continue;
     const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+3.2;
     while(acc<seg){
      const t=acc/seg,j=(Math.sin(n*12.9898)*43758.5453)%1,x=a[0]+(b[0]-a[0])*t+hz*off,z=a[1]+(b[1]-a[1])*t-hx*off;n++;
-     if(michaelTerrain(x,z)===1&&!(x>-212&&x<-100&&z>-50&&z<50)&&!(x>-132&&x<-54&&z>162&&z<210)&&michaelRoadClearance(x,z)>2.6&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
+     if(Math.hypot(x-RBC[0],(z-RBC[1])/1.129)>64&&michaelTerrain(x,z)===1&&!(x>-212&&x<-100&&z>-50&&z<50)&&!(x>-132&&x<-54&&z>162&&z<210)&&michaelRoadClearance(x,z)>2.6&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
      acc+=gap*(.85+Math.abs(j)*.3);
     }
     acc-=seg;
