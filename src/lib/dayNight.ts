@@ -13,7 +13,7 @@ export type Sky = {
   /** 0 = full day, 1 = full night */
   night: number;
   isNight: boolean;
-  bg: string; fog: string;
+  bg: string; fog: string; zenith: string; horizon: string;
   ambient: number; hemiSky: string; hemiGround: string; hemi: number;
   sun: number; sunColor: string;
   /** sun direction offsets from the camera focus (x, y, z) */
@@ -32,18 +32,20 @@ export function skyAt(hour: number): Sky {
   const night = 1 - day;
   // warm colour around the horizon at the golden hours
   const golden = Math.max(0, 1 - Math.abs(hour - RISE) / 1.2, 1 - Math.abs(hour - SET) / 1.2);
-  const bgDay = mix("#bcd3e0", "#f1c28f", golden * 0.8), bgNight = "#0b1428";
-  const bg = mix(bgNight, bgDay, day);
+  const horizonDay = mix("#cfe2ee", "#f4b27a", golden * 0.85), horizonNight = "#16233f";
+  const zenithDay = mix("#2c74c2", "#5a7fb0", golden * 0.6), zenithNight = "#050a1c";
+  const horizon = mix(horizonNight, horizonDay, day), zenith = mix(zenithNight, zenithDay, day);
+  const bg = horizon;
   // the sun crosses the sky from east (x-) to west (x+), moon takes over at night
   const t = clamp01((hour - RISE) / (SET - RISE)), ang = t * Math.PI;
   const sunUp = hour > RISE - 0.5 && hour < SET + 0.5;
   const sunDir: [number, number, number] = sunUp ? [-Math.cos(ang) * 70, Math.max(14, Math.sin(ang) * 70), 30] : [-30, 60, 25];
   return {
     hour, night, isNight: night > 0.6,
-    bg, fog: bg,
-    ambient: lerp(0.5, 1.0, day), hemi: lerp(0.45, 1.0, day),
-    hemiSky: mix("#3b4d7a", "#e7f4ff", day), hemiGround: mix("#1f2b2e", "#71856c", day),
-    sun: lerp(0.35, 2.1, day) * (sunUp ? 1 : 0.7),
+    bg, fog: bg, zenith, horizon,
+    ambient: lerp(0.4, 0.62, day), hemi: lerp(0.45, 0.95, day),
+    hemiSky: mix("#3b4d7a", "#bcd8f2", day), hemiGround: mix("#1f2b2e", "#5d6e4f", day),
+    sun: lerp(0.35, 2.7, day) * (sunUp ? 1 : 0.7),
     sunColor: night > 0.5 ? "#8fa8ff" : mix("#fff3dc", "#ffb877", golden),
     sunDir,
   };

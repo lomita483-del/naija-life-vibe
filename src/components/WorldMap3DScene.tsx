@@ -14,6 +14,8 @@ import {
 } from "@/components/world/worldData";
 import { buildWorldGeo } from "@/components/world/geo";
 import { skyNow, type Sky } from "@/lib/dayNight";
+import { gradeColors } from "@/components/world/grade";
+import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
@@ -127,23 +129,18 @@ function RoofBoard({item,x,z,y}:{item:Billboard;x:number;z:number;y:number}){
 // The static world: terrain, roads, buildings, landmarks, trees. Built once as chunked, merged meshes
 // (see world/geo.ts); each chunk is culled and shadow-culled on its own.
 // ---------------------------------------------------------------------------
-const worldMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,side:THREE.DoubleSide});
+const worldMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,side:THREE.DoubleSide});
 function StaticWorld({lite,cityId}:{lite:boolean;cityId:string}){
  const meshes=useMemo(()=> (cityId==="michael_city"?buildMichaelCityGeo():buildWorldGeo()).map(c=>{
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.BufferAttribute(c.pos,3));
   g.setAttribute("normal",new THREE.BufferAttribute(c.nor,3));
-  g.setAttribute("color",new THREE.BufferAttribute(c.col,3));
+  g.setAttribute("color",new THREE.BufferAttribute(gradeColors(c.pos,c.nor,c.col),3));
   g.computeBoundingSphere();
   return{key:c.key,g};
  }),[cityId]);
  useEffect(()=>()=>meshes.forEach(m=>m.g.dispose()),[meshes]);
  return <group>{meshes.map(m=><mesh key={m.key} geometry={m.g} material={worldMat} castShadow={!lite} receiveShadow={!lite}/>)}</group>;
-}
-function Sea(){
- const ref=useRef<THREE.Mesh>(null);
- useFrame(({clock})=>{const m=ref.current?.material as THREE.MeshStandardMaterial|undefined;if(m)m.opacity=.82+Math.sin(clock.elapsedTime*.6)*.04;});
- return <mesh ref={ref} rotation={[-Math.PI/2,0,0]} position={[0,WATER_Y,0]}><planeGeometry args={[WORLD.half*6,WORLD.half*6]}/><meshStandardMaterial color="#2f8aa6" roughness={.2} metalness={.1} transparent opacity={.84}/></mesh>;
 }
 /** Sun light that follows the camera focus so the shadow map stays sharp wherever you are. */
 function Sun({focus,lite,sky}:{focus:RefObject<THREE.Vector3>;lite:boolean;sky:Sky}){
@@ -528,18 +525,24 @@ function MichaelRoadsideTrees({lite}:{lite:boolean}){
   });
   return out;
  },[lite]);
- const trunks=useRef<THREE.InstancedMesh>(null),crowns=useRef<THREE.InstancedMesh>(null);
+ const trunks=useRef<THREE.InstancedMesh>(null),crowns=useRef<THREE.InstancedMesh>(null),crowns2=useRef<THREE.InstancedMesh>(null);
  useEffect(()=>{
   const d=new THREE.Object3D();
   spots.forEach((s,i)=>{
    d.rotation.set(0,i,0);d.scale.setScalar(s.s);d.position.set(s.x,1.5*s.s,s.z);d.updateMatrix();trunks.current?.setMatrixAt(i,d.matrix);
-   d.position.set(s.x,(s.palm?4.2:3.6)*s.s,s.z);d.scale.set(s.s*(s.palm?1.1:1),s.s*(s.palm?.6:1),s.s*(s.palm?1.1:1));d.updateMatrix();crowns.current?.setMatrixAt(i,d.matrix);
+   d.position.set(s.x,(s.palm?4.2:3.2)*s.s,s.z);d.scale.set(s.s*(s.palm?1.1:1.05),s.s*(s.palm?.6:.85),s.s*(s.palm?1.1:1.05));d.updateMatrix();crowns.current?.setMatrixAt(i,d.matrix);
+   d.position.set(s.x+Math.sin(i*2.1)*.35*s.s,(s.palm?4.5:4.3)*s.s,s.z+Math.cos(i*1.7)*.35*s.s);d.scale.set(s.s*(s.palm?.7:.78),s.s*(s.palm?.4:.72),s.s*(s.palm?.7:.78));d.updateMatrix();crowns2.current?.setMatrixAt(i,d.matrix);
+   const greens=s.palm?["#4f8f3a","#5a9a42","#3f7d36"]:["#2f6f3a","#3d8044","#4a8a3c","#35753f","#5a8f3a"],c=new THREE.Color(greens[(i*7)%greens.length]!);c.offsetHSL(((i*13)%10-5)/400,0,((i*17)%10-5)/120);
+   crowns.current?.setColorAt(i,c);crowns2.current?.setColorAt(i,c.clone().offsetHSL(0,0,.05));
   });
+  if(crowns.current?.instanceColor)crowns.current.instanceColor.needsUpdate=true;if(crowns2.current?.instanceColor)crowns2.current.instanceColor.needsUpdate=true;
+  if(crowns2.current)crowns2.current.instanceMatrix.needsUpdate=true;
   if(trunks.current)trunks.current.instanceMatrix.needsUpdate=true;if(crowns.current)crowns.current.instanceMatrix.needsUpdate=true;
  },[spots]);
  return <>
-  <instancedMesh frustumCulled={false} ref={trunks} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.14,.24,3,6]}/><meshStandardMaterial color="#7a5a3c"/></instancedMesh>
-  <instancedMesh frustumCulled={false} ref={crowns} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,0]}/><meshStandardMaterial color="#3d8a47" flatShading/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={trunks} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.14,.24,3,6]}/><meshStandardMaterial color="#5e4630" roughness={1}/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={crowns} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,1]}/><meshStandardMaterial color="#ffffff" roughness={.95}/></instancedMesh>
+  <instancedMesh frustumCulled={false} ref={crowns2} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,1]}/><meshStandardMaterial color="#ffffff" roughness={.95}/></instancedMesh>
  </>;
 }
 function MichaelAmbientNPCs({lite}:{lite:boolean}){
@@ -754,11 +757,11 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  return <>
-  <color attach="background" args={[sky.bg]}/><fog attach="fog" args={[sky.fog,190,520]}/>
+  <color attach="background" args={[sky.horizon]}/><fog attach="fog" args={[sky.horizon,230,640]}/><SkyDome sky={sky} lite={lite}/>
   <ambientLight intensity={sky.ambient}/><hemisphereLight args={[sky.hemiSky,sky.hemiGround,sky.hemi]}/>
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
-  <Sea/>
+  <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
   {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
