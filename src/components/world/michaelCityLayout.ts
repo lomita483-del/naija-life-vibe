@@ -106,13 +106,6 @@ function ringArc(pts: [number, number][]): [number, number][] | null {
   out[0] = pts[0]!; out[n] = pts[pts.length - 1]!;
   return out;
 }
-/** Two streets ran side by side with a gap between them north of the roundabout; slide the western one against the eastern one. */
-const MERGE_X = 4.7, MERGE_IDS = new Set(["mc-road-47", "mc-road-71", "mc-road-77"]);
-function mergePair(r: McRoad): McRoad {
-  if (MERGE_IDS.has(r.id)) return { ...r, pts: r.pts.map(q => [MERGE_X, q[1]] as [number, number]) };
-  if (r.id === "mc-road-62" || r.id === "mc-road-63") return { ...r, pts: r.pts.map(q => (q[0] > 2.5 && q[0] < 3.3 && q[1] < -100 ? [MERGE_X, q[1]] : q) as [number, number]) };
-  return r;
-}
 /** Harbour Heights road network: a spur from the seaport coast road (node 200) into the reclaimed land. */
 const HH_NODES: [number, number][] = [
   [-134.7, 205], [-203, 205], [-90, 205], [-134.7, 239],
@@ -148,14 +141,14 @@ const HH_ROADS: McRoad[] = ([
   [133, EE1, "street", 6.4, [[-106, 5], [-112, 5]]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
-const OLD_REMOVED = new Set([114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
+const OLD_REMOVED = new Set([136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
 const OLD_REWIRED: Record<number, Partial<McRoad>> = {
   101: { a: EN1, pts: [[-179.8, -37], [-172, -40], [-167, -41], [-165, -43], [-155, -48], [-151, -48], [-143, -53], [-115, -58]] },
   176: { a: ES2, pts: [[-137.4, 37], [-137, 56]] },
   177: { b: ES1, pts: [[-143, 57], [-145, 54], [-152, 51], [-179.8, 37]] },
 };
 const MC_ROADS_BASE: McRoad[] = MC_ROADS_RAW.flatMap((r, i) => OLD_REMOVED.has(i) ? [] : [OLD_REWIRED[i] ? { ...r, ...OLD_REWIRED[i] } as McRoad : r]);
-export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS].map(mergePair).map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
+export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS].map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
