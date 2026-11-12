@@ -19,7 +19,7 @@ import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
-import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
+import { buildMichaelCityGeo, michaelLotCars } from "@/components/world/michaelCityGeo";
 import { useActiveCar } from "@/lib/garage";
 import { GlbModel } from "@/components/world/GlbModel";
 import { MichaelBillboards, VolcanoFx, MichaelTowerLights, MichaelMarketCrowd, MichaelGlbBuildings } from "@/components/world/MichaelExtras";
@@ -421,11 +421,13 @@ function MichaelParkedCars({lite}:{lite:boolean}){
   const out:{x:number;z:number;yaw:number;k:number}[]=[];
   michaelEstateHomes().forEach((h,i)=>{if(i%5===2)return;out.push({x:h.x+h.face*6.5,z:h.z+5.35,yaw:h.face===1?Math.PI/2:-Math.PI/2,k:i});});
   michaelStarterHomes().forEach((h,i)=>{if(i%3===1)return;const north=h.yaw===0;out.push({x:h.x+4.6,z:h.z+(north?1:-1)*5.6,yaw:north?0:Math.PI,k:i+7});});
+  // cars in every building's car park: the imported car models instead of boxes
+  michaelLotCars().forEach((c,i)=>{out.push({x:c.x,z:c.z,yaw:c.yaw,k:i+13,body:c.body} as any);});
   return out;
  },[]);
  return <>{spots.map((s,n)=>{
-  const v=vehOf(PARK_IDX[s.k%PARK_IDX.length]!,lite),col=PARK_COLORS[(s.k*3+1)%PARK_COLORS.length]!;
-  return <group key={n} position={[s.x,michaelSurfaceY(s.x,s.z)+.1,s.z]} rotation={[0,s.yaw+(n%2?Math.PI:0),0]}>{v.kind==="glb"?
+  const v=vehOf(PARK_IDX[s.k%PARK_IDX.length]!,lite),col=(s as any).body??PARK_COLORS[(s.k*3+1)%PARK_COLORS.length]!;
+  return <group key={n} position={[s.x,michaelSurfaceY(s.x,s.z)+.1,s.z]} rotation={[0,s.yaw+((s as any).body?0:n%2?Math.PI:0),0]}>{v.kind==="glb"?
    <GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={col} scale={.9}/>}</group>;})}</>;
 }

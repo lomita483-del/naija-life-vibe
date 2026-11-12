@@ -17,7 +17,7 @@ import { isLiteGraphics } from "@/lib/graphics";
 import { MiniMap } from "@/components/MiniMap";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { nearestDoor } from "@/components/world/worldData";
-import { michaelRidePlan, michaelMapPoint } from "@/components/world/michaelCityLayout";
+import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
@@ -222,6 +222,16 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     } catch(error){ toast.error(error instanceof Error?error.message:"Could not enter."); }
   };
 
+  // Leaving an interior puts the player back at that building's door (or where they stood when they went in)
+  const wasInterior=useRef(false),entryPos=useRef<[number,number]|null>(null);
+  useEffect(()=>{
+    if(interiorOpen){if(!wasInterior.current)entryPos.current=[playerPos.x,playerPos.z];wasInterior.current=true;return;}
+    if(!wasInterior.current)return;
+    wasInterior.current=false;
+    const lm=getMichaelLandmark(String((interiorLocation as any)?.slug??""));
+    const p:[number,number]|null=lm?[lm.door[0],lm.door[1]]:entryPos.current;
+    if(p){playerPos.teleport=p;setTravelTarget(p);}
+  },[interiorOpen]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{const r=()=>{void getMyPlayer().then(p=>{if(p)onPlayerChange(p);});};window.addEventListener("lagos-refresh-player",r);return()=>window.removeEventListener("lagos-refresh-player",r);});
   // while a work shift runs the player is inside the workplace, not standing outside it
   useEffect(()=>{

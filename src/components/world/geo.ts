@@ -622,7 +622,10 @@ const VENUE_COL:Record<string,{wall:string;trim:string;roof:string;pad:string}>=
 };
 export function flag(x:number,z:number,h=9){cyl(x,0,z,.09,.07,h,5,hex("#c9ccce"),false);const g=chunkAt(x,z);
  for(const[i,c]of [[0,"#1f8a4c"],[1,"#f4f4f0"],[2,"#1f8a4c"]] as [number,string][]){g.quad([x,h-.2-i*.5,z],[x+.6,h-.2-i*.5,z],[x+.6,h-.7-i*.5,z],[x,h-.7-i*.5,z],hex(c));g.quad([x,h-.7-i*.5,z],[x+.6,h-.7-i*.5,z],[x+.6,h-.2-i*.5,z],[x,h-.2-i*.5,z],hex(c));}}
+/** When set, parked cars are recorded here (and rendered as imported 3D car models) instead of baked as boxes. */
+export const PARK_CAPTURE:{list:{x:number;z:number;yaw:number;body:string}[]|null}={list:null};
 export function parkedCar(x:number,z:number,yaw:number,body:string,stripe?:string){
+ if(PARK_CAPTURE.list){PARK_CAPTURE.list.push({x,z,yaw,body});return;}
  box(x,.1,z,1.9,.75,4.2,yaw,hex(body));box(x,.85,z,1.7,.6,2.2,yaw,hex("#2b3438"));
  if(stripe){const R=rot(yaw);box(x,.55,z,1.95,.18,4.25,yaw,hex(stripe));void R;}
 }

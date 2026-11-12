@@ -2,7 +2,7 @@
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
 import {
-  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES,
+  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE,
   type Chunk,
 } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
@@ -1001,12 +1001,16 @@ function fillers() {
 
 // ---------------------------------------------------------------------------------------------------
 let cache: MichaelChunk[] | null = null;
+let LOT_CARS: { x: number; z: number; yaw: number; body: string }[] = [];
+/** Cars parked in the building lots (drawn as imported car models by the scene). */
+export function michaelLotCars() { buildMichaelCityGeo(); return LOT_CARS; }
 export function buildMichaelCityGeo(): MichaelChunk[] {
   if (cache) return cache;
   beginChunks();
   TREE_RULES.rb = michaelWorldPoint(808 / 15.36, 431 / 10.24); TREE_RULES.rbR = 62; TREE_RULES.keep = .42;
   SOLIDS = michaelSolids();
   HOUSES_DONE = false;
+  const lotCars: { x: number; z: number; yaw: number; body: string }[] = []; PARK_CAPTURE.list = lotCars;
   terrain();
   roads();
   houses();
@@ -1015,7 +1019,7 @@ export function buildMichaelCityGeo(): MichaelChunk[] {
   for (const l of MICHAEL_LANDMARKS) building(l);
   buildIslands();
   fillers();
-  TREE_RULES.rb = null; TREE_RULES.keep = 1;
+  TREE_RULES.rb = null; TREE_RULES.keep = 1; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
   cache = collectChunks();
   return cache;
 }

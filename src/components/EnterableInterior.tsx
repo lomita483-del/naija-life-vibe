@@ -81,7 +81,7 @@ function FollowOverview({position,kind}:{position:[number,number];kind:VenueGrou
  });
  return <OrbitControls ref={ctl} enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[position[0],0,position[1]]}/>;
 }
-function StickMover({stick,position,onPosition,kind,onWalking,view}:{view:"third"|"overview";stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void}){
+function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{target:{current:[number,number]|null};view:"third"|"overview";stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void}){
  const{camera}=useThree();
  const keys=useRef(new Set<string>()),cur=useRef<[number,number]>(position),since=useRef(0),walking=useRef(false);
  useEffect(()=>{
@@ -98,8 +98,21 @@ function StickMover({stick,position,onPosition,kind,onWalking,view}:{view:"third
   let jx=stick.x,jy=stick.y;if(Math.hypot(jx,jy)<.06){jx=kx;jy=ky;}
   const mag=Math.min(1,Math.hypot(jx,jy));
   const moving=mag>.08;
-  if(moving!==walking.current){walking.current=moving;onWalking(moving);}
-  if(!moving){cur.current=position;since.current=0;return;}
+  if(moving)target.current=null;
+  // tapped a spot: walk there at normal speed instead of jumping
+  let auto=false,tdx=0,tdz=0,tdist=0;
+  if(!moving&&target.current){tdx=target.current[0]-cur.current[0];tdz=target.current[1]-cur.current[1];tdist=Math.hypot(tdx,tdz);if(tdist<.12)target.current=null;else auto=true;}
+  const active=moving||auto;
+  if(active!==walking.current){walking.current=active;onWalking(active);}
+  if(!active){cur.current=position;since.current=0;return;}
+  if(auto){
+   const step=Math.min(tdist,3.3*(kind==="football"?1.5:1)*dt);
+   const nx=clampForVenue(kind,cur.current[0]+tdx/tdist*step,cur.current[1]+tdz/tdist*step,cur.current);
+   if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])<step*.2)target.current=null;   // blocked by a wall or furniture
+   cur.current=nx;since.current+=dt;
+   if(since.current>.05||!target.current){since.current=0;onPosition(nx);}
+   return;
+  }
   // camera heading projected on the floor
   const dirx=new THREE.Vector3();camera.getWorldDirection(dirx);
   let fwdX=dirx.x,fwdZ=dirx.z;const fl=Math.hypot(fwdX,fwdZ)||1;fwdX/=fl;fwdZ/=fl;
@@ -116,16 +129,16 @@ function StickMover({stick,position,onPosition,kind,onWalking,view}:{view:"third
  return null;
 }
 
-function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx}:{fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
+function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target}:{target:{current:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
  const[walking,setWalking]=useState(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
- const floorClick=(x:number,z:number)=>{if(onFloorTap())return;onPosition(clampForVenue(kind,x,z,position));};
+ const floorClick=(x:number,z:number)=>{if(onFloorTap())return;const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];};
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
   <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??animation)} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></Mover>
   {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={avatarUrlFor(g.gender)} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} name={g.name} animation={g.animation||"idle"} style={{...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{})}} scale={.85}/></Mover>)}
   {fx}
-  <StickMover view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
+  <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
  </>;
 }
@@ -140,6 +153,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const stick=useRef<StickValue>({x:0,y:0}).current;
  const onFloorTap=()=>{const m=camOrbit.moved;camOrbit.moved=false;return m;};
  const positionRef=useRef<[number,number]>(startPos);
+ const walkTarget=useRef<[number,number]|null>(null);
  const presenceRef=useRef<any>(null);
  const chatChannelRef=useRef<any>(null);
  positionRef.current=position;
@@ -209,7 +223,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  // portalled to <body>: the map lives in its own stacking context, which let the game HUD paint over interiors
  return createPortal(<div className="fixed inset-0 z-[130] bg-[#101411] text-white">
   <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-sm">{roomName}</b><span className="text-[10px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><div className="flex items-center gap-1.5"><button onClick={()=>setView(v=>v==="third"?"overview":"third")} aria-label="Switch camera view" className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[10px] font-black"><Eye size={14}/>{view==="third"?"Third person":"Overview"}</button><button onClick={()=>window.dispatchEvent(new CustomEvent("lagos-open-phone"))} aria-label="Open phone" className="rounded-full bg-emerald-400/15 p-2 text-emerald-300"><Smartphone size={16}/></button></div></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.5]}><InteriorScene target={walkTarget} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
   {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {location.slug==="michael-car-dealership"&&<DealershipPanel/>}
   {isClub&&<><ClubBanner feed={clubFeed.feed} offset={clubFeed.offset.current} audio={clubAudio}/><ClubPanel slug={location.slug} meId={player.id} position={position} guests={guests} feed={clubFeed.feed} refresh={clubFeed.refresh} audio={clubAudio}/></>}
