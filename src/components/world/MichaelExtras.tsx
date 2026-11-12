@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { playerPos } from "./playerPos";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
+import { ISLANDS, LAVA_R, islandHeight } from "./islands";
 import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
 
 // ---------------------------------------------------------------------------------------------------
@@ -172,5 +173,39 @@ export function MichaelGlbBuildings() {
       fallback={<PlaceholderHouse w={h.w} h={4} roof="#4f9d86" wall="#e7d9bd" />} />)}
     {estate.map((h, i) => <Placed key={"e" + i} url={GLB_BUILDINGS.two} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="estate house"
       fallback={<PlaceholderHouse w={h.w} h={6} roof="#6b4a3a" wall="#b5694f" />} />)}
+  </group>;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Ember Island volcano: glowing lava lake, rising smoke plume, drifting embers
+// ---------------------------------------------------------------------------------------------------
+export function VolcanoFx({ night, lite }: { night: number; lite: boolean }) {
+  const v = ISLANDS[1]!;
+  const floor = (islandHeight(v.px, v.pz) ?? 41) + .35;
+  const puffs = lite ? 9 : 18, embers = lite ? 0 : 26;
+  const smoke = useRef<(THREE.Mesh | null)[]>([]), spark = useRef<(THREE.Mesh | null)[]>([]), lava = useRef<THREE.Mesh>(null), glow = useRef<THREE.PointLight>(null);
+  const seeds = useMemo(() => Array.from({ length: Math.max(puffs, embers) }, (_, i) => ({ a: (i * 2.399) % (Math.PI * 2), p: (i * .6180339) % 1 })), [puffs, embers]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    smoke.current.forEach((m, i) => {
+      if (!m) return; const s = seeds[i]!, k = (t * .045 + s.p) % 1, h = k * 120;
+      m.position.set(v.px + Math.sin(s.a) * 3 * k + k * k * 26, v.peak + 2 + h, v.pz + Math.cos(s.a) * 3 * k + k * 9);
+      const sc = 5 + k * 22; m.scale.setScalar(sc);
+      (m.material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * .42;
+    });
+    spark.current.forEach((m, i) => {
+      if (!m) return; const s = seeds[i]!, k = (t * .12 + s.p) % 1;
+      m.position.set(v.px + Math.cos(s.a) * (2 + k * 6), floor + k * 38, v.pz + Math.sin(s.a) * (2 + k * 6));
+      m.scale.setScalar(.45 * (1 - k)); m.visible = true;
+    });
+    const pulse = .85 + Math.sin(t * 2.1) * .1 + Math.sin(t * 5.3) * .05;
+    if (lava.current) (lava.current.material as THREE.MeshBasicMaterial).color.setRGB(1, .32 * pulse + .1, .04);
+    if (glow.current) glow.current.intensity = (60 + night * 260) * pulse;
+  });
+  return <group>
+    <mesh ref={lava} position={[v.px, floor, v.pz]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[LAVA_R, 28]} /><meshBasicMaterial color="#ff5a0a" toneMapped={false} /></mesh>
+    <pointLight ref={glow} position={[v.px, floor + 5, v.pz]} color="#ff6a1f" intensity={90} distance={lite ? 70 : 150} decay={1.6} />
+    {Array.from({ length: puffs }).map((_, i) => <mesh key={"s" + i} ref={el => { smoke.current[i] = el; }}><icosahedronGeometry args={[1, 1]} /><meshBasicMaterial color={i % 3 ? "#5d5754" : "#7a716c"} transparent opacity={.3} depthWrite={false} fog /></mesh>)}
+    {Array.from({ length: embers }).map((_, i) => <mesh key={"e" + i} ref={el => { spark.current[i] = el; }}><sphereGeometry args={[1, 5, 4]} /><meshBasicMaterial color="#ffb347" toneMapped={false} /></mesh>)}
   </group>;
 }

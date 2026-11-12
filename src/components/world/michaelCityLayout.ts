@@ -8,6 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
+import { ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
@@ -24,7 +25,7 @@ export type MichaelModel =
   | "campus" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
   | "government" | "city_hall" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
   | "market" | "food_stalls" | "black_market" | "retail" | "boutique" | "dealership" | "grocery" | "convenience"
-  | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license" | "gym" | "auction" | "apartments";
+  | "carpark" | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license" | "gym" | "auction" | "apartments";
 
 export type MichaelLandmark = {
   slug: string; name: string; district: MichaelDistrict;
@@ -51,7 +52,7 @@ export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; poi
 /** Master-map slots plus the gym borrowed from Oasis City (free parcel 19, north-east of the roundabout). */
 const MC_SLOTS: Record<string, McSlot> = {
   ...MC_SLOTS_BASE,
-  "michael-gym": { parcel: 19, cx: 39, cz: -82, w: 42, d: 26, side: "S" },
+  ...ISLAND_SLOTS,
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
@@ -114,8 +115,10 @@ const HH_NODES: [number, number][] = [
   // Residential Area street (N0+10..)
   [-134.7, 186], [-60, 186], [-60, 205],
 ];
-export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES];
+const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
+export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES];
 const N0 = MC_NODES_REF.length;
+const IN0 = N0 + HH_NODES.length;
 const [EN1, EN2, ES1, ES2, ESE, EE1, RN0, RSE, RSS] = [N0 + 4, N0 + 5, N0 + 6, N0 + 7, N0 + 8, N0 + 9, N0 + 10, N0 + 11, N0 + 12];
 type RawRoad = [number, number, McRoad["kind"], number, [number, number][]];
 const HH_ROADS: McRoad[] = ([
@@ -147,12 +150,19 @@ const OLD_REWIRED: Record<number, Partial<McRoad>> = {
   176: { a: ES2, pts: [[-137.4, 37], [-137, 56]] },
   177: { b: ES1, pts: [[-143, 57], [-145, 54], [-152, 51], [-179.8, 37]] },
 };
+/** Bridges and island roads: Summit Island (east) and Ember Island (south-east). */
+const ISL_ROADS: McRoad[] = ([
+  [95, IN0, "bridge", 9, ISLAND_BRIDGES.mountain.pts],
+  [IN0, IN0 + 1, "street", 8, ISLAND_LAND_ROADS.mountain],
+  [197, IN0 + 2, "bridge", 9, ISLAND_BRIDGES.volcano.pts],
+  [IN0 + 2, IN0 + 3, "street", 8, ISLAND_LAND_ROADS.volcano],
+] as RawRoad[]).map((r, i) => ({ id: "isl-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 const MC_ROADS_BASE: McRoad[] = MC_ROADS_RAW.flatMap((r, i) => OLD_REMOVED.has(i) ? [] : [OLD_REWIRED[i] ? { ...r, ...OLD_REWIRED[i] } as McRoad : r]);
-export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS].map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
+export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS].map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
-export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, 0, 100), clamp(50 + z / MZ, 0, 100)]; }
+export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, -90, 190), clamp(50 + z / MZ, -90, 190)]; }
 /** World size of the whole map. */
 export const MICHAEL_WORLD = { w: MC.W * MC.S, d: MC.H * MC.S * MC.ZS };
 
@@ -200,7 +210,7 @@ export function michaelGrid(): Uint8Array {
 export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
-  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return 0;
+  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z);
   return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
@@ -251,13 +261,16 @@ const META: Record<string, Meta> = {
   "michael-license-center": M("License Center", "Civic District", "license", "landmark", "license", 8, 28, 28),
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
-  "michael-gym": M("Gym & Fitness Centre", "Entertainment District", "dumbbell", "landmark", "gym", 8, 30, 15),
+  "michael-central-carpark": M("Central Car Park", "Entertainment District", "car", "recreation", "carpark", 2, 40, 22),
+  "michael-mountain-carpark": M("Summit Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
+  "michael-volcano-carpark": M("Ember Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
+  "michael-gym": M("Gym & Fitness Centre", "Beachfront District", "dumbbell", "landmark", "gym", 8, 30, 15),
   "michael-auction-house": M("Auction House", "Harbour District", "gavel", "landmark", "auction", 11, 40, 20),
   "michael-apartments": M("Harbour Apartments", "Harbour District", "apartment", "landmark", "apartments", 30, 22, 12),
   "michael-beach": M("Beach", "Beachfront District", "beach", "recreation", "beach", 3, 120, 22),
 };
 /** Models that fill the whole plot instead of one building with a forecourt. */
-const OPEN_PLOT = new Set<MichaelModel>(["campus", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "busstop"]);
+const OPEN_PLOT = new Set<MichaelModel>(["campus", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "busstop", "carpark"]);
 const YAW: Record<string, number> = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
 
 function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
@@ -449,6 +462,7 @@ let solidsCache: [number, number, number, number][] | null = null;
 export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
   const t = michaelTerrain(x, z);
   if (t === 0) return false;
+  if (islandOf(x, z)) { if (!islandWalkable(x, z)) return false; solidsCache = solidsCache ?? michaelSolids(); for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false; return true; }
   // keep a little margin from open water
   if (michaelTerrain(x + pad * 2, z) === 0 && michaelTerrain(x - pad * 2, z) === 0) return false;
   solidsCache = solidsCache ?? michaelSolids();
@@ -471,6 +485,8 @@ function roadNear(x: number, z: number): { kind: McRoad["kind"] } | null {
 export function michaelSurfaceY(x: number, z: number): number {
   const road = roadNear(x, z);
   if (road) return road.kind === "bridge" ? 0.5 : road.kind === "pier" ? 0.3 : 0.04;
+  const ih = islandHeight(x, z);
+  if (ih !== null && islandTerrain(x, z) > 0) return Math.max(.04, ih);
   const t = michaelTerrain(x, z);
   return t === 3 ? 0.3 : 0.04;
 }

@@ -1,5 +1,6 @@
 // MICHAEL CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
+import { buildIslands } from "./islandsGeo";
 import {
   beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES,
   type Chunk,
@@ -338,6 +339,42 @@ function building(l: MichaelLandmark) {
       lot(f, "#b2aca0"); shell(f, { h: 5.6, wall: "#d9d0c0", glass: true, sign: "#7a4bbc", canopy: "#6d3ca3" });
       for (let i = 0; i < 3; i++) { const lx = -3 + i * 3; f.cyl(lx, f.sd / 2 - 2.2, .05, .05, 1.1, "#4a4a4a", PAVE, 5, false); f.cyl(lx, f.sd / 2 - 2.2, .55, .55, .05, "#f0ece0", PAVE + .75, 8); f.box(lx, f.sd / 2 - 2.2, 1.7, .1, 1.7, i % 2 ? "#e9d6a0" : "#b890e0", 2.3); }
       lowWall(f, 6); trees(f, 3); break;
+    }
+    case "carpark": {
+      const w = f.sw - 2, d = f.sd - 2;
+      f.slab(0, 0, f.sw - .6, f.sd - .6, "#7da45a", GROUND + .01);
+      f.slab(0, 0, w, d, "#4a4d52", PAVE);
+      // kerbs with a gap at the entrance
+      f.box(0, -d / 2, w, .22, .35, "#b9b6ab", PAVE);
+      for (const sx of [-1, 1]) f.box(sx * w / 2, 0, .35, .22, d, "#b9b6ab", PAVE);
+      for (const sx of [-1, 1]) f.box(sx * (w / 4 + 3), d / 2, w / 2 - 6, .22, .35, "#b9b6ab", PAVE);
+      // two rows of bays either side of a central aisle
+      const bays = Math.floor((w - 4) / 2.8), x0 = -(bays * 2.8) / 2;
+      for (const [zr, dir] of [[-d / 2 + 3.2, 1], [d / 2 - 3.2, -1]] as const) {
+        for (let k = 0; k <= bays; k++) f.slab(x0 + k * 2.8, zr, .12, 5.2, "#e8e6dc", PAVE + .004);
+        void dir;
+      }
+      const bodies = ["#d9d6d0", "#37506b", "#8a1f26", "#222a31", "#c8b07a", "#4d6b4b"];
+      for (let k = 0; k < bays; k += 1) {
+        const r1 = rnd("cpa" + f.l.slug + k), r2 = rnd("cpb" + f.l.slug + k);
+        if (r1 < .45) f.car(x0 + 1.4 + k * 2.8, -d / 2 + 3.2, Math.PI / 2, bodies[Math.floor(r1 * 13) % bodies.length]!);
+        if (r2 < .4) f.car(x0 + 1.4 + k * 2.8, d / 2 - 3.2, -Math.PI / 2, bodies[Math.floor(r2 * 15) % bodies.length]!);
+      }
+      // entrance P sign, lamp posts, bike racks, bench and a small shelter
+      f.cyl(-w / 2 + 2.5, d / 2 + .2, .08, .08, 3.4, "#9aa0a6", PAVE, 5, false);
+      f.box(-w / 2 + 2.5, d / 2 + .2, 1.5, 1.5, .12, "#1f5fbf", PAVE + 2.8); f.box(-w / 2 + 2.5, d / 2 + .26, .7, .8, .06, "#ffffff", PAVE + 3.15);
+      for (const [lx, lz] of [[-w / 2 + 1, -d / 2 + 1], [w / 2 - 1, -d / 2 + 1], [0, -d / 2 + 1], [w / 2 - 1, d / 2 - 1], [-w / 2 + 1, d / 2 - 1]] as const) {
+        f.cyl(lx, lz, .07, .07, 5.2, "#8f959a", PAVE, 5, false); f.box(lx, lz, .9, .2, .4, "#fff2c2", PAVE + 5.2);
+      }
+      f.box(w / 2 - 5, -d / 2 + 6.6, 7, .16, 2.2, "#c7ccd1", PAVE);                               // shelter slab
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) f.cyl(w / 2 - 5 + sx * 3.2, -d / 2 + 6.6 + sz * .9, .07, .07, 2.6, "#6e7378", PAVE, 5, false);
+      f.box(w / 2 - 5, -d / 2 + 6.6, 7.4, .12, 2.6, "#3f6b8f", PAVE + 2.6);
+      for (let k = 0; k < 5; k++) f.box(w / 2 - 7.2 + k * 1.1, -d / 2 + 6.6, .08, .55, 1.4, "#454a50", PAVE);          // bike rack hoops
+      f.box(-w / 2 + 6, -d / 2 + 6.8, 2, .5, .5, "#8d6b45", PAVE);
+      // hedge along the back and a few trees
+      f.box(0, -d / 2 - 1.1, w - 4, 1.0, 1.1, "#4a8a3f", GROUND);
+      trees(f, 2);
+      break;
     }
     case "gym": {
       lot(f, "#6d7279"); lowWall(f, 6, "#c9ced2");
@@ -976,6 +1013,7 @@ export function buildMichaelCityGeo(): MichaelChunk[] {
   blockBuildings();
   greenBelts();
   for (const l of MICHAEL_LANDMARKS) building(l);
+  buildIslands();
   fillers();
   TREE_RULES.rb = null; TREE_RULES.keep = 1;
   cache = collectChunks();

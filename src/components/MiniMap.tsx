@@ -4,15 +4,24 @@ import type { Location } from "@/lib/game";
 import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
 import { playerPos } from "@/components/world/playerPos";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
-import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, MICHAEL_WORLD, michaelWorldPoint, michaelGrid } from "@/components/world/michaelCityLayout";
-import { MC_GRID } from "@/components/world/michaelCityMap";
+import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, michaelWorldPoint, michaelTerrain } from "@/components/world/michaelCityLayout";
+import { islandHeight } from "@/components/world/islands";
 let michaelTerrainCanvas:HTMLCanvasElement|null=null;
+/** Whole Michael City map incl. the two islands: x -240..620, z -270..480. */
+const MX0=-240,MX1=620,MZ0=-270,MZ1=480;
 function michaelTerrainImage(){
  if(michaelTerrainCanvas)return michaelTerrainCanvas;
  if(typeof document==="undefined")return null;
- const k=3,c=document.createElement("canvas");c.width=MC_GRID.cols*k;c.height=MC_GRID.rows*k;const g=c.getContext("2d");if(!g)return null;
- g.fillStyle="#9fcbe3";g.fillRect(0,0,c.width,c.height);const grid=michaelGrid(),col=["","#83b96f","#ead6a1","#9d9b92"];
- for(let r=0;r<MC_GRID.rows;r++)for(let q=0;q<MC_GRID.cols;q++){const v=grid[r*MC_GRID.cols+q];if(v){g.fillStyle=col[v]??"";g.fillRect(q*k,r*k,k,k);}}
+ const k=2,c=document.createElement("canvas");c.width=(MX1-MX0)*k;c.height=(MZ1-MZ0)*k;const g=c.getContext("2d");if(!g)return null;
+ g.fillStyle="#9fcbe3";g.fillRect(0,0,c.width,c.height);
+ const col=["","#83b96f","#ead6a1","#9d9b92"];
+ // city: sample the terrain classes (the grid itself is smaller than the map now)
+ for(let z=MZ0;z<MZ1;z+=2)for(let x=MX0;x<MX1;x+=2){
+  const t=michaelTerrain(x+1,z+1);if(!t)continue;
+  let f=col[t]??"";
+  if(x>240||z>262){const h=islandHeight(x+1,z+1)??0;f=t===2?"#ead6a1":h>46?"#f1f4f6":h>30?"#a39b90":h>16?"#7d8a63":h>5?"#5e9a52":"#83b96f";}
+  g.fillStyle=f;g.fillRect((x-MX0)*k,(z-MZ0)*k,2*k,2*k);
+ }
  michaelTerrainCanvas=c;return c;
 }
 
@@ -56,7 +65,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
   const michael=cityId==="michael_city";
   if(michael){
     const t=michaelTerrainImage();
-    if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-MICHAEL_WORLD.w/2),Z(-MICHAEL_WORLD.d/2),MICHAEL_WORLD.w*S,MICHAEL_WORLD.d*S);}
+    if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(MX0),Z(MZ0),(MX1-MX0)*S,(MZ1-MZ0)*S);}
     for(const road of MICHAEL_ROADS){
       const pts=road.points.map(([mx,my])=>michaelWorldPoint(mx,my));
       for(const pass of [0,1]){
@@ -127,8 +136,8 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
     const c=big.current;if(!c)return;
     const fit=()=>{const dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(c.clientHeight*dpr);};
     fit();
-    const sc=cityId==="michael_city"?Math.min(c.clientWidth/(MICHAEL_WORLD.w+24),c.clientHeight/(MICHAEL_WORLD.d+24)):Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
-    setView({cx:0,cz:0,scale:Math.max(.4,sc)});
+    const sc=cityId==="michael_city"?Math.min(c.clientWidth/(MX1-MX0+24),c.clientHeight/(MZ1-MZ0+24)):Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
+    setView({cx:cityId==="michael_city"?(MX0+MX1)/2:0,cz:cityId==="michael_city"?(MZ0+MZ1)/2:0,scale:Math.max(.3,sc)});
     window.addEventListener("resize",fit);return()=>window.removeEventListener("resize",fit);
   },[open,cityId]);
   useEffect(()=>{
@@ -144,7 +153,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
 
   const drag=useRef<{x:number;z:number;cx:number;cz:number;moved:boolean}|null>(null);
   const toWorld=(e:RPointerEvent)=>{const c=big.current!,r=c.getBoundingClientRect(),v=viewRef.current;return[(e.clientX-r.left-r.width/2)/v.scale+v.cx,(e.clientY-r.top-r.height/2)/v.scale+v.cz] as const;};
-  const zoomBy=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.4,v.scale*f))}));
+  const zoomBy=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.25,v.scale*f))}));
 
   const selected=locations.find(l=>String(l.id)===selectedId)??null;
   const shown=useMemo(()=>{const q=query.trim().toLowerCase();return locations.filter(l=>!q||String(l.name).toLowerCase().includes(q)).slice(0,40);},[locations,query]);
