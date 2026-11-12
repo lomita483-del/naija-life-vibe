@@ -1,3 +1,4 @@
+import { SpendHistory } from "./SpendHistory";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { bankOv, bankSend, bankVault, type BankOv } from "@/lib/garage";
@@ -34,6 +35,7 @@ export function MobileBank({ onChanged }: { onChanged?: () => void }) {
       </div>
     </div>
     <div>
+      <SpendHistory />
       <h3 className="mb-1 px-1 text-xs font-black uppercase tracking-wider text-black/45">Transactions</h3>
       {o.history.length === 0 && <p className="px-1 text-xs text-black/40">No transactions yet.</p>}
       {o.history.map((h, i) => <div key={i} className="mb-1.5 flex items-center justify-between rounded-xl bg-white p-2.5 text-xs shadow-sm"><div><b className="block">{label(h.kind)}</b><span className="text-[10px] text-black/40">{new Date(h.created_at).toLocaleString()}</span></div><b className={h.amount >= 0 ? "text-emerald-600" : "text-red-600"}>{h.amount >= 0 ? "+" : "−"}{naira(Math.abs(h.amount))}</b></div>)}

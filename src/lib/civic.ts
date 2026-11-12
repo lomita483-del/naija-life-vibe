@@ -1,3 +1,4 @@
+import { logSpend } from "./spendLog";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
@@ -21,7 +22,7 @@ export function useRp<T = any>(fn: string, args?: Record<string, unknown>, pollM
   useEffect(() => { load(); if (!pollMs) return; const t = window.setInterval(load, pollMs); return () => window.clearInterval(t); }, [load, pollMs]);
   const act = useCallback(async <R = any>(f: string, a?: Record<string, unknown>, ok?: string): Promise<R | null> => {
     setBusy(true);
-    try { const r = await rp<R>(f, a); if (ok) toast.success(ok); load(); refreshPlayer(); return r; }
+    try { const r = await rp<R>(f, a); if (ok) { toast.success(ok); logSpend(ok); } load(); refreshPlayer(); return r; }
     catch (e) { toast.error((e as Error).message); return null; }
     finally { setBusy(false); }
   }, [load]);

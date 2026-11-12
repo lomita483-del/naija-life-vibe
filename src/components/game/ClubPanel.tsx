@@ -1,3 +1,4 @@
+import { logSpend } from "@/lib/spendLog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -77,7 +78,7 @@ export function ClubPanel({ slug, meId, position, guests, feed, refresh, audio }
   const spot = (): [number, number] => tg ? [tg.x, tg.z] : position;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
-    try { await fn(); toast.success(ok); window.dispatchEvent(new CustomEvent("club-local-hype", { detail: { kind: tab === "music" ? "spray" : tab, tier: tab === "bottle" ? 4 : 3 } })); setCd(30); await refresh(); } catch (e) { toast.error((e as Error).message); await refresh(); } finally { setBusy(false); }
+    try { await fn(); toast.success(ok); logSpend(ok); window.dispatchEvent(new CustomEvent("club-local-hype", { detail: { kind: tab === "music" ? "spray" : tab, tier: tab === "bottle" ? 4 : 3 } })); setCd(30); await refresh(); } catch (e) { toast.error((e as Error).message); await refresh(); } finally { setBusy(false); }
   };
   const targetSel = <select value={target} onChange={e => setTarget(e.target.value)} className="w-full rounded-lg bg-white/10 px-3 py-2 text-xs text-white outline-none">
     <option value="" className="text-black">Nobody in particular (the whole club)</option>

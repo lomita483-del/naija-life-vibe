@@ -1,3 +1,4 @@
+import { SpendHistory } from "./SpendHistory";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { COMPANY_INDUSTRIES, achievementsList, affinityLabel, bankOverview, bankSavingsMove, companyCash, companyCollect, companyFound, companyHire, companyLeaveOrFire, companyRespondInvite, companyStatus, companyUpgrade, gameState, gameSubmit, loadSettings, relEnd, relHangout, relList, relRequest, relRespond, saveSettings, storeCatalog, type Achievement, type BankOverview, type CompanyStatus, type GameState, type PhoneSettings, type Relationship, type StoreItem } from "@/lib/phoneApps";
@@ -218,7 +219,7 @@ export function BankExtras({ onChanged }: { onChanged?: () => void }) {
   return <div className="space-y-3 px-3 pb-6">
     <div className={card + " space-y-2"}><div className="flex items-center justify-between"><b className="text-sm">Savings</b><b className="text-emerald-700">{naira(o.savings)}</b></div><p className="text-[10px] text-black/45">Earns {(o.rate_per_day * 100).toFixed(1)}% per day (max ₦5,000 interest at a time). Cap {naira(o.savings_cap)}.</p>
       <input className={input} inputMode="numeric" placeholder="Amount" value={amt} onChange={e => setAmt(e.target.value.replace(/\D/g, ""))} /><div className="grid grid-cols-2 gap-2"><button disabled={busy || !amt} className={primary} onClick={() => move(true)}>Save</button><button disabled={busy || !amt} className={soft} onClick={() => move(false)}>Withdraw</button></div></div>
-    <Section title="Recent activity">{o.history.length === 0 && <p className="px-1 text-xs text-black/40">No transactions yet.</p>}
+    <Section title="Recent activity"><SpendHistory />{o.history.length === 0 && <p className="px-1 text-xs text-black/40">No transactions yet.</p>}
       {o.history.map((h, i) => <div key={i} className={card + " flex items-center justify-between text-xs"}><div><b className="block">{KIND_LABEL[h.kind] ?? h.kind.replace(/_/g, " ")}</b><span className="text-[10px] text-black/40">{new Date(h.at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div><b className={h.amount < 0 ? "text-red-600" : "text-emerald-700"}>{h.amount < 0 ? "−" : "+"}{naira(Math.abs(h.amount))}</b></div>)}</Section>
   </div>;
 }
