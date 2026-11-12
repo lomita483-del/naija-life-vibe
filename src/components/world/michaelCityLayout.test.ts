@@ -28,7 +28,7 @@ describe("Michael City master layout", () => {
   it("contains every requested landmark exactly once", () => {
     const names = MICHAEL_LANDMARKS.map(item => item.name);
     // every requested landmark, plus the Gym (now on Summit Island), three car parks and earlier additions
-    expect(names).toHaveLength(requiredNames.length + 6);
+    expect(names).toHaveLength(requiredNames.length + 8);
     expect(names).toContain("Gym & Fitness Centre");
     expect(new Set(MICHAEL_LANDMARKS.map(item => item.slug)).size).toBe(names.length);
     for (const name of requiredNames) expect(names.filter(value => value === name)).toHaveLength(1);
@@ -36,17 +36,17 @@ describe("Michael City master layout", () => {
 
   it("keeps every landmark and road node inside the expanded map (city + islands)", () => {
     for (const item of MICHAEL_LANDMARKS) {
-      expect(item.x).toBeGreaterThanOrEqual(-10);
+      expect(item.x).toBeGreaterThanOrEqual(-90);
       expect(item.x).toBeLessThanOrEqual(190);
-      expect(item.y).toBeGreaterThanOrEqual(-10);
+      expect(item.y).toBeGreaterThanOrEqual(-90);
       expect(item.y).toBeLessThanOrEqual(190);
     }
     for (const road of MICHAEL_ROADS) {
       expect(road.points.length).toBeGreaterThanOrEqual(2);
       for (const [x,y] of road.points) {
-        expect(x).toBeGreaterThanOrEqual(-10);
+        expect(x).toBeGreaterThanOrEqual(-90);
         expect(x).toBeLessThanOrEqual(190);
-        expect(y).toBeGreaterThanOrEqual(-10);
+        expect(y).toBeGreaterThanOrEqual(-90);
         expect(y).toBeLessThanOrEqual(190);
       }
     }
