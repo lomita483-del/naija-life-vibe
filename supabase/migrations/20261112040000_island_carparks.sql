@@ -1,3 +1,8 @@
+-- Islands lie outside the old 0..100 map range.
+alter table public.locations drop constraint if exists locations_map_x_check;
+alter table public.locations drop constraint if exists locations_map_y_check;
+alter table public.locations add constraint locations_map_x_check check (map_x between -90 and 190);
+alter table public.locations add constraint locations_map_y_check check (map_y between -90 and 190);
 -- Car parks (central, Summit Island, Ember Island) and the gym's new home on Summit Island.
 insert into public.locations (slug,name,description,icon,map_x,map_y,sort_order,enabled,opening_hour,closing_hour,activity_config,city_id,region)
 select v.slug,v.name,v.description,'car',v.x,v.y,v.so,true,0,23,'{"buildingType":"carpark"}'::jsonb,'michael_city',v.region
