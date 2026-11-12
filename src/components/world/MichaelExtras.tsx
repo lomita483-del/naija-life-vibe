@@ -158,9 +158,17 @@ function PlaceholderHouse({ w, h, roof, wall }: { w: number; h: number; roof: st
     <mesh position={[0, h + w * .16, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[w * .78, w * .32, 4]} /><meshStandardMaterial color={roof} /></mesh>
   </group>;
 }
-function Placed({ url, x, z, yaw, fit, label, fallback }: { url: string; x: number; z: number; yaw: number; fit: { x?: number; y?: number; z?: number }; label: string; fallback: ReactNode }) {
+/** Realistic estate colourways: painted walls, tiled roofs, white trim, dark doors. */
+const ESTATE_PAINT = [
+  { _defaultMat: "#efe8d8", roof: "#a5523a", border: "#f5f2ea", door: "#4a3426" },
+  { _defaultMat: "#e4d6b8", roof: "#4a4f56", border: "#f5f2ea", door: "#2f3d52" },
+  { _defaultMat: "#dcdcd6", roof: "#6b4a3a", border: "#fafafa", door: "#3a2a20" },
+  { _defaultMat: "#ead3bd", roof: "#8a3f2e", border: "#f2ede2", door: "#2f4a3a" },
+  { _defaultMat: "#f2efe6", roof: "#58606a", border: "#d9d4c6", door: "#5b3a24" },
+];
+function Placed({ url, x, z, yaw, fit, label, fallback, paint }: { paint?: Record<string, string>; url: string; x: number; z: number; yaw: number; fit: { x?: number; y?: number; z?: number }; label: string; fallback: ReactNode }) {
   return <group position={[x, 0.05, z]} rotation={[0, yaw, 0]}>
-    <BuildingBoundary label={label} fallback={fallback}><Suspense fallback={fallback}><GlbModel url={url} fit={fit} flip /></Suspense></BuildingBoundary>
+    <BuildingBoundary label={label} fallback={fallback}><Suspense fallback={fallback}><GlbModel url={url} fit={fit} flip {...(paint ? { paint } : {})} /></Suspense></BuildingBoundary>
   </group>;
 }
 export function MichaelGlbBuildings() {
@@ -171,8 +179,8 @@ export function MichaelGlbBuildings() {
     {apt && <Placed url={GLB_BUILDINGS.apartment} x={apt.bx} z={apt.bz} yaw={apt.yaw} fit={{ y: 30 }} label="apartments" fallback={null} />}
     {homes.map((h, i) => <Placed key={"r" + i} url={h.kind === "a" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="residential house"
       fallback={<PlaceholderHouse w={h.w} h={4} roof="#4f9d86" wall="#e7d9bd" />} />)}
-    {estate.map((h, i) => <Placed key={"e" + i} url={GLB_BUILDINGS.two} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="estate house"
-      fallback={<PlaceholderHouse w={h.w} h={6} roof="#6b4a3a" wall="#b5694f" />} />)}
+    {estate.map((h, i) => <Placed key={"e" + i} paint={ESTATE_PAINT[(i * 7 + (i >> 2)) % ESTATE_PAINT.length]!} url={GLB_BUILDINGS.two} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="estate house"
+      fallback={<PlaceholderHouse w={h.w} h={6} roof="#a5523a" wall="#efe8d8" />} />)}
   </group>;
 }
 

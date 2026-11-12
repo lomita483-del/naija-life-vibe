@@ -813,14 +813,14 @@ function island(f: Fr) {
   f.box(0, -d * .1, 4.4, 2.6, 4.4, "#e8e0cc", 0, "#7b4d2e");  // gazebo/picnic hut
 }
 /** A straight low fence along x (horizontal) or z (vertical) between two points with optional gate gaps [centre, width]. */
-function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [number, number][] = [], col = "#df6a55") {
+function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [number, number][] = [], col = "#f1ede2") {
   const horiz = Math.abs(bz - az) < .01, a0 = horiz ? Math.min(ax, bx) : Math.min(az, bz), a1 = horiz ? Math.max(ax, bx) : Math.max(az, bz);
   const fixed = horiz ? az : ax, gs = gaps.map(([c, w]) => [c - w / 2, c + w / 2] as [number, number]).sort((p, q) => p[0] - q[0]);
   let cur = a0;
-  const seg = (u0: number, u1: number) => { if (u1 - u0 < .05) return; const m = (u0 + u1) / 2, l = u1 - u0; if (horiz) f.box(m, fixed, l, .8, .14, col, 0, "#8f919a"); else f.box(fixed, m, .14, .8, l, col, 0, "#8f919a"); };
+  const seg = (u0: number, u1: number) => { if (u1 - u0 < .05) return; const m = (u0 + u1) / 2, l = u1 - u0; if (horiz) f.box(m, fixed, l, .8, .14, col, 0, "#c9c4b6"); else f.box(fixed, m, .14, .8, l, col, 0, "#c9c4b6"); };
   for (const [g0, g1] of gs) { seg(cur, Math.max(cur, g0)); cur = Math.max(cur, g1); }
   seg(cur, a1);
-  for (const u of [a0, a1, ...gs.flat()]) { if (horiz) f.box(u, fixed, .3, 1.25, .3, "#8f919a", 0); else f.box(fixed, u, .3, 1.05, .3, "#8f919a", 0); }
+  for (const u of [a0, a1, ...gs.flat()]) { if (horiz) f.box(u, fixed, .3, 1.25, .3, "#c9c4b6", 0); else f.box(fixed, u, .3, 1.05, .3, "#c9c4b6", 0); }
 }
 /** Gated compound: perimeter wall, guarded gate with a barrier, lawn, palm-lined entrance drive and lamps. */
 function estateCompound(f: Fr) {

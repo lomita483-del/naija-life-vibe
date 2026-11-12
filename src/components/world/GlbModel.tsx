@@ -9,7 +9,7 @@ export type GlbFit = { x?: number; y?: number; z?: number };
  * (x = width, y = height, z = length), centred on x/z with its base on the ground, then yawed.
  * `flip` turns the model half a turn (many models face -z).
  */
-export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStretch = 1, yStretch = 1, hideTop = false }: { hideTop?: boolean; url: string; fit: GlbFit; yaw?: number; flip?: boolean; shadows?: boolean; zStretch?: number; yStretch?: number }) {
+export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStretch = 1, yStretch = 1, hideTop = false, paint }: { paint?: Record<string, string>; hideTop?: boolean; url: string; fit: GlbFit; yaw?: number; flip?: boolean; shadows?: boolean; zStretch?: number; yStretch?: number }) {
   const gltf = useGLTF(url);
   const { scene, k, off } = useMemo(() => {
     const s = clone(gltf.scene) as THREE.Object3D;
@@ -17,9 +17,14 @@ export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStr
     const box = new THREE.Box3().setFromObject(s), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     if (hideTop) { const cut = box.min.y + size.y * 0.72; s.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && new THREE.Box3().setFromObject(m).min.y > cut) m.visible = false; }); }
     const k = fit.z ? fit.z / size.z : fit.y ? fit.y / size.y : fit.x ? fit.x / size.x : 1;
+    if (paint) s.traverse(o => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const re = (mat: THREE.Material) => { const hexc = paint[mat.name]; if (!hexc) return mat; const c = mat.clone() as THREE.MeshStandardMaterial; c.color = new THREE.Color(hexc); return c; };
+      m.material = Array.isArray(m.material) ? m.material.map(re) : re(m.material);
+    });
     s.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = shadows; m.receiveShadow = shadows; } });
     return { scene: s, k, off: new THREE.Vector3(-c.x * k, -box.min.y * k, -c.z * k) };
-  }, [gltf.scene, fit.x, fit.y, fit.z, shadows, hideTop]);
+  }, [gltf.scene, fit.x, fit.y, fit.z, shadows, hideTop, paint]);
   return <group rotation={[0, yaw + (flip ? Math.PI : 0), 0]}><group scale={[1, yStretch, zStretch]}><group position={off} scale={k}><primitive object={scene} /></group></group></group>;
 }
 export const GLB_BUILDINGS = { big: "/models/buildings/big_building.glb", apartment: "/models/buildings/apartment.glb", hospital: "/models/buildings/hospital.glb", houseA: "/models/buildings/house_a.glb", houseB: "/models/buildings/house_b.glb", two: "/models/buildings/two_story.glb" } as const;
