@@ -33,11 +33,16 @@ export function ClubBanner({ feed, offset, audio }: { feed: ClubFeed | null; off
   const now = Date.now() + offset;
   const active = feed?.events.filter(e => new Date(e.show_at).getTime() <= now && new Date(e.ends_at).getTime() > now) ?? [];
   const queued = feed?.events.filter(e => new Date(e.show_at).getTime() > now) ?? [];
+  const [local, setLocal] = useState<{ id: number; kind: string; tier: number } | null>(null);
+  useEffect(() => {
+    const on = (ev: Event) => { const d = (ev as CustomEvent).detail as { kind: string; tier: number }; const id = Date.now(); setLocal({ id, ...d }); window.setTimeout(() => setLocal(l => (l?.id === id ? null : l)), 6000); };
+    window.addEventListener("club-local-hype", on); return () => window.removeEventListener("club-local-hype", on);
+  }, []);
   const e = active[0];
   const sd = feed?.showdown;
   return createPortal(<>
     <style>{`@keyframes clubpulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.05)}}@keyframes clubfall{0%{transform:translateY(-12vh) rotate(0deg);opacity:0}10%{opacity:1}100%{transform:translateY(110vh) rotate(540deg);opacity:.9}}@keyframes clubflash{0%,100%{opacity:0}50%{opacity:.28}}`}</style>
-    {e && <ClubRain key={e.id} kind={e.kind} tier={e.tier} />}
+    {e ? <ClubRain key={e.id} kind={e.kind} tier={e.tier} /> : local && <ClubRain key={"l" + local.id} kind={local.kind} tier={local.tier} />}
     {e && <div className={"pointer-events-none fixed left-1/2 top-24 z-[140] w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-gradient-to-r p-3 text-center text-black shadow-2xl " + TIER_BG[Math.min(6, e.tier)]} style={{ animation: "clubpulse .7s ease-in-out infinite alternate" }}>
       <div className="text-[10px] font-black tracking-widest">{tierTitle(e.kind, e.tier)}</div>
       <div className="text-lg font-black leading-tight">{e.player_name}</div>
@@ -72,7 +77,7 @@ export function ClubPanel({ slug, meId, position, guests, feed, refresh, audio }
   const spot = (): [number, number] => tg ? [tg.x, tg.z] : position;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
-    try { await fn(); toast.success(ok); setCd(30); await refresh(); } catch (e) { toast.error((e as Error).message); await refresh(); } finally { setBusy(false); }
+    try { await fn(); toast.success(ok); window.dispatchEvent(new CustomEvent("club-local-hype", { detail: { kind: tab === "music" ? "spray" : tab, tier: tab === "bottle" ? 4 : 3 } })); setCd(30); await refresh(); } catch (e) { toast.error((e as Error).message); await refresh(); } finally { setBusy(false); }
   };
   const targetSel = <select value={target} onChange={e => setTarget(e.target.value)} className="w-full rounded-lg bg-white/10 px-3 py-2 text-xs text-white outline-none">
     <option value="" className="text-black">Nobody in particular (the whole club)</option>
