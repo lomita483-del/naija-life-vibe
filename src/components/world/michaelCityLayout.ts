@@ -8,7 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
-import { ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
+import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
@@ -57,7 +57,10 @@ const MC_SLOTS: Record<string, McSlot> = {
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
   // The Estates now own the whole west strip (old estate + old residential land): 4 columns x 5 rows of rental houses
-  "michael-estates": { parcel: -1, cx: -154.4, cz: 0, w: 96, d: 80.4, side: "S" },
+  // The Estates: gated compound on its own land west of the city (fence x -480..-312, z -62..72)
+  "michael-estates": { parcel: -1, cx: -396, cz: 5, w: 168, d: 134, side: "S" },
+  "michael-estate-visitors-n": { parcel: -1, cx: -336, cz: -24, w: 40, d: 26, side: "S" },
+  "michael-estate-visitors-s": { parcel: -1, cx: -336, cz: 34, w: 40, d: 26, side: "N" },
   // Residential Area (starter homes) moved to new land in Harbour Heights
   "michael-residential-area": { parcel: -1, cx: -93, cz: 186, w: 74, d: 44, side: "S" },
 };
@@ -110,16 +113,17 @@ function ringArc(pts: [number, number][]): [number, number][] | null {
 /** Harbour Heights road network: a spur from the seaport coast road (node 200) into the reclaimed land. */
 const HH_NODES: [number, number][] = [
   [-134.7, 205], [-203, 205], [-90, 205], [-134.7, 239],
-  // Estates grid junctions (N0+4..)
-  [-179.8, -37], [-137.4, -37], [-179.8, 37], [-137.4, 37], [-112, 37], [-112, 5],
+  // Estates grid junctions (N0+4..), inside the gated compound
+  [-441.8, -37], [-399.4, -37], [-441.8, 37], [-399.4, 37], [-374, 37], [-374, 5],
   // Residential Area street (N0+10..)
   [-134.7, 186], [-60, 186], [-60, 205],
+  [-374, -37],
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES];
 const N0 = MC_NODES_REF.length;
 const IN0 = N0 + HH_NODES.length;
-const [EN1, EN2, ES1, ES2, ESE, EE1, RN0, RSE, RSS] = [N0 + 4, N0 + 5, N0 + 6, N0 + 7, N0 + 8, N0 + 9, N0 + 10, N0 + 11, N0 + 12];
+const [EN1, EN2, ES1, ES2, ESE, EE1, RN0, RSE, RSS, ENE] = [N0 + 4, N0 + 5, N0 + 6, N0 + 7, N0 + 8, N0 + 9, N0 + 10, N0 + 11, N0 + 12, N0 + 13];
 type RawRoad = [number, number, McRoad["kind"], number, [number, number][]];
 const HH_ROADS: McRoad[] = ([
   [200, RN0, "arterial", 8, [[-134.7, 166.8], [-134.7, 186]]],
@@ -131,25 +135,20 @@ const HH_ROADS: McRoad[] = ([
   [RN0, RSE, "street", 6.4, [[-134.7, 186], [-60, 186]]],
   [RSE, RSS, "street", 6.4, [[-60, 186], [-60, 205]]],
   [RSS, N0 + 2, "street", 6.4, [[-60, 205], [-90, 205]]],
-  // Estates: straight grid (two N-S streets, top and bottom links, east ring to the arterial)
-  [EN1, EN2, "street", 6.4, [[-179.8, -37], [-137.4, -37]]],
-  [EN2, 108, "street", 6.4, [[-137.4, -37], [-111, -37]]],
-  [ES1, ES2, "street", 6.4, [[-179.8, 37], [-137.4, 37]]],
-  [ES2, ESE, "street", 6.4, [[-137.4, 37], [-112, 37]]],
-  [EN1, ES1, "street", 6.4, [[-179.8, -37], [-179.8, 37]]],
-  [EN2, ES2, "street", 6.4, [[-137.4, -37], [-137.4, 37]]],
-  [108, 119, "street", 6.4, [[-111, -37], [-112, -22]]],
-  [119, EE1, "street", 6.4, [[-112, -22], [-112, 5]]],
-  [EE1, ESE, "street", 6.4, [[-112, 5], [-112, 37]]],
-  [133, EE1, "street", 6.4, [[-106, 5], [-112, 5]]],
+  // Estates: the arterial runs west across the causeway, through the gate, 60 m of private drive, then the grid
+  [133, EE1, "arterial", 8, [[-106, 5], [-150, 5], [-207, 5], [-260, 5], [-312, 5], [-374, 5]]],
+  [EE1, ENE, "street", 6.4, [[-374, 5], [-374, -37]]],
+  [EE1, ESE, "street", 6.4, [[-374, 5], [-374, 37]]],
+  [ENE, EN2, "street", 6.4, [[-374, -37], [-399.4, -37]]],
+  [ESE, ES2, "street", 6.4, [[-374, 37], [-399.4, 37]]],
+  [EN1, EN2, "street", 6.4, [[-441.8, -37], [-399.4, -37]]],
+  [ES1, ES2, "street", 6.4, [[-441.8, 37], [-399.4, 37]]],
+  [EN1, ES1, "street", 6.4, [[-441.8, -37], [-441.8, 37]]],
+  [EN2, ES2, "street", 6.4, [[-399.4, -37], [-399.4, 37]]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
-const OLD_REMOVED = new Set([136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
-const OLD_REWIRED: Record<number, Partial<McRoad>> = {
-  101: { a: EN1, pts: [[-179.8, -37], [-172, -40], [-167, -41], [-165, -43], [-155, -48], [-151, -48], [-143, -53], [-115, -58]] },
-  176: { a: ES2, pts: [[-137.4, 37], [-137, 56]] },
-  177: { b: ES1, pts: [[-143, 57], [-145, 54], [-152, 51], [-179.8, 37]] },
-};
+const OLD_REMOVED = new Set([101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
+const OLD_REWIRED: Record<number, Partial<McRoad>> = {};
 /** Bridges and island roads: Summit Island (east) and Ember Island (south-east). */
 const ISL_ROADS: McRoad[] = ([
   [95, IN0, "bridge", 9, ISLAND_BRIDGES.mountain.pts],
@@ -197,7 +196,7 @@ export function michaelGrid(): Uint8Array {
     const i = r * MC_GRID.cols + c;
     if (d < -4) { if (out[i] !== 3) out[i] = 1; } else if (d < 1.5 && out[i] === 0) out[i] = 2;
     // Estates (flat rectangle over the old winding west strip) and the new Residential Area patch
-    for (const P of [{ x0: -207, x1: -104, z0: -46, z1: 46, r: 8 }, { x0: -131, x1: -56, z0: 164, z1: 208, r: 6 }]) {
+    for (const P of [{ x0: -207, x1: -104, z0: -46, z1: 46, r: 8 }, { x0: -131, x1: -56, z0: 164, z1: 208, r: 6 }, ESTATE_CAUSEWAY]) {
       const px = Math.abs(wx - (P.x0 + P.x1) / 2) - ((P.x1 - P.x0) / 2 - P.r), pz = Math.abs(wz - (P.z0 + P.z1) / 2) - ((P.z1 - P.z0) / 2 - P.r);
       const dd = Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - P.r;
       if (dd < -2) { if (out[i] !== 3) out[i] = 1; } else if (dd < 1.5 && out[i] === 0) out[i] = 2;
@@ -210,7 +209,7 @@ export function michaelGrid(): Uint8Array {
 export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
-  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z);
+  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || estateTerrain(x, z);
   return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
@@ -261,6 +260,8 @@ const META: Record<string, Meta> = {
   "michael-license-center": M("License Center", "Civic District", "license", "landmark", "license", 8, 28, 28),
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
+  "michael-estate-visitors-n": M("Estate Visitor Parking (North)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
+  "michael-estate-visitors-s": M("Estate Visitor Parking (South)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-central-carpark": M("Central Car Park", "Entertainment District", "car", "recreation", "carpark", 2, 40, 22),
   "michael-mountain-carpark": M("Summit Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
   "michael-volcano-carpark": M("Ember Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
@@ -292,7 +293,9 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
   };
 }
 
-export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => frame(k, MC_SLOTS[k]!, META[k]!));
+/** The Estates are entered at the guarded gate, not on the compound\'s south side. */
+const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5] };
+export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug); }
 /** Local->world helper for a landmark frame: local +z is the door direction. */
 export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {
@@ -416,7 +419,7 @@ export type MichaelHomeKind = "two" | "a" | "b";
 /** An imported Kenney house: centre, facing (yaw turns door +z), kind, footprint width. */
 export type MichaelStarterHome = { x: number; z: number; yaw: number; w: number; kind: MichaelHomeKind };
 export type MichaelEstateLot = MichaelStarterHome & { x0: number; x1: number; z0: number; z1: number; /** +1 faces east (+x), -1 faces west */ face: 1 | -1 };
-export const ESTATE_GRID = { cols: [{ x0: -201, face: 1 }, { x0: -174.6, face: -1 }, { x0: -158.6, face: 1 }, { x0: -132.2, face: -1 }] as { x0: number; face: 1 | -1 }[], lotW: 16, rowPitch: 13.5, rows: 5, zStart: -33.75, streets: [-179.8, -137.4], rings: [-37, 37] };
+export const ESTATE_GRID = { cols: [{ x0: -201 + ESTATE_DX, face: 1 }, { x0: -174.6 + ESTATE_DX, face: -1 }, { x0: -158.6 + ESTATE_DX, face: 1 }, { x0: -132.2 + ESTATE_DX, face: -1 }] as { x0: number; face: 1 | -1 }[], lotW: 16, rowPitch: 13.5, rows: 5, zStart: -33.75, streets: [-179.8 + ESTATE_DX, -137.4 + ESTATE_DX], rings: [-37, 37] };
 let estateCache: MichaelEstateLot[] | null = null;
 /** 20 two-storey rental houses: two blocks, each a street with 5 houses facing 5 houses; the back yards of the blocks meet. */
 export function michaelEstateHomes(): MichaelEstateLot[] {
@@ -455,6 +458,7 @@ export function michaelSolids(): [number, number, number, number][] {
   for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);
   for (const h of michaelStarterHomes()) out.push([h.x, h.z, 3.9, 3.9]);
   for (const h of michaelEstateHomes()) out.push([h.x, h.z, 4.3, 4.3]);
+  for (const w of estateWalls()) out.push(w);
   for (const b of michaelBlockBuildings()) { const s = Math.abs(Math.sin(b.yaw)), c = Math.abs(Math.cos(b.yaw)); out.push([b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2]); }
   return out;
 }

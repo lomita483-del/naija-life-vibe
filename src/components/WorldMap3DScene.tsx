@@ -539,7 +539,7 @@ function MichaelRoadsideTrees({lite}:{lite:boolean}){
     const hx=(b[0]-a[0])/seg,hz=(b[1]-a[1])/seg,off=r.w/2+3.2;
     while(acc<seg){
      const t=acc/seg,j=(Math.sin(n*12.9898)*43758.5453)%1,x=a[0]+(b[0]-a[0])*t+hz*off,z=a[1]+(b[1]-a[1])*t-hx*off;n++;
-     if(Math.hypot(x-RBC[0],(z-RBC[1])/1.129)>64&&michaelTerrain(x,z)===1&&!(x>-212&&x<-100&&z>-50&&z<50)&&!(x>-132&&x<-54&&z>162&&z<210)&&michaelRoadClearance(x,z)>2.6&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
+     if(Math.hypot(x-RBC[0],(z-RBC[1])/1.129)>64&&michaelTerrain(x,z)===1&&!(x>-500&&x<-296&&z>-90&&z<95)&&!(x>-132&&x<-54&&z>162&&z<210)&&michaelRoadClearance(x,z)>2.6&&michaelCanStand(x,z,1.6))out.push({x,z,s:.8+Math.abs(j)*.6,palm:n%3===0});
      acc+=gap*(.85+Math.abs(j)*.3);
     }
     acc-=seg;

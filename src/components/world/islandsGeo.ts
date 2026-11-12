@@ -3,7 +3,7 @@
 import { chunkAt, box, cyl, hex, shade, type RGB } from "./geo";
 import { rnd } from "./geom";
 import {
-  ISLANDS, ISLAND_TRAILS, LAVA_R, islandD, islandHeight, islandSlope, flatness, distToTrails, shoreLoop, type Island, type Pt,
+  ISLANDS, ISLAND_TRAILS, estateD, estateHeight, LAVA_R, islandD, islandHeight, islandSlope, flatness, distToTrails, shoreLoop, type Island, type Pt,
 } from "./islands";
 
 const mix = (a: RGB, b: RGB, t: number): RGB => { const k = Math.max(0, Math.min(1, t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
@@ -155,6 +155,20 @@ function features(i: Island) {
   box(th[0] + 5.06, hy + 1, th[1] + 1.5, .06, 1.1, 2.3, 0, hex("#efe7cf"));
 }
 
+/** Reclaimed land for The Estates: compound plus the causeway that joins it to the city (city grid owns x > -230). */
+function estateLand() {
+  const step = 3;
+  for (let x = -504; x < -229; x += step) for (let z = -96; z < 104; z += step) {
+    const cx = x + step / 2, cz = z + step / 2, d = estateD(cx, cz);
+    if (d > 3.5) continue;
+    const h = (a: number, b: number) => estateHeight(a, b);
+    const A = [x, h(x, z), z], B = [x, h(x, z + step), z + step], C = [x + step, h(x + step, z + step), z + step], D = [x + step, h(x + step, z), z];
+    const sand = d > -3 && d < 1.8;
+    const col = sand ? hex(rnd("es" + x + z) < .5 ? "#e2cf9e" : "#dcc795") : hex(rnd("eg" + Math.floor(x / 15) + "," + Math.floor(z / 15)) < .5 ? "#69a24c" : "#72a851");
+    const g = chunkAt(cx, cz); g.tri(A, B, C, col); g.tri(A, C, D, col);
+  }
+}
 export function buildIslands() {
+  estateLand();
   for (const i of ISLANDS) { heightfield(i); forest(i); features(i); }
 }

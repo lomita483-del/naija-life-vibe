@@ -145,3 +145,39 @@ export const ISLAND_LAND_ROADS = {
   mountain: [[296, -46], [336, -47], [354, -46]] as Pt[],
   volcano: [[255, 322], [296, 326], [334, 330]] as Pt[],
 };
+
+// -------------------------------------------------------------------------------------------------
+// The Estates: gated compound on its own reclaimed land far west of the city, reached by a causeway
+// -------------------------------------------------------------------------------------------------
+export const ESTATE_DX = -262;
+/** Perimeter wall of the gated compound; the gate gap is centred on gateZ on the east side. */
+export const ESTATE_FENCE = { x0: -480, x1: -312, z0: -62, z1: 72, gateZ: 5, gateW: 16 };
+function rrSdf(x: number, z: number, x0: number, x1: number, z0: number, z1: number, r: number) {
+  const qx = Math.abs(x - (x0 + x1) / 2) - ((x1 - x0) / 2 - r), qz = Math.abs(z - (z0 + z1) / 2) - ((z1 - z0) / 2 - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
+}
+/** The causeway rectangle (also stamped into the city grid where it crosses the old coast). */
+export const ESTATE_CAUSEWAY = { x0: -304, x1: -198, z0: -24, z1: 34, r: 6 };
+export function estateD(x: number, z: number) {
+  const C = ESTATE_CAUSEWAY;
+  return Math.min(rrSdf(x, z, -492, -296, -80, 90, 14), rrSdf(x, z, C.x0, C.x1, C.z0, C.z1, C.r));
+}
+export function estateTerrain(x: number, z: number): number {
+  if (x > -190 || x < -505 || z < -95 || z > 105) return 0;
+  const d = estateD(x, z);
+  return d < -2 ? 1 : d < 1.5 ? 2 : 0;
+}
+export function estateHeight(x: number, z: number) {
+  const d = estateD(x, z);
+  return d < -2 ? 0 : -1.3 * smooth((d + 2) / 4.5);
+}
+/** Solid wall boxes [cx, cz, halfW, halfD] with the gate gap on the east side. */
+export function estateWalls(): [number, number, number, number][] {
+  const F = ESTATE_FENCE, t = .25, g0 = F.gateZ - F.gateW / 2, g1 = F.gateZ + F.gateW / 2;
+  return [
+    [(F.x0 + F.x1) / 2, F.z0, (F.x1 - F.x0) / 2, t], [(F.x0 + F.x1) / 2, F.z1, (F.x1 - F.x0) / 2, t],
+    [F.x0, (F.z0 + F.z1) / 2, t, (F.z1 - F.z0) / 2],
+    [F.x1, (F.z0 + g0) / 2, t, (g0 - F.z0) / 2], [F.x1, (g1 + F.z1) / 2, t, (F.z1 - g1) / 2],
+    [F.x1 - 6, F.gateZ - F.gateW / 2 - 2.6, 2.2, 1.7],                      // guard house
+  ];
+}

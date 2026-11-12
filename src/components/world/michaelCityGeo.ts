@@ -1,6 +1,7 @@
 // MICHAEL CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
+import { ESTATE_FENCE, ESTATE_DX } from "./islands";
 import {
   beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE,
   type Chunk,
@@ -821,14 +822,46 @@ function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [
   seg(cur, a1);
   for (const u of [a0, a1, ...gs.flat()]) { if (horiz) f.box(u, fixed, .3, 1.25, .3, "#8f919a", 0); else f.box(fixed, u, .3, 1.05, .3, "#8f919a", 0); }
 }
+/** Gated compound: perimeter wall, guarded gate with a barrier, lawn, palm-lined entrance drive and lamps. */
+function estateCompound(f: Fr) {
+  const F = ESTATE_FENCE, g0 = F.gateZ - F.gateW / 2, g1 = F.gateZ + F.gateW / 2;
+  const WALL = hex("#e6dfcd"), CAP = hex("#bdb5a2"), PIL = hex("#cfc7b3"), IRON = hex("#2b2f33");
+  // lawn over the whole compound (roads and plots sit on top)
+  f.slab((F.x0 + F.x1) / 2 - f.l.cx, (F.z0 + F.z1) / 2 - f.l.cz, F.x1 - F.x0 - 1, F.z1 - F.z0 - 1, "#6fa352", GROUND + .012);
+  const run = (ax: number, az: number, bx: number, bz: number) => {
+    const horiz = Math.abs(bz - az) < .01, len = horiz ? bx - ax : bz - az, cx = (ax + bx) / 2, cz = (az + bz) / 2;
+    if (horiz) { box(cx, 0, cz, len, 2.7, .4, 0, WALL, CAP); box(cx, 2.7, cz, len, .55, .08, 0, IRON); }
+    else { box(cx, 0, cz, .4, 2.7, len, 0, WALL, CAP); box(cx, 2.7, cz, .08, .55, len, 0, IRON); }
+    const n = Math.max(1, Math.round(Math.abs(len) / 6));
+    for (let i = 0; i <= n; i++) { const px = horiz ? ax + (bx - ax) * i / n : ax, pz = horiz ? az : az + (bz - az) * i / n; box(px, 0, pz, .7, 3.3, .7, 0, PIL, CAP); box(px, 3.3, pz, .9, .16, .9, 0, CAP); }
+  };
+  run(F.x0, F.z0, F.x1, F.z0); run(F.x0, F.z1, F.x1, F.z1); run(F.x0, F.z0, F.x0, F.z1);
+  run(F.x1, F.z0, F.x1, g0); run(F.x1, g1, F.x1, F.z1);
+  // gate: tall pillars with lamps, an overhead beam with the estate sign, two open iron leaves
+  for (const gz of [g0, g1]) { box(F.x1, 0, gz, 1.5, 5, 1.5, 0, hex("#d7cfba"), CAP); box(F.x1, 5, gz, 1.9, .3, 1.9, 0, CAP); cyl(F.x1, 5.3, gz, .22, .22, .9, 8, hex("#fff2c2")); }
+  box(F.x1, 4.3, F.gateZ, .7, 1.1, F.gateW, 0, hex("#1f3a2c"), hex("#274a38"));
+  box(F.x1 - .42, 4.55, F.gateZ, .08, .6, F.gateW * .55, 0, hex("#e8d9a0"));
+  for (const sg of [-1, 1]) { const z0 = F.gateZ + sg * (F.gateW / 2 - .6); box(F.x1 - 2.2, 0, z0, 4, 2.4, .12, 0, IRON); box(F.x1 - 2.2, 2.4, z0, 4, .12, .14, 0, hex("#8a6d2f")); }
+  // guard house and barrier arm (raised)
+  const gh = [F.x1 - 6, g0 - 2.6] as const;
+  box(gh[0], 0, gh[1], 4.4, 3, 3.4, 0, hex("#d9d2bd"), hex("#3f4a52")); box(gh[0], 3, gh[1], 5.2, .3, 4.2, 0, hex("#3f4a52"));
+  box(gh[0] + 2.25, 1.1, gh[1], .08, 1.3, 2.4, 0, hex("#7fb4c4")); box(gh[0], 1.1, gh[1] + 1.75, 2.4, 1.3, .08, 0, hex("#7fb4c4"));
+  box(F.x1 - 8, 0, F.gateZ + 3.4, .45, 1.1, .45, 0, hex("#c0392b")); box(F.x1 - 8, 1.1, F.gateZ + 3.4, .12, 3.6, .12, 0, hex("#f2f2f2"));
+  // lamps and palms along the 60 m entrance drive
+  for (let x = F.x1 - 10; x > F.x1 - 66; x -= 14) for (const sz of [-1, 1]) {
+    const lz = F.gateZ + sz * 7.4; box(x, 0, lz, .16, 5.2, .16, 0, hex("#8f959a")); box(x, 5.2, lz, .9, .18, .4, 0, hex("#fff2c2"));
+    palm(x - 7, F.gateZ + sz * 10.5, 1.2, "ep" + x + sz);
+  }
+}
 function estates(f: Fr) {
   const ox = f.l.cx, oz = f.l.cz, G = ESTATE_GRID;
   if (f.l.model === "estates") {
     const X = (x: number) => x - ox, Z = (z: number) => z - oz;
     const zEnd = G.zStart + G.rows * G.rowPitch;
+    estateCompound(f);
     // pavements along both sides of each street and the two link roads
     for (const sx of G.streets) for (const sd of [-1, 1]) f.slab(X(sx + sd * 4.2), Z(0), 2, 80, "#d6cfbd", PAVE);
-    for (const rz of G.rings) for (const sd of [-1, 1]) f.slab(X(-150), Z(rz + sd * 4.2), 90, 2, "#d6cfbd", PAVE);
+    for (const rz of G.rings) for (const sd of [-1, 1]) f.slab(X(-150 + ESTATE_DX), Z(rz + sd * 4.2), 90, 2, "#d6cfbd", PAVE);
     michaelEstateHomes().forEach((h, i) => {
       const roadX = h.face === 1 ? h.x1 : h.x0, backX = h.face === 1 ? h.x0 : h.x1;
       // lawn
