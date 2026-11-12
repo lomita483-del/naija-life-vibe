@@ -1,3 +1,4 @@
+import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
@@ -333,6 +334,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
         {!atSelected&&<div className="mb-2 grid grid-cols-4 gap-1.5">
           {([["danfo","Bus",Bus],["uber","Uber",CarFront],["indrive","InDrive",CarFront],["suv","SUV",CarFront]] as const).map(([mode,label,Icon])=><button key={mode} type="button" onClick={()=>setRideMode(mode)} className={`rounded-lg border px-2 py-2 text-[10px] font-black ${rideMode===mode?"border-emerald-700 bg-emerald-800 text-white":"border-[#1d3935]/10 bg-[#edf3f1] text-[#1d3935]"}`}><Icon size={14} className="mx-auto mb-1"/>{label}</button>)}
         </div>}
+        {atSelected&&cityId==="michael_city"&&<div className="mb-2 grid"><VenueServices slug={String(selected.slug)} label="⭐ Things to do here" className="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-black shadow-lg"/></div>}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen || !selected} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
             {primaryLabel}
