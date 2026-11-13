@@ -257,20 +257,20 @@ export const michaelInteriorBounds = (location: Location): [number, number, numb
 export const michaelInteriorSpots = (location: Location): InteriorSpot[] => layoutOf(location).spots;
 export const michaelInteriorStaff = (location: Location): InteriorStaff[] => layoutOf(location).staff;
 
-export function MichaelCityInteriorRoom({ location, onFloorClick }: { location: Location; onFloorClick: (x: number, z: number) => void }) {
+export function MichaelCityInteriorRoom({ location, onFloorClick, overview = false }: { location: Location; onFloorClick: (x: number, z: number) => void; overview?: boolean }) {
   const L = layoutOf(location);
   const floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z);
   if (L.glb) return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .01, 0]} onClick={floor}><planeGeometry args={[L.glb.w, L.glb.d]} /><meshBasicMaterial transparent opacity={0} /></mesh>
-    <Suspense fallback={null}><GlbModel url={L.glb.url} fit={{ z: L.glb.fit }} yStretch={.55} hideTop /></Suspense>
+    <Suspense fallback={null}><GlbModel url={L.glb.url} fit={{ z: L.glb.fit }} yStretch={.55} hideTop clipY={overview ? 1.7 : undefined} /></Suspense>
     <mesh position={[0, .02, L.glb.d / 2 - .3]}><boxGeometry args={[2.4, .05, .35]} /><meshStandardMaterial color="#d6b76e" /></mesh>
     <pointLight position={[0, 4, 0]} intensity={40} distance={20} />
   </>;
   return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onClick={floor}><planeGeometry args={[25, 18]} /><meshStandardMaterial color={L.floor} roughness={.9} /></mesh>
-    <Prop position={[0, 3, -9.2]} size={[25, 6, .5]} color={L.wall} /><Prop position={[-12.75, 3, 0]} size={[.5, 6, 18.4]} color={L.wall} /><Prop position={[12.75, 3, 0]} size={[.5, 6, 18.4]} color={L.wall} />
-    <mesh position={[0, 5.9, 0]}><boxGeometry args={[25, .2, 18]} /><meshStandardMaterial color="#eef0e8" side={1} /></mesh>
-    {[-6, 6].map(x => <mesh key={x} position={[x, 5.7, 0]}><boxGeometry args={[3, .1, 1]} /><meshStandardMaterial color="#f6e7b0" emissive="#f3d27a" emissiveIntensity={1.1} /></mesh>)}
+    <Prop position={[0, overview ? .8 : 3, -9.2]} size={[25, overview ? 1.6 : 6, .5]} color={L.wall} /><Prop position={[-12.75, overview ? .8 : 3, 0]} size={[.5, overview ? 1.6 : 6, 18.4]} color={L.wall} /><Prop position={[12.75, overview ? .8 : 3, 0]} size={[.5, overview ? 1.6 : 6, 18.4]} color={L.wall} />
+    {!overview && <mesh position={[0, 5.9, 0]}><boxGeometry args={[25, .2, 18]} /><meshStandardMaterial color="#eef0e8" side={1} /></mesh>}
+    {!overview && [-6, 6].map(x => <mesh key={x} position={[x, 5.7, 0]}><boxGeometry args={[3, .1, 1]} /><meshStandardMaterial color="#f6e7b0" emissive="#f3d27a" emissiveIntensity={1.1} /></mesh>)}
     {L.props}
     {L.zones.map(z => <Label key={z.text} {...z} />)}
     {L.spots.map(s => <Html key={s.label} position={[s.x, 1.6, s.z]} center distanceFactor={14} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}><div style={{ fontSize: 20, filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))" }}>{s.icon}</div></Html>)}

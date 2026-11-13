@@ -18,7 +18,7 @@ export const CHARACTERS: CharacterOption[] = [
   ...[1, 2].map(n => ({ id: "dweller" + n, label: "Townsfolk " + n, group: "Medieval" as const, url: I + `med_city_dwellers_${n}.glb` })),
   ...[1, 2, 3, 4].map(n => ({ id: "rich" + n, label: "Noble " + n, group: "Medieval" as const, url: I + `med_rich_citizens_${n}.glb` })),
 ];
-const classic = (gender?: string | null) => String(gender ?? "").toLowerCase() === "female" ? CLASSIC_FEMALE : CLASSIC_MALE;
+const classic = (gender?: string | null) => ["female", "woman"].includes(String(gender ?? "").toLowerCase()) ? CLASSIC_FEMALE : CLASSIC_MALE;
 export function characterUrl(id: string | null | undefined, gender?: string | null): string {
   const c = CHARACTERS.find(x => x.id === id);
   if (!c || c.id === "default") return classic(gender);
@@ -35,7 +35,7 @@ const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; 
 /** A deterministic model for an NPC: mostly the classic rig, with imported modern characters mixed in; police use the cop model; some are children. */
 export function npcAvatarUrl(seed: string, gender?: string | null, role: "citizen" | "cop" = "citizen"): string {
   if (role === "cop") return characterUrl("cop", gender);
-  const h = hash(seed) % 100, female = String(gender ?? "").toLowerCase() === "female";
+  const h = hash(seed) % 100, female = ["female", "woman"].includes(String(gender ?? "").toLowerCase());
   if (h < 8) return characterUrl("kid", gender);
   if (h < 22) return characterUrl(female ? "office_female" : "casual_male", gender);
   if (h < 32) return characterUrl(female ? "lowpoly_female" : "lowpoly_male", gender);

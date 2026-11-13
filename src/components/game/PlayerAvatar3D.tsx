@@ -8,13 +8,13 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 export const DEFAULT_PLAYER_GLB="/models/characters/player.glb";
 export const FEMALE_PLAYER_GLB="/models/characters/player_female.glb";
 export const ANIMATIONS_GLB="/models/characters/animations.glb";
-export const avatarUrlFor=(gender?:string|null)=>String(gender??"").toLowerCase()==="female"?FEMALE_PLAYER_GLB:DEFAULT_PLAYER_GLB;
+export const avatarUrlFor=(gender?:string|null)=>["female","woman"].includes(String(gender??"").toLowerCase())?FEMALE_PLAYER_GLB:DEFAULT_PLAYER_GLB;
 
 /** World units the "walk" clip covers per second at timeScale 1. Walk speed is synced to this so feet do not slide. */
 export const WALK_BASE_SPEED=1.4;
 export const ANIMATIONS_UAL_GLB="/models/characters/animations_ual.glb";
 /** Universal Animation Library clips (prefixed UAL_ on load) used for each game animation state. */
-const UAL_PREF:Record<string,string>={idle:"Idle_Loop",walk:"Walk_Loop",run:"Jog_Fwd_Loop",sprint:"Sprint_Loop",sit:"Sitting_Idle_Loop",talk:"Idle_Talking_Loop",dance:"Dance_Loop",drive:"Driving_Loop",interact:"Interact",pickup:"PickUp_Table",punch:"Punch_Cross",jab:"Punch_Jab",hit:"Hit_Chest",die:"Death01",crouch:"Crouch_Idle_Loop",sneak:"Crouch_Fwd_Loop",jump:"Jump_Loop",push:"Push_Loop",fix:"Fixing_Kneeling",roll:"Roll",sitTalk:"Sitting_Talking_Loop",formal:"Walk_Formal_Loop"};
+const UAL_PREF:Record<string,string>={idle:"Idle_Loop",walk:"Walk_Loop",run:"Jog_Fwd_Loop",sprint:"Sprint_Loop",sit:"Sitting_Idle_Loop",talk:"Idle_Talking_Loop",dance:"Dance_Loop",drive:"Driving_Loop",interact:"Interact",pickup:"PickUp_Table",punch:"Punch_Cross",jab:"Punch_Jab",hit:"Hit_Chest",die:"Death01",crouch:"Crouch_Idle_Loop",sneak:"Crouch_Fwd_Loop",jump:"Jump_Loop",push:"Push_Loop",fix:"Fixing_Kneeling",roll:"Roll",sitTalk:"Sitting_Talking_Loop",formal:"Walk_Formal_Loop",work:"Interact"};
 
 export type AvatarStyle = { skin?: string; hair?: string; hairColor?: string; shirt?: string; outfit?: string; face?: string; build?: string };
 const skinColors:Record<string,string>={deep:"#452719",dark:"#603a27",brown:"#805239",light_brown:"#b77b55",fair:"#e4b99a"};
@@ -157,6 +157,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
 
  // Hair / eyebrows / beard are tinted. The body texture can be multiplied by a skin tint. Eyes keep their textures.
  useEffect(()=>{
+  if(imported)return; // imported characters keep their own textures (tinting turned them black)
   scene.traverse(o=>{
    const mesh=o as THREE.Mesh;if(!mesh.isMesh||!mesh.material)return;
    const mats=(Array.isArray(mesh.material)?mesh.material:[mesh.material]).map(m=>{
@@ -171,7 +172,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
    mesh.material=Array.isArray(mesh.material)?mats:(mats[0]??mesh.material);
   });
   return()=>{scene.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>x.dispose());});};
- },[scene,targets,skinTint,topColor,bottomColor,shoeColor]);
+ },[scene,targets,skinTint,topColor,bottomColor,shoeColor,imported]);
 
  const curKey=useRef<string|null>(null);
  const play=(key:string|undefined)=>{
