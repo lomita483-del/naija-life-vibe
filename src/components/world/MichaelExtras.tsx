@@ -1,10 +1,10 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { playerPos } from "./playerPos";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
-import { ISLANDS, LAVA_R, islandHeight } from "./islands";
+import { ISLANDS, LAVA_R, islandHeight, islandD, islandWalkable, islandSlope, flatness } from "./islands";
 import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
 
 // ---------------------------------------------------------------------------------------------------
@@ -198,8 +198,8 @@ export function VolcanoFx({ night, lite }: { night: number; lite: boolean }) {
     smoke.current.forEach((m, i) => {
       if (!m) return; const s = seeds[i]!, k = (t * .045 + s.p) % 1, h = k * 120;
       m.position.set(v.px + Math.sin(s.a) * 3 * k + k * k * 26, v.peak + 2 + h, v.pz + Math.cos(s.a) * 3 * k + k * 9);
-      const sc = 5 + k * 22; m.scale.setScalar(sc);
-      (m.material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * .42;
+      const sc = 7 + k * 32; m.scale.setScalar(sc);
+      (m.material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * .62;
     });
     spark.current.forEach((m, i) => {
       if (!m) return; const s = seeds[i]!, k = (t * .12 + s.p) % 1;
@@ -213,7 +213,83 @@ export function VolcanoFx({ night, lite }: { night: number; lite: boolean }) {
   return <group>
     <mesh ref={lava} position={[v.px, floor, v.pz]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[LAVA_R, 28]} /><meshBasicMaterial color="#ff5a0a" toneMapped={false} /></mesh>
     <pointLight ref={glow} position={[v.px, floor + 5, v.pz]} color="#ff6a1f" intensity={90} distance={lite ? 70 : 150} decay={1.6} />
-    {Array.from({ length: puffs }).map((_, i) => <mesh key={"s" + i} ref={el => { smoke.current[i] = el; }}><icosahedronGeometry args={[1, 1]} /><meshBasicMaterial color={i % 3 ? "#5d5754" : "#7a716c"} transparent opacity={.3} depthWrite={false} fog /></mesh>)}
+    {Array.from({ length: puffs }).map((_, i) => <mesh key={"s" + i} ref={el => { smoke.current[i] = el; }}><icosahedronGeometry args={[1, 1]} /><meshBasicMaterial color={i % 3 ? "#1d1917" : "#2e2825"} transparent opacity={.5} depthWrite={false} fog /></mesh>)}
     {Array.from({ length: embers }).map((_, i) => <mesh key={"e" + i} ref={el => { spark.current[i] = el; }}><sphereGeometry args={[1, 5, 4]} /><meshBasicMaterial color="#ffb347" toneMapped={false} /></mesh>)}
   </group>;
+}
+
+
+// ---------------------------------------------------------------------------------------------------
+// Island weather: Ember Island is hot, ashy and choked with black smoke; Summit Island is white, foggy and snowing.
+// The fog colour / distance blends in smoothly as the camera approaches each island.
+// ---------------------------------------------------------------------------------------------------
+const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function IslandWeather({ horizon, lite }: { horizon: string; lite: boolean }) {
+  const { scene, camera } = useThree();
+  const base = useMemo(() => new THREE.Color(horizon), [horizon]);
+  const ashTint = useMemo(() => new THREE.Color("#2b1a15"), []), snowTint = useMemo(() => new THREE.Color("#dfe8ee"), []);
+  const tmp = useMemo(() => new THREE.Color(), []);
+  const N = lite ? 260 : 700, M = ISLANDS[0]!, V = ISLANDS[1]!;
+  const snowGeo = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3).map(() => Math.random() * 60 - 30), 3)); return g; }, [N]);
+  const ashGeo = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3).map(() => Math.random() * 60 - 30), 3)); return g; }, [N]);
+  const snow = useRef<THREE.Points>(null), ash = useRef<THREE.Points>(null), clouds = useRef<THREE.Group>(null);
+  const cloudSeeds = useMemo(() => Array.from({ length: lite ? 7 : 14 }, (_, i) => ({ a: i * 2.399, r: 10 + (i * 37) % 70, h: 26 + (i * 13) % 34, s: 14 + (i * 7) % 16 })), [lite]);
+  const drift = (pts: THREE.Points | null, w: number, fall: number, dt: number, t: number) => {
+    if (!pts) return; pts.visible = w > .03; if (!pts.visible) return;
+    (pts.material as THREE.PointsMaterial).opacity = Math.min(1, w * 1.4);
+    const a = pts.geometry.getAttribute("position") as THREE.BufferAttribute, c = camera.position;
+    for (let i = 0; i < N; i++) {
+      let x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+      y -= fall * dt; x += Math.sin(t * .6 + i) * dt * 1.2; z += Math.cos(t * .5 + i * 1.3) * dt * 1.2;
+      if (y < c.y - 20 || y > c.y + 30) y = c.y + 28 - Math.random() * 3;
+      if (Math.abs(x - c.x) > 32) x = c.x + (Math.random() - .5) * 60;
+      if (Math.abs(z - c.z) > 32) z = c.z + (Math.random() - .5) * 60;
+      a.setXYZ(i, x, y, z);
+    }
+    a.needsUpdate = true;
+  };
+  useFrame(({ clock }, dtRaw) => {
+    const dt = Math.min(dtRaw, .05), t = clock.elapsedTime, c = camera.position;
+    const wm = 1 - sstep(.95, 1.45, islandD(M, c.x, c.z)), wv = 1 - sstep(.95, 1.45, islandD(V, c.x, c.z));
+    const fog = scene.fog as THREE.Fog | null;
+    if (fog) {
+      tmp.copy(base).lerp(snowTint, wm).lerp(ashTint, wv);
+      fog.color.copy(tmp); if (scene.background instanceof THREE.Color) scene.background.copy(tmp);
+      const w = Math.max(wm, wv); fog.near = 230 + (24 - 230) * w; fog.far = 640 + ((wv > wm ? 150 : 170) - 640) * w;
+    }
+    drift(snow.current, wm, 4.2, dt, t); drift(ash.current, wv, -1.2, dt, t);
+    if (clouds.current) clouds.current.children.forEach((m, i) => { const s = cloudSeeds[i]!, isV = i % 2 === 1, I = isV ? V : M, a = s.a + t * (.012 + i * .0006); m.position.set(I.px + Math.cos(a) * s.r, (isV ? 40 : 0) + s.h + I.peak * .45, I.pz + Math.sin(a) * s.r); });
+  });
+  return <group>
+    <points ref={snow} geometry={snowGeo} visible={false} frustumCulled={false}><pointsMaterial color="#ffffff" size={.34} transparent opacity={0} depthWrite={false} sizeAttenuation /></points>
+    <points ref={ash} geometry={ashGeo} visible={false} frustumCulled={false}><pointsMaterial color="#ff8a3d" size={.22} transparent opacity={0} depthWrite={false} sizeAttenuation /></points>
+    <group ref={clouds}>{cloudSeeds.map((s, i) => <mesh key={i} scale={[s.s * 1.6, s.s * .5, s.s]}><icosahedronGeometry args={[1, 1]} /><meshBasicMaterial color={i % 2 ? "#1b1716" : "#f4f8fb"} transparent opacity={i % 2 ? .6 : .55} depthWrite={false} fog /></mesh>)}</group>
+  </group>;
+}
+
+
+// Camp tents scattered over both islands (procedural; the supplied tent.blend can't be read without Blender)
+type Tent = { x: number; z: number; y: number; yaw: number; color: string; s: number; fire: boolean };
+const TENTS: Tent[] = (() => {
+  const out: Tent[] = [], cols = ["#d9622b", "#2f6fb5", "#e0b43a", "#3f8f5a", "#b5413a", "#6b4fa8"];
+  ISLANDS.forEach((I, ii) => {
+    let k = 0, tries = 0;
+    while (k < 9 && tries < 600) {
+      tries++;
+      const a = tries * 2.399 + ii, r = 14 + ((tries * 7.3) % (I.R * 1.3));
+      const x = I.px + Math.cos(a) * r, z = I.pz + Math.sin(a) * r;
+      if (!islandWalkable(x, z) || islandSlope(x, z) > .5 || flatness(x, z) > .02) continue;
+      if (out.some(t => Math.hypot(t.x - x, t.z - z) < 16)) continue;
+      out.push({ x, z, y: islandHeight(x, z) ?? 0, yaw: a * 1.7, color: cols[(k + ii * 2) % cols.length]!, s: .9 + (k % 3) * .18, fire: k % 2 === 0 }); k++;
+    }
+  });
+  return out;
+})();
+export function IslandTents({ lite }: { lite: boolean }) {
+  const list = lite ? TENTS.filter((_, i) => i % 2 === 0) : TENTS;
+  return <group>{list.map((t, i) => <group key={i} position={[t.x, t.y, t.z]} rotation={[0, t.yaw, 0]} scale={t.s}>
+    <mesh position={[0, 1.15, 0]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[2.3, 2.3, 4]} /><meshStandardMaterial color={t.color} roughness={.9} /></mesh>
+    <mesh position={[0, .55, 1.62]} rotation={[.55, 0, 0]}><planeGeometry args={[.95, 1.15]} /><meshStandardMaterial color="#201a17" side={THREE.DoubleSide} /></mesh>
+    {t.fire && <group position={[3, 0, 1.2]}><mesh position={[0, .12, 0]}><cylinderGeometry args={[.45, .55, .24, 8]} /><meshStandardMaterial color="#4a4541" /></mesh><mesh position={[0, .42, 0]}><coneGeometry args={[.28, .7, 6]} /><meshBasicMaterial color="#ff8a2a" toneMapped={false} /></mesh></group>}
+  </group>)}</group>;
 }
