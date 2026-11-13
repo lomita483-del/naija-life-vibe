@@ -132,7 +132,7 @@ function Game(){
    const result=await endPlayerJobShift(early);setJobShift(null);window.dispatchEvent(new CustomEvent("lagos-close-interior"));setJobCommute("to-home");
    const p=await getMyPlayer();if(p)setPlayer(p);
    setJobStatus(await getPlayerJobStatus());
-   toast.success(early?"Shift closed early":"Workday complete",{description:"You earned "+formatNaira(result.payout)+(early?" for "+Math.floor(result.seconds_worked/60)+" minutes of work.":" full pay.")+(result.cross_city_return?" Your employer shuttle is taking you back to "+(result.return_terminal_name||"your home city")+".":" Your ride is taking you home.")});
+   toast.success(early?"Shift closed early":"Workday complete",{description:"You earned "+formatNaira(result.payout)+(result.tax?" after "+formatNaira(result.tax)+" income tax":"")+(early?" for "+Math.floor(result.seconds_worked/60)+" minutes of work.":" full pay.")+(result.cross_city_return?" Your employer shuttle is taking you back to "+(result.return_terminal_name||"your home city")+".":" Your ride is taking you home.")});
    setJobCommute(null);
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to close your shift.");}
   finally{setJobEndBusy(false);}

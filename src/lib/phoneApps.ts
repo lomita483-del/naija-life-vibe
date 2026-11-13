@@ -63,3 +63,9 @@ export function saveSettings(s: PhoneSettings) {
   } catch { /* storage unavailable */ }
 }
 export const joystickSize = () => { const j = loadSettings().joystick; return j === "small" ? 100 : j === "large" ? 150 : 124; };
+
+// ---- Economy policy (taxes set by the president / finance minister / admins)
+export type EconomyPolicy = { income_tax: number; business_tax: number; sales_tax: number; treasury: number; can_edit: boolean; collected: Record<string, number>; collected_7d: number; updated_at: string; set_by: string | null };
+export const economyGet = () => rpc<EconomyPolicy>("economy_policy_get");
+export const economySet = (income: number, business: number, sales: number) => rpc<EconomyPolicy>("economy_policy_set", { _income: income, _business: business, _sales: sales });
+export const economyGrant = (username: string, amount: number, reason: string) => rpc<EconomyPolicy>("economy_treasury_grant", { _username: username, _amount: amount, _reason: reason });

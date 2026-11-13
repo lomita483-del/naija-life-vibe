@@ -1,3 +1,4 @@
+import { EconomyApp } from "@/components/game/EconomyApp";
 import { CHARACTERS, characterUrl, getPreferredCharacter, setPreferredCharacter } from "@/lib/characters";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
@@ -19,7 +20,7 @@ import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -43,6 +44,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"services",label:"City Services",icon:<IdCard size={26}/>,grad:"from-teal-600 to-emerald-700"},
   {id:"courts",label:"Courts",icon:<Scale size={26}/>,grad:"from-stone-600 to-amber-700"},
   {id:"gov",label:"Government",icon:<GovIcon size={26}/>,grad:"from-green-700 to-slate-800"},
+  {id:"economy",label:"Economy & Tax",icon:<Banknote size={26}/>,grad:"from-emerald-600 to-teal-800"},
   {id:"politics",label:"Politics & Vote",icon:<Vote size={26}/>,grad:"from-blue-600 to-green-600"},
   {id:"social",label:"Love & Social",icon:<Heart size={26}/>,grad:"from-pink-500 to-fuchsia-600"},
   {id:"bets",label:"Bets & Casino",icon:<Dices size={26}/>,grad:"from-purple-600 to-indigo-700"},
@@ -137,6 +139,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="services"&&<CityServicesApp/>}
             {app==="gov"&&<GovernmentApp/>}
             {app==="politics"&&<PoliticsApp/>}
+            {app==="economy"&&<EconomyApp/>}
             {app==="social"&&<SocialApp/>}
             {app==="bets"&&<BetsApp/>}
             {app==="admin"&&isAdm&&<AdminApp onDone={onClose}/>}
