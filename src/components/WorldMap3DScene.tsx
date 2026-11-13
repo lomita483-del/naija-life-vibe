@@ -594,7 +594,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const myCar=useActiveCar();
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
  const planRef=useRef<{plan:any;t0:number}|null>(null);
- const[walking,setWalking]=useState(false);const[flying,setFlying]=useState(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
+ const[walking,setWalking]=useState(false);const[flying,setFlying]=useState(false);const[swimming,setSwimming]=useState(false);const swimRef=useRef(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK["danfo"]!;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
  // the idle spot only follows the destination once the trip is over, so the player is never teleported ahead of the car
@@ -672,20 +672,25 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    const bst=playerPos.boost,sp=mag>.12?(moveInput.run?5.2:2.8)*Math.min(1,.45+mag*.7)*bst.speed*(bst.fly?1.8:1):0;
    if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-13*dt));}
    if(sp>0){
-    const step=sp*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
+    const step=sp*(swimRef.current?.55:1)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
+    // the sea is swimmable: any open water inside the world bounds (Michael City only)
+    const can=(x:number,z:number)=>stand(x,z,.5)||(cityId==="michael_city"&&x>-540&&x<640&&z>-290&&z<500&&michaelTerrain(x,z)===0);
     if(bst.fly){me.x+=dx;me.z+=dz;}
-    else if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}
-    else if(stand(me.x+dx,me.z,.5))me.x+=dx;
-    else if(stand(me.x,me.z+dz,.5))me.z+=dz;
+    else if(can(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz;}
+    else if(can(me.x+dx,me.z))me.x+=dx;
+    else if(can(me.x,me.z+dz))me.z+=dz;
    }
    speedRef.current=sp;
    const w=sp>0;if(w!==walking)setWalking(w);
-   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y))-me.y)*Math.min(1,dt*14);
+   const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0;
+   swimRef.current=sw;if(sw!==swimming)setSwimming(sw);
+   const baseY=sw?WATER_Y-.8+Math.sin(clock.elapsedTime*2.2)*.06:(cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y));
+   me.y+=(baseY-me.y)*Math.min(1,dt*(sw?6:14));
    liftRef.current+=((bst.fly?9:bst.levitate?1.8:0)-liftRef.current)*Math.min(1,dt*3);
    p.position.set(me.x,me.y+liftRef.current,me.z);
    faceAngle(p,me.yaw,dt,14);
    const fl=bst.fly&&liftRef.current>2;if(fl!==flying)setFlying(fl);
-   p.rotation.order="YXZ";p.rotation.x+=((fl?(sp>0?1.15:.2):0)-p.rotation.x)*Math.min(1,dt*5);
+   p.rotation.order="YXZ";p.rotation.x+=((fl?(sp>0?1.15:.2):sw?(sp>0?1.25:.5):0)-p.rotation.x)*Math.min(1,dt*5);
   }else{
    // map view: stand where the map put us
    speedRef.current=0;if(walking)setWalking(false);
