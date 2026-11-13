@@ -3,7 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-export type GlbFit = { x?: number; y?: number; z?: number };
+export type GlbFit = { x?: number; y?: number; z?: number; max?: number };
 /**
  * A static GLB prop normalised to real-world metres: scaled uniformly so the chosen dimension matches `fit`
  * (x = width, y = height, z = length), centred on x/z with its base on the ground, then yawed.
@@ -16,7 +16,7 @@ export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStr
     s.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(s), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     if (hideTop) { const cut = box.min.y + size.y * 0.72; s.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && new THREE.Box3().setFromObject(m).min.y > cut) m.visible = false; }); }
-    const k = fit.z ? fit.z / size.z : fit.y ? fit.y / size.y : fit.x ? fit.x / size.x : 1;
+    const k = fit.max ? fit.max / (Math.max(size.x, size.z) || 1) : fit.z ? fit.z / size.z : fit.y ? fit.y / size.y : fit.x ? fit.x / size.x : 1;
     if (paint) s.traverse(o => {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
       const re = (mat: THREE.Material) => { const hexc = paint[mat.name]; if (!hexc) return mat; const c = mat.clone() as THREE.MeshStandardMaterial; c.color = new THREE.Color(hexc); return c; };
@@ -24,7 +24,7 @@ export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStr
     });
     s.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = shadows; m.receiveShadow = shadows; } });
     return { scene: s, k, off: new THREE.Vector3(-c.x * k, -box.min.y * k, -c.z * k) };
-  }, [gltf.scene, fit.x, fit.y, fit.z, shadows, hideTop, paint]);
+  }, [gltf.scene, fit.x, fit.y, fit.z, fit.max, shadows, hideTop, paint]);
   // "dollhouse" cut: everything above clipY (ceilings, upper walls) is clipped away so a top-down camera sees the room
   useEffect(() => {
     const plane = clipY === undefined ? null : new THREE.Plane(new THREE.Vector3(0, -1, 0), clipY);

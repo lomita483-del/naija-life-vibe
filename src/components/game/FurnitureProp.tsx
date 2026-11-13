@@ -7,7 +7,7 @@ const dark = (c: string) => { const n = parseInt(c.replace("#", ""), 16); const 
 
 /** Draws a catalog item from simple shapes (or its GLB when the item has a model_url). Origin = floor centre. */
 export function FurnitureProp({ item }: { item: Furn }) {
-  if (item.model_url) return <Suspense fallback={null}><GlbModel url={item.model_url} fit={{ z: Math.max(item.size_d, item.size_w) }} shadows /></Suspense>;
+  if (item.model_url) return <Suspense fallback={null}><GlbModel url={item.model_url} fit={{ max: Math.max(item.size_d, item.size_w) }} shadows /></Suspense>;
   const { size_w: w, size_d: d, size_h: h, color: c } = item, k = dark(c);
   switch (item.shape) {
     case "sofa": return <group><M p={[0, h * .25, 0]} a={[w, h * .5, d]} c={c} /><M p={[0, h * .65, -d * .4]} a={[w, h * .6, d * .22]} c={k} /><M p={[-w / 2 + .12, h * .45, 0]} a={[.24, h * .6, d]} c={k} /><M p={[w / 2 - .12, h * .45, 0]} a={[.24, h * .6, d]} c={k} /></group>;

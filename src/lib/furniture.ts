@@ -7,11 +7,13 @@ async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 export type Furn = { id: string; name: string; category: string; price: number; icon: string; shape: string; color: string; size_w: number; size_d: number; size_h: number; model_url: string | null };
-export type Owned = { id: string; item_id: string };
+export type Owned = { id: string; item_id: string; stored?: boolean };
 export type BItem = { id: string; item_id: string; x: number; z: number; rot: number };
 export const furnitureCatalog = () => call<Furn[]>("furniture_catalog_list");
 export const furnitureMine = () => call<Owned[]>("furniture_mine");
 export const furnitureBuy = (item: string) => call<{ message: string }>("furniture_buy", { _item: item });
+export const furnitureSell = (id: string) => call<{ refund: number; message: string }>("furniture_sell", { _id: id });
+export const furnitureSetStored = (id: string, stored: boolean) => call<void>("furniture_set_stored", { _id: id, _stored: stored });
 export const buildingItems = (slug: string) => call<BItem[]>("building_items_list", { _slug: slug });
 export const adminItemAdd = (slug: string, item: string, x: number, z: number) => call<string>("admin_building_item_add", { _slug: slug, _item: item, _x: x, _z: z });
 export const adminItemMove = (id: string, x: number, z: number, rot: number) => call<void>("admin_building_item_move", { _id: id, _x: x, _z: z, _rot: rot });
