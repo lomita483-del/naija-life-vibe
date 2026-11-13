@@ -2,6 +2,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNo
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
+import { npcAvatarUrl } from "@/lib/characters";
 import { playerPos } from "./playerPos";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
 import { ISLANDS, LAVA_R, islandHeight, islandD, islandWalkable, islandSlope, flatness } from "./islands";
@@ -99,7 +100,7 @@ const person = (i: number): Person => ({ gender: i % 3 === 1 ? "male" : i % 2 ? 
 
 function Standing({ lm, lx, lz, facing, i, anim = "idle", name }: { lm: MichaelLandmark; lx: number; lz: number; facing: number; i: number; anim?: string; name: string }) {
   const p = person(i), [x, z] = landmarkAt(lm, lx, lz);
-  return <group position={[x, .14, z]} rotation={[0, lm.yaw + facing, 0]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender} name={name} animation={anim} style={{ shirt: p.shirt }} scale={.72} /></group>;
+  return <group position={[x, .14, z]} rotation={[0, lm.yaw + facing, 0]}><PlayerAvatar3D url={npcAvatarUrl(name+i,p.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(name+lm.slug)?"cop":"citizen")} gender={p.gender} name={name} animation={anim} style={{ shirt: p.shirt }} scale={.72} /></group>;
 }
 function Walker({ lm, z, x0, x1, phase, speed, i, name }: { lm: MichaelLandmark; z: number; x0: number; x1: number; phase: number; speed: number; i: number; name: string }) {
   const g = useRef<THREE.Group>(null), sp = useRef(1.2), p = person(i);
@@ -110,7 +111,7 @@ function Walker({ lm, z, x0, x1, phase, speed, i, name }: { lm: MichaelLandmark;
     const [x, zz] = landmarkAt(lm, lx, z + Math.sin(clock.elapsedTime * .7 + phase * 9) * .5);
     o.position.set(x, .14, zz); o.rotation.y = lm.yaw + (fwd ? Math.PI / 2 : -Math.PI / 2);
   });
-  return <group ref={g}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender} name={name} animation="walk" speedRef={sp} style={{ shirt: p.shirt }} scale={.72} /></group>;
+  return <group ref={g}><PlayerAvatar3D url={npcAvatarUrl(name,p.gender)} gender={p.gender} name={name} animation="walk" speedRef={sp} style={{ shirt: p.shirt }} scale={.72} /></group>;
 }
 
 export function MichaelMarketCrowd({ lite }: { lite: boolean }) {

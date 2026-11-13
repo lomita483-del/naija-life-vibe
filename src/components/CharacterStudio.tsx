@@ -1,3 +1,4 @@
+import { CHARACTERS, characterUrl, getPreferredCharacter, setPreferredCharacter } from "@/lib/characters";
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls } from "@react-three/drei";
@@ -42,6 +43,7 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
   const navigate = useNavigate();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Body");
   const [username, setUsername] = useState(""); const [displayName, setDisplayName] = useState(""); const [locked, setLocked] = useState(false);
+  const [model, setModel] = useState(getPreferredCharacter());
   const [dob, setDob] = useState(""); const [gender, setGender] = useState<string>("man");
   const [skin, setSkin] = useState("brown"); const [build, setBuild] = useState("average"); const [face, setFace] = useState("oval");
   const [hair, setHair] = useState("short"); const [hairColor, setHairColor] = useState("black");
@@ -108,7 +110,7 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
         <Suspense fallback={null}>
           <Environment preset="city" />
           <group position={[0, 0, 0]}>
-            <PlayerAvatar3D url={avatarUrlFor(gender === "woman" ? "female" : "male")} gender={gender === "woman" ? "female" : "male"} name="" animation="idle" scale={1.15} style={style} clothes={clothes} />
+            <PlayerAvatar3D url={characterUrl(model, gender === "woman" ? "female" : "male")} gender={gender === "woman" ? "female" : "male"} name="" animation="idle" scale={1.15} style={style} clothes={clothes} />
           </group>
         </Suspense>
         <ContactShadows position={[0, 0, 0]} opacity={.55} scale={6} blur={2.4} />
@@ -121,6 +123,7 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
       <div className="flex gap-1 overflow-x-auto border-b border-white/10 px-2 py-2">{TABS.map(t => <button key={t} type="button" onClick={() => setTab(t)} className={"shrink-0 rounded-full px-4 py-2 text-xs font-black " + (tab === t ? "bg-amber-300 text-black" : "bg-white/[.06] text-white/60")}>{t}</button>)}</div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
         {tab === "Body" && <>
+          <Row label="Character model"><select value={model} onChange={e => { setModel(e.target.value); setPreferredCharacter(e.target.value); }} className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none">{(["Standard", "Modern", "Services", "Medieval"] as const).map(g => <optgroup key={g} label={g}>{CHARACTERS.filter(c => c.group === g).map(c => <option key={c.id} value={c.id} className="text-black">{c.label}</option>)}</optgroup>)}</select></Row>
           {!locked && <Row label="Display name"><input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={30} placeholder="e.g. John Smith" className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none" /></Row>}
           {!locked && !guest && <Row label="Username"><input value={username} onChange={e => setUsername(e.target.value)} maxLength={20} placeholder="@username" className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none" /></Row>}
           {!guest && <Row label="Date of birth"><input type="date" value={dob} max={today} onChange={e => setDob(e.target.value)} className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none" /></Row>}

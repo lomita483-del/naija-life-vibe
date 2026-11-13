@@ -1,3 +1,4 @@
+import { myAvatarUrl, npcAvatarUrl } from "@/lib/characters";
 import { Html, OrbitControls } from "@react-three/drei";
 import { useEmote, stopEmote } from "@/lib/emote";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
@@ -240,7 +241,7 @@ function WalkerFigure({w,simple=false}:{w:Walker;simple?:boolean}){
  return <group ref={ref}>{w.hawker&&<group position={[0,1.5,.1]}><mesh castShadow><boxGeometry args={[.9,.12,.6]}/><meshStandardMaterial color="#e8e1d0"/></mesh>{[-.3,0,.3].map(x=><mesh key={x} position={[x,.2,0]}><boxGeometry args={[.22,.3,.3]}/><meshStandardMaterial color={x?"#c0392b":"#2f8f5b"}/></mesh>)}</group>}
   {simple
   ?<><mesh position={[0,.72,0]}><capsuleGeometry args={[.2,.65,4,7]}/><meshStandardMaterial color={w.top}/></mesh><mesh position={[0,1.34,0]}><sphereGeometry args={[.19,10,8]}/><meshStandardMaterial color="#754b37"/></mesh>{w.gender==="female"&&<><mesh position={[0,1.28,-.08]}><sphereGeometry args={[.2,8,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[-.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh><mesh position={[.17,1.25,0]}><capsuleGeometry args={[.05,.3,4,6]}/><meshStandardMaterial color={w.hair}/></mesh></>}</>
-   :<PlayerAvatar3D url={avatarUrlFor(w.gender)} gender={w.gender} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
+   :<PlayerAvatar3D url={npcAvatarUrl(String(w.top)+String(w.skin),w.gender)} gender={w.gender} name="" animation={walking?"walk":"idle"} speedRef={speedRef} style={{hairColor:w.hair}} skinTint={w.skin} clothes={{top:w.top,bottom:w.bottom,shoes:w.shoes}} scale={w.scale}/>}
  </group>;
 }
 function People({lite}:{lite:boolean}){
@@ -580,7 +581,7 @@ function MichaelAmbientNPCs({lite}:{lite:boolean}){
   {name:"Commuter",slug:"michael-transit-hub",gender:"female",shirt:"#467e82"},
   {name:"Shopper",slug:"michael-retail-shops",gender:"male",shirt:"#8e6849"},
  ];
- return <>{people.slice(0,lite?5:10).map((p,i)=>{const lm=getMichaelLandmark(p.slug);if(!lm)return null;const [x,z]=[lm.door[0]+(i%2?1.6:-1.6),lm.door[1]+1.2];return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={avatarUrlFor(p.gender)} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
+ return <>{people.slice(0,lite?5:10).map((p,i)=>{const lm=getMichaelLandmark(p.slug);if(!lm)return null;const [x,z]=[lm.door[0]+(i%2?1.6:-1.6),lm.door[1]+1.2];return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={npcAvatarUrl(p.name,p.gender,/officer|police|guard/i.test(p.name+p.slug)?"cop":"citizen")} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
 }
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
@@ -706,7 +707,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   <group ref={car} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
   <group ref={ownCar} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
-   <PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={flying?"jump":walking?"walk":(emote??(animation||"idle"))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style}),...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.8}/>
+   <PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={flying?"jump":walking?"walk":(emote??(animation||"idle"))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style}),...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.8}/>
   </group>
  </>;
 }
@@ -769,7 +770,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
   if(v>.25)faceAngle(g,Math.atan2(dx,dz),dt);
   const w=v>.25;if(w!==walking)setWalking(w);
  });
- return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={avatarUrlFor((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
+ return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
 }
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){

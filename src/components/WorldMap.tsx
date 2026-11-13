@@ -82,6 +82,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [cameraTarget,setCameraTarget]=useState<[number,number]>([0,0]);
   const [travelTarget,setTravelTarget]=useState<[number,number]>([0,0]);
   const [moving,setMoving]=useState(false);
+  const [,bumpChar]=useState(0);useEffect(()=>{const f=()=>bumpChar(n=>n+1);window.addEventListener("lagos-character-changed",f);return()=>window.removeEventListener("lagos-character-changed",f);},[]);
   const [interiorOpen,setInteriorOpen]=useState(false);
   const [doorNear,setDoorNear]=useState<UnitDoor|null>(null);
   const [doorPanel,setDoorPanel]=useState<UnitDoor|null>(null);

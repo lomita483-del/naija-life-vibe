@@ -1,3 +1,4 @@
+import { CHARACTERS, characterUrl, getPreferredCharacter, setPreferredCharacter } from "@/lib/characters";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
@@ -322,6 +323,7 @@ function ProfileApp({player,onPlayerUpdate}:{player:Player;onPlayerUpdate:(p:Pla
  const [hairColor,setHairColor]=useState(String(player.hair_color||"black"));
  const [shirt,setShirt]=useState(String(player.shirt_color||"white"));
  const [outfit,setOutfit]=useState(String(player.outfit_style||"casual"));
+ const [model,setModel]=useState(getPreferredCharacter());
  const [slot,setSlot]=useState(1);
  const [busy,setBusy]=useState(false);
  const [saved,setSaved]=useState<number[]>([]);
@@ -332,10 +334,11 @@ function ProfileApp({player,onPlayerUpdate}:{player:Player;onPlayerUpdate:(p:Pla
  const options=(label:string,value:string,set:(v:string)=>void,items:string[])=> <label className="block min-w-0"><span className="mb-1 block text-[10px] font-bold text-slate-500">{label}</span><select value={value} onChange={e=>set(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs">{items.map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}</select></label>;
  return <div className="space-y-3 p-3">
   <div className="overflow-hidden rounded-2xl bg-gradient-to-b from-sky-100 to-white">
-   <div className="h-52"><Canvas camera={{position:[0,1.5,4.6],fov:36}}><ambientLight intensity={2}/><directionalLight position={[3,5,4]} intensity={2}/><PlayerAvatar3D url={avatarUrlFor(gender)} name={name||"Your character"} style={{skin,hair:hairStyle,hairColor,shirt, outfit}} scale={1.15}/></Canvas></div>
+   <div className="h-52"><Canvas camera={{position:[0,1.5,4.6],fov:36}}><ambientLight intensity={2}/><directionalLight position={[3,5,4]} intensity={2}/><PlayerAvatar3D url={characterUrl(model,gender)} name={name||"Your character"} style={{skin,hair:hairStyle,hairColor,shirt, outfit}} scale={1.15}/></Canvas></div>
    <div className="px-3 pb-3 text-center"><b className="text-sm text-slate-800">Character studio</b><p className="text-[10px] text-slate-500">Preview uses your in-game 3D character model.</p></div>
   </div>
   <label className="block"><span className="mb-1 block text-[10px] font-bold text-slate-500">Display name</span><input value={name} onChange={e=>setName(e.target.value.slice(0,24))} maxLength={24} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"/></label>
+  <label className="block"><span className="mb-1 block text-[10px] font-bold text-slate-500">Character model</span><select value={model} onChange={e=>{setModel(e.target.value);setPreferredCharacter(e.target.value);}} className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs">{(["Standard","Modern","Services","Medieval"] as const).map(g=><optgroup key={g} label={g}>{CHARACTERS.filter(c=>c.group===g).map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>)}</select></label>
   <div className="grid grid-cols-2 gap-2">{options("Character",gender,setGender,["male","female"])}{options("Skin tone",skin,setSkin,["deep","dark","brown","light_brown","fair"])}{options("Hair style",hairStyle,setHairStyle,["short","fade","afro","braids","long","bun","locs"])}{options("Hair colour",hairColor,setHairColor,["black","brown","dark_brown","blonde","red","burgundy","white"])}{options("Top colour",shirt,setShirt,["white","blue","green","yellow","purple","pink","black"])}{options("Outfit",outfit,setOutfit,["casual","native","streetwear","formal","sport","traditional"])}</div>
   <div className="rounded-2xl bg-slate-100 p-3"><b className="text-xs text-slate-700">Character slots</b><div className="mt-2 flex gap-2">{[1,2,3].map(n=><button key={n} onClick={()=>setSlot(n)} className={"flex-1 rounded-xl py-2 text-xs font-black "+(slot===n?"bg-slate-900 text-white":"bg-white text-slate-600")}>Slot {n}{saved.includes(n)?" ✓":""}</button>)}</div><div className="mt-2 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void save()} className="rounded-xl bg-emerald-600 py-3 text-xs font-black text-white disabled:opacity-50">Save & apply look</button><button disabled={busy||!saved.includes(slot)} onClick={()=>void load()} className="rounded-xl bg-slate-800 py-3 text-xs font-black text-white disabled:opacity-30">Switch character</button></div><p className="mt-2 text-[9px] leading-4 text-slate-500">Switching changes your character identity and appearance while keeping your current game progress, home and money.</p></div>
  </div>;

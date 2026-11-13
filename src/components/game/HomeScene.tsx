@@ -1,3 +1,4 @@
+import { myAvatarUrl } from "@/lib/characters";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEmote, stopEmote } from "@/lib/emote";
 import { OrbitControls } from "@react-three/drei";
@@ -39,7 +40,7 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
   if(isMoving)g.rotation.y=Math.atan2(dx,dz);
   if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
  });
- return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={avatarUrlFor(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":(mode==="idle"&&emote?emote:mode)} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></group>;
+ return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":(mode==="idle"&&emote?emote:mode)} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></group>;
 }
 type CamMode="Third"|"Above"|"Inside"|"Eyes"|"Yard";
 /** Camera for the player's room. Above = high and slightly tilted over the whole room, Inside = front-on view into the room,

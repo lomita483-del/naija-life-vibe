@@ -136,9 +136,12 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  const procedural=useRef<string>("none");
  const current=useRef<THREE.AnimationAction|null>(null);
  const gltf=useGLTF(url);
- const scene=useMemo(()=>clone(gltf.scene),[gltf.scene]);
+ const imported=url.includes("/imported/"),kid=url.includes("kid=1"),only=/[?&]only=([A-Za-z0-9_]+)/.exec(url)?.[1];
+ const scene=useMemo(()=>{const c=clone(gltf.scene);if(only)c.children.forEach(ch=>{if(/Rig$/.test(ch.name)&&ch.name!==only)ch.visible=false;});return c;},[gltf.scene,only]);
+ // imported characters come in arbitrary units: normalise them to a 1.75 m person standing on the ground
+ const fit=useMemo(()=>{if(!imported)return{s:1,y:0};scene.updateMatrixWorld(true);const b=new THREE.Box3();scene.traverse(o=>{if(o.visible&&(o as THREE.Mesh).isMesh)b.expandByObject(o);});const h=b.max.y-b.min.y;if(!Number.isFinite(h)||h<=0.001)return{s:1,y:0};const k=1.75/h;return{s:k,y:-b.min.y*k};},[scene,imported]);
  const sharedClips=useSharedClips();
- const clips=useMemo(()=>[...gltf.animations,...sharedClips],[gltf.animations,sharedClips]);
+ const clips=useMemo(()=>imported?gltf.animations:[...gltf.animations,...sharedClips],[gltf.animations,sharedClips,imported]);
  // Own mixer rooted at this avatar's cloned skeleton: tracks bind by bone name inside `scene`.
  const mixer=useMemo(()=>new THREE.AnimationMixer(scene),[scene]);
  const actions=useMemo(()=>{const map:Record<string,THREE.AnimationAction>={};clips.forEach(c=>{map[c.name]=mixer.clipAction(c);});return map;},[mixer,clips]);
@@ -222,7 +225,7 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
   g.rotation.z=THREE.MathUtils.damp(g.rotation.z,rz,10,dt);
  });
 
- return <group scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><primitive object={scene}/></group>{name&&<Html position={[0,2.05,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
+ return <group scale={scale*(kid?.68:1)} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<Html position={[0,2.05,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {
