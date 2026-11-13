@@ -11,7 +11,7 @@ import { getLagosBillboards, travelHustle, getNearbyPlayers, arriveAtPlayerJob, 
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { markSpot } from "@/lib/adminTools";
-import { nearestDoor as nearestUnitDoor, unitInvite, unitLocation, type UnitDoor } from "@/lib/units";
+import { unitDoors, nearestDoor as nearestUnitDoor, unitInvite, unitLocation, type UnitDoor } from "@/lib/units";
 import { UnitPanel } from "@/components/game/UnitPanel";
 import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
 import { isLiteGraphics } from "@/lib/graphics";
@@ -229,9 +229,17 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     if(interiorOpen){if(!wasInterior.current)entryPos.current=[playerPos.x,playerPos.z];wasInterior.current=true;return;}
     if(!wasInterior.current)return;
     wasInterior.current=false;
-    const lm=getMichaelLandmark(String((interiorLocation as any)?.slug??""));
-    const p:[number,number]|null=lm?[lm.door[0],lm.door[1]]:entryPos.current;
-    if(p){playerPos.teleport=p;setTravelTarget(p);}
+    const slug=String((interiorLocation as any)?.slug??"");
+    const lm=getMichaelLandmark(slug);
+    const um=/^unit-(.+)-\d+$/.exec(slug);
+    const ud=um?unitDoors().find(d=>d.code===um[1]):null;
+    const p:[number,number]|null=lm?[lm.door[0],lm.door[1]]:ud?[ud.x,ud.z]:(interiorLocation&&cityId==="michael_city"?(locationPoint(interiorLocation) as [number,number]):null)??entryPos.current;
+    if(p){
+      const go=()=>{moveInput.fwd=0;moveInput.turn=0;playerPos.teleport=[p[0],p[1]];setTravelTarget([p[0],p[1]]);setCameraTarget([p[0],p[1]]);};
+      go();
+      // re-assert once the scene has settled so a late refresh of the player row cannot drag them elsewhere
+      const t=window.setTimeout(go,350);return()=>window.clearTimeout(t);
+    }
   },[interiorOpen]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{const r=()=>{void getMyPlayer().then(p=>{if(p)onPlayerChange(p);});};window.addEventListener("lagos-refresh-player",r);return()=>window.removeEventListener("lagos-refresh-player",r);});
   // while a work shift runs the player is inside the workplace, not standing outside it
