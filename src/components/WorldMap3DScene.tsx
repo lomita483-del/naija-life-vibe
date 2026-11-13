@@ -25,7 +25,7 @@ import { useActiveCar } from "@/lib/garage";
 import { GlbModel } from "@/components/world/GlbModel";
 import { MichaelBillboards, VolcanoFx, IslandWeather, IslandTents, MichaelTowerLights, MichaelMarketCrowd, MichaelGlbBuildings } from "@/components/world/MichaelExtras";
 import { MichaelNameSigns } from "@/components/world/MichaelNameSigns";
-import { michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
+import { signalFor, michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -310,13 +310,6 @@ function LandmarkSigns(){
 // Michael City traffic: cars drive on the right along the real road network, turn onto connecting
 // roads at junctions, keep a safe distance and stop at red lights. 4-way signals run a 28 s cycle.
 // ---------------------------------------------------------------------------------------------
-const SIGNAL_CYCLE=28;
-/** "g" | "y" | "r" for a car travelling on the given axis (ns = mostly north-south) at time t. */
-function signalFor(ns:boolean,t:number):"g"|"y"|"r"{
- const c=((t%SIGNAL_CYCLE)+SIGNAL_CYCLE)%SIGNAL_CYCLE;
- if(ns){return c<11?"g":c<13?"y":"r";}
- return c>=13&&c<24?"g":c>=24&&c<26?"y":"r";
-}
 type TRoute={pts:[number,number][];len:number[];total:number;a:number;b:number;w:number};
 function useMichaelRoadNet(){
  return useMemo(()=>{
@@ -619,7 +612,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    if(!planRef.current){
     // the ride starts where the player is standing, not at the last building door
     if(cityId==="michael_city"){
-     const plan=michaelRidePlan([lastIdle.current[0],lastIdle.current[1]],[end[0],end[1]],rideMode??"danfo");
+     const plan=michaelRidePlan([lastIdle.current[0],lastIdle.current[1]],[end[0],end[1]],rideMode??"danfo",clock.elapsedTime);
      planRef.current={plan,t0:clock.elapsedTime};
     }else{
      const from=anchorOfPoint(lastIdle.current);

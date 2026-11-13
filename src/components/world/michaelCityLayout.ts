@@ -516,6 +516,14 @@ export function michaelTripSeconds(from: [number, number], to: [number, number],
   return Math.max(7, Math.min(60, distance / speed + 5));
 }
 
+export const SIGNAL_CYCLE = 28;
+/** "g" | "y" | "r" for a car travelling on the given axis (ns = mostly north-south) at time t. */
+export function signalFor(ns: boolean, t: number): "g" | "y" | "r" {
+  const c = ((t % SIGNAL_CYCLE) + SIGNAL_CYCLE) % SIGNAL_CYCLE;
+  if (ns) return c < 11 ? "g" : c < 13 ? "y" : "r";
+  return c >= 13 && c < 24 ? "g" : c >= 24 && c < 26 ? "y" : "r";
+}
+
 // -------------------------------------------------------------------------------------------------
 // Road routing: rides and navigation follow the traced road graph
 // -------------------------------------------------------------------------------------------------
@@ -578,38 +586,117 @@ function alongRoute(r: [number, number][], d: number): { x: number; z: number; y
   }
   const p = r[r.length - 1] ?? [0, 0]; return { x: p[0], z: p[1], yaw: 0 };
 }
+
+function nodePath(a: number, b: number): [number, number][] | null {
+  const { adj, nodes } = roadGraph();
+  if (a === b) return [nodes[a]!];
+  const dist = new Map<number, number>([[a, 0]]), prev = new Map<number, { n: number; road: number; rev: boolean }>();
+  const open = new Set<number>([a]);
+  while (open.size) {
+    let u = -1, du = 1e18; for (const n of open) { const d = dist.get(n)!; if (d < du) { du = d; u = n; } }
+    open.delete(u); if (u === b) break;
+    for (const e of adj.get(u) ?? []) { const nd = du + e.len; if (nd < (dist.get(e.to) ?? 1e18)) { dist.set(e.to, nd); prev.set(e.to, { n: u, road: e.road, rev: e.rev }); open.add(e.to); } }
+  }
+  if (!prev.has(b)) return null;
+  const segs: [number, number][][] = []; let cur = b;
+  while (cur !== a) { const p = prev.get(cur)!; const pts = MC_ROADS[p.road]!.pts.map(q => [q[0], q[1]] as [number, number]); segs.push(p.rev ? pts.reverse() : pts); cur = p.n; }
+  const out: [number, number][] = []; segs.reverse().forEach(sg => sg.forEach(pt => out.push(pt)));
+  return out;
+}
+function nearestRoadVertex(p: [number, number]) {
+  let best = { r: 0, k: 0, d: 1e18 };
+  MC_ROADS.forEach((r, ri) => { if (r.kind === "pier") return; r.pts.forEach((q, k) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best.d) best = { r: ri, k, d }; }); });
+  return best;
+}
+const dedupe = (pts: [number, number][]) => pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]) > 0.01);
+/** A drivable polyline that stays on the roads from the road point nearest `from` to the road point nearest `to`. */
+export function roadOnlyRoute(from: [number, number], to: [number, number]): [number, number][] {
+  const A = nearestRoadVertex(from), B = nearestRoadVertex(to);
+  const sub = (ri: number, k0: number, k1: number): [number, number][] => { const pts = MC_ROADS[ri]!.pts.map(q => [q[0], q[1]] as [number, number]); return k0 <= k1 ? pts.slice(k0, k1 + 1) : pts.slice(k1, k0 + 1).reverse(); };
+  const ra = MC_ROADS[A.r]!, rb = MC_ROADS[B.r]!;
+  let best: [number, number][] | null = A.r === B.r ? sub(A.r, A.k, B.k) : null, bl = best ? routeLen(best) : 1e18;
+  const aOpts = [{ node: ra.a, pts: sub(A.r, A.k, 0) }, { node: ra.b, pts: sub(A.r, A.k, ra.pts.length - 1) }];
+  const bOpts = [{ node: rb.a, pts: sub(B.r, 0, B.k) }, { node: rb.b, pts: sub(B.r, rb.pts.length - 1, B.k) }];
+  for (const ao of aOpts) for (const bo of bOpts) {
+    const mid = nodePath(ao.node, bo.node); if (!mid) continue;
+    const all = dedupe([...ao.pts, ...mid, ...bo.pts]), l = routeLen(all);
+    if (l < bl) { bl = l; best = all; }
+  }
+  return best && best.length > 1 ? best : [from, to];
+}
+
+type SignalStop = { d: number; j: number; ns: boolean };
+/** Signalled junctions along a route (same junction numbering and rules as the ambient traffic and signal heads). */
+function signalStops(route: [number, number][]): SignalStop[] {
+  const js = michaelJunctions(), rb = michaelWorldPoint(808 / 15.36, 431 / 10.24), out: SignalStop[] = [];
+  let acc = 0;
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1]!, b = route[i]!, seg = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += seg;
+    const j = js.findIndex(q => Math.hypot(q.x - b[0], q.z - b[1]) < 1.5);
+    if (j < 0) continue;
+    if (Math.hypot(js[j]!.x - rb[0], (js[j]!.z - rb[1]) / 1.129) < 40) continue;
+    out.push({ d: acc, j, ns: Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]) });
+  }
+  return out;
+}
+/** Drive a route from rest with the same signal rules as the ambient cars (stop 3 m before a red / late amber). */
+function driveRoute(len: number, vmax: number, startT: number, stops: SignalStop[], brakeEnd: boolean) {
+  const dt = 0.1, ts = [0], ss = [0]; let s = 0, v = 0, t = 0;
+  while (s < len - 0.05 && t < 200) {
+    let target = vmax;
+    if (brakeEnd) target = Math.min(target, Math.sqrt(2 * 5 * Math.max(len - s, 0)) + 0.8);
+    for (const st of stops) {
+      const gap = st.d - s;
+      if (gap < 14 && gap > 0.5) { const L = signalFor(st.ns, startT + t + st.j * 5.3); if (L === "r" || (L === "y" && gap > 6)) target = Math.min(target, Math.max(0, (gap - 3.2) * 1.3)); }
+    }
+    v += Math.max(-10 * dt, Math.min(4 * dt, target - v)); v = Math.max(0, v);
+    s += v * dt; t += dt; ts.push(t); ss.push(Math.min(s, len));
+  }
+  if (s < len) { ts.push(t + 0.1); ss.push(len); }
+  const total = ts[ts.length - 1]!;
+  const at = (x: number) => { if (x <= 0) return 0; if (x >= total) return len; let lo = 0, hi = ts.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ts[m]! <= x) lo = m; else hi = m; } const u = (x - ts[lo]!) / Math.max(1e-6, ts[hi]! - ts[lo]!); return ss[lo]! + (ss[hi]! - ss[lo]!) * u; };
+  return { total, at };
+}
+
 /** Where a hailed car starts from: somewhere on the roads 30–120 m (by road) from the pick-up point. */
 function rideSpawn(from: [number, number]): [number, number][] {
   const offs: [number, number][] = [[60, 0], [-60, 0], [0, 60], [0, -60], [90, 40], [-90, -40], [40, 90], [-40, -90]];
   for (const o of offs) {
     const p: [number, number] = [from[0] + o[0], from[1] + o[1]];
     if (!michaelCanStand(p[0], p[1], 1.5)) continue;
-    const r = michaelRoute(p, from), l = routeLen(r);
+    const r = roadOnlyRoute(p, from), l = routeLen(r);
     if (l > 30 && l < 130) return r;
   }
-  return [[from[0] - 4, from[1]], from];
+  const rv = roadOnlyRoute(from, from); return rv.length > 1 ? rv : [[from[0] - 4, from[1]], from];
 }
 /**
  * A taxi ride in Michael City: the car is hailed from along the road, drives up to where the
  * player stands, the player gets in, it drives them along the roads to the destination, and
  * they get out and walk to the door. The player is never moved before the car reaches them.
  */
-export function michaelRidePlan(from: [number, number], to: [number, number], mode: string) {
-  const approach = rideSpawn(from), ride = michaelRoute(from, to);
+export function michaelRidePlan(from: [number, number], to: [number, number], mode: string, startT = 0) {
+  const approach = rideSpawn(from), ride = roadOnlyRoute(from, to);
   const la = routeLen(approach), lr = routeLen(ride);
-  const ta = Math.max(3, Math.min(14, michaelTripSeconds([0, 0], [la, 0], mode))), tb = 1.4;
-  const tc = Math.max(5, Math.min(60, michaelTripSeconds([0, 0], [lr, 0], mode))), te = 2.2;
-  const total = ta + tb + tc + te;
+  const ta0 = Math.max(3, Math.min(14, michaelTripSeconds([0, 0], [la, 0], mode))), tb = 1.4;
+  const tc0 = Math.max(5, Math.min(60, michaelTripSeconds([0, 0], [lr, 0], mode))), te = 2.2;
   const stop = Math.max(0, lr - 3.5), drop = alongRoute(ride, stop);
+  const sa = driveRoute(la, Math.max(8, Math.min(18, (la / ta0) * 1.6)), startT, signalStops(approach), true);
+  const rideStops = signalStops(ride).filter(q => q.d < stop);
+  const sr = driveRoute(stop, Math.max(9, Math.min(22, (lr / tc0) * 1.4)), startT + sa.total + tb, rideStops, true);
+  const ta = sa.total, tc = sr.total;
+  const total = ta + tb + tc + te;
+  const s0 = alongRoute(ride, 0);
   const at = (t: number): MichaelRideFrame => {
     const ease = (u: number) => u * u * (3 - 2 * u);
-    if (t < ta) { const s = alongRoute(approach, la * (1 - Math.pow(1 - Math.max(0, t / ta), 2))); return { phase: "approach", car: { x: s.x, y: 0, z: s.z, yaw: s.yaw, visible: true }, person: { x: from[0], z: from[1], yaw: s.yaw + Math.PI, visible: true, walking: false } }; }
-    const s0 = alongRoute(ride, 0);
-    if (t < ta + tb) { const u = (t - ta) / tb; return { phase: "board", car: { x: s0.x, y: 0, z: s0.z, yaw: s0.yaw, visible: true }, person: { x: from[0], z: from[1], yaw: s0.yaw, visible: u < 0.6, walking: false } }; }
-    if (t < ta + tb + tc) { const u = ease((t - ta - tb) / tc), s = alongRoute(ride, stop * u); return { phase: "ride", car: { x: s.x, y: 0, z: s.z, yaw: s.yaw, visible: true }, person: { x: s.x, z: s.z, yaw: s.yaw, visible: false, walking: false } }; }
-    const u = Math.max(0, Math.min(1, (t - ta - tb - tc) / te)), end = ride[ride.length - 1]!;
-    const x = drop.x + (end[0] - drop.x) * ease(u), z = drop.z + (end[1] - drop.z) * ease(u);
-    return { phase: u >= 1 ? "done" : "exit", car: { x: drop.x, y: 0, z: drop.z, yaw: drop.yaw, visible: true }, person: { x, z, yaw: Math.atan2(end[0] - drop.x, end[1] - drop.z), visible: u > 0.1, walking: u > 0.1 && u < 0.95 } };
+    if (t < ta) { const s = alongRoute(approach, sa.at(t)); return { phase: "approach", car: { x: s.x, y: 0, z: s.z, yaw: s.yaw, visible: true }, person: { x: from[0], z: from[1], yaw: s.yaw + Math.PI, visible: true, walking: false } }; }
+    if (t < ta + tb) {
+      const u = (t - ta) / tb, w = Math.min(1, u / 0.6), px = from[0] + (s0.x - from[0]) * w, pz = from[1] + (s0.z - from[1]) * w;
+      return { phase: "board", car: { x: s0.x, y: 0, z: s0.z, yaw: s0.yaw, visible: true }, person: { x: px, z: pz, yaw: Math.atan2(s0.x - from[0], s0.z - from[1]), visible: u < 0.6, walking: u < 0.6 } };
+    }
+    if (t < ta + tb + tc) { const s = alongRoute(ride, sr.at(t - ta - tb)); return { phase: "ride", car: { x: s.x, y: 0, z: s.z, yaw: s.yaw, visible: true }, person: { x: s.x, z: s.z, yaw: s.yaw, visible: false, walking: false } }; }
+    const u = Math.max(0, Math.min(1, (t - ta - tb - tc) / te));
+    const x = drop.x + (to[0] - drop.x) * ease(u), z = drop.z + (to[1] - drop.z) * ease(u);
+    return { phase: u >= 1 ? "done" : "exit", car: { x: drop.x, y: 0, z: drop.z, yaw: drop.yaw, visible: true }, person: { x, z, yaw: Math.atan2(to[0] - drop.x, to[1] - drop.z), visible: u > 0.1, walking: u > 0.1 && u < 0.95 } };
   };
   return { total, at };
 }
