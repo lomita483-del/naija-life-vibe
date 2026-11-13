@@ -10,7 +10,7 @@ import { PlayerAvatar3D, lookExtras, avatarUrlFor } from "@/components/game/Play
 import { FurnitureProp } from "@/components/game/FurnitureProp";
 import { FurnitureShop } from "@/components/game/FurnitureShop";
 import { useCatalog, useOwned, furnitureSell, furnitureSetStored, type Furn } from "@/lib/furniture";
-import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, clampItem, clampHome, clampHomeItem, setHomeSize, getHomeSize, placementOf, HOME_DECOR, MOVABLE_LABELS, type InteriorObjectKey, type Placements, type Rearrange } from "@/components/game/InteriorRoom";
+import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, clampItem, clampHome, clampHomeItem, innerWalls as innerWallList, setHomeSize, getHomeSize, placementOf, HOME_DECOR, MOVABLE_LABELS, type InteriorObjectKey, type Placements, type Rearrange } from "@/components/game/InteriorRoom";
 import { isWorkJob } from "@/lib/lagosHustle";
 import { Joystick, type StickValue } from "@/components/game/Joystick";
 import { joystickSize } from "@/lib/phoneApps";
@@ -44,6 +44,20 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
  });
  return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":(mode==="idle"&&emote?emote:mode)} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></group>;
 }
+type Rect={cx:number;cz:number;hx:number;hz:number};
+let HOME_RECTS:Rect[]=[];
+const PR=.32;
+const rectFree=(x:number,z:number)=>!HOME_RECTS.some(r=>Math.abs(x-r.cx)<r.hx+PR&&Math.abs(z-r.cz)<r.hz+PR);
+/** Move from -> to without passing through walls: slide along an axis, or stop at the last free point of the path. */
+const slide=(from:[number,number],to:[number,number]):[number,number]=>{
+ if(!HOME_RECTS.length||!rectFree(from[0],from[1]))return to;
+ const dx=to[0]-from[0],dz=to[1]-from[1],n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2));
+ let last:[number,number]=from;
+ for(let i=1;i<=n;i++){const p:[number,number]=[from[0]+dx*i/n,from[1]+dz*i/n];if(rectFree(p[0],p[1])){last=p;continue;}
+  if(rectFree(p[0],last[1])){last=[p[0],last[1]];continue;}if(rectFree(last[0],p[1])){last=[last[0],p[1]];continue;}break;}
+ return last;
+};
+const wallRects=(x:number,z:number,rot:number,len:number,t=.2):Rect[]=>{const q=Math.abs(Math.sin(rot))>.7;return[{cx:x,cz:z,hx:q?t/2:len/2,hz:q?len/2:t/2}];};
 type CamMode="Third"|"Above"|"Inside"|"Eyes"|"Yard";
 /** Camera for the player's room. Above = high and slightly tilted over the whole room, Inside = front-on view into the room,
  * Eyes = first person at head height, looking where you walk. */
@@ -104,7 +118,7 @@ function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickVal
   if(mode==="Third"){const hd=Math.PI+camOrbit.yaw,fx=Math.sin(hd),fz=Math.cos(hd),rx=-fz,rz=fx;x+=(fx*jy+rx*jx)/mag*sp;z+=(fz*jy+rz*jx)/mag*sp;}
   else if(mode==="Eyes"){facing.current-=jx*dt*2.2;const f=facing.current;x+=Math.sin(f)*jy*sp;z+=Math.cos(f)*jy*sp;}
   else{x+=jx/mag*sp;z+=-jy/mag*sp;}
-  const next:[number,number]=mode==="Yard"?[THREE.MathUtils.clamp(x,-20,20),THREE.MathUtils.clamp(z,-16,18)]:clampHome(x,z);
+  const next:[number,number]=mode==="Yard"?[THREE.MathUtils.clamp(x,-20,20),THREE.MathUtils.clamp(z,-16,18)]:slide(cur.current,clampHome(x,z));
   cur.current=next;since.current+=dt;
   if(since.current>.07){since.current=0;setPosition(next);}
  });
@@ -134,7 +148,7 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
 function HomeWorld({goneWalls,extras,player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing,placements,rearrange,onMoveItem}:{goneWalls:string[];extras:{pid:string;item:Furn}[];placements:Placements;rearrange:Rearrange|undefined;onMoveItem:(x:number,z:number)=>void;player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number}}){
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
-  <InteriorRoom tier={tier} layout="home" goneWalls={goneWalls} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}setPosition(clampHome(x,z));}}/>
+  <InteriorRoom tier={tier} layout="home" goneWalls={goneWalls} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}setPosition(p=>slide(p,clampHome(x,z)));}}/>
   {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,0,pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{if(rearrange){ev.stopPropagation();rearrange.onPick(e.pid);}}}><FurnitureProp item={e.item}/>{on&&<mesh position={[0,.06,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
   <RoomCamera mode={cameraMode} position={position} facing={facing}/>
@@ -167,6 +181,12 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  useEffect(()=>{try{const raw=localStorage.getItem(wallsKey);if(raw)setGoneWalls(JSON.parse(raw));}catch{}},[wallsKey]);
  const saveGone=(n:string[])=>{setGoneWalls(n);try{localStorage.setItem(wallsKey,JSON.stringify(n));}catch{}};
  const isWallId=(id:string|null)=>!!id&&(id.startsWith("iw:")||extras.find(e=>e.pid===id)?.item.category==="Walls");
+ HOME_RECTS=[
+  ...innerWallList(getHomeSize()).filter(w=>!goneWalls.includes(w.id)).flatMap(w=>{const pl=placements["iw:"+w.id]??{x:w.x,z:w.z,rot:w.rot};return wallRects(pl.x,pl.z,pl.rot,w.len);}),
+  ...extras.filter(e=>e.item.category==="Walls").flatMap(e=>{const pl=placements[e.pid];if(!pl)return[];const w=e.item.size_w;
+   if(e.item.shape!=="walldoor")return wallRects(pl.x,pl.z,pl.rot,w);
+   const side=(w-1)/2,c=Math.cos(pl.rot),sn=Math.sin(pl.rot),off=w/2-side/2;
+   return[-1,1].flatMap(k=>wallRects(pl.x+k*off*c,pl.z-k*off*sn,pl.rot,side));})];
  const layoutKey="michael-home-layout-"+player.id;
  useEffect(()=>{try{const raw=localStorage.getItem(layoutKey);if(raw)setPlacements(JSON.parse(raw));}catch{}},[layoutKey]);
  useEffect(()=>{const miss=extras.filter(e=>!placements[e.pid]);if(!miss.length)return;const n={...placements};miss.forEach((e,i)=>{const k=Object.keys(placements).filter(x=>x.startsWith("pf:")).length+i;n[e.pid]={x:-4+(k%6)*1.6,z:3.6-Math.floor(k/6)*1.6,rot:0};});setPlacements(n);try{localStorage.setItem(layoutKey,JSON.stringify(n));}catch{}},[extras.length,placements]);
@@ -195,8 +215,8 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    const step=.5;let dx=0,dz=0;
    if(["ArrowLeft","a","A"].includes(e.key))dx=-step;else if(["ArrowRight","d","D"].includes(e.key))dx=step;else if(["ArrowUp","w","W"].includes(e.key))dz=-step;else if(["ArrowDown","s","S"].includes(e.key))dz=step;else return;
    e.preventDefault();
-   if(modeRef.current==="Eyes"){facing.current-=dx*.5;const f=facing.current,fw=-dz;setPosition(([x,z])=>modeRef.current==="Yard"?[THREE.MathUtils.clamp(x+Math.sin(f)*fw,-20,20),THREE.MathUtils.clamp(z+Math.cos(f)*fw,-16,18)]:clampHome(x+Math.sin(f)*fw,z+Math.cos(f)*fw));}
-   else setPosition(([x,z])=>modeRef.current==="Yard"?[THREE.MathUtils.clamp(x+dx,-20,20),THREE.MathUtils.clamp(z+dz,-16,18)]:clampHome(x+dx,z+dz));
+   if(modeRef.current==="Eyes"){facing.current-=dx*.5;const f=facing.current,fw=-dz;setPosition(([x,z])=>modeRef.current==="Yard"?[THREE.MathUtils.clamp(x+Math.sin(f)*fw,-20,20),THREE.MathUtils.clamp(z+Math.cos(f)*fw,-16,18)]:slide([x,z],clampHome(x+Math.sin(f)*fw,z+Math.cos(f)*fw)));}
+   else setPosition(([x,z])=>modeRef.current==="Yard"?[THREE.MathUtils.clamp(x+dx,-20,20),THREE.MathUtils.clamp(z+dz,-16,18)]:slide([x,z],clampHome(x+dx,z+dz)));
    setSelected(null);
   };
   window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
