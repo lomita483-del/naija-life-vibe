@@ -129,11 +129,32 @@ export function ClubRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void
 
 /** A completely bare home: floor, four walls with a front door and ceiling lights. Players furnish it themselves. */
 function EmptyHomeShell(){
- const wall="#e6dfd2",box=(x:number,y:number,z:number,w:number,h:number,d:number,key:string,color=wall)=><mesh key={key} position={[x,y,z]} receiveShadow><boxGeometry args={[w,h,d]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>;
+ const navy="#1d2742",H=3;
+ const mk=(x:number,y:number,z:number,w:number,h:number,d:number,key:string,color=navy)=><mesh key={key} position={[x,y,z]} receiveShadow><boxGeometry args={[w,h,d]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>;
+ // wall runs: [fixed coord, from, to] with the other axis implied
+ const wallX=(x:number,z1:number,z2:number,k:string)=>mk(x,H/2,(z1+z2)/2,.2,H,z2-z1,k);
+ const wallZ=(z:number,x1:number,x2:number,k:string)=>mk((x1+x2)/2,H/2,z,x2-x1,H,.2,k);
+ const floor=(x1:number,x2:number,z1:number,z2:number,color:string,k:string)=><mesh key={k} rotation={[-Math.PI/2,0,0]} position={[(x1+x2)/2,.03,(z1+z2)/2]} raycast={()=>null}><planeGeometry args={[x2-x1,z2-z1]}/><meshStandardMaterial color={color} roughness={.8} polygonOffset polygonOffsetFactor={-2}/></mesh>;
+ const wood="#b98a58",grey="#9aa0a8",blue="#6fa3c8";
  return <group>
-  {box(0,1.5,-9.5,25,3,.25,"back")}{box(-12.5,1.5,0,.25,3,19,"left")}{box(12.5,1.5,0,.25,3,19,"right")}
-  {box(-8.25,.5,9.5,8.5,1,.25,"frontL")}{box(8.25,.5,9.5,8.5,1,.25,"frontR")}{box(0,1.1,9.45,2.2,2.2,.1,"door","#74472d")}
-  {[-7,0,7].map(x=><pointLight key={x} position={[x,2.8,0]} intensity={.5} distance={12} color="#ffe9c4"/>)}
+  {/* grounds: green circular lot with a stone-paved perimeter */}
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.06,0]} raycast={()=>null}><circleGeometry args={[30,48]}/><meshStandardMaterial color="#5f8f45" roughness={1}/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} raycast={()=>null}><planeGeometry args={[31,25]}/><meshStandardMaterial color="#8c8a84" roughness={1}/></mesh>
+  {/* room floors */}
+  {floor(-12.5,-3,-9.5,-1,wood,"fA")}{floor(3,12.5,-9.5,-1,wood,"fB")}{floor(-3,3,-9.5,-1,grey,"fHall")}
+  {floor(-12.5,3,-1,9.5,grey,"fLiving")}{floor(3,7,-1,9.5,wood,"fC")}{floor(7,12.5,-1,4,blue,"fBath")}{floor(7,12.5,4,9.5,grey,"fStore")}
+  {/* outer walls (front has a door gap) */}
+  {wallZ(-9.5,-12.5,12.5,"back")}{wallX(-12.5,-9.5,9.5,"left")}{wallX(12.5,-9.5,9.5,"right")}
+  {wallZ(9.5,-12.5,-1.2,"frontL")}{wallZ(9.5,1.2,12.5,"frontR")}{mk(0,2.7,9.5,2.4,.6,.2,"lintel")}
+  {/* inner walls with door gaps */}
+  {wallX(-3,-9.5,-5,"a1")}{wallX(-3,-3.5,-1,"a2")}{wallX(3,-9.5,-5,"b1")}{wallX(3,-3.5,-1,"b2")}
+  {wallZ(-1,-12.5,-8,"h1")}{wallZ(-1,-6.5,-1,"h2")}{wallZ(-1,1,6.5,"h3")}{wallZ(-1,8,12.5,"h4")}
+  {wallX(3,-1,2,"c1")}{wallX(3,3.5,9.5,"c2")}
+  {wallX(7,-1,0,"d1")}{wallX(7,1.5,6,"d2")}{wallX(7,7.5,9.5,"d3")}{wallZ(4,7,12.5,"e1")}
+  {/* staircase and lift in the hall */}
+  {[0,1,2,3,4,5].map(i=>mk(-2.2,.2+i*.2,-8.8+i*1.05,2.2,.4+i*.4,1.05,"step"+i,"#8a6a4a"))}
+  {mk(1.9,1.2,-8.3,1.8,2.4,2,"lift","#5a6270")}{mk(1.9,1.1,-7.28,1.2,2.1,.06,"liftDoor","#aeb6c2")}
+  {[-8,0,8].flatMap(x=>[-6,3].map(z=><pointLight key={x+":"+z} position={[x,2.7,z]} intensity={.45} distance={11} color="#ffe9c4"/>))}
  </group>;
 }
 function BungalowShell({tier,onFloorClick}:{tier:number;onFloorClick?:(x:number,z:number)=>void}){
