@@ -96,7 +96,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
         </div>
         <span className="mt-auto pb-5 text-xs font-semibold text-white/80">Tap to unlock</span>
       </button>:<>
-        {app===null&&<div className="relative z-20 flex flex-1 flex-col px-5 pt-6">
+        {app===null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pt-6 [-webkit-overflow-scrolling:touch]" style={{touchAction:"pan-y"}}>
           <div className="mb-4 rounded-[1.6rem] border border-white/25 bg-white/25 p-3 shadow-xl">
             <button type="button" onClick={()=>setApp("profile")} className="flex w-full items-center gap-3 text-left">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-700 text-white shadow-lg ring-1 ring-white/30"><UserRoundCog size={29}/></span>
@@ -110,7 +110,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
               <span className="text-[10.5px] font-medium text-white drop-shadow">{a.label}</span>
             </button>)}
           </div>
-          <div className="mt-auto mb-5 flex justify-around rounded-[2rem] bg-black/25 p-3">
+          <div className="mb-5 mt-6 flex shrink-0 justify-around rounded-[2rem] bg-black/25 p-3">
             {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg "+a.grad}>{a.icon}</button>;})}
           </div>
         </div>}
@@ -334,7 +334,7 @@ function ProfileApp({player,onPlayerUpdate}:{player:Player;onPlayerUpdate:(p:Pla
  const options=(label:string,value:string,set:(v:string)=>void,items:string[])=> <label className="block min-w-0"><span className="mb-1 block text-[10px] font-bold text-slate-500">{label}</span><select value={value} onChange={e=>set(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs">{items.map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}</select></label>;
  return <div className="space-y-3 p-3">
   <div className="overflow-hidden rounded-2xl bg-gradient-to-b from-sky-100 to-white">
-   <div className="h-52"><Canvas camera={{position:[0,1.2,4.6],fov:36}} onCreated={({camera})=>camera.lookAt(0,.95,0)}><ambientLight intensity={2}/><directionalLight position={[3,5,4]} intensity={2}/><PlayerAvatar3D url={characterUrl(model,gender)} name={name||"Your character"} style={{skin,hair:hairStyle,hairColor,shirt, outfit}} scale={1.15}/></Canvas></div>
+   <div className="h-64"><Canvas camera={{position:[0,1.0,5.6],fov:36}} onCreated={({camera})=>camera.lookAt(0,.9,0)}><ambientLight intensity={2}/><directionalLight position={[3,5,4]} intensity={2}/><PlayerAvatar3D url={characterUrl(model,gender)} name={name||"Your character"} style={{skin,hair:hairStyle,hairColor,shirt, outfit}} scale={1}/></Canvas></div>
    <div className="px-3 pb-3 text-center"><b className="text-sm text-slate-800">Character studio</b><p className="text-[10px] text-slate-500">Preview uses your in-game 3D character model.</p></div>
   </div>
   <label className="block"><span className="mb-1 block text-[10px] font-bold text-slate-500">Display name</span><input value={name} onChange={e=>setName(e.target.value.slice(0,24))} maxLength={24} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"/></label>

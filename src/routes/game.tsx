@@ -133,7 +133,7 @@ function Game(){
    const p=await getMyPlayer();if(p)setPlayer(p);
    setJobStatus(await getPlayerJobStatus());
    toast.success(early?"Shift closed early":"Workday complete",{description:"You earned "+formatNaira(result.payout)+(early?" for "+Math.floor(result.seconds_worked/60)+" minutes of work.":" full pay.")+(result.cross_city_return?" Your employer shuttle is taking you back to "+(result.return_terminal_name||"your home city")+".":" Your ride is taking you home.")});
-   window.setTimeout(()=>{void(async()=>{try{await returnHome();const homePlayer=await getMyPlayer();if(homePlayer)setPlayer(homePlayer);}catch(e){toast.error(e instanceof Error?e.message:"Your local ride home could not be completed.");}finally{setJobCommute(v=>v==="to-home"?null:v);setHomeSceneOpen(true);}})();},7000);
+   setJobCommute(null);
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to close your shift.");}
   finally{setJobEndBusy(false);}
  };

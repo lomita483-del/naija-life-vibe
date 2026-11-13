@@ -157,7 +157,10 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
 
  // Hair / eyebrows / beard are tinted. The body texture can be multiplied by a skin tint. Eyes keep their textures.
  useEffect(()=>{
-  if(imported)return; // imported characters keep their own textures (tinting turned them black)
+  if(imported){ // keep own textures; FBX-converted PBR (metal 0.4, no env map) renders black, so make it matte
+   scene.traverse(o=>{const m=o as THREE.Mesh;if(!m.isMesh||!m.material)return;(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{const q=x as THREE.MeshStandardMaterial;if(q.isMeshStandardMaterial){q.metalness=0;q.roughness=.9;q.envMapIntensity=0;q.needsUpdate=true;}});});
+   return;
+  }
   scene.traverse(o=>{
    const mesh=o as THREE.Mesh;if(!mesh.isMesh||!mesh.material)return;
    const mats=(Array.isArray(mesh.material)?mesh.material:[mesh.material]).map(m=>{

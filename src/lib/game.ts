@@ -326,4 +326,4 @@ export async function loadCharacterSlot(slot:number){
  if(error)throw error;return data;
 }
 
-export async function returnHome(){const{data,error}=await (supabase.rpc as any)("lagos_return_home");if(error)throw error;return data as {location_id:string;location_name:string};}
+export async function returnHome(){const{data,error}=await (supabase.rpc as any)("lagos_return_home");if(error){if(/closed for now|only city open/i.test(error.message||""))return null as unknown as {location_id:string;location_name:string};throw error;}return data as {location_id:string;location_name:string};}

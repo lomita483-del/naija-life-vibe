@@ -37,6 +37,7 @@ export function npcAvatarUrl(seed: string, gender?: string | null, role: "citize
   if (role === "cop") return characterUrl("cop", gender);
   const h = hash(seed) % 100, female = ["female", "woman"].includes(String(gender ?? "").toLowerCase());
   if (h < 8) return characterUrl("kid", gender);
+  if (female) return characterUrl(h < 60 ? "office_female" : "lowpoly_female", gender);
   if (h < 22) return characterUrl(female ? "office_female" : "casual_male", gender);
   if (h < 32) return characterUrl(female ? "lowpoly_female" : "lowpoly_male", gender);
   if (h < 38) return characterUrl("psx", gender);
