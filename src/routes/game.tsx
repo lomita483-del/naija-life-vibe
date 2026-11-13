@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefcaseBusiness, Home } from "lucide-react";
+import { workLock } from "@/lib/workLock";
 import { JobShiftOverlay } from "@/components/game/JobShiftOverlay";
 import { toast } from "sonner";
 import { achievementsList } from "@/lib/phoneApps";
@@ -103,14 +104,21 @@ function Game(){
   void check();const t=window.setInterval(()=>void check(),15000);
   return()=>{alive=false;window.clearInterval(t);};
  },[player?.id,jobPromptDismissed]);
+ useEffect(()=>{workLock.on=!!jobShift;return()=>{workLock.on=false;};},[jobShift]);
+ // the cab has dropped us at the workplace: start the shift and walk into the building
+ useEffect(()=>{
+  const arrived=(e:Event)=>{const loc=(e as CustomEvent).detail?.locationId;void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working"){setJobShift({jobTitle:status.job?.title??"Work shift",startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});window.dispatchEvent(new CustomEvent("lagos-open-interior",{detail:{locationId:loc}}));}}).catch(()=>{});};
+  window.addEventListener("lagos-job-arrived",arrived);return()=>window.removeEventListener("lagos-job-arrived",arrived);
+ },[]);
  const startDailyJob=async()=>{
   try{
    const s=await startPlayerJobShift();
    setJobShift(null);
+   // leave whatever interior we are in, then the cab comes to the door
+   window.dispatchEvent(new CustomEvent("lagos-close-interior"));
    setJobPrompt(false);setPhoneOpen(false);setHomeSceneOpen(false);setJobCommute(null);
    const p=await getMyPlayer();if(p)setPlayer(p);
-   window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:s.workplace_location_id,mode:"job"}})),1200);
-   window.setTimeout(()=>{void getPlayerJobStatus().then(status=>{setJobStatus(status);if(status.shift?.status==="working"){setJobShift({jobTitle:status.job?.title??s.job_title,startedAt:status.shift.started_at,scheduledEndAt:status.shift.scheduled_end_at,sceneCount:status.shift.scene_count??0});window.dispatchEvent(new CustomEvent("lagos-open-interior"));}}).catch(()=>{});},11000);
+   window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:s.workplace_location_id,mode:"job"}})),1500);
    toast.success("Your ride is here",{description:(s.cross_city_commute?"Your employer shuttle is taking you across to ":"Your driver is taking you to ")+(s.workplace_name||"your workplace")+". Your 30-minute shift begins when you arrive."});
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to start today's shift.");}
  };
@@ -230,7 +238,7 @@ function Game(){
   {!mapOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
   {!mapOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>setHomeSceneOpen(true)} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}
-  <BottomNav tab={tab==="world"?"":tab} onHome={()=>setHomeSceneOpen(true)} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>
+  <BottomNav tab={tab==="world"?"":tab} onHome={()=>{if(workLock.on){toast.info("You are on shift. End your shift first.");return;}setHomeSceneOpen(true);}} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>
 
   {panelOpen&&<div className="fixed inset-x-2 bottom-[84px] top-[60px] z-[85] overflow-y-auto rounded-[1.5rem] border border-white/10 bg-[#080a0c]/95 shadow-2xl backdrop-blur-xl">
    <div className="sticky top-0 z-10 flex gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080a0c]/95 p-2">{PANEL_TABS.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={"shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black "+(tab===id?"bg-emerald-400 text-black":"bg-white/10")}>{label}</button>)}<button onClick={()=>setTab("world")} className="ml-auto shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-black">✕</button></div>
