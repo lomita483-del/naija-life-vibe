@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Thumb } from "@/components/game/FurnitureShop";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { adminItemAdd, adminItemDelete, adminItemMove, useCatalog, type BItem } from "@/lib/furniture";
@@ -43,7 +44,7 @@ export function AdminArrangePanel({ slug, position, items, setItems, reload, sel
     </div>}
     {adding && <div className="fixed inset-0 z-[280] flex items-end justify-center bg-black/60 p-3" onClick={() => setAdding(false)}><div className="max-h-[70vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[#13190f] p-3 text-white" onClick={e => e.stopPropagation()}>
       <b className="text-sm text-amber-200">Add to this building</b>
-      <div className="mt-2 grid grid-cols-3 gap-2">{cat.map(c => <button key={c.id} onClick={() => void add(c.id)} className="rounded-xl bg-white/5 p-2 text-center"><div className="text-xl">{c.icon}</div><div className="text-[10px] font-bold">{c.name}</div></button>)}</div>
+      <div className="mt-2 grid grid-cols-3 gap-2">{cat.map(c => <button key={c.id} onClick={() => void add(c.id)} className="rounded-xl bg-white/5 p-2 text-center"><Thumb item={c}/><div className="mt-1 text-[10px] font-bold leading-3">{c.name}</div><div className="text-[9px] text-white/50">{c.size_w.toFixed(1)}×{c.size_d.toFixed(1)} m</div></button>)}</div>
     </div></div>}
   </>, document.body);
 }
