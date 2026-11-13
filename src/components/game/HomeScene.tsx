@@ -79,7 +79,7 @@ function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number
   camera.position.set(x,1.65,z);camera.lookAt(x+Math.sin(f)*4,1.45,z+Math.cos(f)*4);
  });
  if(mode==="Eyes"||mode==="Third")return null;
- return <OrbitControls ref={ctl} enablePan={false} enableZoom minDistance={mode==="Yard"?18:mode==="Above"?10:7} maxDistance={mode==="Yard"?38:mode==="Above"?30:22} minPolarAngle={mode==="Above"||mode==="Yard"?.05:.35} maxPolarAngle={mode==="Above"||mode==="Yard"?1.1:1.45}/>;
+ return <OrbitControls ref={ctl} enablePan={false} enableZoom minDistance={mode==="Yard"?18:mode==="Above"?6:5} maxDistance={mode==="Yard"?38:mode==="Above"?80:34} minPolarAngle={mode==="Above"||mode==="Yard"?.05:.35} maxPolarAngle={mode==="Above"||mode==="Yard"?1.1:1.45}/>;
 }
 
 /** Moves the character from the joystick: relative to the camera in third person, otherwise to the screen. */
