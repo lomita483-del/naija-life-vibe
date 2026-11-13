@@ -3,7 +3,7 @@
 import { chunkAt, box, cyl, hex, shade, type RGB } from "./geo";
 import { rnd } from "./geom";
 import {
-  ISLANDS, ISLAND_TRAILS, estateD, estateHeight, LAVA_R, islandD, islandHeight, islandSlope, flatness, distToTrails, shoreLoop, type Island, type Pt,
+  ISLANDS, ISLAND_TRAILS, estateD, estateHeight, COMPOUNDS, compoundD, compoundHeight, LAVA_R, islandD, islandHeight, islandSlope, flatness, distToTrails, shoreLoop, type Island, type Pt,
 } from "./islands";
 
 const mix = (a: RGB, b: RGB, t: number): RGB => { const k = Math.max(0, Math.min(1, t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
@@ -168,7 +168,26 @@ function estateLand() {
     const g = chunkAt(cx, cz); g.tri(A, B, C, col); g.tri(A, C, D, col);
   }
 }
+/** Reclaimed land for the University and Government House: only cells outside the city grid (the grid draws the rest). */
+function compoundLand() {
+  const step = 3;
+  for (const c of COMPOUNDS) {
+    const L = c.land, C = c.causeway, x0 = Math.min(L.x0, C.x0) - 6, x1 = Math.max(L.x1, C.x1) + 6, z0 = Math.min(L.z0, C.z0) - 6, z1 = Math.max(L.z1, C.z1) + 6;
+    for (let x = Math.floor(x0 / step) * step; x < x1; x += step) for (let z = Math.floor(z0 / step) * step; z < z1; z += step) {
+      const cx = x + step / 2, cz = z + step / 2;
+      if (Math.abs(cx) < 228 && Math.abs(cz) < 259) continue;
+      const d = compoundD(cx, cz);
+      if (d > 3.5) continue;
+      const h = (a: number, b: number) => compoundHeight(a, b);
+      const A = [x, h(x, z), z], B = [x, h(x, z + step), z + step], Cc = [x + step, h(x + step, z + step), z + step], D = [x + step, h(x + step, z), z];
+      const sand = d > -3 && d < 1.8;
+      const col = sand ? hex(rnd("cs" + x + z) < .5 ? "#e2cf9e" : "#dcc795") : hex(rnd("cg" + Math.floor(x / 15) + "," + Math.floor(z / 15)) < .5 ? "#69a24c" : "#72a851");
+      const g = chunkAt(cx, cz); g.tri(A, B, Cc, col); g.tri(A, Cc, D, col);
+    }
+  }
+}
 export function buildIslands() {
   estateLand();
+  compoundLand();
   for (const i of ISLANDS) { heightfield(i); forest(i); features(i); }
 }

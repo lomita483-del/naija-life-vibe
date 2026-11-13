@@ -8,7 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
-import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
+import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
@@ -53,6 +53,7 @@ export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; poi
 const MC_SLOTS: Record<string, McSlot> = {
   ...MC_SLOTS_BASE,
   ...ISLAND_SLOTS,
+  ...COMPOUND_SLOTS,
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
@@ -118,11 +119,14 @@ const HH_NODES: [number, number][] = [
   // Residential Area street (N0+10..)
   [-134.7, 186], [-60, 186], [-60, 205],
   [-374, -37],
+  // University gate + drive end, Government gate + drive end
+  [-296, 205], [-372, 205], [-134.7, 326], [-134.7, 392],
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES];
 const N0 = MC_NODES_REF.length;
 const IN0 = N0 + HH_NODES.length;
+const [CUG, CUI, CGG, CGI] = [N0 + 14, N0 + 15, N0 + 16, N0 + 17];
 const [EN1, EN2, ES1, ES2, ESE, EE1, RN0, RSE, RSS, ENE] = [N0 + 4, N0 + 5, N0 + 6, N0 + 7, N0 + 8, N0 + 9, N0 + 10, N0 + 11, N0 + 12, N0 + 13];
 type RawRoad = [number, number, McRoad["kind"], number, [number, number][]];
 const HH_ROADS: McRoad[] = ([
@@ -145,6 +149,11 @@ const HH_ROADS: McRoad[] = ([
   [ES1, ES2, "street", 6.4, [[-441.8, 37], [-399.4, 37]]],
   [EN1, ES1, "street", 6.4, [[-441.8, -37], [-441.8, 37]]],
   [EN2, ES2, "street", 6.4, [[-399.4, -37], [-399.4, 37]]],
+  // University (west causeway, gate, 76 m drive) and Government House (south causeway, gate, drive)
+  [N0 + 1, CUG, "arterial", 8, [[-203, 205], [-250, 205], [-296, 205]]],
+  [CUG, CUI, "street", 6.4, [[-296, 205], [-372, 205]]],
+  [N0 + 3, CGG, "arterial", 8, [[-134.7, 239], [-134.7, 285], [-134.7, 326]]],
+  [CGG, CGI, "street", 6.4, [[-134.7, 326], [-134.7, 392]]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
 const OLD_REMOVED = new Set([101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
@@ -196,7 +205,7 @@ export function michaelGrid(): Uint8Array {
     const i = r * MC_GRID.cols + c;
     if (d < -4) { if (out[i] !== 3) out[i] = 1; } else if (d < 1.5 && out[i] === 0) out[i] = 2;
     // Estates (flat rectangle over the old winding west strip) and the new Residential Area patch
-    for (const P of [{ x0: -207, x1: -104, z0: -46, z1: 46, r: 8 }, { x0: -131, x1: -56, z0: 164, z1: 208, r: 6 }, ESTATE_CAUSEWAY]) {
+    for (const P of [{ x0: -207, x1: -104, z0: -46, z1: 46, r: 8 }, { x0: -131, x1: -56, z0: 164, z1: 208, r: 6 }, ESTATE_CAUSEWAY, ...COMPOUND_STAMPS]) {
       const px = Math.abs(wx - (P.x0 + P.x1) / 2) - ((P.x1 - P.x0) / 2 - P.r), pz = Math.abs(wz - (P.z0 + P.z1) / 2) - ((P.z1 - P.z0) / 2 - P.r);
       const dd = Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - P.r;
       if (dd < -2) { if (out[i] !== 3) out[i] = 1; } else if (dd < 1.5 && out[i] === 0) out[i] = 2;
@@ -209,7 +218,7 @@ export function michaelGrid(): Uint8Array {
 export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
-  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || estateTerrain(x, z);
+  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z);
   return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
@@ -261,6 +270,10 @@ const META: Record<string, Meta> = {
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
   "michael-estate-visitors-n": M("Estate Visitor Parking (North)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
+  "michael-uni-visitors-n": M("University Visitor Parking (North)", "University District", "car", "recreation", "carpark", 2, 36, 20),
+  "michael-uni-visitors-s": M("University Visitor Parking (South)", "University District", "car", "recreation", "carpark", 2, 36, 20),
+  "michael-gov-visitors-w": M("Government Visitor Parking (West)", "Civic District", "car", "recreation", "carpark", 2, 36, 20),
+  "michael-gov-visitors-e": M("Government Visitor Parking (East)", "Civic District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-estate-visitors-s": M("Estate Visitor Parking (South)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-central-carpark": M("Central Car Park", "Entertainment District", "car", "recreation", "carpark", 2, 40, 22),
   "michael-mountain-carpark": M("Summit Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
@@ -459,6 +472,7 @@ export function michaelSolids(): [number, number, number, number][] {
   for (const h of michaelStarterHomes()) out.push([h.x, h.z, 3.9, 3.9]);
   for (const h of michaelEstateHomes()) out.push([h.x, h.z, 4.3, 4.3]);
   for (const w of estateWalls()) out.push(w);
+  for (const w of compoundWalls()) out.push(w);
   for (const b of michaelBlockBuildings()) { const s = Math.abs(Math.sin(b.yaw)), c = Math.abs(Math.cos(b.yaw)); out.push([b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2]); }
   return out;
 }

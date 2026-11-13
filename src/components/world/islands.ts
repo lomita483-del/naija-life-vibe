@@ -181,3 +181,55 @@ export function estateWalls(): [number, number, number, number][] {
     [F.x1 - 6, F.gateZ - F.gateW / 2 - 2.6, 2.2, 1.7],                      // guard house
   ];
 }
+
+// -------------------------------------------------------------------------------------------------
+// Walled campuses on their own reclaimed land: the University (south-west) and Government House (south)
+// -------------------------------------------------------------------------------------------------
+export type Compound = {
+  id: "uni" | "gov";
+  fence: { x0: number; x1: number; z0: number; z1: number };
+  gate: { side: "E" | "N"; at: number; w: number };
+  land: { x0: number; x1: number; z0: number; z1: number; r: number };
+  causeway: { x0: number; x1: number; z0: number; z1: number; r: number };
+};
+export const COMPOUNDS: Compound[] = [
+  { id: "uni", fence: { x0: -486, x1: -296, z0: 150, z1: 332 }, gate: { side: "E", at: 205, w: 16 }, land: { x0: -498, x1: -284, z0: 138, z1: 344, r: 14 }, causeway: { x0: -300, x1: -198, z0: 190, z1: 220, r: 6 } },
+  { id: "gov", fence: { x0: -226, x1: -44, z0: 326, z1: 446 }, gate: { side: "N", at: -134.7, w: 16 }, land: { x0: -238, x1: -32, z0: 314, z1: 458, r: 14 }, causeway: { x0: -150, x1: -119, z0: 232, z1: 330, r: 6 } },
+];
+/** Rounded rectangles that must be stamped into the city grid where they overlap it. */
+export const COMPOUND_STAMPS = COMPOUNDS.flatMap(c => [c.land, c.causeway]);
+export function compoundD(x: number, z: number) {
+  let m = 1e9;
+  for (const c of COMPOUNDS) m = Math.min(m, rrSdf(x, z, c.land.x0, c.land.x1, c.land.z0, c.land.z1, c.land.r), rrSdf(x, z, c.causeway.x0, c.causeway.x1, c.causeway.z0, c.causeway.z1, c.causeway.r));
+  return m;
+}
+export function compoundTerrain(x: number, z: number): number {
+  if (x < -505 || x > -20 || z < 125 || z > 470) return 0;
+  const d = compoundD(x, z);
+  return d < -2 ? 1 : d < 1.5 ? 2 : 0;
+}
+export function compoundHeight(x: number, z: number) {
+  const d = compoundD(x, z);
+  return d < -2 ? 0 : -1.3 * smooth((d + 2) / 4.5);
+}
+/** Perimeter wall boxes [cx, cz, halfW, halfD] with the gate gap. */
+export function compoundWalls(): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [], t = .25;
+  for (const c of COMPOUNDS) {
+    const F = c.fence, g0 = c.gate.at - c.gate.w / 2, g1 = c.gate.at + c.gate.w / 2, mx = (F.x0 + F.x1) / 2, mz = (F.z0 + F.z1) / 2;
+    if (c.gate.side === "E") {
+      out.push([mx, F.z0, (F.x1 - F.x0) / 2, t], [mx, F.z1, (F.x1 - F.x0) / 2, t], [F.x0, mz, t, (F.z1 - F.z0) / 2], [F.x1, (F.z0 + g0) / 2, t, (g0 - F.z0) / 2], [F.x1, (g1 + F.z1) / 2, t, (F.z1 - g1) / 2], [F.x1 - 6, g0 - 2.6, 2.2, 1.7]);
+    } else {
+      out.push([mx, F.z1, (F.x1 - F.x0) / 2, t], [F.x0, mz, t, (F.z1 - F.z0) / 2], [F.x1, mz, t, (F.z1 - F.z0) / 2], [(F.x0 + g0) / 2, F.z0, (g0 - F.x0) / 2, t], [(g1 + F.x1) / 2, F.z0, (F.x1 - g1) / 2, t], [g0 - 2.6, F.z0 + 6, 1.7, 2.2]);
+    }
+  }
+  return out;
+}
+export const COMPOUND_SLOTS = {
+  "michael-university": { parcel: -1, cx: -410, cz: 205, w: 70, d: 80, side: "E" as const },
+  "michael-government": { parcel: -1, cx: -134.7, cz: 405, w: 70, d: 60, side: "N" as const },
+  "michael-uni-visitors-n": { parcel: -1, cx: -340, cz: 170, w: 40, d: 26, side: "S" as const },
+  "michael-uni-visitors-s": { parcel: -1, cx: -340, cz: 240, w: 40, d: 26, side: "N" as const },
+  "michael-gov-visitors-w": { parcel: -1, cx: -175, cz: 352, w: 40, d: 26, side: "E" as const },
+  "michael-gov-visitors-e": { parcel: -1, cx: -94, cz: 352, w: 40, d: 26, side: "W" as const },
+};

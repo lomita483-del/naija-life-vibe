@@ -1,7 +1,7 @@
 // MICHAEL CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
-import { ESTATE_FENCE, ESTATE_DX } from "./islands";
+import { ESTATE_FENCE, ESTATE_DX, COMPOUNDS, type Compound } from "./islands";
 import {
   beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE,
   type Chunk,
@@ -823,6 +823,43 @@ function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [
   for (const u of [a0, a1, ...gs.flat()]) { if (horiz) f.box(u, fixed, .3, 1.25, .3, "#c9c4b6", 0); else f.box(fixed, u, .3, 1.05, .3, "#c9c4b6", 0); }
 }
 /** Gated compound: perimeter wall, guarded gate with a barrier, lawn, palm-lined entrance drive and lamps. */
+
+/** Walled campus (University / Government House): lawn, perimeter wall, gate with guard house, lit drive, palms. */
+function walledCompound(c: Compound) {
+  const F = c.fence, G = c.gate, g0 = G.at - G.w / 2, g1 = G.at + G.w / 2, E = G.side === "E";
+  const WALL = hex("#e6dfcd"), CAP = hex("#bdb5a2"), PIL = hex("#cfc7b3"), IRON = hex("#2b2f33");
+  slab((F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2, F.x1 - F.x0 - 1, F.z1 - F.z0 - 1, 0, GROUND + .012, c.id === "uni" ? "#6fa352" : "#78a85a");
+  const run = (ax: number, az: number, bx: number, bz: number) => {
+    const horiz = Math.abs(bz - az) < .01, len = horiz ? bx - ax : bz - az, cx = (ax + bx) / 2, cz = (az + bz) / 2;
+    if (Math.abs(len) < .5) return;
+    if (horiz) { box(cx, 0, cz, len, 2.9, .4, 0, WALL, CAP); box(cx, 2.9, cz, len, .55, .08, 0, IRON); }
+    else { box(cx, 0, cz, .4, 2.9, len, 0, WALL, CAP); box(cx, 2.9, cz, .08, .55, len, 0, IRON); }
+    const n = Math.max(1, Math.round(Math.abs(len) / 6));
+    for (let i = 0; i <= n; i++) { const px = horiz ? ax + (bx - ax) * i / n : ax, pz = horiz ? az : az + (bz - az) * i / n; box(px, 0, pz, .7, 3.5, .7, 0, PIL, CAP); box(px, 3.5, pz, .9, .16, .9, 0, CAP); }
+  };
+  if (E) { run(F.x0, F.z0, F.x1, F.z0); run(F.x0, F.z1, F.x1, F.z1); run(F.x0, F.z0, F.x0, F.z1); run(F.x1, F.z0, F.x1, g0); run(F.x1, g1, F.x1, F.z1); }
+  else { run(F.x0, F.z1, F.x1, F.z1); run(F.x0, F.z0, F.x0, F.z1); run(F.x1, F.z0, F.x1, F.z1); run(F.x0, F.z0, g0, F.z0); run(g1, F.z0, F.x1, F.z0); }
+  // (u = metres inside the gate along the drive, v = sideways from the gate centre)
+  const W = (u: number, v: number): [number, number] => E ? [F.x1 - u, G.at + v] : [G.at + v, F.z0 + u];
+  const b = (u: number, v: number, y0: number, lu: number, h: number, lv: number, col: ReturnType<typeof hex>, top?: ReturnType<typeof hex>) => { const [x, z] = W(u, v); box(x, y0, z, E ? lu : lv, h, E ? lv : lu, 0, col, top); };
+  for (const sv of [-1, 1]) { b(0, sv * G.w / 2, 0, 1.5, 5, 1.5, hex("#d7cfba"), CAP); b(0, sv * G.w / 2, 5, 1.9, .3, 1.9, CAP); const [x, z] = W(0, sv * G.w / 2); cyl(x, 5.3, z, .22, .22, .9, 8, hex("#fff2c2")); }
+  b(0, 0, 4.3, .7, 1.1, G.w, hex(c.id === "uni" ? "#1f2f4a" : "#1f3a2c"), hex("#274a38"));
+  b(.42, 0, 4.55, .08, .6, G.w * .55, hex("#e8d9a0"));
+  for (const sg of [-1, 1]) { b(2.2, sg * (G.w / 2 - .6), 0, 4, 2.4, .12, IRON); b(2.2, sg * (G.w / 2 - .6), 2.4, 4, .12, .14, hex("#8a6d2f")); }
+  b(6, -G.w / 2 - 2.6, 0, 4.4, 3, 3.4, hex("#d9d2bd"), hex("#3f4a52")); b(6, -G.w / 2 - 2.6, 3, 5.2, .3, 4.2, hex("#3f4a52"));
+  b(8, 3.4, 0, .45, 1.1, .45, hex("#c0392b")); b(8, 3.4, 1.1, .12, 3.6, .12, hex("#f2f2f2"));
+  for (let u = 10; u < 76; u += 14) for (const sv of [-1, 1]) {
+    b(u, sv * 7.4, 0, .16, 5.2, .16, hex("#8f959a")); b(u, sv * 7.4, 5.2, .9, .18, .4, hex("#fff2c2"));
+    const [px, pz] = W(u + 7, sv * 10.5); palm(px, pz, 1.2, c.id + u + sv);
+  }
+  // scattered palms on the lawn, clear of roads and plots
+  for (let k = 0; k < 70; k++) {
+    const x = F.x0 + 8 + rnd(c.id + "x" + k) * (F.x1 - F.x0 - 16), z = F.z0 + 8 + rnd(c.id + "z" + k) * (F.z1 - F.z0 - 16);
+    if (!clearOfRoads(x, z, 7)) continue;
+    if (MICHAEL_LANDMARKS.some(l => Math.abs(x - l.cx) < Math.max(l.slotW, l.slotD) / 2 + 8 && Math.abs(z - l.cz) < Math.max(l.slotW, l.slotD) / 2 + 8)) continue;
+    palm(x, z, .9 + rnd(c.id + "s" + k) * .5, c.id + "pp" + k);
+  }
+}
 function estateCompound(f: Fr) {
   const F = ESTATE_FENCE, g0 = F.gateZ - F.gateW / 2, g1 = F.gateZ + F.gateW / 2;
   const WALL = hex("#e6dfcd"), CAP = hex("#bdb5a2"), PIL = hex("#cfc7b3"), IRON = hex("#2b2f33");
@@ -1051,6 +1088,7 @@ export function buildMichaelCityGeo(): MichaelChunk[] {
   greenBelts();
   for (const l of MICHAEL_LANDMARKS) building(l);
   buildIslands();
+  for (const c of COMPOUNDS) walledCompound(c);
   fillers();
   TREE_RULES.rb = null; TREE_RULES.keep = 1; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
   cache = collectChunks();
