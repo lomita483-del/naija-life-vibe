@@ -1,3 +1,4 @@
+import { cityOfLocation } from "@/lib/city";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Bus, CarFront, MapPin, Navigation, Search, X } from "lucide-react";
 import type { Location } from "@/lib/game";
@@ -117,7 +118,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
   const pins=useMemo(()=>locations.map(l=>({l,p:locationPoint(l) as [number,number]})),[locations]);
   const live=useRef({pins,currentId,selectedId});
   live.current={pins,currentId,selectedId};
-  const cityId=String(locations.find(l=>String(l.id)===String(currentId))?.city_id??locations[0]?.city_id??"oasis");
+  const cityId=cityOfLocation(locations.find(l=>String(l.id)===String(currentId)));
   const[view,setView]=useState<View>({cx:0,cz:0,scale:1.6});
   const viewRef=useRef(view);viewRef.current=view;
 

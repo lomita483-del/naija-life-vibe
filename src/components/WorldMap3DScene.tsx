@@ -1,3 +1,4 @@
+import { cityOfLocation } from "@/lib/city";
 import { myAvatarUrl, npcAvatarUrl } from "@/lib/characters";
 import { Html, OrbitControls } from "@react-three/drei";
 import { useEmote, stopEmote } from "@/lib/emote";
@@ -767,7 +768,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
- const current=locations.find(l=>l.id===player.location_id),cityId=String(current?.city_id??"oasis"),cityLocations=locations.filter(l=>String(l.city_id??"oasis")===cityId),start:Vec=current?locationPoint(current):[30,30];
+ const current=locations.find(l=>l.id===player.location_id),cityId=cityOfLocation(current),cityLocations=locations.filter(l=>String(l.city_id??"oasis")===cityId),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
  // real Nigeria time (WAT): refresh the sky every 20 seconds

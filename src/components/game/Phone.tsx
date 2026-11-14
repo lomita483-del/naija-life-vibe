@@ -1,3 +1,4 @@
+import { cityOfLocation } from "@/lib/city";
 import { EconomyApp } from "@/components/game/EconomyApp";
 import { CHARACTERS, characterUrl, getPreferredCharacter, setPreferredCharacter } from "@/lib/characters";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -269,7 +270,7 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
 }
 
 function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null;locations:Location[];onShowOnMap:(id:string)=>void;onBooked:(player:Player)=>void}){
- const city=String(here?.city_id??"oasis");
+ const city=cityOfLocation(here);
  const supported=city==="oasis"||city==="michael_city";
  const destination=city==="oasis"?"michael_city":"oasis";
  const destinationName=destination==="michael_city"?"MICHAEL CITY":"OASIS CITY";

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { fixFurnitureColors } from "@/lib/furnColors";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /** Renders a small picture of a furniture GLB once (shared offscreen renderer), cached by url. */
@@ -17,7 +18,7 @@ function render(url: string): Promise<string | null> {
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2));
     const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(3, 5, 4); scene.add(d);
-    const obj = g.scene;
+    const obj = g.scene; fixFurnitureColors(obj, url);
     obj.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { const q = x as THREE.MeshStandardMaterial; if (q.isMeshStandardMaterial) { q.metalness = Math.min(q.metalness, .2); q.roughness = Math.max(q.roughness, .7); } }); });
     scene.add(obj);
     const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());

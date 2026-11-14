@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { fixFurnitureColors } from "@/lib/furnColors";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 export type GlbFit = { x?: number; y?: number; z?: number; max?: number };
@@ -13,6 +14,7 @@ export function GlbModel({ url, fit, yaw = 0, flip = false, shadows = true, zStr
   const gltf = useGLTF(url);
   const { scene, k, off } = useMemo(() => {
     const s = clone(gltf.scene) as THREE.Object3D;
+    fixFurnitureColors(s, url);
     s.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(s), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     if (hideTop) { const cut = box.min.y + size.y * 0.72; s.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && new THREE.Box3().setFromObject(m).min.y > cut) m.visible = false; }); }

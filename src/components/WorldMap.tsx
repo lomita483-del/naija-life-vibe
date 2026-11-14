@@ -1,3 +1,4 @@
+import { cityOfLocation } from "@/lib/city";
 import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
@@ -111,16 +112,16 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
   useEffect(()=>{if(!player.location_id)return;let alive=true;const load=()=>void getNearbyPlayers(player.location_id).then(rows=>{if(alive)setNearby(rows);}).catch(()=>{if(alive)setNearby([]);});load();const timer=window.setInterval(load,15000);const channel=supabase.channel("lagos-scene:"+player.location_id,{config:{presence:{key:String(player.id)}}});channel.on("presence",{event:"sync"},()=>{const state=channel.presenceState() as Record<string,any[]>;const keys=Object.keys(state);setNearby(old=>old.map(p=>{const row=state[String(p.user_id)]?.[0];return {...p,online:keys.includes(String(p.user_id))||p.online,...(row?{map_x:Number(row.x??50),map_y:Number(row.y??50),gender:row.gender,skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style}:{})};}));});scenePresenceRef.current=channel;void channel.subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({user_id:player.id,location_id:player.location_id,x:player.map_x??50,y:player.map_y??50,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});});return()=>{alive=false;scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};},[player.id,player.location_id]);
 
-  useEffect(()=>{if(!scenePresenceRef.current)return;const activeCity=String(locations.find(l=>l.id===player.location_id)?.city_id??"oasis");const [mx,my]=activeCity==="michael_city"?michaelMapPoint(travelTarget[0],travelTarget[1]):[50+travelTarget[0]/4.1,50+travelTarget[1]/3.5];void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,locations]);
+  useEffect(()=>{if(!scenePresenceRef.current)return;const activeCity=cityOfLocation(locations.find(l=>l.id===player.location_id));const [mx,my]=activeCity==="michael_city"?michaelMapPoint(travelTarget[0],travelTarget[1]):[50+travelTarget[0]/4.1,50+travelTarget[1]/3.5];void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,locations]);
 
   const current=locations.find((l)=>l.id===player.location_id) ?? null;
-  const cityId=String(current?.city_id??"oasis");
+  const cityId=cityOfLocation(current);
   const cityLocations=useMemo(()=>locations.filter(l=>String(l.city_id??"oasis")===cityId),[locations,cityId]);
   const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[cityLocations]);
   useEffect(()=>{
     const timer=window.setInterval(()=>{
       if(!scenePresenceRef.current)return;
-      const activeCity=String(locations.find(l=>l.id===player.location_id)?.city_id??"oasis");
+      const activeCity=cityOfLocation(locations.find(l=>l.id===player.location_id));
       const [mx,my]=activeCity==="michael_city"?michaelMapPoint(playerPos.x,playerPos.z):[50+playerPos.x/4.1,50+playerPos.z/3.5];
       void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,updated_at:new Date().toISOString()});
     },1000);

@@ -1,3 +1,4 @@
+import { cityOfLocation } from "@/lib/city";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote, Building2, Bus, Compass, Crosshair, Home, Landmark, MapPin,
@@ -78,7 +79,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
   // The fallback renderer must follow the same active-city rule as the 3D scene.
   // Previously it always painted /map-base.webp (Oasis City) and showed every city's pins.
   const currentLocation = locations.find((location) => String(location.id) === String(player.location_id)) ?? null;
-  const cityId = String(currentLocation?.city_id ?? "oasis");
+  const cityId = cityOfLocation(currentLocation);
   const cityLocations = useMemo(
     () => locations.filter((location) => String(location.city_id ?? "oasis") === cityId),
     [locations, cityId],
