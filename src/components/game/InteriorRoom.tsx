@@ -39,7 +39,7 @@ const WALL_T=.2;
 const segsOf=(axis:"x"|"z",fixed:number,from:number,to:number,gaps:[number,number][],key:string,s:number):WallSeg[]=>{
  const f=fixed*s,a0=from*s-WALL_T/2,b0=to*s+WALL_T/2,out:WallSeg[]=[];let cur=a0;
  const g=gaps.map(([x,y])=>[x*s,y*s] as [number,number]).sort((p,q)=>p[0]-q[0]);
- const seg=(u:number,v:number,i:number)=>{if(v-u<.05)return;const m=(u+v)/2;out.push(axis==="z"?{id:key+i,x:f,z:m,rot:Math.PI/2,len:v-u}:{id:key+i,x:m,z:f,rot:0,len:v-u});};
+ const seg=(u:number,v:number,i:number)=>{if(v-u<.05)return;const n=Math.max(1,Math.round(v-u)),l=(v-u)/n;for(let c=0;c<n;c++){const m=u+l*(c+.5);out.push(axis==="z"?{id:key+i+"_"+c,x:f,z:m,rot:Math.PI/2,len:l}:{id:key+i+"_"+c,x:m,z:f,rot:0,len:l});}};
  g.forEach(([u,v],i)=>{seg(cur,u,i);cur=v;});seg(cur,b0,99);
  return out;
 };
