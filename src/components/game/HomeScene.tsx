@@ -40,13 +40,15 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
   g.position.z=THREE.MathUtils.damp(g.position.z,position[1],7,dt);
   speedRef.current=Math.hypot(dx,dz)*7;
   const isMoving=Math.hypot(dx,dz)>.15;
-  if(isMoving)g.rotation.y=Math.atan2(dx,dz);
+  const steering=performance.now()-HOME_FACE.t<250;
+  if(steering||isMoving){const tgt=steering?HOME_FACE.yaw:Math.atan2(dx,dz);const dd=((tgt-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}
   if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
  });
  return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":(mode==="idle"&&emote?emote:mode)} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></group>;
 }
 type Rect={cx:number;cz:number;hx:number;hz:number};
 let HOME_RECTS:Rect[]=[];
+const TABLE_TOPPERS_R=["Electronics","Decor","Lighting","Equipment"];
 const PR=.32;
 const rectFree=(x:number,z:number)=>!HOME_RECTS.some(r=>Math.abs(x-r.cx)<r.hx+PR&&Math.abs(z-r.cz)<r.hz+PR);
 /** Move from -> to without passing through walls: slide along an axis, or stop at the last free point of the path. */
@@ -60,6 +62,8 @@ const slide=(from:[number,number],to:[number,number]):[number,number]=>{
 };
 /** Waypoints the player is currently walking along (tap-to-walk). Cleared by the joystick. */
 let HOME_PATH:[number,number][]=[];
+/** Direction the player is steering (set by the joystick/keys), so the avatar faces where it is going. */
+const HOME_FACE={yaw:0,t:0};
 const findPath=(from:[number,number],to:[number,number]):[number,number][]=>{
  const N=getHomeSize(),h=N/2-.4,S=.25,W=Math.ceil((2*h)/S)+1;
  const cell=(v:number)=>Math.max(0,Math.min(W-1,Math.round((v+h)/S))),pos=(i:number)=>-h+i*S;
@@ -90,6 +94,7 @@ function HomePathMover({position,setPosition}:{position:[number,number];setPosit
   dt=Math.min(dt,.05);
   if(!HOME_PATH.length){cur.current=position;since.current=0;return;}
   const[tx,tz]=HOME_PATH[0];let[x,z]=cur.current;const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz),step=2.1*dt;
+  if(d>1e-4){HOME_FACE.yaw=Math.atan2(dx,dz);HOME_FACE.t=performance.now();}
   if(d<=step){x=tx;z=tz;HOME_PATH.shift();}else{x+=dx/d*step;z+=dz/d*step;}
   cur.current=[x,z];since.current+=dt;
   if(since.current>.05||!HOME_PATH.length){since.current=0;setPosition([x,z]);}
@@ -159,6 +164,7 @@ function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickVal
   else if(mode==="Eyes"){facing.current-=jx*dt*2.2;const f=facing.current;x+=Math.sin(f)*jy*sp;z+=Math.cos(f)*jy*sp;}
   else{x+=jx/mag*sp;z+=-jy/mag*sp;}
   const next:[number,number]=mode==="Yard"?[THREE.MathUtils.clamp(x,-20,20),THREE.MathUtils.clamp(z,-16,18)]:slide(cur.current,clampHome(x,z));
+  if(Math.hypot(next[0]-cur.current[0],next[1]-cur.current[1])>1e-4){HOME_FACE.yaw=Math.atan2(next[0]-cur.current[0],next[1]-cur.current[1]);HOME_FACE.t=performance.now();}
   cur.current=next;since.current+=dt;
   if(since.current>.07){since.current=0;setPosition(next);}
  });
@@ -189,7 +195,7 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
   <InteriorRoom tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
-  {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><FurnitureProp item={e.item}/>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
+  {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
   <RoomCamera mode={cameraMode} position={position} facing={facing}/>
  </>;
@@ -238,7 +244,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    if(e.item.shape!=="walldoor")return wallRects(pl.x,pl.z,pl.rot,w);
    const side=(w-1)/2,c=Math.cos(pl.rot),sn=Math.sin(pl.rot),off=w/2-side/2;
    return[-1,1].flatMap(k=>wallRects(pl.x+k*off*c,pl.z-k*off*sn,pl.rot,side));}),
-  ...extras.filter(e=>!e.pid.startsWith("cart:")&&e.item.category!=="Walls"&&mountOf(e.item)==="floor"&&!/rug|carpet|mat\b|curtain/.test(e.item.id)&&Math.min(e.item.size_w,e.item.size_d)>=.3&&(e.item.size_h??1)>=.3).map(e=>{const pl=placements[e.pid];if(!pl)return null;const c=Math.abs(Math.cos(pl.rot)),sn=Math.abs(Math.sin(pl.rot)),w=e.item.size_w*.8,d=e.item.size_d*.8;return{cx:pl.x,cz:pl.z,hx:(w*c+d*sn)/2,hz:(w*sn+d*c)/2};}).filter((r):r is Rect=>!!r)];
+  ...extras.filter(e=>!e.pid.startsWith("cart:")&&e.item.category!=="Walls"&&mountOf(e.item)==="floor"&&!/rug|carpet|mat\b|curtain/.test(e.item.id)&&!(TABLE_TOPPERS_R.includes(e.item.category)&&hostTopOf(e.pid)>0)&&Math.min(e.item.size_w,e.item.size_d)>=.3&&(e.item.size_h??1)>=.3).map(e=>{const pl=placements[e.pid];if(!pl)return null;const c=Math.abs(Math.cos(pl.rot)),sn=Math.abs(Math.sin(pl.rot)),w=e.item.size_w*.8,d=e.item.size_d*.8;return{cx:pl.x,cz:pl.z,hx:(w*c+d*sn)/2,hz:(w*sn+d*c)/2};}).filter((r):r is Rect=>!!r)];
  const layoutKey="michael-home-layout-"+player.id;
  useEffect(()=>{try{const raw=localStorage.getItem(layoutKey);if(raw)setPlacements(JSON.parse(raw));}catch{}},[layoutKey]);
  useEffect(()=>{const miss=extras.filter(e=>!placements[e.pid]);if(!miss.length)return;const n={...placements};miss.forEach((e,i)=>{const k=Object.keys(placements).filter(x=>x.startsWith("pf:")||x.startsWith("cart:")).length+i;const base={x:-4+(k%6)*1.6,z:3.6-Math.floor(k/6)*1.6,rot:0};n[e.pid]=mountOf(e.item)==="wall"?snapToWall(base.x,base.z,e.item):base;});setPlacements(n);try{localStorage.setItem(layoutKey,JSON.stringify(n));}catch{}},[extras.length,placements]);
@@ -253,13 +259,28 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   const sg=(x-w.x)>=0?1:-1;return{x:w.x+sg*off,z:THREE.MathUtils.clamp(z,w.z-half,w.z+half),rot:sg>0?Math.PI/2:-Math.PI/2};};
  const moveItem=(id:string,fn:(p:{x:number;z:number;rot:number})=>{x:number;z:number;rot:number})=>{const cur=placementOf(placements,id),n=fn(cur),it=extras.find(e=>e.pid===id)?.item;
   if(it&&mountOf(it)==="wall"){const sn=snapToWall(n.x,n.z,it);savePlacements({...placements,[id]:sn});return;}
-  const[x,z]=clampHomeItem(n.x,n.z);savePlacements({...placements,[id]:{x,z,rot:n.rot}});};
+  const[x,z]=clampHomeItem(n.x,n.z);
+  if(isWallId(id)){const len=id.startsWith("iw:")?(innerWallList(getHomeSize()).find(w=>"iw:"+w.id===id)?.len??1):(it?.size_w??1);const sn=snapWallEnds(id,x,z,n.rot,len);savePlacements({...placements,[id]:{x:sn.x,z:sn.z,rot:n.rot}});return;}
+  savePlacements({...placements,[id]:{x,z,rot:n.rot}});};
+ /** Pull a wall piece so its ends meet the ends of neighbouring walls exactly (no gaps). */
+ const snapWallEnds=(id:string,x:number,z:number,rot:number,len:number)=>{
+  const ends=(w:{x:number;z:number;rot:number;len:number}):[number,number][]=>{const hz=Math.abs(Math.sin(w.rot))<.7;return hz?[[w.x-w.len/2,w.z],[w.x+w.len/2,w.z]]:[[w.x,w.z-w.len/2],[w.x,w.z+w.len/2]];};
+  const others=[...wallLines(),...extras.filter(e=>e.item.category==="Walls"&&e.pid!==id&&!e.pid.startsWith("cart:")||(e.item.category==="Walls"&&e.pid.startsWith("cart:")&&e.pid!==id)).map(e=>{const q=placements[e.pid];return q?{x:q.x,z:q.z,rot:q.rot,len:e.item.size_w}:null;}).filter((q):q is {x:number;z:number;rot:number;len:number}=>!!q)];
+  const self=ends({x,z,rot,len});let best:[number,number]|null=null,bd=.15;
+  for(const o of others){if(Math.abs(o.x-x)<1e-6&&Math.abs(o.z-z)<1e-6&&Math.abs(o.len-len)<1e-6)continue;for(const oe of ends(o))for(const se of self){const d=Math.hypot(oe[0]-se[0],oe[1]-se[1]);if(d<bd&&d>1e-6){bd=d;best=[oe[0]-se[0],oe[1]-se[1]];}}}
+  return best?{x:x+best[0],z:z+best[1]}:{x,z};};
  /** Height of an item's base: on the wall, on the ceiling, or on top of a table / counter below it. */
- const elevOf=(pid:string)=>{const e=extras.find(x=>x.pid===pid);if(!e)return 0;const m=mountOf(e.item);if(m==="floor")return 0;if(m!=="surface")return baseY(e.item,m);
-  const pl=placements[pid];if(!pl)return 0;let top=0;
-  for(const h of extras){if(h.pid===pid||!isHost(h.item))continue;const hp=placements[h.pid];if(!hp)continue;const dx=pl.x-hp.x,dz=pl.z-hp.z,c=Math.cos(hp.rot),sn=Math.sin(hp.rot),lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(Math.abs(lx)<=h.item.size_w/2&&Math.abs(lz)<=h.item.size_d/2)top=Math.max(top,h.item.size_h);}
-  return baseY(e.item,"surface",top);};
- const nudge=(dx:number,dz:number)=>{if(!picked)return;const st=isWallId(picked)?1:.2;moveItem(picked,p=>({...p,x:p.x+Math.sign(dx)*st,z:p.z+Math.sign(dz)*st}));};
+ function hostTopOf(pid:string):number{const e=extras.find(x=>x.pid===pid);const pl=placements[pid];if(!e||!pl)return 0;let top=0;
+  for(const h of extras){if(h.pid===pid||!(isHost(h.item)||h.item.category==="Tables"))continue;const hp=placements[h.pid];if(!hp)continue;
+   if(mountOf(e.item)!=="surface"&&(e.item.size_w>h.item.size_w+.05||e.item.size_d>h.item.size_d+.05))continue;
+   const dx=pl.x-hp.x,dz=pl.z-hp.z,c=Math.cos(hp.rot),sn=Math.sin(hp.rot),lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(Math.abs(lx)<=h.item.size_w/2&&Math.abs(lz)<=h.item.size_d/2)top=Math.max(top,h.item.size_h);}
+  return top;}
+ const TABLE_TOPPERS=["Electronics","Decor","Lighting","Equipment"];
+ /** Height of an item's base: on the wall, on the ceiling, or on top of any table / counter below it. */
+ const elevOf=(pid:string)=>{const e=extras.find(x=>x.pid===pid);if(!e)return 0;const m=mountOf(e.item);
+  if(m==="floor"){if(!TABLE_TOPPERS.includes(e.item.category)||(e.item.size_h??1)>1)return 0;return hostTopOf(pid);}
+  if(m!=="surface")return baseY(e.item,m);return baseY(e.item,"surface",hostTopOf(pid));};
+ const nudge=(dx:number,dz:number)=>{if(!picked)return;const st=.2;moveItem(picked,p=>({...p,x:p.x+Math.sign(dx)*st,z:p.z+Math.sign(dz)*st}));};
  const turn=(a:number)=>{if(picked)moveItem(picked,p=>({...p,rot:p.rot+(isWallId(picked)?Math.sign(a)*Math.PI/2:a)}));};
  const resetItem=()=>{if(!picked)return;const n={...placements};delete n[picked];savePlacements(n);};
  const resetAll=()=>{savePlacements({});saveGone([]);};

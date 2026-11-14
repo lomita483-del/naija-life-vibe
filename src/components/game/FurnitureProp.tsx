@@ -6,9 +6,9 @@ const M = ({ p, a, c, r = .7 }: { p: [number, number, number]; a: [number, numbe
 const dark = (c: string) => { const n = parseInt(c.replace("#", ""), 16); const f = (v: number) => Math.max(0, Math.round(v * .7)); return "#" + [f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)].map(v => v.toString(16).padStart(2, "0")).join(""); };
 
 /** Draws a catalog item from simple shapes (or its GLB when the item has a model_url). Origin = floor centre. */
-export function FurnitureProp({ item }: { item: Furn }) {
+export function FurnitureProp({ item, paint }: { item: Furn; paint?: string | null }) {
   if (item.model_url) return <Suspense fallback={null}><GlbModel url={item.model_url} fit={{ max: Math.max(item.size_d, item.size_w) }} shadows /></Suspense>;
-  const { size_w: w, size_d: d, size_h: h, color: c } = item, k = dark(c);
+  const { size_w: w, size_d: d, size_h: h } = item, c = item.category === "Walls" && paint ? paint : item.color, k = dark(c);
   switch (item.shape) {
     case "sofa": return <group><M p={[0, h * .25, 0]} a={[w, h * .5, d]} c={c} /><M p={[0, h * .65, -d * .4]} a={[w, h * .6, d * .22]} c={k} /><M p={[-w / 2 + .12, h * .45, 0]} a={[.24, h * .6, d]} c={k} /><M p={[w / 2 - .12, h * .45, 0]} a={[.24, h * .6, d]} c={k} /></group>;
     case "wall": return <M p={[0, h / 2, 0]} a={[w, h, d]} c={c} r={.9} />;

@@ -30,7 +30,7 @@ export function baseY(it: ItemLike, mount: Mount, hostTop = 0): number {
 export type HomeAction = { key: string; label: string; icon: string; kind: "server" | "local" | "work"; action?: string; duration: number; emote?: string };
 const SIT: HomeAction = { key: "sit", label: "Sit down", icon: "🪑", kind: "local", duration: 20, emote: "UAL_Sitting_Idle_Loop" };
 const TV: HomeAction = { key: "tv", label: "Watch TV", icon: "📺", kind: "server", action: "watch_tv", duration: 10 };
-const GAMES: HomeAction = { key: "games", label: "Play video games", icon: "🎮", kind: "server", action: "watch_tv", duration: 10, emote: "UAL_Sitting_Idle_Loop" };
+const GAMES: HomeAction = { key: "games", label: "Play video games", icon: "🎮", kind: "server", action: "play_games", duration: 12, emote: "UAL_Sitting_Idle_Loop" };
 const WORK: HomeAction = { key: "work", label: "Work from home", icon: "💼", kind: "work", duration: 0 };
 export function actionsFor(it: ItemLike): HomeAction[] {
   const id = it.id, n = it.name.toLowerCase(), out: HomeAction[] = [];
@@ -40,8 +40,8 @@ export function actionsFor(it: ItemLike): HomeAction[] {
   if (has(/tv|screen|monitor/) && !has(/stand/)) out.push(TV);
   if (has(/console|gaming/) && !out.includes(GAMES)) out.push(GAMES);
   if (has(/desk|laptop|_pc|desktop|computer|keyboard|monitor/) && !has(/mouse/)) out.push(WORK);
-  if (has(/speaker/)) out.push({ key: "dance", label: "Dance", icon: "💃", kind: "local", duration: 20, emote: "UAL_Dance_Loop" });
-  if (has(/rug|carpet/)) out.push({ key: "workout", label: "Work out", icon: "🏋️", kind: "local", duration: 20, emote: "UAL_Jog_Fwd_Loop" });
+  if (has(/speaker/)) out.push({ key: "dance", label: "Dance", icon: "💃", kind: "server", action: "dance", duration: 15, emote: "UAL_Dance_Loop" });
+  if (has(/rug|carpet|treadmill|dumbbell|weight|gym|yoga|bench_press/)) out.push({ key: "workout", label: "Work out", icon: "🏋️", kind: "server", action: "workout", duration: 20, emote: "UAL_Jog_Fwd_Loop" });
   if (has(/shower|bath/) && !has(/towel/)) out.push({ key: "bath", label: "Take a bath", icon: "🚿", kind: "server", action: "bath", duration: 12 });
   if (has(/toilet/) && !has(/roll/)) out.push({ key: "wc", label: "Use the toilet", icon: "🚽", kind: "server", action: "restroom", duration: 5 });
   if (has(/fridge|oven|stove|microwave|kettle|toaster|cupboard|counter/)) out.push({ key: "eat", label: "Eat a meal", icon: "🍲", kind: "server", action: "eat_amala", duration: 8 });
