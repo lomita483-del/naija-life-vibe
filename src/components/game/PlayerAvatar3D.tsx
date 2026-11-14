@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { FPS, getRetargetRig, loadUal, skeletonBones, type UalSource } from "@/lib/retarget";
 
 export const DEFAULT_PLAYER_GLB="/models/characters/player.glb";
 export const FEMALE_PLAYER_GLB="/models/characters/player_female.glb";
@@ -146,6 +147,14 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  const mixer=useMemo(()=>new THREE.AnimationMixer(scene),[scene]);
  const actions=useMemo(()=>{const map:Record<string,THREE.AnimationAction>={};clips.forEach(c=>{map[c.name]=mixer.clipAction(c);});return map;},[mixer,clips]);
  const names=useMemo(()=>clips.map(c=>c.name),[clips]);
+ // Imported rigs have no clips of their own: the shared UAL clips are retargeted onto their skeleton.
+ const[ual,setUal]=useState<UalSource|null>(null);
+ useEffect(()=>{if(!imported)return;let alive=true;void loadUal().then(u=>{if(alive)setUal(u);});return()=>{alive=false;};},[imported]);
+ const rigBones=useMemo(()=>imported?skeletonBones(scene):[],[scene,imported]);
+ const ret=useMemo(()=>imported&&ual&&rigBones.length?getRetargetRig(url+"|"+(only??""),rigBones,ual):null,[imported,ual,rigBones,url,only]);
+ const retName=(a:string)=>a.startsWith("UAL_")?a.slice(4):UAL_PREF[a];
+ const imp=useRef<{name:string;t:number;from:Float32Array|null;last:Float32Array|null;blend:number}>({name:"",t:0,from:null,last:null,blend:1});
+ const tq0=useMemo(()=>new THREE.Quaternion(),[]),tq1=useMemo(()=>new THREE.Quaternion(),[]),tq2=useMemo(()=>new THREE.Quaternion(),[]);
  const headBone=useMemo(()=>{let b:THREE.Object3D|null=null;scene.traverse(o=>{if(!b&&(o as THREE.Bone).isBone&&/^(mixamorig:?)?head$/i.test(o.name))b=o;});return b as THREE.Object3D|null;},[scene]);
  const targets=useMemo(()=>({hair:new THREE.Color(colorNames[style.hairColor??"black"]??"#171513"),hairStyle:style.hair??"short"}),[style.hairColor,style.hair]);
 
@@ -193,15 +202,38 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  useEffect(()=>{
   const{exact,key}=keyFor(animation);
   // No clip for this state (for example "sleep"): keep the idle clip and add a gentle procedural pose.
-  procedural.current=exact?"none":animation;
+  const rn=retName(animation);
+  procedural.current=exact||(ret&&rn&&ret.clip(rn))?"none":animation;
   curKey.current=null;current.current=null;
   play(key);
   return()=>{current.current?.fadeOut(.2);curKey.current=null;};
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[actions,names,animation]);
+ },[actions,names,animation,ret]);
 
  useFrame(({clock},dt)=>{
   mixer.update(dt);
+  if(ret){
+   const v=speedRef?.current??0;let nm=retName(animation)??"Idle_Loop";const follow=animation==="walk"&&!!speedRef;
+   if(follow)nm=v>5.2?"Sprint_Loop":v>3.1?"Jog_Fwd_Loop":"Walk_Loop";
+   const clip=ret.clip(nm)??ret.clip("Idle_Loop");
+   if(clip){
+    const st=imp.current,nb=ret.idx.length;
+    if(st.name!==nm){st.from=st.last?st.last.slice():null;st.blend=0;st.name=nm;st.t=0;}
+    const base=nm==="Sprint_Loop"?6.2:nm==="Jog_Fwd_Loop"?3.6:WALK_BASE_SPEED;
+    st.t=(st.t+dt*(follow?THREE.MathUtils.clamp(v/base,.5,2.2):timeScale))%clip.dur;
+    const fp=st.t*FPS,i0=Math.floor(fp)%clip.frames,i1=(i0+1)%clip.frames,a=fp-Math.floor(fp);
+    if(!st.last||st.last.length!==nb*4)st.last=new Float32Array(nb*4);
+    for(let k=0;k<nb;k++){
+     const o0=(i0*nb+k)*4,o1=(i1*nb+k)*4;
+     tq0.set(clip.q[o0]!,clip.q[o0+1]!,clip.q[o0+2]!,clip.q[o0+3]!);tq1.set(clip.q[o1]!,clip.q[o1+1]!,clip.q[o1+2]!,clip.q[o1+3]!);tq0.slerp(tq1,a);
+     if(st.from&&st.blend<1){tq2.set(st.from[k*4]!,st.from[k*4+1]!,st.from[k*4+2]!,st.from[k*4+3]!);tq2.slerp(tq0,st.blend);tq0.copy(tq2);}
+     st.last[k*4]=tq0.x;st.last[k*4+1]=tq0.y;st.last[k*4+2]=tq0.z;st.last[k*4+3]=tq0.w;
+     const b=rigBones[ret.idx[k]!];if(b)b.quaternion.copy(tq0);
+    }
+    if(ret.hipsSlot>=0){const hb=rigBones[ret.idx[ret.hipsSlot]!];if(hb){const h0=i0*3,h1=i1*3;hb.position.set(clip.hp[h0]!+(clip.hp[h1]!-clip.hp[h0]!)*a,clip.hp[h0+1]!+(clip.hp[h1+1]!-clip.hp[h0+1]!)*a,clip.hp[h0+2]!+(clip.hp[h1+2]!-clip.hp[h0+2]!)*a);}}
+    st.blend=Math.min(1,st.blend+dt/.22);
+   }
+  }
   if(headBone){const f=FACES[style.face??"oval"]??[1,1,1] as [number,number,number];headBone.scale.set(f[0],f[1],f[2]);}
   let action=current.current;
   if(action){
