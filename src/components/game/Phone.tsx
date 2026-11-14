@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
 import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
 import { GovernmentApp, PoliticsApp, SocialApp, BetsApp } from "@/components/game/CivicApps2";
+import { rp } from "@/lib/civic";
 import { AdminWallet } from "@/components/game/AdminWallet";
 import { MobileBank } from "@/components/game/MobileBank";
 import { fetchMarks, markSpot, teleportTo, useGameAdmin, type MapMark } from "@/lib/adminTools";
@@ -21,7 +22,7 @@ import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy";
+type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -45,6 +46,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"services",label:"City Services",icon:<IdCard size={26}/>,grad:"from-teal-600 to-emerald-700"},
   {id:"courts",label:"Courts",icon:<Scale size={26}/>,grad:"from-stone-600 to-amber-700"},
   {id:"gov",label:"Government",icon:<GovIcon size={26}/>,grad:"from-green-700 to-slate-800"},
+  {id:"office",label:"My Office",icon:<ShieldCheck size={26}/>,grad:"from-amber-600 to-red-800"},
   {id:"economy",label:"Economy & Tax",icon:<Banknote size={26}/>,grad:"from-emerald-600 to-teal-800"},
   {id:"politics",label:"Politics & Vote",icon:<Vote size={26}/>,grad:"from-blue-600 to-green-600"},
   {id:"social",label:"Love & Social",icon:<Heart size={26}/>,grad:"from-pink-500 to-fuchsia-600"},
@@ -65,6 +67,8 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
 }){
   const now=useClock();
   const isAdm=useGameAdmin();
+  const [isOfficial,setIsOfficial]=useState(false);
+  useEffect(()=>{let live=true;void rp<any>("gov_overview").then(g=>{if(live)setIsOfficial(((g?.my_offices??[]) as string[]).length>0);}).catch(()=>{});return()=>{live=false;};},[]);
   const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}};
   const[locked,setLocked]=useState(true);
   const[app,setApp]=useState<AppId|null>(null);
@@ -108,7 +112,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             </button>
           </div>
           <div className="grid grid-cols-4 gap-x-3 gap-y-5">
-            {APPS.filter(a=>a.id!=="profile"&&(a.id!=="admin"||isAdm)).map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
+            {APPS.filter(a=>a.id!=="profile"&&(a.id!=="admin"||isAdm)&&(a.id!=="office"||isOfficial||isAdm)).map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
               <span className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 "+a.grad}>{a.icon}</span>
               <span className="text-[10.5px] font-medium text-white drop-shadow">{a.label}</span>
             </button>)}
@@ -139,6 +143,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="courts"&&<CourtsApp/>}
             {app==="services"&&<CityServicesApp/>}
             {app==="gov"&&<GovernmentApp/>}
+            {app==="office"&&<GovernmentApp startTab="power"/>}
             {app==="politics"&&<PoliticsApp/>}
             {app==="economy"&&<EconomyApp/>}
             {app==="social"&&<SocialApp/>}

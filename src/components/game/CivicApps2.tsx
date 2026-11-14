@@ -7,9 +7,9 @@ const ago = (d: string) => { const m = Math.max(0, Math.round((Date.now() - new 
 const left = (d: string) => { const s = Math.max(0, Math.round((new Date(d).getTime() - Date.now()) / 1000)); return Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s"; };
 
 /* ------------------------------------------------------------- GOVERNMENT */
-export function GovernmentApp() {
+export function GovernmentApp({ startTab = "gov" }: { startTab?: string }) {
   const { data: g, act, busy } = useRp<any>("gov_overview", undefined, 10000);
-  const [tab, setTab] = useState("gov");
+  const [tab, setTab] = useState(startTab);
   if (!g) return <p className="p-6 text-center text-xs text-black/50">Loading…</p>;
   const mine: string[] = g.my_offices ?? [];
   const isPres = mine.includes("president") || g.is_admin;
@@ -83,7 +83,11 @@ function Units() {
 function Elections() {
   const { data: e, act, busy } = useRp<any>("election_list", undefined, 5000);
   if (!e) return <p className="p-6 text-center text-xs text-black/50">Loading…</p>;
+  const sch = useRp<any>("election_schedule", undefined, 30000).data;
+  const when = (d: string) => new Date(d).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return <>{!e.registered && <Card className="bg-amber-50 text-xs font-bold">Register as a voter in “Polling units” first.</Card>}
+    {sch && <Card><H>How to run for office</H><p className="text-xs">1. Register as a voter. 2. When an election opens, press <b>Run</b> within the {sch.reg_days}-day sign-up window. 3. Voting then runs for {sch.vote_days} days. 4. Winners serve {sch.term_days} days. A new election opens automatically {sch.lead_days} days before a term ends (or straight away if the seat is vacant).</p>
+      <div className="mt-2 space-y-1">{(sch.offices ?? []).map((o: any) => <div key={o.office} className="rounded-xl bg-black/5 px-2 py-1.5 text-[11px]"><b>{o.title}</b> · {o.election ? (o.election.status === "registration" ? "sign-up open until " + when(o.election.reg_ends) : "voting until " + when(o.election.vote_ends)) : o.next_open ? "next election opens " + when(o.next_open) : "—"}{(o.holders ?? []).length > 0 && <span className="text-black/50"> · term ends {when(o.holders[0].until)}</span>}</div>)}</div></Card>}
     {(e.elections ?? []).length === 0 && <Card className="text-xs text-black/50">No election is running. The administration (or INEC) opens elections for President, Mayor and Senators.</Card>}
     {(e.elections ?? []).map((x: any) => <Card key={x.id}>
       <div className="flex justify-between"><b className="text-sm">{x.title}</b><span className="rounded-full bg-black px-2 py-0.5 text-[10px] font-black uppercase text-white">{x.status}</span></div>
