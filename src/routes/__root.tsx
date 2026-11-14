@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { ServerGate } from "@/components/ServerGate";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -130,7 +131,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <ServerGate><Outlet /></ServerGate>
       <Toaster position="top-center" richColors visibleToasts={1} duration={3200} offset={96} toastOptions={{ style: { fontSize: "12px", padding: "8px 12px", maxWidth: "86vw" } }} style={{ zIndex: 2147483000 }} />
     </QueryClientProvider>
   );

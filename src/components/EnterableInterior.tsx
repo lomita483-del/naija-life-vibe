@@ -200,7 +200,9 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[location.id,player.id,player.display_name,player.username]);
  useEffect(()=>{const c=supabase.channel("interior-chat:"+location.id);chatChannelRef.current=c;c.on("broadcast",{event:"message"},({payload})=>setChat(old=>[...old,{name:String(payload.name||"Player"),text:String(payload.text||"")}].slice(-30)));c.subscribe();return()=>{chatChannelRef.current=null;void supabase.removeChannel(c)}},[location.id]);
- useEffect(()=>{void presenceRef.current?.track(identity());// eslint-disable-next-line react-hooks/exhaustive-deps
+ // Realtime drops clients that send too many messages, so position updates are sent at most ~4 times a second.
+ const lastTrack=useRef(0);
+ useEffect(()=>{const wait=Math.max(0,250-(Date.now()-lastTrack.current));const t=window.setTimeout(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
  },[position,avatarAnimation,player.display_name,player.username]);
  useEffect(()=>{
   if(!groupKind)return;
