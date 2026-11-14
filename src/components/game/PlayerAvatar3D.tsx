@@ -140,7 +140,12 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  const imported=url.includes("/imported/"),kid=url.includes("kid=1"),only=/[?&]only=([A-Za-z0-9_]+)/.exec(url)?.[1];
  const scene=useMemo(()=>{const c=clone(gltf.scene);if(only)c.children.forEach(ch=>{if(/Rig$/.test(ch.name)&&ch.name!==only)ch.visible=false;});return c;},[gltf.scene,only]);
  // imported characters come in arbitrary units: normalise them to a 1.75 m person standing on the ground
- const fit=useMemo(()=>{if(!imported)return{s:1,y:0};scene.updateMatrixWorld(true);const b=new THREE.Box3();scene.traverse(o=>{if(o.visible&&(o as THREE.Mesh).isMesh)b.expandByObject(o);});const h=b.max.y-b.min.y;if(!Number.isFinite(h)||h<=0.001)return{s:1,y:0};const k=1.75/h;return{s:k,y:-b.min.y*k};},[scene,imported]);
+ const fit=useMemo(()=>{if(!imported)return{s:1,y:0};scene.updateMatrixWorld(true);const b=new THREE.Box3();scene.traverse(o=>{if(o.visible&&(o as THREE.Mesh).isMesh)b.expandByObject(o);});let h=b.max.y-b.min.y,minY=b.min.y;
+  // Cross-check against the skeleton: a mesh whose box disagrees with its bones would otherwise render far too big or small.
+  const bones=skeletonBones(scene);
+  if(bones.length>5){let lo=Infinity,hi=-Infinity;const v=new THREE.Vector3();bones.forEach(bn=>{bn.getWorldPosition(v);lo=Math.min(lo,v.y);hi=Math.max(hi,v.y);});const hb=(hi-lo)*1.1;
+   if(Number.isFinite(hb)&&hb>.001&&(!Number.isFinite(h)||h<=.001||Math.abs(hb-h)/h>.3)){h=hb;minY=lo-.02*hb;}}
+  if(!Number.isFinite(h)||h<=0.001)return{s:1,y:0};const k=Math.min(8,Math.max(.01,1.75/h));return{s:k,y:-minY*k};},[scene,imported]);
  const sharedClips=useSharedClips();
  const clips=useMemo(()=>imported?gltf.animations:[...gltf.animations,...sharedClips],[gltf.animations,sharedClips,imported]);
  // Own mixer rooted at this avatar's cloned skeleton: tracks bind by bone name inside `scene`.

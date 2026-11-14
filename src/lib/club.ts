@@ -52,7 +52,7 @@ export function useClubFeed(slug: string, enabled: boolean) {
 }
 
 /** Everyone in the club hears the admin playlist, in sync. */
-export function useClubAudio(enabled: boolean) {
+export function useClubAudio(enabled: boolean, duck = false) {
   const [pl, setPl] = useState<Playlist | null>(null);
   const [muted, setMutedState] = useState(() => { try { return localStorage.getItem("club-muted") === "1"; } catch { return false; } });
   const [blocked, setBlocked] = useState(false);
@@ -83,8 +83,41 @@ export function useClubAudio(enabled: boolean) {
     if (a.paused) void a.play().then(() => setBlocked(false), () => setBlocked(true));
   }, [pl, muted]);
 
+  useEffect(() => { const a = audio.current; if (a) a.volume = duck ? .08 : 1; }, [duck, pl]);
   const setMuted = (m: boolean) => { setMutedState(m); try { localStorage.setItem("club-muted", m ? "1" : "0"); } catch { /* ignore */ } };
   const start = () => { void audio.current?.play().then(() => setBlocked(false), () => undefined); };
   const nowTitle = pl?.tracks.find(t => t.id === pl.now.track_id)?.title ?? null;
   return { pl, muted, setMuted, blocked, start, nowTitle, reload: load };
+}
+
+/** Dark, suspenseful synthesised drone + heartbeat, played while a top-tier bottle hype is on. No audio files needed. */
+export function useSuspenseAudio(active: boolean, muted: boolean) {
+  useEffect(() => {
+    if (!active || muted) return;
+    const AC = (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext);
+    if (!AC) return;
+    let ctx: AudioContext; try { ctx = new AC(); } catch { return; }
+    void ctx.resume();
+    const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    master.gain.linearRampToValueAtTime(.55, ctx.currentTime + 1.5);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 260; lp.connect(master);
+    const oscs: OscillatorNode[] = [];
+    const mk = (type: OscillatorType, f: number, to: AudioNode, g: number) => { const o = ctx.createOscillator(), gn = ctx.createGain(); o.type = type; o.frequency.value = f; gn.gain.value = g; o.connect(gn); gn.connect(to); o.start(); oscs.push(o); return o; };
+    mk("sawtooth", 55, lp, .5); mk("sawtooth", 58.3, lp, .5); mk("sine", 36, master, .6);
+    // eerie tritone whine with slow vibrato
+    const whine = mk("sine", 622, master, .035); mk("sine", 880, master, .02);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .22; lg.gain.value = 18; lfo.connect(lg); lg.connect(whine.frequency); lfo.start(); oscs.push(lfo);
+    const sweep = ctx.createOscillator(), sg = ctx.createGain(); sweep.type = "sine"; sweep.frequency.value = 300; sg.gain.value = .04; sweep.connect(sg); sg.connect(master); sweep.start(); oscs.push(sweep);
+    sweep.frequency.linearRampToValueAtTime(1400, ctx.currentTime + 24);
+    const beat = () => {
+      const t = ctx.currentTime;
+      [0, .26].forEach((dt, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 48; g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(i ? .5 : .8, t + dt + .02); g.gain.exponentialRampToValueAtTime(.001, t + dt + .22); o.connect(g); g.connect(master); o.start(t + dt); o.stop(t + dt + .3); });
+    };
+    beat(); const hb = window.setInterval(beat, 1100);
+    return () => {
+      window.clearInterval(hb);
+      try { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + .8); } catch { /* ignore */ }
+      window.setTimeout(() => { oscs.forEach(o => { try { o.stop(); } catch { /* ignore */ } }); void ctx.close(); }, 900);
+    };
+  }, [active, muted]);
 }
