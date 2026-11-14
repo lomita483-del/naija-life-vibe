@@ -23,7 +23,7 @@ export function Thumb({ item }: { item: Furn }) {
 }
 
 /** Furniture & decor catalogue: picture, size, price, category sidebar, search and price filter. */
-export function FurnitureShop({ onClose, onBought, balance }: { onClose: () => void; onBought: () => void; balance?: number }) {
+export function FurnitureShop({ onClose, onBought, balance, onAdd, cartTotal = 0 }: { onClose: () => void; onBought: () => void; balance?: number; onAdd?: (item: Furn) => void; cartTotal?: number }) {
   const list = useCatalog();
   const cats = useMemo(() => ["All", ...Array.from(new Set(list.map(i => i.category)))], [list]);
   const [cat, setCat] = useState("All");
@@ -36,6 +36,7 @@ export function FurnitureShop({ onClose, onBought, balance }: { onClose: () => v
     return list.filter(i => (cat === "All" || i.category === cat) && t(i.price) && (!s || (i.name + " " + i.category).toLowerCase().includes(s)));
   }, [list, cat, q, price]);
   const buy = async (i: Furn) => {
+    if (onAdd) { onAdd(i); toast.success(i.name + " added to your cart. You pay when you press Done."); return; }
     setBusy(i.id);
     try { const r = await furnitureBuy(i.id); toast.success(r.message); setBal(b => b === undefined ? b : Math.max(0, b - i.price)); window.dispatchEvent(new CustomEvent("lagos-refresh-player")); onBought(); }
     catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
@@ -44,7 +45,7 @@ export function FurnitureShop({ onClose, onBought, balance }: { onClose: () => v
     <div className="flex h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#11161d] text-white shadow-2xl sm:rounded-3xl" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between px-4 pt-3">
         <h2 className="text-lg font-black">Catalogue</h2>
-        <div className="flex items-center gap-2">{bal !== undefined && <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-black text-emerald-300">{naira(bal)}</span>}<button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full bg-white/10"><X size={16} /></button></div>
+        <div className="flex items-center gap-2">{bal !== undefined && <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-black text-emerald-300">{naira(Math.max(0, bal - cartTotal))}</span>}<button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full bg-white/10"><X size={16} /></button></div>
       </div>
       <div className="flex gap-2 px-4 pt-2">
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-white/10 px-3 py-2"><Search size={14} className="shrink-0 opacity-60" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search chairs, beds, fans…" className="w-full min-w-0 bg-transparent text-xs outline-none placeholder:text-white/40" /></label>
@@ -57,7 +58,7 @@ export function FurnitureShop({ onClose, onBought, balance }: { onClose: () => v
             <Thumb item={i} />
             <div className="mt-1.5 line-clamp-2 min-h-[2rem] text-[11px] font-black leading-4">{i.name}</div>
             <div className="text-[9px] capitalize text-white/45">{i.category} · {i.size_w.toFixed(1)}×{i.size_d.toFixed(1)} m</div>
-            <button disabled={busy === i.id} onClick={() => void buy(i)} className="mt-1.5 w-full rounded-lg bg-amber-300 py-1.5 text-[11px] font-black text-black disabled:opacity-50">{busy === i.id ? "…" : naira(i.price)}</button>
+            <button disabled={busy === i.id} onClick={() => void buy(i)} className="mt-1.5 w-full rounded-lg bg-amber-300 py-1.5 text-[11px] font-black text-black disabled:opacity-50">{busy === i.id ? "…" : (onAdd ? "Add to cart · " : "") + naira(i.price)}</button>
           </div>)}</div>
           {!shown.length && <p className="p-6 text-center text-xs text-white/50">{list.length ? "Nothing matches that search." : "Loading catalogue…"}</p>}
         </div>

@@ -11,7 +11,7 @@ export type Owned = { id: string; item_id: string; stored?: boolean };
 export type BItem = { id: string; item_id: string; x: number; z: number; rot: number };
 export const furnitureCatalog = () => call<Furn[]>("furniture_catalog_list");
 export const furnitureMine = () => call<Owned[]>("furniture_mine");
-export const furnitureBuy = (item: string) => call<{ message: string }>("furniture_buy", { _item: item });
+export const furnitureBuy = (item: string) => call<{ id: string; message: string }>("furniture_buy", { _item: item });
 export const furnitureSell = (id: string) => call<{ refund: number; message: string }>("furniture_sell", { _id: id });
 export const furnitureSetStored = (id: string, stored: boolean) => call<void>("furniture_set_stored", { _id: id, _stored: stored });
 export const buildingItems = (slug: string) => call<BItem[]>("building_items_list", { _slug: slug });
@@ -39,3 +39,7 @@ export function useBuildingItems(slug: string, enabled: boolean) {
   useEffect(() => { void reload(); if (!enabled) return; const t = window.setInterval(() => void reload(), 10000); return () => window.clearInterval(t); }, [reload, enabled]);
   return { items, reload, setItems };
 }
+
+export type HomeStyle = { wall: string | null; tile: string | null; paint_price: number; tile_price: number; sales_tax: number };
+export const homeStyleGet = () => call<HomeStyle>("home_style_get");
+export const homeStyleSet = (wall: string | null, tile: string | null) => call<{ charged: number; message: string }>("home_style_set", { _wall: wall ?? "", _tile: tile ?? "" });
