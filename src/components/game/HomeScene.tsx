@@ -58,6 +58,44 @@ const slide=(from:[number,number],to:[number,number]):[number,number]=>{
   if(rectFree(p[0],last[1])){last=[p[0],last[1]];continue;}if(rectFree(last[0],p[1])){last=[last[0],p[1]];continue;}break;}
  return last;
 };
+/** Waypoints the player is currently walking along (tap-to-walk). Cleared by the joystick. */
+let HOME_PATH:[number,number][]=[];
+const findPath=(from:[number,number],to:[number,number]):[number,number][]=>{
+ const N=getHomeSize(),h=N/2-.4,S=.25,W=Math.ceil((2*h)/S)+1;
+ const cell=(v:number)=>Math.max(0,Math.min(W-1,Math.round((v+h)/S))),pos=(i:number)=>-h+i*S;
+ const free=(i:number,j:number)=>rectFree(pos(i),pos(j));
+ let gi=cell(to[0]),gj=cell(to[1]);
+ if(!free(gi,gj)){let best:[number,number]|null=null,bd=1e9;for(let a=-8;a<=8;a++)for(let b=-8;b<=8;b++){const i=gi+a,j=gj+b;if(i<0||j<0||i>=W||j>=W||!free(i,j))continue;const d=a*a+b*b;if(d<bd){bd=d;best=[i,j];}}if(!best)return[];[gi,gj]=best;}
+ const si=cell(from[0]),sj=cell(from[1]),key=(i:number,j:number)=>i*W+j;
+ const g=new Map<number,number>([[key(si,sj),0]]),prev=new Map<number,number>(),open:[number,number,number][]=[[0,si,sj]];
+ const hh=(i:number,j:number)=>Math.hypot(i-gi,j-gj);
+ let found=false,guard=0;
+ while(open.length&&guard++<9000){
+  open.sort((a,b)=>a[0]-b[0]);const[,i,j]=open.shift()!;
+  if(i===gi&&j===gj){found=true;break;}
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=W||nj>=W||!free(ni,nj))continue;
+   if(a&&b&&(!free(i+a,j)||!free(i,j+b)))continue;
+   const c=g.get(key(i,j))!+(a&&b?1.414:1);if(c<(g.get(key(ni,nj))??1e9)){g.set(key(ni,nj),c);prev.set(key(ni,nj),key(i,j));open.push([c+hh(ni,nj),ni,nj]);}}
+ }
+ if(!found)return[];
+ const out:[number,number][]=[];let k=key(gi,gj);
+ while(k!==key(si,sj)){out.push([pos(Math.floor(k/W)),pos(k%W)]);const pk=prev.get(k);if(pk===undefined)break;k=pk;}
+ out.reverse();
+ return out.filter((p,i)=>{if(i===0||i===out.length-1)return true;const a=out[i-1],b=out[i+1];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6;});
+};
+const walkTo=(from:[number,number],to:[number,number])=>{HOME_PATH=findPath(from,clampHome(to[0],to[1]));};
+function HomePathMover({position,setPosition}:{position:[number,number];setPosition:(p:[number,number])=>void}){
+ const cur=useRef<[number,number]>(position),since=useRef(0);
+ useFrame((_,dt)=>{
+  dt=Math.min(dt,.05);
+  if(!HOME_PATH.length){cur.current=position;since.current=0;return;}
+  const[tx,tz]=HOME_PATH[0];let[x,z]=cur.current;const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz),step=2.1*dt;
+  if(d<=step){x=tx;z=tz;HOME_PATH.shift();}else{x+=dx/d*step;z+=dz/d*step;}
+  cur.current=[x,z];since.current+=dt;
+  if(since.current>.05||!HOME_PATH.length){since.current=0;setPosition([x,z]);}
+ });
+ return null;
+}
 const wallRects=(x:number,z:number,rot:number,len:number,t=.2):Rect[]=>{const q=Math.abs(Math.sin(rot))>.7;return[{cx:x,cz:z,hx:q?t/2:len/2,hz:q?len/2:t/2}];};
 type CamMode="Third"|"Above"|"Inside"|"Eyes"|"Yard";
 /** Camera for the player's room. Above = high and slightly tilted over the whole room, Inside = front-on view into the room,
@@ -115,6 +153,7 @@ function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickVal
   if(Math.hypot(jx,jy)<.06){jx=(K.has("d")||K.has("arrowright")?1:0)-(K.has("a")||K.has("arrowleft")?1:0);jy=(K.has("w")||K.has("arrowup")?1:0)-(K.has("s")||K.has("arrowdown")?1:0);}
   const mag=Math.min(1,Math.hypot(jx,jy));
   if(mag<.08){cur.current=position;since.current=0;return;}
+  HOME_PATH=[];
   const sp=3.2*mag*dt;let x=cur.current[0],z=cur.current[1];
   if(mode==="Third"){const hd=Math.PI+camOrbit.yaw,fx=Math.sin(hd),fz=Math.cos(hd),rx=-fz,rz=fx;x+=(fx*jy+rx*jx)/mag*sp;z+=(fz*jy+rz*jx)/mag*sp;}
   else if(mode==="Eyes"){facing.current-=jx*dt*2.2;const f=facing.current;x+=Math.sin(f)*jy*sp;z+=Math.cos(f)*jy*sp;}
@@ -149,7 +188,7 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
 function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing,placements,rearrange,onMoveItem}:{wallColor:string|null;tileColor:string|null;elevOf:(pid:string)=>number;onInteract:(pid:string)=>void;goneWalls:string[];extras:{pid:string;item:Furn}[];placements:Placements;rearrange:Rearrange|undefined;onMoveItem:(x:number,z:number)=>void;player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number}}){
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
-  <InteriorRoom tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}setPosition(p=>slide(p,clampHome(x,z)));}}/>
+  <InteriorRoom tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
   {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><FurnitureProp item={e.item}/>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
   <RoomCamera mode={cameraMode} position={position} facing={facing}/>
@@ -198,7 +237,8 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   ...extras.filter(e=>e.item.category==="Walls").flatMap(e=>{const pl=placements[e.pid];if(!pl)return[];const w=e.item.size_w;
    if(e.item.shape!=="walldoor")return wallRects(pl.x,pl.z,pl.rot,w);
    const side=(w-1)/2,c=Math.cos(pl.rot),sn=Math.sin(pl.rot),off=w/2-side/2;
-   return[-1,1].flatMap(k=>wallRects(pl.x+k*off*c,pl.z-k*off*sn,pl.rot,side));})];
+   return[-1,1].flatMap(k=>wallRects(pl.x+k*off*c,pl.z-k*off*sn,pl.rot,side));}),
+  ...extras.filter(e=>!e.pid.startsWith("cart:")&&e.item.category!=="Walls"&&mountOf(e.item)==="floor"&&!/rug|carpet|mat\b|curtain/.test(e.item.id)&&Math.min(e.item.size_w,e.item.size_d)>=.3&&(e.item.size_h??1)>=.3).map(e=>{const pl=placements[e.pid];if(!pl)return null;const c=Math.abs(Math.cos(pl.rot)),sn=Math.abs(Math.sin(pl.rot)),w=e.item.size_w*.8,d=e.item.size_d*.8;return{cx:pl.x,cz:pl.z,hx:(w*c+d*sn)/2,hz:(w*sn+d*c)/2};}).filter((r):r is Rect=>!!r)];
  const layoutKey="michael-home-layout-"+player.id;
  useEffect(()=>{try{const raw=localStorage.getItem(layoutKey);if(raw)setPlacements(JSON.parse(raw));}catch{}},[layoutKey]);
  useEffect(()=>{const miss=extras.filter(e=>!placements[e.pid]);if(!miss.length)return;const n={...placements};miss.forEach((e,i)=>{const k=Object.keys(placements).filter(x=>x.startsWith("pf:")||x.startsWith("cart:")).length+i;const base={x:-4+(k%6)*1.6,z:3.6-Math.floor(k/6)*1.6,rot:0};n[e.pid]=mountOf(e.item)==="wall"?snapToWall(base.x,base.z,e.item):base;});setPlacements(n);try{localStorage.setItem(layoutKey,JSON.stringify(n));}catch{}},[extras.length,placements]);
@@ -280,7 +320,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   </div>
   {tasksOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-amber-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Daily home goals</b><button onClick={()=>setTasksOpen(false)}>✕</button></div><p className="mb-2 text-[9px] text-white/50">Complete all three to build your daily streak.</p>{taskList.map(([id,label,icon])=><div key={id} className="mb-1 flex items-center gap-2 rounded-xl bg-white/[.06] p-2"><span>{icon}</span><b className="min-w-0 flex-1 text-[10px]">{label}</b><button onClick={()=>toggleTask(id)} className={"rounded-lg px-2 py-1 text-[9px] font-black "+(tasksDone.includes(id)?"bg-emerald-400 text-black":"bg-white/10")}>{tasksDone.includes(id)?"Done ✓":"Claim"}</button></div>)}<div className="mt-2 text-[10px] font-bold text-amber-200">🔥 {streak} day streak</div></div>}
   {activitiesOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-emerald-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Quick activities</b><button onClick={()=>setActivitiesOpen(false)}>✕</button></div>{taskList.map(([id,label,icon,action])=><button key={id} onClick={()=>{onAction(action,label,action==="sleep"?30:action==="bath"?12:8);setActivitiesOpen(false);}} className="mb-1 flex w-full items-center gap-2 rounded-xl bg-white/[.06] p-2 text-left text-[10px] font-bold">{icon} {label}<span className="ml-auto text-emerald-200">Start →</span></button>)}<button onClick={()=>{onOpenNeeds();setActivitiesOpen(false);}} className="mt-1 w-full rounded-xl bg-white/10 p-2 text-[10px] font-bold">Open all needs & activities</button></div>}
-  <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,getHomeSize()+7,getHomeSize()*.34],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld wallColor={styleDraft.wall} tileColor={styleDraft.tile} elevOf={elevOf} onInteract={id=>{if(!id.startsWith("cart:"))setInteractId(id);}} goneWalls={goneWalls} extras={extras} player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=placementOf(placements,id);setPosition(clampHome(o.x+(o.x>0?-1.4:1.4),o.z+1.2));}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing} placements={placements} rearrange={arranging?{picked,onPick:setPicked}:undefined} onMoveItem={(x,z)=>{if(picked)moveItem(picked,p=>({...p,x,z}));}}/><HomeStickMover stick={stick} mode={cameraMode} position={position} setPosition={setPosition} facing={facing}/></Canvas></div>
+  <div className="absolute inset-0 pt-14 pb-28"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,getHomeSize()+7,getHomeSize()*.34],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld wallColor={styleDraft.wall} tileColor={styleDraft.tile} elevOf={elevOf} onInteract={id=>{if(!id.startsWith("cart:"))setInteractId(id);}} goneWalls={goneWalls} extras={extras} player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=placementOf(placements,id);walkTo(position,[o.x+(o.x>0?-1.4:1.4),o.z+1.2]);}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing} placements={placements} rearrange={arranging?{picked,onPick:setPicked}:undefined} onMoveItem={(x,z)=>{if(picked)moveItem(picked,p=>({...p,x,z}));}}/><HomePathMover position={position} setPosition={setPosition}/><HomeStickMover stick={stick} mode={cameraMode} position={position} setPosition={setPosition} facing={facing}/></Canvas></div>
   {!arranging&&<div className="absolute bottom-12 left-9 z-30"><Joystick value={stick} size={joystickSize()}/></div>}
   {arranging&&<div className="absolute inset-x-3 bottom-3 z-40 max-h-[42vh] overflow-y-auto rounded-2xl border border-amber-300/30 bg-[#101a14]/95 p-3 shadow-2xl">
    <div className="mb-2 flex items-center justify-between"><b className="text-xs text-amber-200">{picked?(picked.startsWith("iw:")?"🧱 Moving inner wall":(picked.startsWith("pf:")||picked.startsWith("cart:"))?`${extras.find(e=>e.pid===picked)?.item.icon??""} Moving ${extras.find(e=>e.pid===picked)?.item.name??"item"}`:`${MOVABLE_LABELS[picked]?.icon??""} Moving ${MOVABLE_LABELS[picked]?.label??picked}`):"Tap furniture or an inner wall 🧱 to pick it up"}</b><div className="flex gap-1">{(cart.length>0||styleCost>0)&&<button onClick={cancelChanges} className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-bold">Cancel</button>}<button disabled={committing} onClick={()=>void finishArranging()} className="rounded-lg bg-amber-300 px-3 py-1 text-[10px] font-black text-black disabled:opacity-50">{committing?"Paying…":cartCost>0?"Done · pay "+formatNaira(cartWithTax):"Done"}</button></div></div>{(cart.length>0||styleCost>0)&&<p className="mb-2 rounded-lg bg-amber-300/10 p-2 text-[10px] text-amber-100">🛒 In your cart: {cart.length} item{cart.length===1?"":"s"}{styleCost>0?" + redecoration":""} · {formatNaira(cartCost)}{stylePrices.tax>0?" + "+stylePrices.tax+"% tax":""}. You are only charged when you press Done.</p>}
@@ -297,7 +337,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    const near=!arranging&&!action?extras.map(e=>{const pl=placements[e.pid];return pl&&!e.pid.startsWith("cart:")&&actionsFor(e.item).length?{e,d:Math.hypot(pl.x-position[0],pl.z-position[1])}:null;}).filter((x):x is {e:{pid:string;item:Furn};d:number}=>!!x&&x.d<1.9).sort((a,b)=>a.d-b.d)[0]:null;
    const cur=interactId?extras.find(e=>e.pid===interactId):null;
    const run=(a:HomeAction)=>{
-    const pl=cur?placements[cur.pid]:undefined;if(pl&&a.kind!=="work")setPosition(clampHome(pl.x+(pl.x>0?-1:1)*.8,pl.z+.9));
+    const pl=cur?placements[cur.pid]:undefined;if(pl&&a.kind!=="work")walkTo(position,[pl.x+(pl.x>0?-1:1)*.8,pl.z+.9]);
     if(a.kind==="server"&&a.action){onAction(a.action,a.label,a.duration);if(a.emote)playEmote(a.emote);}
     else if(a.kind==="work"){onOpenNeeds();}
     else{if(a.emote)playEmote(a.emote);setLocalAct({label:a.label,until:Date.now()+a.duration*1000,duration:a.duration});window.setTimeout(()=>{stopEmote();setLocalAct(x=>x&&x.until<=Date.now()+50?null:x);},a.duration*1000);}
