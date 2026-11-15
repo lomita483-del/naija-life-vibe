@@ -64,7 +64,10 @@ export type UalSource = { scene: THREE.Group; clips: THREE.AnimationClip[] };
 
 let ualPromise: Promise<UalSource | null> | null = null;
 export function loadUal(): Promise<UalSource | null> {
-  if (!ualPromise) ualPromise = new GLTFLoader().loadAsync("/models/characters/animations_ual.glb").then(g => ({ scene: g.scene, clips: g.animations })).catch(() => null);
+  if (!ualPromise) {
+    const extra = new GLTFLoader().loadAsync("/models/characters/animations_ual2.glb").then(g => g.animations).catch(() => [] as THREE.AnimationClip[]);
+    ualPromise = Promise.all([new GLTFLoader().loadAsync("/models/characters/animations_ual.glb"), extra]).then(([g, more]) => ({ scene: g.scene, clips: [...g.animations, ...more] })).catch(() => null);
+  }
   return ualPromise;
 }
 
@@ -241,4 +244,30 @@ export function getRetargetRig(url: string, bones: THREE.Object3D[], ual: UalSou
   if (cached) return cached;
   if (!bones.length) return null;
   try { const r = new RetargetRig(bones, ual); if (r.idx.length < 6) return null; rigCache.set(url, r); return r; } catch (e) { console.warn("retarget failed", e); return null; }
+}
+
+/**
+ * Fallback for rigs that arrive in a T-pose: lowers both arms to the sides. Returns the original local rotations so the pose
+ * can be undone before a retarget rig captures the rest pose.
+ */
+export function armsDownPose(bones: THREE.Object3D[]): { b: THREE.Object3D; q: THREE.Quaternion }[] {
+  const saved: { b: THREE.Object3D; q: THREE.Quaternion }[] = [];
+  if (!bones.length) return saved;
+  let top: THREE.Object3D = bones[0]!; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
+  const arm: Record<string, THREE.Object3D> = {}, fore: Record<string, THREE.Object3D> = {};
+  for (const b of bones) { const c = classify(b.name); if (!c || !c.side) continue; if (c.part === "arm" && !arm[c.side]) arm[c.side] = b; else if (c.part === "fore" && !fore[c.side]) fore[c.side] = b; }
+  for (const side of ["l", "r"]) {
+    const a = arm[side], f = fore[side]; if (!a || !f) continue;
+    const pa = a.getWorldPosition(new THREE.Vector3()), pf = f.getWorldPosition(new THREE.Vector3());
+    const dir = pf.sub(pa); if (dir.lengthSq() < 1e-10) continue; dir.normalize();
+    if (dir.y < -.6) continue;
+    const target = new THREE.Vector3(Math.sign(dir.x || 1) * .16, -1, 0).normalize();
+    const delta = new THREE.Quaternion().setFromUnitVectors(dir, target);
+    const wq = a.getWorldQuaternion(new THREE.Quaternion());
+    const pq = a.parent ? a.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+    saved.push({ b: a, q: a.quaternion.clone() });
+    a.quaternion.copy(pq.invert().multiply(delta.multiply(wq)));
+    top.updateMatrixWorld(true);
+  }
+  return saved;
 }

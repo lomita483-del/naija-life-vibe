@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { FPS, getRetargetRig, loadUal, skeletonBones, type UalSource } from "@/lib/retarget";
+import { FPS, armsDownPose, getRetargetRig, loadUal, skeletonBones, type UalSource } from "@/lib/retarget";
 
 export const DEFAULT_PLAYER_GLB="/models/characters/player.glb";
 export const FEMALE_PLAYER_GLB="/models/characters/player_female.glb";
@@ -14,8 +14,22 @@ export const avatarUrlFor=(gender?:string|null)=>["female","woman"].includes(Str
 /** World units the "walk" clip covers per second at timeScale 1. Walk speed is synced to this so feet do not slide. */
 export const WALK_BASE_SPEED=1.4;
 export const ANIMATIONS_UAL_GLB="/models/characters/animations_ual.glb";
+export const ANIMATIONS_UAL2_GLB="/models/characters/animations_ual2.glb";
+export const HAIR_GLB="/models/characters/hair_pack.glb";
+/** Hair meshes (Quaternius hair kit) per hairstyle name. Several game styles share a mesh. */
+const HAIR_PARTS:Record<string,{m:string[];f:string[]}>={
+ short:{m:["parted"],f:["buzzed_f"]},low_cut:{m:["buzzed"],f:["buzzed_f"]},fade:{m:["buzzed"],f:["buzzed_f"]},buzzed:{m:["buzzed"],f:["buzzed_f"]},parted:{m:["parted"],f:["parted"]},
+ afro:{m:["buns"],f:["buns"]},bun:{m:["buns"],f:["buns"]},buns:{m:["buns"],f:["buns"]},
+ long:{m:["long"],f:["long"]},braids:{m:["long"],f:["long"]},locs:{m:["long"],f:["long"]},ponytail:{m:["long"],f:["long"]},
+ beard:{m:["buzzed","beard"],f:["buzzed_f"]},bald:{m:[],f:[]}};
+const skinTextures=new Map<string,Promise<THREE.Texture|null>>();
+function loadSkinTexture(female:boolean):Promise<THREE.Texture|null>{
+ const url=`/models/characters/skin/${female?"female":"male"}_light.jpg`;
+ if(!skinTextures.has(url))skinTextures.set(url,new THREE.TextureLoader().loadAsync(url).then(t=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}).catch(()=>null));
+ return skinTextures.get(url)!;
+}
 /** Universal Animation Library clips (prefixed UAL_ on load) used for each game animation state. */
-const UAL_PREF:Record<string,string>={idle:"Idle_Loop",walk:"Walk_Loop",run:"Jog_Fwd_Loop",sprint:"Sprint_Loop",sit:"Sitting_Idle_Loop",talk:"Idle_Talking_Loop",dance:"Dance_Loop",drive:"Driving_Loop",interact:"Interact",pickup:"PickUp_Table",punch:"Punch_Cross",jab:"Punch_Jab",hit:"Hit_Chest",die:"Death01",crouch:"Crouch_Idle_Loop",sneak:"Crouch_Fwd_Loop",jump:"Jump_Loop",push:"Push_Loop",fix:"Fixing_Kneeling",roll:"Roll",sitTalk:"Sitting_Talking_Loop",formal:"Walk_Formal_Loop",work:"Interact"};
+const UAL_PREF:Record<string,string>={eat:"Consume",phone:"Idle_TalkingPhone_Loop",foldArms:"Idle_FoldArms_Loop",chop:"TreeChopping_Loop",harvest:"Farm_Harvest",plant:"Farm_PlantSeed",water:"Farm_Watering",carry:"Walk_Carry_Loop",yes:"Yes",idle:"Idle_Loop",walk:"Walk_Loop",run:"Jog_Fwd_Loop",sprint:"Sprint_Loop",sit:"Sitting_Idle_Loop",talk:"Idle_Talking_Loop",dance:"Dance_Loop",drive:"Driving_Loop",interact:"Interact",pickup:"PickUp_Table",punch:"Punch_Cross",jab:"Punch_Jab",hit:"Hit_Chest",die:"Death01",crouch:"Crouch_Idle_Loop",sneak:"Crouch_Fwd_Loop",jump:"Jump_Loop",push:"Push_Loop",fix:"Fixing_Kneeling",roll:"Roll",sitTalk:"Sitting_Talking_Loop",formal:"Walk_Formal_Loop",work:"Interact"};
 
 export type AvatarStyle = { skin?: string; hair?: string; hairColor?: string; shirt?: string; outfit?: string; face?: string; build?: string };
 const skinColors:Record<string,string>={deep:"#452719",dark:"#603a27",brown:"#805239",light_brown:"#b77b55",fair:"#e4b99a"};
@@ -29,7 +43,8 @@ function loadSharedClips():Promise<THREE.AnimationClip[]>{
  if(!sharedClipsPromise){
   const own=new GLTFLoader().loadAsync(ANIMATIONS_GLB).then(g=>g.animations).catch(error=>{console.warn("Shared avatar animations could not be loaded.",error);return [] as THREE.AnimationClip[];});
   const ual=new GLTFLoader().loadAsync(ANIMATIONS_UAL_GLB).then(g=>g.animations.map(c=>{c.name="UAL_"+c.name;return c;})).catch(error=>{console.warn("UAL animations could not be loaded.",error);return [] as THREE.AnimationClip[];});
-  sharedClipsPromise=Promise.all([own,ual]).then(([a,b])=>[...a,...b]);
+  const ual2=new GLTFLoader().loadAsync(ANIMATIONS_UAL2_GLB).then(g=>g.animations.map(c=>{c.name="UAL_"+c.name;return c;})).catch(()=>[] as THREE.AnimationClip[]);
+  sharedClipsPromise=Promise.all([own,ual,ual2]).then(([a,b,c])=>[...a,...b,...c]);
  }
  return sharedClipsPromise;
 }
@@ -132,7 +147,7 @@ const FACES:Record<string,[number,number,number]>={oval:[1,1,1],round:[1.1,.97,1
 const BUILDS:Record<string,number>={slim:.9,average:1,strong:1.12};
 const asHex=(v:string|undefined,fallback:string)=>v?(v.startsWith("#")?v:colorNames[v]??fallback):fallback;
 
-function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes}:RigProps){
+function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes}:RigProps){
  const body=useRef<THREE.Group>(null);
  const procedural=useRef<string>("none");
  const current=useRef<THREE.AnimationAction|null>(null);
@@ -156,11 +171,27 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
  const[ual,setUal]=useState<UalSource|null>(null);
  useEffect(()=>{if(!imported)return;let alive=true;void loadUal().then(u=>{if(alive)setUal(u);});return()=>{alive=false;};},[imported]);
  const rigBones=useMemo(()=>imported?skeletonBones(scene):[],[scene,imported]);
- const ret=useMemo(()=>imported&&ual&&rigBones.length?getRetargetRig(url+"|"+(only??""),rigBones,ual):null,[imported,ual,rigBones,url,only]);
+ const armPose=useRef<{b:THREE.Object3D;q:THREE.Quaternion}[]|null>(null);
+ const ret=useMemo(()=>{if(!(imported&&ual&&rigBones.length))return null;if(armPose.current){armPose.current.forEach(e=>e.b.quaternion.copy(e.q));armPose.current=null;}return getRetargetRig(url+"|"+(only??""),rigBones,ual);},[imported,ual,rigBones,url,only]);
  const retName=(a:string)=>a.startsWith("UAL_")?a.slice(4):UAL_PREF[a];
  const imp=useRef<{name:string;t:number;from:Float32Array|null;last:Float32Array|null;blend:number}>({name:"",t:0,from:null,last:null,blend:1});
  const tq0=useMemo(()=>new THREE.Quaternion(),[]),tq1=useMemo(()=>new THREE.Quaternion(),[]),tq2=useMemo(()=>new THREE.Quaternion(),[]);
  const headBone=useMemo(()=>{let b:THREE.Object3D|null=null;scene.traverse(o=>{if(!b&&(o as THREE.Bone).isBone&&/^(mixamorig:?)?head$/i.test(o.name))b=o;});return b as THREE.Object3D|null;},[scene]);
+ const hairGltf=useGLTF(HAIR_GLB);
+ const female=gender==="female"||gender==="woman"||url.includes("player_female");
+ const hairKey=imported?"":(HAIR_PARTS[style.hair??"short"]??HAIR_PARTS["short"]!)[female?"f":"m"].join("+");
+ const light=!imported&&(style.skin==="light_brown"||style.skin==="fair");
+ const[skinMap,setSkinMap]=useState<THREE.Texture|null>(null);
+ useEffect(()=>{if(!light){setSkinMap(null);return;}let alive=true;void loadSkinTexture(female).then(t=>{if(alive)setSkinMap(t);});return()=>{alive=false;};},[light,female]);
+ // Real hair meshes ride on the Head bone (declared before the material pass so they are tinted with the rest).
+ useEffect(()=>{
+  if(imported||!headBone||!hairKey)return;
+  const added:THREE.Object3D[]=[];
+  hairKey.split("+").forEach(n=>{const src=hairGltf.scene.getObjectByName("hair_"+n) as THREE.Mesh|undefined;if(!src)return;const m=new THREE.Mesh(src.geometry,src.material);m.name="hair_"+n;m.frustumCulled=false;headBone.add(m);added.push(m);});
+  return()=>{added.forEach(o=>o.removeFromParent());};
+ },[imported,headBone,hairKey,hairGltf]);
+ // Never show the bare T-pose on a rig that has no animation yet (or whose retarget failed): arms down.
+ useEffect(()=>{if(!imported||ret||!rigBones.length)return;armPose.current=armsDownPose(rigBones);},[imported,ret,rigBones]);
  const targets=useMemo(()=>({hair:new THREE.Color(colorNames[style.hairColor??"black"]??"#171513"),hairStyle:style.hair??"short"}),[style.hairColor,style.hair]);
 
  useEffect(()=>()=>{mixer.stopAllAction();mixer.uncacheRoot(scene);},[mixer,scene]);
@@ -181,15 +212,17 @@ function Rig({url,style={},animation="idle",name,selected,onClick,scale=1,timeSc
     const c=m.clone() as THREE.MeshStandardMaterial;
     const n=(mesh.name+" "+c.name).toLowerCase();
     if(/hair|beard|eyebrow|brow/.test(n)&&c.color)c.color.copy(targets.hair);
-    if(/hair/.test(n)){const s=targets.hairStyle==="afro"?1.22:targets.hairStyle==="fade"?.88:targets.hairStyle==="long"?1.12:1;mesh.scale.set(s,targets.hairStyle==="long"?1.35:s,s);}
-    else if(skinTint&&/superhero|body|skin/.test(n)&&c.color)c.color.set(skinTint);
+    if(!/hair/.test(n)&&/superhero|body|skin/.test(n)&&c.color){
+     if(skinMap){c.map=skinMap;c.color.setRGB(style.skin==="fair"?1.3:1,style.skin==="fair"?1.2:1,style.skin==="fair"?1.15:1);}
+     else if(skinTint)c.color.set(skinTint);
+    }
     if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh))applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
     return c;
    });
    mesh.material=Array.isArray(mesh.material)?mats:(mats[0]??mesh.material);
   });
   return()=>{scene.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>x.dispose());});};
- },[scene,targets,skinTint,topColor,bottomColor,shoeColor,imported]);
+ },[scene,targets,skinTint,topColor,bottomColor,shoeColor,imported,hairKey,skinMap]);
 
  const curKey=useRef<string|null>(null);
  const play=(key:string|undefined)=>{

@@ -55,7 +55,7 @@ function Beam({ x, z, tier }: { x: number; z: number; tier: number }) {
   </group>;
 }
 
-const CREW_URLS = [characterUrl("office_female"), characterUrl("lowpoly_female")];
+const CREW_URLS = [characterUrl("default", "female"), characterUrl("default", "female")];
 const ROOM_X = 8.6, ROOM_Z = 6.6;
 const clampRoom = (x: number, z: number): [number, number] => [THREE.MathUtils.clamp(x, -ROOM_X, ROOM_X), THREE.MathUtils.clamp(z, -ROOM_Z, ROOM_Z)];
 

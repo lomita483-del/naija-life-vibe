@@ -1,5 +1,5 @@
 import { workLock } from "@/lib/workLock";
-import { myAvatarUrl, npcAvatarUrl } from "@/lib/characters";
+import { myAvatarUrl, npcAvatarUrl, npcHair } from "@/lib/characters";
 import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEmote, stopEmote } from "@/lib/emote";
@@ -32,7 +32,7 @@ import { getVenueGroupSessions, startVenueGroupSession, joinVenueGroupSession, c
 import { getVenueGroupKind, animationForVenueGroup, type VenueGroupKind } from "@/lib/venueActivities";
 
 const CLUB_DANCERS:Guest[]=[["Tunde","male","#c0392b",-3.4,-1.8],["Ngozi","female","#8e44ad",-2.2,-0.9],["Emeka","male","#2980b9",-1,-2],["Funmi","female","#e67e22",.2,-1.1],["Chidi","male","#16a085",1.4,-1.9],["Amaka","female","#d35400",2.6,-.8],["Bayo","male","#f1c40f",3.5,-1.9],["Zainab","female","#e84393",-3,.6],["Ifeanyi","male","#27ae60",-.6,.9],["Sade","female","#6c5ce7",1.8,.5]].map(([n,g,c,x,z],i)=>({key:"dancer:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"dance"}));
-type Guest = { key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string };
+type Guest = { key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string; skin?: string; hair?: string; face?: string; build?: string };
 
 let activeBlocked:((x:number,z:number)=>boolean)|null=null;
 const clampForVenue=(kind:VenueGroupKind|null,x:number,z:number,from?:[number,number]):[number,number] =>{
@@ -139,7 +139,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
   <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></Mover>
-  {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} name={g.name} animation={g.animation||"idle"} style={{...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{})}} scale={.85}/></Mover>)}
+  {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} name={g.name} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
   <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
@@ -184,26 +184,44 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const inShowdown=isClub&&clubFeed.feed?.showdown?.status==="active"&&(clubFeed.feed.showdown.challenger_id===player.id||clubFeed.feed.showdown.opponent_id===player.id);
  const mySession=groupSessions.find(s=>s.joined)??null;
  const avatarAnimation=mySession?animationForVenueGroup(mySession.kind):(groupKind==="club"&&(dancing||inShowdown)?"dance":"idle");
- const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation});
+ const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation,skin:player.skin_tone,hair:player.hair_style,face:player.face_style,build:player.build_style});
  const refreshGroupSessions=async()=>{
   if(!groupKind)return;
   const rows=await getVenueGroupSessions(location.id,groupKind);
   setGroupSessions(rows);
  };
  useEffect(()=>{let alive=true;void getCityNpcs(location.id).then(rows=>{if(!alive)return;const spots:[number,number][]=String(location.city_id??"")==="michael_city"?[[-4,6],[4,6],[-9,6],[9,6]]:[[-4,1],[4,1],[-4,-3],[4,-3]];setNpcs(rows.slice(0,4).map((n,i)=>({key:"npc:"+n.id,name:n.name,x:spots[i]![0],z:spots[i]![1],color:"#a77acb",gender:n.gender||"female",hairColor:i%2?"brown":"black",shirt:i%2?"pink":"purple",animation:"idle"})));}).catch(()=>setNpcs([]));return()=>{alive=false;};},[location.id]);
+ // Live roster: presence says who is inside (and their look); a fast broadcast stream carries positions so people move in real time.
+ const roster=useRef<Map<string,Guest>>(new Map());
+ const moved=useRef<Map<string,number>>(new Map());
+ const liveAt=useRef<Map<string,number>>(new Map());
+ const publishGuests=()=>{const now=Date.now();setGuests([...roster.current.values()].map(g=>g.animation==="idle"&&now-(moved.current.get(g.key)||0)<450?{...g,animation:"walk"}:g));};
+ useEffect(()=>{const t=window.setInterval(()=>{const now=Date.now();if([...moved.current.values()].some(v=>now-v>=450&&now-v<1200))publishGuests();},350);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{
-  const channel=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id}}});
+  roster.current=new Map();moved.current=new Map();liveAt.current=new Map();setGuests([]);
+  const channel=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id},broadcast:{self:false}}});
   presenceRef.current=channel;
-  const sync=()=>{const state=channel.presenceState() as Record<string,any[]>;const next:Guest[]=[];Object.entries(state).forEach(([key,rows])=>{if(key===player.id)return;const p=rows[0]||{};next.push({key,name:String(p.name||"Visitor"),x:Number(p.x||0),z:Number(p.z||0),color:String(p.color||"#8a70cf"),gender:p.gender,hairColor:p.hairColor,shirt:p.shirt,animation:String(p.animation||"idle")});});setGuests(next);};
-  channel.on("presence",{event:"sync"},sync).subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track(identity());});
+  const sync=()=>{const state=channel.presenceState() as Record<string,any[]>;const next=new Map<string,Guest>();Object.entries(state).forEach(([key,rows])=>{if(key===player.id)return;const p=rows[rows.length-1]||{};const old=roster.current.get(key);const live=old&&Date.now()-(liveAt.current.get(key)||0)<3000;next.set(key,{key,name:String(p.name||"Visitor"),x:live?old!.x:Number(p.x||0),z:live?old!.z:Number(p.z||0),color:String(p.color||"#8a70cf"),gender:p.gender,hairColor:p.hairColor,shirt:p.shirt,skin:p.skin,hair:p.hair,face:p.face,build:p.build,animation:String(live?old!.animation||"idle":p.animation||"idle")});});roster.current=next;publishGuests();};
+  channel.on("presence",{event:"sync"},sync).on("broadcast",{event:"pos"},({payload})=>{
+   const id=String(payload?.id||"");if(!id||id===player.id)return;
+   const old=roster.current.get(id);const x=Number(payload.x||0),z=Number(payload.z||0);
+   if(old&&Math.hypot(old.x-x,old.z-z)>.03)moved.current.set(id,Date.now());
+   liveAt.current.set(id,Date.now());
+   roster.current.set(id,{...(old??{key:id,name:String(payload.n||"Visitor"),color:"#8a70cf"}),x,z,animation:String(payload.a||"idle")});
+   publishGuests();
+  }).subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track(identity());void channel.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],a:identity().animation}});}});
   return()=>{presenceRef.current=null;void supabase.removeChannel(channel)};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[location.id,player.id,player.display_name,player.username]);
  useEffect(()=>{const c=supabase.channel("interior-chat:"+location.id);chatChannelRef.current=c;c.on("broadcast",{event:"message"},({payload})=>setChat(old=>[...old,{name:String(payload.name||"Player"),text:String(payload.text||"")}].slice(-30)));c.subscribe();return()=>{chatChannelRef.current=null;void supabase.removeChannel(c)}},[location.id]);
- // Realtime drops clients that send too many messages, so position updates are sent at most ~4 times a second.
- const lastTrack=useRef(0);
- useEffect(()=>{const wait=Math.max(0,250-(Date.now()-lastTrack.current));const t=window.setTimeout(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
- },[position,avatarAnimation,player.display_name,player.username]);
+ // Positions go out as broadcast (~9/s, cheap); the heavier presence record is refreshed only on animation / name changes and every few seconds.
+ const lastTrack=useRef(0),lastPos=useRef(0);
+ useEffect(()=>{const wait=Math.max(0,110-(Date.now()-lastPos.current));const t=window.setTimeout(()=>{lastPos.current=Date.now();if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],a:avatarAnimation}});},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[position,avatarAnimation]);
+ useEffect(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[avatarAnimation,player.display_name,player.username,player.hair_style,player.skin_tone]);
+ useEffect(()=>{const t=window.setInterval(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());},4000);return()=>window.clearInterval(t);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
  useEffect(()=>{
   if(!groupKind)return;
   let alive=true,loading=false;

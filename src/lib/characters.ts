@@ -8,8 +8,6 @@ export const CHARACTERS: CharacterOption[] = [
   { id: "kid", label: "Child", group: "Standard", kid: true },
   { id: "casual_male", label: "Casual guy", group: "Modern", url: I + "char_male_casual.glb", gender: "male" },
   { id: "office_female", label: "Office lady", group: "Modern", url: I + "char_secretary.glb", gender: "female" },
-  { id: "lowpoly_male", label: "Low-poly man", group: "Modern", url: I + "char_lowpoly.glb?only=MaleRig", gender: "male" },
-  { id: "lowpoly_female", label: "Low-poly woman", group: "Modern", url: I + "char_lowpoly.glb?only=FemaleRig", gender: "female" },
   { id: "psx", label: "Retro PSX", group: "Modern", url: I + "char_psx.glb" },
   { id: "cop", label: "Police officer", group: "Services", url: I + "char_cop.glb" },
   { id: "king", label: "King", group: "Medieval", url: I + "med_king.glb", gender: "male" },
@@ -37,9 +35,16 @@ export function npcAvatarUrl(seed: string, gender?: string | null, role: "citize
   if (role === "cop") return characterUrl("cop", gender);
   const h = hash(seed) % 100, female = ["female", "woman"].includes(String(gender ?? "").toLowerCase());
   if (h < 8) return characterUrl("kid", gender);
-  if (female) return characterUrl(h < 60 ? "office_female" : "lowpoly_female", gender);
-  if (h < 22) return characterUrl(female ? "office_female" : "casual_male", gender);
-  if (h < 32) return characterUrl(female ? "lowpoly_female" : "lowpoly_male", gender);
+  if (female) return CLASSIC_FEMALE;
+  if (h < 22) return characterUrl("casual_male", gender);
   if (h < 38) return characterUrl("psx", gender);
   return classic(gender);
+}
+
+const NPC_HAIR_M = ["short", "fade", "parted", "buzzed", "beard", "short"], NPC_HAIR_F = ["long", "buns", "buzzed", "long", "bun", "braids"];
+const NPC_HAIR_COLOR = ["black", "black", "dark_brown", "brown", "black", "burgundy", "blonde"];
+/** Deterministic hairstyle and colour for an NPC so the shared female / male model does not look cloned. */
+export function npcHair(seed: string, gender?: string | null): { hair: string; hairColor: string } {
+  const g = ["female", "woman"].includes(String(gender ?? "").toLowerCase()) ? NPC_HAIR_F : NPC_HAIR_M;
+  return { hair: g[hash(seed + "h") % g.length]!, hairColor: NPC_HAIR_COLOR[hash(seed + "c") % NPC_HAIR_COLOR.length]! };
 }

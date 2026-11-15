@@ -9,7 +9,7 @@ import { initializeLagosHustle, type HustleBackground } from "@/lib/lagosHustle"
 import { saveGuestProfile, type GuestLook } from "@/lib/guest";
 
 const SKINS: [string, string, string][] = [["fair", "Fair", "#e4b99a"], ["light_brown", "Light brown", "#b77b55"], ["brown", "Brown", "#805239"], ["dark", "Dark", "#603a27"], ["deep", "Deep", "#452719"]];
-const HAIRS: [string, string][] = [["short", "Short"], ["low_cut", "Low cut"], ["fade", "Fade"], ["afro", "Afro"], ["braids", "Braids"], ["locs", "Locs"], ["long", "Long"], ["ponytail", "Ponytail"]];
+const HAIRS: [string, string][] = [["short", "Short"], ["low_cut", "Low cut"], ["fade", "Fade"], ["afro", "Afro"], ["parted", "Parted"], ["buzzed", "Buzzed"], ["beard", "Beard"], ["bun", "Buns"], ["braids", "Braids"], ["locs", "Locs"], ["long", "Long"], ["ponytail", "Ponytail"]];
 const HAIR_COLORS: [string, string][] = [["black", "#171513"], ["dark_brown", "#3b261d"], ["brown", "#68432d"], ["auburn", "#7a3a22"], ["red", "#8c332c"], ["burgundy", "#572332"], ["blonde", "#c69a45"], ["platinum", "#d9d3bf"], ["grey", "#8d8d90"], ["blue", "#2863a4"]];
 const FACES: [string, string][] = [["oval", "Oval"], ["round", "Round"], ["narrow", "Narrow"], ["broad", "Broad"]];
 const BUILDS: [string, string][] = [["slim", "Slim"], ["average", "Average"], ["strong", "Strong"]];
