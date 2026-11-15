@@ -4,6 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { garmentMaterial, getGarmentGeometry, resolveGarments } from "@/lib/garments";
+import type { Worn } from "@/lib/clothing";
 import { FPS, armsDownPose, getRetargetRig, loadUal, skeletonBones, type UalSource } from "@/lib/retarget";
 
 export const DEFAULT_PLAYER_GLB="/models/characters/player.glb";
@@ -87,6 +89,8 @@ export type RigProps={
  skinTint?:string;
  /** Clothing colours (hex). Defaults come from style.shirt. */
  clothes?:{top?:string;bottom?:string;shoes?:string};
+ /** Garments the player wears (clothing item ids per slot); missing slots get default garments in the clothes colours. */
+ worn?:Worn|null;
 };
 
 // ---------------------------------------------------------------------------
@@ -147,7 +151,7 @@ const FACES:Record<string,[number,number,number]>={oval:[1,1,1],round:[1.1,.97,1
 const BUILDS:Record<string,number>={slim:.9,average:1,strong:1.12};
 const asHex=(v:string|undefined,fallback:string)=>v?(v.startsWith("#")?v:colorNames[v]??fallback):fallback;
 
-function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes}:RigProps){
+function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes,worn}:RigProps){
  const body=useRef<THREE.Group>(null);
  const procedural=useRef<string>("none");
  const current=useRef<THREE.AnimationAction|null>(null);
@@ -200,6 +204,25 @@ function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1
  const bottomColor=clothes?.bottom??BOTTOMS[[...(style.outfit??"")].reduce((n,ch)=>n+ch.charCodeAt(0),0)%BOTTOMS.length]??"#2b3445";
  const shoeColor=clothes?.shoes??"#1c1b1a";
 
+ // Real clothing meshes cut from the body and bound to its skeleton (see lib/garments.ts).
+ const bodyMesh=useMemo(()=>{let found:THREE.SkinnedMesh|null=null;scene.traverse(o=>{const m=o as THREE.SkinnedMesh;if(!found&&m.isSkinnedMesh&&/superhero|body/.test((m.name+" "+(Array.isArray(m.material)?"":m.material.name)).toLowerCase()))found=m;});return found as THREE.SkinnedMesh|null;},[scene]);
+ const wornKey=JSON.stringify(worn??{});
+ const garmentSpecs=useMemo(()=>imported?[]:resolveGarments(worn,{shirt:topColor,pants:bottomColor,shoes:shoeColor,female,seed:(name??"")+url}),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [imported,wornKey,topColor,bottomColor,shoeColor,female,name,url]);
+ const[garmentsOk,setGarmentsOk]=useState(false);
+ useEffect(()=>{
+  if(imported||!bodyMesh||!garmentSpecs.length){setGarmentsOk(false);return;}
+  const added:THREE.SkinnedMesh[]=[];let all=true;
+  garmentSpecs.forEach(spec=>{
+   const geo=getGarmentGeometry(bodyMesh,spec.kind);if(!geo){all=false;return;}
+   const sm=new THREE.SkinnedMesh(geo,garmentMaterial(spec));sm.name="garment_"+spec.kind;sm.frustumCulled=false;sm.castShadow=bodyMesh.castShadow;
+   sm.bind(bodyMesh.skeleton,bodyMesh.bindMatrix);(bodyMesh.parent??scene).add(sm);added.push(sm);
+  });
+  setGarmentsOk(all&&added.length>0);
+  return()=>{added.forEach(m=>{m.removeFromParent();(m.material as THREE.Material).dispose();});};
+ },[imported,bodyMesh,garmentSpecs,scene]);
+
  // Hair / eyebrows / beard are tinted. The body texture can be multiplied by a skin tint. Eyes keep their textures.
  useEffect(()=>{
   if(imported){ // keep own textures; FBX-converted PBR (metal 0.4, no env map) renders black, so make it matte
@@ -207,7 +230,7 @@ function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1
    return;
   }
   scene.traverse(o=>{
-   const mesh=o as THREE.Mesh;if(!mesh.isMesh||!mesh.material)return;
+   const mesh=o as THREE.Mesh;if(!mesh.isMesh||!mesh.material||mesh.name.startsWith("garment_"))return;
    const mats=(Array.isArray(mesh.material)?mesh.material:[mesh.material]).map(m=>{
     const c=m.clone() as THREE.MeshStandardMaterial;
     const n=(mesh.name+" "+c.name).toLowerCase();
@@ -216,13 +239,13 @@ function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1
      if(skinMap){c.map=skinMap;c.color.setRGB(style.skin==="fair"?1.3:1,style.skin==="fair"?1.2:1,style.skin==="fair"?1.15:1);}
      else if(skinTint)c.color.set(skinTint);
     }
-    if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh))applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
+    if((mesh as THREE.SkinnedMesh).isSkinnedMesh&&/superhero|body/.test(n)&&ensureClothMask(mesh as THREE.SkinnedMesh)&&!garmentsOk)applyClothes(c,{top:topColor,bottom:bottomColor,shoes:shoeColor});
     return c;
    });
    mesh.material=Array.isArray(mesh.material)?mats:(mats[0]??mesh.material);
   });
   return()=>{scene.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>x.dispose());});};
- },[scene,targets,skinTint,topColor,bottomColor,shoeColor,imported,hairKey,skinMap]);
+ },[scene,targets,skinTint,topColor,bottomColor,shoeColor,imported,hairKey,skinMap,garmentsOk]);
 
  const curKey=useRef<string|null>(null);
  const play=(key:string|undefined)=>{

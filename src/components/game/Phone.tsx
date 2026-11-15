@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
-import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi } from "lucide-react";
+import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi, Shirt } from "lucide-react";
+import { WardrobePanel } from "@/components/game/Wardrobe";
 import { toast } from "sonner";
 import { ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
 import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
@@ -22,11 +23,12 @@ import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
 
-type AppId="bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office";
+type AppId="wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"profile",label:"Profile Settings",icon:<UserRoundCog size={27}/>,grad:"from-violet-500 to-fuchsia-700"},
+  {id:"wardrobe",label:"Wardrobe",icon:<Shirt size={26}/>,grad:"from-pink-500 to-violet-600"},
   {id:"jobs",label:"Jobs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
   {id:"bank",label:"NairaBank",icon:<Banknote size={26}/>,grad:"from-emerald-400 to-emerald-700"},
   {id:"messages",label:"Messages",icon:<MessageCircle size={26}/>,grad:"from-lime-400 to-green-600"},
@@ -135,6 +137,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="games"&&<GamesApp onChanged={refreshPlayer}/>}
             {app==="relations"&&<RelationshipsApp onChanged={refreshPlayer}/>}
             {app==="companies"&&<CompaniesApp onChanged={refreshPlayer}/>}
+            {app==="wardrobe"&&<WardrobePanel player={player} mode="wardrobe" onChanged={refreshPlayer}/>}
             {app==="stores"&&<StoresApp balance={balance} onChanged={refreshPlayer}/>}
             {app==="achievements"&&<AchievementsApp onChanged={refreshPlayer}/>}
             {app==="mbank"&&<MobileBank onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}

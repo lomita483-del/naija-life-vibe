@@ -44,7 +44,7 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
   if(steering||isMoving){const tgt=steering?HOME_FACE.yaw:Math.atan2(dx,dz);const dd=((tgt-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}
   if(isMoving!==moving.current){moving.current=isMoving;setWalking(isMoving);}
  });
- return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":(mode==="idle"&&emote?emote:mode)} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></group>;
+ return <group ref={ref} visible={!hidden}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={mode==="idle"&&walking?"walk":(mode==="idle"&&emote?emote:mode)} speedRef={speedRef} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></group>;
 }
 type Rect={cx:number;cz:number;hx:number;hz:number};
 let HOME_RECTS:Rect[]=[];

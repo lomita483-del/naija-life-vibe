@@ -1,4 +1,5 @@
 import { workLock } from "@/lib/workLock";
+import { BoutiqueShop } from "@/components/game/Wardrobe";
 import { myAvatarUrl, npcAvatarUrl, npcHair } from "@/lib/characters";
 import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -32,7 +33,7 @@ import { getVenueGroupSessions, startVenueGroupSession, joinVenueGroupSession, c
 import { getVenueGroupKind, animationForVenueGroup, type VenueGroupKind } from "@/lib/venueActivities";
 
 const CLUB_DANCERS:Guest[]=[["Tunde","male","#c0392b",-3.4,-1.8],["Ngozi","female","#8e44ad",-2.2,-0.9],["Emeka","male","#2980b9",-1,-2],["Funmi","female","#e67e22",.2,-1.1],["Chidi","male","#16a085",1.4,-1.9],["Amaka","female","#d35400",2.6,-.8],["Bayo","male","#f1c40f",3.5,-1.9],["Zainab","female","#e84393",-3,.6],["Ifeanyi","male","#27ae60",-.6,.9],["Sade","female","#6c5ce7",1.8,.5]].map(([n,g,c,x,z],i)=>({key:"dancer:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"dance"}));
-type Guest = { key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string; skin?: string; hair?: string; face?: string; build?: string };
+type Guest = { key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string; skin?: string; hair?: string; face?: string; build?: string; worn?: any };
 
 let activeBlocked:((x:number,z:number)=>boolean)|null=null;
 const clampForVenue=(kind:VenueGroupKind|null,x:number,z:number,from?:[number,number]):[number,number] =>{
@@ -138,8 +139,8 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
-  <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} scale={.85}/></Mover>
-  {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} name={g.name} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
+  <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></Mover>
+  {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={g.name} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
   <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
@@ -172,6 +173,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const roomName=location.name||"Building Interior";
  const groupKind=getVenueGroupKind(location);
  const isClub=groupKind==="club";
+ const isBoutique=location.slug==="michael-boutique";
+ const[shopOpen,setShopOpen]=useState(false);
  const publicBuilding=!location.slug.startsWith("unit-");
  const bi=useBuildingItems(location.slug,publicBuilding);
  const[biSel,setBiSel]=useState<string|null>(null);
@@ -184,7 +187,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const inShowdown=isClub&&clubFeed.feed?.showdown?.status==="active"&&(clubFeed.feed.showdown.challenger_id===player.id||clubFeed.feed.showdown.opponent_id===player.id);
  const mySession=groupSessions.find(s=>s.joined)??null;
  const avatarAnimation=mySession?animationForVenueGroup(mySession.kind):(groupKind==="club"&&(dancing||inShowdown)?"dance":"idle");
- const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation,skin:player.skin_tone,hair:player.hair_style,face:player.face_style,build:player.build_style});
+ const identity=()=>({name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation,skin:player.skin_tone,hair:player.hair_style,face:player.face_style,build:player.build_style,worn:player.worn});
  const refreshGroupSessions=async()=>{
   if(!groupKind)return;
   const rows=await getVenueGroupSessions(location.id,groupKind);
@@ -201,7 +204,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   roster.current=new Map();moved.current=new Map();liveAt.current=new Map();setGuests([]);
   const channel=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id},broadcast:{self:false}}});
   presenceRef.current=channel;
-  const sync=()=>{const state=channel.presenceState() as Record<string,any[]>;const next=new Map<string,Guest>();Object.entries(state).forEach(([key,rows])=>{if(key===player.id)return;const p=rows[rows.length-1]||{};const old=roster.current.get(key);const live=old&&Date.now()-(liveAt.current.get(key)||0)<3000;next.set(key,{key,name:String(p.name||"Visitor"),x:live?old!.x:Number(p.x||0),z:live?old!.z:Number(p.z||0),color:String(p.color||"#8a70cf"),gender:p.gender,hairColor:p.hairColor,shirt:p.shirt,skin:p.skin,hair:p.hair,face:p.face,build:p.build,animation:String(live?old!.animation||"idle":p.animation||"idle")});});roster.current=next;publishGuests();};
+  const sync=()=>{const state=channel.presenceState() as Record<string,any[]>;const next=new Map<string,Guest>();Object.entries(state).forEach(([key,rows])=>{if(key===player.id)return;const p=rows[rows.length-1]||{};const old=roster.current.get(key);const live=old&&Date.now()-(liveAt.current.get(key)||0)<3000;next.set(key,{key,name:String(p.name||"Visitor"),x:live?old!.x:Number(p.x||0),z:live?old!.z:Number(p.z||0),color:String(p.color||"#8a70cf"),gender:p.gender,hairColor:p.hairColor,shirt:p.shirt,skin:p.skin,hair:p.hair,face:p.face,build:p.build,worn:p.worn,animation:String(live?old!.animation||"idle":p.animation||"idle")});});roster.current=next;publishGuests();};
   channel.on("presence",{event:"sync"},sync).on("broadcast",{event:"pos"},({payload})=>{
    const id=String(payload?.id||"");if(!id||id===player.id)return;
    const old=roster.current.get(id);const x=Number(payload.x||0),z=Number(payload.z||0);
@@ -219,7 +222,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  useEffect(()=>{const wait=Math.max(0,110-(Date.now()-lastPos.current));const t=window.setTimeout(()=>{lastPos.current=Date.now();if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],a:avatarAnimation}});},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
  },[position,avatarAnimation]);
  useEffect(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());// eslint-disable-next-line react-hooks/exhaustive-deps
- },[avatarAnimation,player.display_name,player.username,player.hair_style,player.skin_tone]);
+ },[avatarAnimation,player.display_name,player.username,player.hair_style,player.skin_tone,JSON.stringify(player.worn??{})]);
  useEffect(()=>{const t=window.setInterval(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());},4000);return()=>window.clearInterval(t);// eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
  useEffect(()=>{
@@ -253,6 +256,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {isMichael&&<div className="absolute left-3 top-[4.4rem] z-30"><VenueServices slug={location.slug} label="⭐ Things to do" className="rounded-full bg-amber-400 px-4 py-2 text-xs font-black text-black shadow-xl"/></div>}
   {location.slug==="michael-car-dealership"&&<DealershipPanel/>}
+  {isBoutique&&<button onClick={()=>setShopOpen(true)} className="absolute bottom-24 left-3 z-20 rounded-full bg-gradient-to-r from-pink-500 to-violet-600 px-4 py-2.5 text-xs font-black text-white shadow-lg">👗 Browse clothes</button>}
+  {shopOpen&&<BoutiqueShop player={player} balance={Number(player.balance??0)} onClose={()=>setShopOpen(false)} onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}
   {isClub&&<><ClubBanner feed={clubFeed.feed} offset={clubFeed.offset.current} audio={clubAudio}/><ClubPanel slug={location.slug} meId={player.id} position={position} guests={guests} feed={clubFeed.feed} refresh={clubFeed.refresh} audio={clubAudio}/></>}
   {groupKind&&<div className="absolute left-1/2 top-[4.35rem] z-30 w-[min(94vw,390px)] -translate-x-1/2 rounded-2xl border border-emerald-300/20 bg-[#101713]/95 p-2.5 shadow-2xl backdrop-blur-xl">
    <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="flex items-center gap-1.5 text-[11px] font-black text-emerald-200"><GroupIcon size={14}/>{groupTitle}</div><p className="mt-0.5 text-[9px] text-white/60">Players in this venue can join the same live session</p></div><button disabled={groupBusy||!!mySession} onClick={()=>void startGroup()} className="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 text-[10px] font-black text-black disabled:opacity-45">{groupBusy?"Please wait":mySession?"Joined":"＋ Start group"}</button></div>
