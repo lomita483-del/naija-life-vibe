@@ -786,7 +786,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
-  {nearby.filter(p=>p.user_id!==player.id).map((p,i)=>{
+  {nearby.filter(p=>p.user_id!==(player as any).user_id&&p.user_id!==player.id&&(p as any).id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
    const [px,pz]=Number.isFinite(Number(p.map_x))&&cityId==="michael_city"?michaelWorldPoint(Number(p.map_x),Number(p.map_y)):[Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius,Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius];
    return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} {...(onPlayerSelect!==undefined?{onSelect:onPlayerSelect}:{})} cityId={cityId}/>

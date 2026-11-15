@@ -169,17 +169,26 @@ function BottleCrew({ e, offset }: { e: ClubEvent; offset: number }) {
 }
 
 /** Spotlight on the player who ordered, plus tiny orbiting hype disco lights. Everything else is dimmed by HypeDimmer. */
-function HypeLights({ x, z, tier }: { x: number; z: number; tier: number }) {
+function HypeLights({ x, z, tier, follow }: { x: number; z: number; tier: number; follow?: { current: [number, number] | null } }) {
   const target = useMemo(() => new THREE.Object3D(), []);
+  const spot = useRef<THREE.SpotLight>(null!), beam = useRef<THREE.Group>(null!);
   const dots = useRef<(THREE.Group | null)[]>([]);
   const colors = ["#ff3df2", "#3dffb0", "#ffd23d", "#3dd7ff", "#ff5a4a", "#b78aff"];
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    const fp = follow?.current, px = fp ? fp[0] : x, pz = fp ? fp[1] : z;
+    target.position.set(px, 0, pz); target.updateMatrixWorld();
+    if (spot.current) spot.current.position.set(px, 7.5, pz);
+    if (beam.current) beam.current.position.set(px, 0, pz);
     dots.current.forEach((g, i) => { if (!g) return; const a = t * (.5 + (i % 3) * .2) + i * 1.05, r = 4 + (i % 4) * 1.4; g.position.set(Math.cos(a) * r, 3.1 + Math.sin(t * 2 + i) * .35, Math.sin(a) * r * .7); });
   });
   return <group>
     <primitive object={target} position={[x, 0, z]} />
-    <spotLight userData={{ hype: true }} position={[x, 7.5, z]} target={target} angle={.3} penumbra={.55} intensity={160} decay={2} distance={0} color={tier >= 5 ? "#ff6a5a" : "#fff0c8"} />
+    <spotLight ref={spot} userData={{ hype: true }} position={[x, 7.5, z]} target={target} angle={.3} penumbra={.55} intensity={420} decay={2} distance={0} color={tier >= 5 ? "#ff6a5a" : "#fff0c8"} />
+    <group ref={beam} position={[x, 0, z]}>
+      <mesh position={[0, 3.75, 0]}><cylinderGeometry args={[.25, 1.1, 7.5, 24, 1, true]} /><meshBasicMaterial color={tier >= 5 ? "#ff9a8a" : "#fff0c8"} transparent opacity={.22} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></mesh>
+      <mesh position={[0, .04, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1.1, 32]} /><meshBasicMaterial color={tier >= 5 ? "#ff9a8a" : "#fff0c8"} transparent opacity={.4} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></mesh>
+    </group>
     {colors.map((c, i) => <group key={i} ref={el => { dots.current[i] = el; }}>
       <mesh><sphereGeometry args={[.07, 8, 8]} /><meshBasicMaterial color={c} toneMapped={false} /></mesh>
       <pointLight userData={{ hype: true }} color={c} intensity={1.4} distance={5.5} decay={2} />
@@ -264,14 +273,16 @@ function NameHype({ e }: { e: ClubEvent }) {
   </Html>;
 }
 
-export function ClubFX({ events, offset }: { events: ClubEvent[]; offset: number }) {
+export function ClubFX({ events, offset, positions }: { events: ClubEvent[]; offset: number; positions?: { current: Record<string, [number, number]> } }) {
+  const follow = useRef<[number, number] | null>(null);
   const now = Date.now() + offset;
   const active = events.filter(e => new Date(e.show_at).getTime() <= now && new Date(e.ends_at).getTime() > now);
   const bottle = active.find(e => e.kind === "bottle");
+  follow.current = bottle ? (positions?.current[bottle.player_id] ?? null) : null;
   return <>
     <ClubDisco />
     <HypeDimmer on={!!bottle} />
-    {bottle && <HypeLights x={bottle.x ?? 0} z={bottle.z ?? 0} tier={bottle.tier} />}
+    {bottle && <HypeLights x={bottle.x ?? 0} z={bottle.z ?? 0} tier={bottle.tier} follow={follow} />}
     {active.map(e => {
       const x = e.x ?? 0, z = e.z ?? 0, start = new Date(e.show_at).getTime();
       return <group key={e.id}>
