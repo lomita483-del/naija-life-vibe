@@ -89,20 +89,6 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [doorPanel,setDoorPanel]=useState<UnitDoor|null>(null);
   const myUnits=useRef<{building_code:string;slot:number}[]>([]);
   const [myHomeCode,setMyHomeCode]=useState<string|null>(null);
-  useEffect(()=>{if(cityId!=="michael_city")return;let on=true;void unitDues().then(d=>{if(!on)return;myUnits.current=d;setMyHomeCode(d[0]?.building_code??null);}).catch(()=>{});return()=>{on=false;};},[doorPanel,interiorOpen,cityId]);
-  // "Ride home": a car takes the player to their own house's front door; they still have to walk up and go in.
-  useEffect(()=>{
-    const ride=(e:Event)=>{
-      const code=String((e as CustomEvent).detail?.code??"");const d=unitDoors().find(x=>x.code===code);if(!d||moving)return;
-      const dest:[number,number]=[d.x,d.z];
-      setDriving(false);moveInput.fwd=0;moveInput.turn=0;setMoving(true);setTraveling(true);setRideMode("uber");setTravelTarget(dest);
-      window.dispatchEvent(new CustomEvent("lagos-ride-arriving",{detail:{locationId:code,mode:"uber"}}));
-      const from:[number,number]=Number.isFinite(playerPos.x)?[playerPos.x,playerPos.z]:[30,30];
-      const ms=Math.ceil(michaelRidePlan(from,dest,"uber").total*1000)+600;
-      window.setTimeout(()=>{playerPos.teleport=dest;setCameraTarget(dest);setMoving(false);setTraveling(false);window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:"Your ride dropped you at "+d.label+". Walk up to the door to go in."}));},Math.min(90000,ms));
-    };
-    window.addEventListener("lagos-ride-to-door",ride);return()=>window.removeEventListener("lagos-ride-to-door",ride);
-  });
   const [inviteOpen,setInviteOpen]=useState(false);
   const [inviteName,setInviteName]=useState("");
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
@@ -201,6 +187,20 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     window.addEventListener("lagos-book-ride",book);return()=>window.removeEventListener("lagos-book-ride",book);
   });
 
+  useEffect(()=>{if(cityId!=="michael_city")return;let on=true;void unitDues().then(d=>{if(!on)return;myUnits.current=d;setMyHomeCode(d[0]?.building_code??null);}).catch(()=>{});return()=>{on=false;};},[doorPanel,interiorOpen,cityId]);
+  // "Ride home": a car takes the player to their own house's front door; they still have to walk up and go in.
+  useEffect(()=>{
+    const ride=(e:Event)=>{
+      const code=String((e as CustomEvent).detail?.code??"");const d=unitDoors().find(x=>x.code===code);if(!d||moving)return;
+      const dest:[number,number]=[d.x,d.z];
+      setDriving(false);moveInput.fwd=0;moveInput.turn=0;setMoving(true);setTraveling(true);setRideMode("uber");setTravelTarget(dest);
+      window.dispatchEvent(new CustomEvent("lagos-ride-arriving",{detail:{locationId:code,mode:"uber"}}));
+      const from:[number,number]=Number.isFinite(playerPos.x)?[playerPos.x,playerPos.z]:[30,30];
+      const ms=Math.ceil(michaelRidePlan(from,dest,"uber").total*1000)+600;
+      window.setTimeout(()=>{playerPos.teleport=dest;setCameraTarget(dest);setMoving(false);setTraveling(false);window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:"Your ride dropped you at "+d.label+". Walk up to the door to go in."}));},Math.min(90000,ms));
+    };
+    window.addEventListener("lagos-ride-to-door",ride);return()=>window.removeEventListener("lagos-ride-to-door",ride);
+  });
   // "Travel" always travels when the selected place is not where the player is.
   const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"=rideMode)=>{
     if(!target||target.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
