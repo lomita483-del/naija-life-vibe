@@ -266,18 +266,41 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   if(!best)return{x,z,rot:0};const w=best.w,horiz=Math.abs(Math.sin(w.rot))<.7,off=.1+item.size_d/2+.02,half=Math.max(0,w.len/2-item.size_w/2);
   if(horiz){const sg=(z-w.z)>=0?1:-1;return{x:THREE.MathUtils.clamp(x,w.x-half,w.x+half),z:w.z+sg*off,rot:sg>0?0:Math.PI};}
   const sg=(x-w.x)>=0?1:-1;return{x:w.x+sg*off,z:THREE.MathUtils.clamp(z,w.z-half,w.z+half),rot:sg>0?Math.PI/2:-Math.PI/2};};
- const moveItem=(id:string,fn:(p:{x:number;z:number;rot:number})=>{x:number;z:number;rot:number})=>{const cur=placementOf(placements,id),n=fn(cur),it=extras.find(e=>e.pid===id)?.item;
+ const moveItem=(id:string,fn:(p:{x:number;z:number;rot:number})=>{x:number;z:number;rot:number},fine=false)=>{const cur=placementOf(placements,id),n=fn(cur),it=extras.find(e=>e.pid===id)?.item;
   if(it&&mountOf(it)==="wall"){const sn=snapToWall(n.x,n.z,it);savePlacements({...placements,[id]:sn});return;}
   const[x,z]=clampHomeItem(n.x,n.z);
-  if(isWallId(id)){const len=id.startsWith("iw:")?(innerWallList(getHomeSize()).find(w=>"iw:"+w.id===id)?.len??1):(it?.size_w??1);const sn=snapWallEnds(id,x,z,n.rot,len);savePlacements({...placements,[id]:{x:sn.x,z:sn.z,rot:n.rot}});return;}
+  if(isWallId(id)){const len=id.startsWith("iw:")?(innerWallList(getHomeSize()).find(w=>"iw:"+w.id===id)?.len??1):(it?.size_w??1);const sn=snapWallEnds(id,x,z,n.rot,len,fine?.12:.6);savePlacements({...placements,[id]:{x:sn.x,z:sn.z,rot:n.rot}});return;}
   savePlacements({...placements,[id]:{x,z,rot:n.rot}});};
  /** Pull a wall piece so its ends meet the ends of neighbouring walls exactly (no gaps). */
- const snapWallEnds=(id:string,x:number,z:number,rot:number,len:number)=>{
-  const ends=(w:{x:number;z:number;rot:number;len:number}):[number,number][]=>{const hz=Math.abs(Math.sin(w.rot))<.7;return hz?[[w.x-w.len/2,w.z],[w.x+w.len/2,w.z]]:[[w.x,w.z-w.len/2],[w.x,w.z+w.len/2]];};
-  const others=[...wallLines(),...extras.filter(e=>e.item.category==="Walls"&&e.pid!==id&&!e.pid.startsWith("cart:")||(e.item.category==="Walls"&&e.pid.startsWith("cart:")&&e.pid!==id)).map(e=>{const q=placements[e.pid];return q?{x:q.x,z:q.z,rot:q.rot,len:e.item.size_w}:null;}).filter((q):q is {x:number;z:number;rot:number;len:number}=>!!q)];
-  const self=ends({x,z,rot,len});let best:[number,number]|null=null,bd=.15;
-  for(const o of others){if(Math.abs(o.x-x)<1e-6&&Math.abs(o.z-z)<1e-6&&Math.abs(o.len-len)<1e-6)continue;for(const oe of ends(o))for(const se of self){const d=Math.hypot(oe[0]-se[0],oe[1]-se[1]);if(d<bd&&d>1e-6){bd=d;best=[oe[0]-se[0],oe[1]-se[1]];}}}
-  return best?{x:x+best[0],z:z+best[1]}:{x,z};};
+ const snapWallEnds=(id:string,x:number,z:number,rot:number,len:number,R=.6)=>{
+  type W={x:number;z:number;rot:number;len:number};
+  const horiz=(w:W)=>Math.abs(Math.sin(w.rot))<.7;
+  const ends=(w:W):[number,number][]=>horiz(w)?[[w.x-w.len/2,w.z],[w.x+w.len/2,w.z]]:[[w.x,w.z-w.len/2],[w.x,w.z+w.len/2]];
+  const others:W[]=[...wallLines(),...extras.filter(e=>e.item.category==="Walls"&&e.pid!==id).map(e=>{const q=placements[e.pid];return q?{x:q.x,z:q.z,rot:q.rot,len:e.item.size_w}:null;}).filter((q):q is W=>!!q)].filter(o=>!(Math.abs(o.x-x)<1e-6&&Math.abs(o.z-z)<1e-6&&Math.abs(o.len-len)<1e-6));
+  const me:W={x,z,rot,len},mh=horiz(me),mE=ends(me);
+  let dx=0,dz=0;
+  // 1) line up with walls running the same way (same row / column) so pieces form one straight wall
+  let bl=R*.75;
+  for(const o of others){if(horiz(o)!==mh)continue;const d=mh?o.z-z:o.x-x;if(Math.abs(d)<bl&&Math.abs(d)>1e-6){bl=Math.abs(d);if(mh){dz=d;dx=0;}else{dx=d;dz=0;}}}
+  const nx=x+dx,nz=z+dz;
+  // 2) close gaps: pull each end onto the nearest end of another wall, or onto the face of a wall it runs into
+  const me2:W={x:nx,z:nz,rot,len};let best:[number,number]|null=null,bd=R;
+  for(const se of ends(me2)){
+   for(const o of others){
+    for(const oe of ends(o)){const d=Math.hypot(oe[0]-se[0],oe[1]-se[1]);if(d<bd&&d>1e-6){bd=d;best=[oe[0]-se[0],oe[1]-se[1]];}}
+   }
+  }
+  if(!best){
+   for(const se of ends(me2)){
+    for(const o of others){if(horiz(o)===mh)continue;
+     if(mh){ // my end meets a vertical wall at x=o.x spanning o.z±len/2
+      if(Math.abs(se[1]-o.z)<=o.len/2+.3){const d=o.x-se[0];if(Math.abs(d)<bd&&Math.abs(d)>1e-6){bd=Math.abs(d);best=[d,0];}}
+     }else if(Math.abs(se[0]-o.x)<=o.len/2+.3){const d=o.z-se[1];if(Math.abs(d)<bd&&Math.abs(d)>1e-6){bd=Math.abs(d);best=[0,d];}}
+    }
+   }
+  }
+  void mE;
+  return best?{x:nx+best[0],z:nz+best[1]}:{x:nx,z:nz};};
  /** Height of an item's base: on the wall, on the ceiling, or on top of a table / counter below it. */
  function hostTopOf(pid:string):number{const e=extras.find(x=>x.pid===pid);const pl=placements[pid];if(!e||!pl)return 0;let top=0;
   for(const h of extras){if(h.pid===pid||!(isHost(h.item)||h.item.category==="Tables"))continue;const hp=placements[h.pid];if(!hp)continue;
@@ -289,7 +312,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const elevOf=(pid:string)=>{const e=extras.find(x=>x.pid===pid);if(!e)return 0;const m=mountOf(e.item);
   if(m==="floor"){if(!TABLE_TOPPERS.includes(e.item.category)||(e.item.size_h??1)>1)return 0;return hostTopOf(pid);}
   if(m!=="surface")return baseY(e.item,m);return baseY(e.item,"surface",hostTopOf(pid));};
- const nudge=(dx:number,dz:number)=>{if(!picked)return;const st=.2;moveItem(picked,p=>({...p,x:p.x+Math.sign(dx)*st,z:p.z+Math.sign(dz)*st}));};
+ const nudge=(dx:number,dz:number)=>{if(!picked)return;const wall=isWallId(picked),st=wall?.05:.2;moveItem(picked,p=>({...p,x:p.x+Math.sign(dx)*st,z:p.z+Math.sign(dz)*st}),wall);};
  const turn=(a:number)=>{if(picked)moveItem(picked,p=>({...p,rot:p.rot+(isWallId(picked)?Math.sign(a)*Math.PI/2:a)}));};
  const resetItem=()=>{if(!picked)return;const n={...placements};delete n[picked];savePlacements(n);};
  const resetAll=()=>{savePlacements({});saveGone([]);};
