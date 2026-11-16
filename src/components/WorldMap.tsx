@@ -201,6 +201,10 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     };
     window.addEventListener("lagos-ride-to-door",ride);return()=>window.removeEventListener("lagos-ride-to-door",ride);
   });
+  useEffect(()=>{
+    const tp=(e:Event)=>{const id=String((e as CustomEvent).detail?.locationId??"");const l=cityLocations.find(x=>String(x.id)===id)??locations.find(x=>String(x.id)===id);if(!l)return;const p=locationPoint(l) as [number,number];moveInput.fwd=0;moveInput.turn=0;playerPos.teleport=[p[0],p[1]];setTravelTarget([p[0],p[1]]);setCameraTarget([p[0],p[1]]);setSelected(l);};
+    window.addEventListener("lagos-teleport-location",tp);return()=>window.removeEventListener("lagos-teleport-location",tp);
+  });
   // "Travel" always travels when the selected place is not where the player is.
   const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"=rideMode)=>{
     if(!target||target.id===player.location_id||moving||player.is_banned||player.is_frozen) return;

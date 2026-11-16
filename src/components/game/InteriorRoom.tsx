@@ -121,7 +121,7 @@ export function GymRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void}
 }
 
 /** Nightclub floor with a lit dance floor, DJ booth, speakers, lounge seating and soft-drink bar. */
-export function ClubRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void}){
+export function ClubRoom({onFloorClick,overview=false}:{onFloorClick?:(x:number,z:number)=>void;overview?:boolean}){
  const tiles=Array.from({length:16},(_,i)=>i);
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[19,15]}/><meshStandardMaterial color="#171b24"/></mesh>
@@ -132,14 +132,14 @@ export function ClubRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void
   {[-1.2,1.2].map(x=><mesh key={x} position={[x,1.05,-6]}><cylinderGeometry args={[.32,.32,.12,20]}/><meshStandardMaterial color="#3ee0b2" emissive="#20a77e" emissiveIntensity={1.3}/></mesh>)}
   {/* speakers and coloured light columns */}
   {[-7.8,7.8].map(x=><group key={x} position={[x,0,-5.4]}><mesh position={[0,1.5,0]}><boxGeometry args={[1.1,3,.8]}/><meshStandardMaterial color="#090d11"/></mesh>{[.8,2].map(y=><mesh key={y} position={[0,y,.43]}><circleGeometry args={[.28,18]}/><meshStandardMaterial color="#3fd7b0" emissive="#1ca57d" emissiveIntensity={1}/></mesh>)}</group>)}
-  {[-5,0,5].map(x=><mesh key={x} position={[x,3.2,-6]}><cylinderGeometry args={[.08,.08,5.8,8]}/><meshStandardMaterial color={x===0?"#b78aff":"#54d9c0"} emissive={x===0?"#9a62f0":"#32a995"} emissiveIntensity={.75} transparent opacity={.65}/></mesh>)}
+  {!overview&&[-5,0,5].map(x=><mesh key={x} position={[x,3.2,-6]}><cylinderGeometry args={[.08,.08,5.8,8]}/><meshStandardMaterial color={x===0?"#b78aff":"#54d9c0"} emissive={x===0?"#9a62f0":"#32a995"} emissiveIntensity={.75} transparent opacity={.65}/></mesh>)}
   {/* lounge sofas */}
   {[-5.8,5.8].map(x=><group key={"sofa"+x} position={[x,0,3.8]}><mesh position={[0,.45,0]}><boxGeometry args={[3,.8,1.4]}/><meshStandardMaterial color="#55405d"/></mesh><mesh position={[0,1,.48]}><boxGeometry args={[3,.9,.35]}/><meshStandardMaterial color="#72517a"/></mesh><mesh position={[-1.15,.85,0]}><boxGeometry args={[.35,1.1,1.4]}/><meshStandardMaterial color="#72517a"/></mesh><mesh position={[1.15,.85,0]}><boxGeometry args={[.35,1.1,1.4]}/><meshStandardMaterial color="#72517a"/></mesh></group>)}
   {/* refreshments counter */}
   <mesh position={[0,.62,6.5]}><boxGeometry args={[7,1.2,1.1]}/><meshStandardMaterial color="#7b5b42"/></mesh>
   <mesh position={[0,1.26,6.5]}><boxGeometry args={[7.2,.12,1.2]}/><meshStandardMaterial color="#d7bd78" metalness={.4}/></mesh>
   {[-2.2,-.8,.8,2.2].map(x=><mesh key={x} position={[x,1.65,6.45]}><cylinderGeometry args={[.12,.12,.55,10]}/><meshStandardMaterial color="#a7d9d0" transparent opacity={.75}/></mesh>)}
-  <ClubDressing/>
+  <ClubDressing overview={overview}/>
   <mesh position={[0,.02,-.1]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[4.6,4.75,48]}/><meshBasicMaterial color="#d6b56d"/></mesh>
  </group>;
 }

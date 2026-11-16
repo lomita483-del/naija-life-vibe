@@ -195,23 +195,27 @@ export function RoomDressing({ skin, title, overview = false }: { skin: Skin; ti
 }
 
 /** Walls, acoustic panels, neon strips and a ceiling for the open-plan nightclub floor (19 × 15). */
-export function ClubDressing() {
+export function ClubDressing({ overview = false }: { overview?: boolean }) {
   const panels = [-6, -3, 0, 3, 6];
   return <group>
-    <B p={[0, 2.5, -7.7]} s={[19.4, 5, .3]} c="#171420" /><B p={[-9.6, 2.5, 0]} s={[.3, 5, 15.4]} c="#171420" /><B p={[9.6, 2.5, 0]} s={[.3, 5, 15.4]} c="#171420" />
+    <B p={[0, overview ? .75 : 2.5, -7.7]} s={[19.4, overview ? 1.5 : 5, .3]} c="#171420" /><B p={[-9.6, overview ? .75 : 2.5, 0]} s={[.3, overview ? 1.5 : 5, 15.4]} c="#171420" /><B p={[9.6, overview ? .75 : 2.5, 0]} s={[.3, overview ? 1.5 : 5, 15.4]} c="#171420" />
+    {!overview && <>
     {[-1, 1].map(sx => panels.map(z => <group key={sx + "_" + z} position={[sx * 9.4, 2.2, z]}><B p={[0, 0, 0]} s={[.12, 2.2, 2]} c="#241d33" /><B p={[0, 0, 0]} s={[.14, 1.6, 1.5]} c="#2f2545" /></group>))}
     {[-6, -3, 0, 3, 6].map(x => <group key={x} position={[x, 2.3, -7.5]}><B p={[0, 0, 0]} s={[2, 2.4, .12]} c="#241d33" /><B p={[0, 0, .02]} s={[1.5, 1.8, .14]} c="#2f2545" /></group>)}
     <B p={[0, 1.2, -7.52]} s={[19, .12, .1]} c="#b05cff" glow i={1.6} /><B p={[0, 4.6, -7.52]} s={[19, .12, .1]} c="#3ee0b2" glow i={1.6} />
     <B p={[-9.4, 1.2, 0]} s={[.1, .12, 15]} c="#3ee0b2" glow i={1.4} /><B p={[9.4, 1.2, 0]} s={[.1, .12, 15]} c="#b05cff" glow i={1.4} />
     <B p={[0, 3.6, -7.45]} s={[8, 2.2, .1]} c="#0c1220" /><B p={[0, 3.6, -7.38]} s={[7.6, 1.9, .05]} c="#6a3cd0" glow i={.9} />
+    </>}
+    {!overview && <>
     {/* truss with stage lights */}
     <B p={[0, 5.4, -1]} s={[18, .16, .16]} c="#2a2d33" /><B p={[0, 5.4, 4]} s={[18, .16, .16]} c="#2a2d33" /><B p={[-8.8, 5.4, 1.5]} s={[.16, .16, 10]} c="#2a2d33" /><B p={[8.8, 5.4, 1.5]} s={[.16, .16, 10]} c="#2a2d33" />
     {[-7, -3.5, 0, 3.5, 7].map((x, i) => <group key={x} position={[x, 5.2, -1]}><B p={[0, 0, 0]} s={[.4, .4, .4]} c={["#ff3df2", "#3dffb0", "#ffd23d", "#3dd7ff", "#b78aff"][i]!} glow i={1} /></group>)}
+    </>}
     {/* back-bar bottle shelves behind the refreshments counter */}
     <B p={[0, 1.8, 7.3]} s={[7, .1, .4]} c="#4a3626" /><B p={[0, 2.6, 7.3]} s={[7, .1, .4]} c="#4a3626" />
     {[-3, -2, -1, 0, 1, 2, 3].map(x => <group key={x}><B p={[x, 2.05, 7.3]} s={[.22, .5, .22]} c={["#3ee0b2", "#e0a23e", "#b05cff", "#d94a5a"][Math.abs(x) % 4]!} glow i={.5} /><B p={[x, 2.85, 7.3]} s={[.22, .5, .22]} c={["#d94a5a", "#3ee0b2", "#e0a23e", "#b05cff"][Math.abs(x) % 4]!} glow i={.5} /></group>)}
     {/* velvet rope posts at the entrance */}
     {[-1.6, 1.6].map(x => <group key={x} position={[x, 0, 7.4]}><mesh position={[0, .5, 0]}><cylinderGeometry args={[.05, .07, 1, 8]} /><meshStandardMaterial color="#c9a64b" metalness={.7} roughness={.3} /></mesh><mesh position={[0, 1.05, 0]}><sphereGeometry args={[.09, 8, 8]} /><meshStandardMaterial color="#c9a64b" metalness={.7} roughness={.3} /></mesh></group>)}
-    <mesh position={[0, 5.9, 0]}><boxGeometry args={[19.4, .2, 15.4]} /><meshStandardMaterial color="#0e0c14" side={THREE.BackSide} /></mesh>
+    {!overview && <mesh position={[0, 5.9, 0]}><boxGeometry args={[19.4, .2, 15.4]} /><meshStandardMaterial color="#0e0c14" side={THREE.BackSide} /></mesh>}
   </group>;
 }

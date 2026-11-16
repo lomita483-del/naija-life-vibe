@@ -52,6 +52,8 @@ function Game(){
    window.dispatchEvent(new CustomEvent("lagos-ride-to-door",{detail:{code:h.building_code}}));
   }catch(e){toast.error((e as Error).message);}
  };
+ const spawnedRef=useRef(false);
+ useEffect(()=>{if(!player||spawnedRef.current)return;spawnedRef.current=true;void(async()=>{try{const{data}=await(supabase as any).rpc("spawn_without_home");if(data?.moved){const p=await getMyPlayer();if(p){setPlayer(p);window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-teleport-location",{detail:{locationId:data.location_id}})),700);}}}catch{/* spawn stays where it was */}})();},[player]);
  useEffect(()=>{const open=()=>{if(workLock.on){toast.info("You are on shift. End your shift first.");return;}setHomeSceneOpen(true);};window.addEventListener("lagos-open-home",open);return()=>window.removeEventListener("lagos-open-home",open);},[]);
  useEffect(()=>{const open=()=>setPhoneOpen(true);window.addEventListener("lagos-open-phone",open);return()=>window.removeEventListener("lagos-open-phone",open);},[]);
  const[locations,setLocations]=useState<Location[]>([]);
@@ -246,7 +248,7 @@ function Game(){
 
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>
-  <TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>
+  {!mapOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
   {!mapOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
   {!mapOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}

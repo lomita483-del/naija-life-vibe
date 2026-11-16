@@ -45,9 +45,13 @@ const clampForVenue=(kind:VenueGroupKind|null,x:number,z:number,from?:[number,nu
  return from;
 };
 
-function Mover({x,z,children}:{x:number;z:number;children:ReactNode}){
+/** Direction the player is actually walking (set by StickMover every frame it moves), so the avatar always faces where it goes. */
+const IFACE={yaw:0,t:0};
+function Mover({x,z,children,own}:{x:number;z:number;children:ReactNode;own?:boolean}){
  const ref=useRef<THREE.Group>(null);
- useFrame((_,dt)=>{const g=ref.current;if(!g)return;const dx=x-g.position.x,dz=z-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,x,7,dt);g.position.z=THREE.MathUtils.damp(g.position.z,z,7,dt);if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
+ useFrame((_,dt)=>{const g=ref.current;if(!g)return;const dx=x-g.position.x,dz=z-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,x,7,dt);g.position.z=THREE.MathUtils.damp(g.position.z,z,7,dt);
+  if(own){if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
+  if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
 }
 
@@ -113,6 +117,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
    const step=Math.min(tdist,3.3*(kind==="football"?1.5:1)*dt);
    const nx=clampForVenue(kind,cur.current[0]+tdx/tdist*step,cur.current[1]+tdz/tdist*step,cur.current);
    if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])<step*.2)target.current=null;   // blocked by a wall or furniture
+   if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(nx[0]-cur.current[0],nx[1]-cur.current[1]);IFACE.t=performance.now();}
    cur.current=nx;since.current+=dt;
    if(since.current>.05||!target.current){since.current=0;onPosition(nx);}
    return;
@@ -126,6 +131,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   const speed=3.3*mag*(kind==="football"?1.5:1);
   const dx=(fwdX*jy+rightX*jx)/Math.max(.001,mag)*speed*dt,dz=(fwdZ*jy+rightZ*jx)/Math.max(.001,mag)*speed*dt;
   const next=clampForVenue(kind,cur.current[0]+dx,cur.current[1]+dz,cur.current);
+  if(Math.hypot(next[0]-cur.current[0],next[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(next[0]-cur.current[0],next[1]-cur.current[1]);IFACE.t=performance.now();}
   cur.current=next;
   since.current+=dt;
   if(since.current>.07){since.current=0;onPosition(next);}
@@ -138,8 +144,8 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
  const floorClick=(x:number,z:number)=>{if(onFloorTap())return;const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];};
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
-  {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
-  <Mover x={position[0]} z={position[1]}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></Mover>
+  {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom overview={view==="overview"} onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
+  <Mover own x={position[0]} z={position[1]}><PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></Mover>
   {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={g.name} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
   <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
