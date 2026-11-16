@@ -56,7 +56,17 @@ function useSharedClips(){
  return clips;
 }
 
-function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string}) {
+function PlayerNameplate({name,health,energy}:{name:string;health?:number;energy?:number}) {
+ const hp=THREE.MathUtils.clamp(Number(health??100),0,100),ep=THREE.MathUtils.clamp(Number(energy??100),0,100);
+ return <Html position={[0,2.28,0]} center distanceFactor={10} zIndexRange={[20,0]} occlude style={{pointerEvents:"none"}}>
+  <div style={{minWidth:104,maxWidth:142,padding:"5px 7px",borderRadius:9,background:"rgba(10,24,20,.92)",border:"1px solid rgba(255,255,255,.2)",boxShadow:"0 3px 12px rgba(0,0,0,.35)",color:"#fff",fontFamily:"inherit",textAlign:"center",whiteSpace:"nowrap"}}>
+   <div style={{fontSize:10,fontWeight:800,lineHeight:"13px",letterSpacing:.2,overflow:"hidden",textOverflow:"ellipsis",maxWidth:128}}>{name}</div>
+   <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4}}><span style={{fontSize:7,fontWeight:900,color:"#ffb5ad",width:9}}>HP</span><div style={{height:4,flex:1,background:"rgba(255,255,255,.18)",borderRadius:5,overflow:"hidden"}}><div style={{height:"100%",width:hp+"%",background:hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350",borderRadius:5}}/></div></div>
+   <div style={{display:"flex",alignItems:"center",gap:4,marginTop:3}}><span style={{fontSize:7,fontWeight:900,color:"#9bdcff",width:9}}>EN</span><div style={{height:4,flex:1,background:"rgba(255,255,255,.18)",borderRadius:5,overflow:"hidden"}}><div style={{height:"100%",width:ep+"%",background:"#42b9e8",borderRadius:5}}/></div></div>
+  </div>
+ </Html>;
+}
+function FallbackAvatar({name,selected,onClick,scale=1,style={},gender,health,energy}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string;health?:number;energy?:number}) {
  const ref=useRef<THREE.Group>(null);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
  const shirt=colorNames[style.shirt??"blue"]??"#2863a4";
@@ -66,7 +76,7 @@ function FallbackAvatar({name,selected,onClick,scale=1,style={},gender}:{name:st
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
   <mesh position={[0,1.62,0]} scale={hairStyle==="afro"?[1.38,1.2,1.3]:hairStyle==="fade"?[1,.72,1]:[1,1,1]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
   {(gender==="female"||["long","braids","locs"].includes(hairStyle))&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,hairStyle==="long"?.78:.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}{hairStyle==="bun"&&<mesh position={[0,1.83,-.08]}><sphereGeometry args={[.13,10,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>}{["braids","locs"].includes(hairStyle)&&[-.13,0,.13].map(x=><mesh key={x} position={[x,1.35,.02]}><cylinderGeometry args={[.035,.035,.62,6]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>)}
-  {name&&<Html position={[0,2,0]} center distanceFactor={12} zIndexRange={[5,0]} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}
+  {name&&<PlayerNameplate name={name} health={health} energy={energy}/>}
   {selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}
  </group>;
 }
@@ -78,6 +88,8 @@ export type RigProps={
  /** idle | walk | eat | sleep | bathe | sit | work */
  animation?:string;
  name:string;
+ health?:number;
+ energy?:number;
  selected?:boolean;
  onClick?:()=>void;
  scale?:number;
@@ -151,7 +163,7 @@ const FACES:Record<string,[number,number,number]>={oval:[1,1,1],round:[1.1,.97,1
 const BUILDS:Record<string,number>={slim:.9,average:1,strong:1.12};
 const asHex=(v:string|undefined,fallback:string)=>v?(v.startsWith("#")?v:colorNames[v]??fallback):fallback;
 
-function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes,worn}:RigProps){
+function Rig({url,gender,style={},animation="idle",name,health,energy,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes,worn}:RigProps){
  const body=useRef<THREE.Group>(null);
  const procedural=useRef<string>("none");
  const current=useRef<THREE.AnimationAction|null>(null);
@@ -322,7 +334,7 @@ function Rig({url,gender,style={},animation="idle",name,selected,onClick,scale=1
   g.rotation.z=THREE.MathUtils.damp(g.rotation.z,rz,10,dt);
  });
 
- return <group scale={scale*(kid?.68:1)} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<Html position={[0,2.05,0]} center distanceFactor={12} style={{pointerEvents:"none"}}><span className="whitespace-nowrap rounded-full border border-white/25 bg-[#101a15]/90 px-2 py-1 text-[10px] font-bold text-white shadow-lg">{name}</span></Html>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
+ return <group scale={scale*(kid?.68:1)} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} health={health} energy={energy}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {
@@ -336,7 +348,7 @@ export function PlayerAvatar3D(props:RigProps){
  // Keep the requested gender and use a gender-aware fallback if its rigged model is unavailable.
  const[url,setUrl]=useState(props.url);
  useEffect(()=>{setUrl(props.url);},[props.url]);
- const fallback=<FallbackAvatar name={props.name} {...(props.selected!==undefined?{selected:props.selected}:{})} {...(props.onClick!==undefined?{onClick:props.onClick}:{})} {...(props.scale!==undefined?{scale:props.scale}:{})} {...(props.style!==undefined?{style:props.style}:{})} {...(props.gender!==undefined?{gender:props.gender}:{})}/>;
+ const fallback=<FallbackAvatar name={props.name} {...(props.health!==undefined?{health:props.health}:{})} {...(props.energy!==undefined?{energy:props.energy}:{})} {...(props.selected!==undefined?{selected:props.selected}:{})} {...(props.onClick!==undefined?{onClick:props.onClick}:{})} {...(props.scale!==undefined?{scale:props.scale}:{})} {...(props.style!==undefined?{style:props.style}:{})} {...(props.gender!==undefined?{gender:props.gender}:{})}/>;
  return <AvatarLoadBoundary key={url} fallback={fallback} onFail={()=>{ /* keep the gender-aware procedural fallback if this gender model is unavailable */ }}><Suspense fallback={fallback}><Rig {...props} url={url} skinTint={props.skinTint??skinColors[props.style?.skin??"brown"]??"#805239"}/></Suspense></AvatarLoadBoundary>;
 }
 
