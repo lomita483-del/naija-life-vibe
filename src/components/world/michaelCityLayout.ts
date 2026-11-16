@@ -477,7 +477,19 @@ export function michaelSolids(): [number, number, number, number][] {
   return out;
 }
 let solidsCache: [number, number, number, number][] | null = null;
+/** True when the point is on a bridge or pier deck (these cross open water, so the terrain grid says "water"). */
+export function michaelDeckAt(x: number, z: number): boolean {
+  deckIndex = deckIndex ?? MC_ROADS.filter(r => r.kind === "bridge" || r.kind === "pier").map(r => ({ w: r.w, segs: r.pts.slice(1).map((p, i) => [r.pts[i]![0], r.pts[i]![1], p[0], p[1]] as [number, number, number, number]) }));
+  for (const { w, segs } of deckIndex) for (const [ax, az, bx, bz] of segs) {
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1);
+    if (Math.hypot(x - ax - dx * t, z - az - dz * t) < w / 2 + .6) return true;
+  }
+  return false;
+}
+let deckIndex: { w: number; segs: [number, number, number, number][] }[] | null = null;
 export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
+  if (michaelDeckAt(x, z)) return true;
   const t = michaelTerrain(x, z);
   if (t === 0) return false;
   if (islandOf(x, z)) { if (!islandWalkable(x, z)) return false; solidsCache = solidsCache ?? michaelSolids(); for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false; return true; }
@@ -680,8 +692,8 @@ export function michaelRidePlan(from: [number, number], to: [number, number], mo
   const ta0 = Math.max(3, Math.min(14, michaelTripSeconds([0, 0], [la, 0], mode))), tb = 1.4;
   const tc0 = Math.max(5, Math.min(60, michaelTripSeconds([0, 0], [lr, 0], mode))), te = 2.2;
   const stop = Math.max(0, lr - 3.5), drop = alongRoute(ride, stop);
-  const sa = driveRoute(la, Math.max(8, Math.min(18, (la / ta0) * 1.6)), startT, signalStops(approach), true);
-  const rideStops = signalStops(ride).filter(q => q.d < stop);
+  const sa = driveRoute(la, Math.max(8, Math.min(18, (la / ta0) * 1.6)), startT, [], true);
+  const rideStops: SignalStop[] = []; // booked rides ignore traffic lights
   const sr = driveRoute(stop, Math.max(9, Math.min(22, (lr / tc0) * 1.4)), startT + sa.total + tb, rideStops, true);
   const ta = sa.total, tc = sr.total;
   const total = ta + tb + tc + te;

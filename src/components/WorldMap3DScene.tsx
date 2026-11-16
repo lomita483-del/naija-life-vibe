@@ -26,7 +26,7 @@ import { useActiveCar } from "@/lib/garage";
 import { GlbModel } from "@/components/world/GlbModel";
 import { MichaelBillboards, VolcanoFx, IslandWeather, IslandTents, MichaelTowerLights, MichaelMarketCrowd, MichaelGlbBuildings } from "@/components/world/MichaelExtras";
 import { MichaelNameSigns } from "@/components/world/MichaelNameSigns";
-import { signalFor, michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
+import { signalFor, michaelDeckAt, michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -357,7 +357,7 @@ const GLB_VEHICLES:Record<string,TVeh>={
  moto:{kind:"glb",url:"/models/vehicles/motorcycle.glb",len:2.1,flip:true,speed:1.2},
 };
 /** Which vehicle car number i is: a mix of the original Oasis cars and the imported cars, buses and bikes. */
-const VEH_MIX=["taxi","car","jeep","suv","convertible","car","bus","police","car","moto","car","taxi","car","jeep","bus","car","convertible","suv"];
+const VEH_MIX=["taxi","car","moto","suv","bus","car","taxi","moto","jeep","car","bus","convertible","moto","car","taxi","bus","suv","moto","police","car","jeep","moto","taxi","bus","convertible","car"];
 function vehOf(i:number,lite:boolean):TVeh&{name:string}{
  const name=VEH_MIX[i%VEH_MIX.length]!;
  if(lite&&name==="bus")return{name:"car",kind:"obj",file:CAR_MODELS[i%CAR_MODELS.length]??null as any,len:4.4,speed:1};
@@ -367,7 +367,7 @@ function vehOf(i:number,lite:boolean):TVeh&{name:string}{
 }
 function MichaelTraffic({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
- const N=lite?16:48;
+ const N=lite?30:100;
  const cars=useRef(Array.from({length:N},(_,i)=>{
   const route=(i*37)%net.routes.length,r=net.routes[route]!;
   const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
@@ -675,7 +675,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=sp;
    const w=sp>0;if(w!==walking)setWalking(w);
-   const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0;
+   const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z);
    swimRef.current=sw;if(sw!==swimming)setSwimming(sw);
    const baseY=sw?WATER_Y-.8+Math.sin(clock.elapsedTime*2.2)*.06:(cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y));
    me.y+=(baseY-me.y)*Math.min(1,dt*(sw?6:14));
