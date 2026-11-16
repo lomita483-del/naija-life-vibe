@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefcaseBusiness, Home } from "lucide-react";
 import { workLock } from "@/lib/workLock";
+import { unitDues } from "@/lib/units";
 import { JobShiftOverlay } from "@/components/game/JobShiftOverlay";
 import { toast } from "sonner";
 import { achievementsList } from "@/lib/phoneApps";
@@ -41,6 +42,17 @@ function Game(){
  const[needsTab,setNeedsTab]=useState<"Needs"|"Career">("Needs");
  const[phoneOpen,setPhoneOpen]=useState(false);
  const[homeSceneOpen,setHomeSceneOpen]=useState(false);
+ const rideHome=async()=>{
+  if(workLock.on){toast.info("You are on shift. End your shift first.");return;}
+  try{
+   const d=await unitDues();
+   if(!d.length){toast.info("You do not have a home yet. Rent or buy one at the Auction House.");return;}
+   const h=d[0]!;setTab("world");setPhoneOpen(false);
+   toast.success("Booking a ride to your home ("+h.building_code.toUpperCase()+")...");
+   window.dispatchEvent(new CustomEvent("lagos-ride-to-door",{detail:{code:h.building_code}}));
+  }catch(e){toast.error((e as Error).message);}
+ };
+ useEffect(()=>{const open=()=>{if(workLock.on){toast.info("You are on shift. End your shift first.");return;}setHomeSceneOpen(true);};window.addEventListener("lagos-open-home",open);return()=>window.removeEventListener("lagos-open-home",open);},[]);
  useEffect(()=>{const open=()=>setPhoneOpen(true);window.addEventListener("lagos-open-phone",open);return()=>window.removeEventListener("lagos-open-phone",open);},[]);
  const[locations,setLocations]=useState<Location[]>([]);
  const[locationName,setLocationName]=useState("Lagos Hustle");
@@ -236,13 +248,13 @@ function Game(){
   <AdminOverlay myPlayerId={String(player.id)}/>
   <TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>
   {!mapOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
-  {!mapOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>setHomeSceneOpen(true)} onGoTo={()=>setTab("map")}/>}
+  {!mapOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}
-  <BottomNav tab={tab==="world"?"":tab} onHome={()=>{if(workLock.on){toast.info("You are on shift. End your shift first.");return;}setHomeSceneOpen(true);}} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>
+  <BottomNav tab={tab==="world"?"":tab} onHome={()=>void rideHome()} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>
 
   {panelOpen&&<div className="fixed inset-x-2 bottom-[84px] top-[60px] z-[85] overflow-y-auto rounded-[1.5rem] border border-white/10 bg-[#080a0c]/95 shadow-2xl backdrop-blur-xl">
    <div className="sticky top-0 z-10 flex gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080a0c]/95 p-2">{PANEL_TABS.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={"shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black "+(tab===id?"bg-emerald-400 text-black":"bg-white/10")}>{label}</button>)}<button onClick={()=>setTab("world")} className="ml-auto shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-black">✕</button></div>
-   {tab==="dashboard"?<div className="p-3"><h2 className="mb-3 text-lg font-black">Your life</h2>{state&&<div className="grid grid-cols-2 gap-2">{STATS.map(([k,l,i])=><Bar key={k} label={l??""} value={Number(state[k])} icon={i}/>)}</div>}<div className="mt-3 space-y-2"><Action icon={Home} title="Enter furnished home" sub={tier??"Starter housing"} onClick={()=>setHomeSceneOpen(true)}/><Action icon={BriefcaseBusiness} title="Career ladder" sub="Server-timed shifts · build your skills and income" onClick={()=>{setNeedsTab("Career");setNeedsOpen(true);}}/></div></div>
+   {tab==="dashboard"?<div className="p-3"><h2 className="mb-3 text-lg font-black">Your life</h2>{state&&<div className="grid grid-cols-2 gap-2">{STATS.map(([k,l,i])=><Bar key={k} label={l??""} value={Number(state[k])} icon={i}/>)}</div>}<div className="mt-3 space-y-2"><Action icon={Home} title="Ride home" sub={(tier??"Starter housing")+" · walk to your door to go in"} onClick={()=>void rideHome()}/><Action icon={BriefcaseBusiness} title="Career ladder" sub="Server-timed shifts · build your skills and income" onClick={()=>{setNeedsTab("Career");setNeedsOpen(true);}}/></div></div>
    :tab==="market"?<MarketPanel onRefresh={refresh}/>
    :tab==="trading"?<TradingPanel onRefresh={refresh}/>
    :tab==="social"?<div className="p-3"><SocialFeed/></div>

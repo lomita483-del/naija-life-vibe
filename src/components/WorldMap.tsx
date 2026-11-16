@@ -13,7 +13,7 @@ import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { markSpot } from "@/lib/adminTools";
 import { workLock } from "@/lib/workLock";
-import { unitDoors, nearestDoor as nearestUnitDoor, unitInvite, unitLocation, type UnitDoor } from "@/lib/units";
+import { unitDoors, nearestDoor as nearestUnitDoor, unitInvite, unitLocation, unitDues, type UnitDoor } from "@/lib/units";
 import { UnitPanel } from "@/components/game/UnitPanel";
 import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
 import { isLiteGraphics } from "@/lib/graphics";
@@ -87,6 +87,22 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [interiorOpen,setInteriorOpen]=useState(false);
   const [doorNear,setDoorNear]=useState<UnitDoor|null>(null);
   const [doorPanel,setDoorPanel]=useState<UnitDoor|null>(null);
+  const myUnits=useRef<{building_code:string;slot:number}[]>([]);
+  const [myHomeCode,setMyHomeCode]=useState<string|null>(null);
+  useEffect(()=>{if(cityId!=="michael_city")return;let on=true;void unitDues().then(d=>{if(!on)return;myUnits.current=d;setMyHomeCode(d[0]?.building_code??null);}).catch(()=>{});return()=>{on=false;};},[doorPanel,interiorOpen,cityId]);
+  // "Ride home": a car takes the player to their own house's front door; they still have to walk up and go in.
+  useEffect(()=>{
+    const ride=(e:Event)=>{
+      const code=String((e as CustomEvent).detail?.code??"");const d=unitDoors().find(x=>x.code===code);if(!d||moving)return;
+      const dest:[number,number]=[d.x,d.z];
+      setDriving(false);moveInput.fwd=0;moveInput.turn=0;setMoving(true);setTraveling(true);setRideMode("uber");setTravelTarget(dest);
+      window.dispatchEvent(new CustomEvent("lagos-ride-arriving",{detail:{locationId:code,mode:"uber"}}));
+      const from:[number,number]=Number.isFinite(playerPos.x)?[playerPos.x,playerPos.z]:[30,30];
+      const ms=Math.ceil(michaelRidePlan(from,dest,"uber").total*1000)+600;
+      window.setTimeout(()=>{playerPos.teleport=dest;setCameraTarget(dest);setMoving(false);setTraveling(false);window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:"Your ride dropped you at "+d.label+". Walk up to the door to go in."}));},Math.min(90000,ms));
+    };
+    window.addEventListener("lagos-ride-to-door",ride);return()=>window.removeEventListener("lagos-ride-to-door",ride);
+  });
   const [inviteOpen,setInviteOpen]=useState(false);
   const [inviteName,setInviteName]=useState("");
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
@@ -358,8 +374,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[30vh] w-48 overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[236px]":"top-[246px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
-    {doorNear&&!doorPanel&&!interiorOpen&&mode==="ground"&&<button type="button" onClick={()=>setDoorPanel(doorNear)} className="absolute bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black shadow-xl">🚪 Enter {doorNear.label}</button>}
-    {doorPanel&&<UnitPanel code={doorPanel.code} label={doorPanel.label} onClose={()=>setDoorPanel(null)} onEnter={slot=>{setInteriorLocation(unitLocation(doorPanel.code,slot,doorPanel.label) as unknown as Location);setInteriorOpen(true);setInviteOpen(false);setDoorPanel(null);}}/>}
+    {doorNear&&!doorPanel&&!interiorOpen&&mode==="ground"&&<button type="button" onClick={()=>setDoorPanel(doorNear)} className="absolute bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black shadow-xl">🚪 {doorNear.code===myHomeCode?"Your home · ":"Enter "}{doorNear.label}</button>}
+    {doorPanel&&<UnitPanel code={doorPanel.code} label={doorPanel.label} onClose={()=>setDoorPanel(null)} onEnter={slot=>{const mine=myUnits.current.some(u=>u.building_code===doorPanel.code&&u.slot===slot);setDoorPanel(null);if(mine){window.dispatchEvent(new CustomEvent("lagos-open-home"));return;}setInteriorLocation(unitLocation(doorPanel.code,slot,doorPanel.label) as unknown as Location);setInteriorOpen(true);setInviteOpen(false);}}/>}
     {interiorOpen&&String((interiorLocation as any)?.slug??"").startsWith("unit-")&&createPortal(<button type="button" onClick={()=>setInviteOpen(o=>!o)} className="fixed right-3 top-20 z-[210] rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-black shadow-lg">✉️ Invite</button>,document.body)}
     {inviteOpen&&interiorOpen&&createPortal(<div className="fixed right-3 top-32 z-[210] flex w-60 gap-2 rounded-2xl bg-black/85 p-2"><input value={inviteName} onChange={e=>setInviteName(e.target.value)} placeholder="@username" className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-2 text-xs text-white outline-none"/><button type="button" onClick={()=>{const m=/^unit-(.+)-(\d)$/.exec(String((interiorLocation as any).slug));if(!m)return;void unitInvite(m[1]!,Number(m[2]),inviteName.trim()).then(r=>{toast.success(r.message);setInviteName("");setInviteOpen(false);}).catch(e=>toast.error((e as Error).message));}} className="rounded-lg bg-amber-300 px-3 text-xs font-black text-black">Send</button></div>,document.body)}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>{if(workLock.on){toast.info("You are on shift. Finish or end your shift before leaving work.");return;}setInteriorOpen(false);}} />}
