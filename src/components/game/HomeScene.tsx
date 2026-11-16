@@ -1,3 +1,4 @@
+import { supabase as typedSupabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getMyHome } from "@/lib/game";
 import { myAvatarUrl } from "@/lib/characters";
@@ -248,6 +249,14 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const layoutKey="michael-home-layout-"+player.id;
  useEffect(()=>{try{const raw=localStorage.getItem(layoutKey);if(raw)setPlacements(JSON.parse(raw));}catch{}},[layoutKey]);
  useEffect(()=>{const miss=extras.filter(e=>!placements[e.pid]);if(!miss.length)return;const n={...placements};miss.forEach((e,i)=>{const k=Object.keys(placements).filter(x=>x.startsWith("pf:")||x.startsWith("cart:")).length+i;const base={x:-4+(k%6)*1.6,z:3.6-Math.floor(k/6)*1.6,rot:0};n[e.pid]=mountOf(e.item)==="wall"?snapToWall(base.x,base.z,e.item):base;});setPlacements(n);try{localStorage.setItem(layoutKey,JSON.stringify(n));}catch{}},[extras.length,placements]);
+ const[layoutReady,setLayoutReady]=useState(false);
+ useEffect(()=>{let on=true;setLayoutReady(false);void(async()=>{
+  try{const{data}=await(typedSupabase as any).rpc("home_layout_get");
+   if(on&&data&&data.placements&&Object.keys(data.placements).length){setPlacements(data.placements);setGoneWalls(Array.isArray(data.walls)?data.walls:[]);try{localStorage.setItem(layoutKey,JSON.stringify(data.placements));localStorage.setItem(wallsKey,JSON.stringify(data.walls??[]));}catch{}}
+  }catch{}
+  if(on)setLayoutReady(true);
+ })();return()=>{on=false;};},[player.id]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(!layoutReady||!Object.keys(placements).length)return;const t=window.setTimeout(()=>{void(typedSupabase as any).rpc("home_layout_save",{_placements:placements,_walls:goneWalls});},1500);return()=>window.clearTimeout(t);},[layoutReady,placements,goneWalls]);
  const savePlacements=(next:Placements)=>{setPlacements(next);try{localStorage.setItem(layoutKey,JSON.stringify(next));}catch{}};
  const wallLines=()=>{const N=getHomeSize(),h=N/2;const per=[{x:0,z:-h,rot:0,len:N},{x:0,z:h,rot:0,len:N},{x:-h,z:0,rot:Math.PI/2,len:N},{x:h,z:0,rot:Math.PI/2,len:N}];
   const inner=innerWallList(N).filter(w=>!goneWalls.includes(w.id)).map(w=>{const q=placements["iw:"+w.id];return q?{x:q.x,z:q.z,rot:q.rot,len:w.len}:{x:w.x,z:w.z,rot:w.rot,len:w.len};});return[...per,...inner];};
