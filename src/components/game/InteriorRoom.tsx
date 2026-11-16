@@ -1,3 +1,4 @@
+import { ClubDressing } from "@/components/game/RoomDressing";
 import { Suspense } from "react";
 import { GlbModel } from "@/components/world/GlbModel";
 import { Html } from "@react-three/drei";
@@ -138,6 +139,7 @@ export function ClubRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void
   <mesh position={[0,.62,6.5]}><boxGeometry args={[7,1.2,1.1]}/><meshStandardMaterial color="#7b5b42"/></mesh>
   <mesh position={[0,1.26,6.5]}><boxGeometry args={[7.2,.12,1.2]}/><meshStandardMaterial color="#d7bd78" metalness={.4}/></mesh>
   {[-2.2,-.8,.8,2.2].map(x=><mesh key={x} position={[x,1.65,6.45]}><cylinderGeometry args={[.12,.12,.55,10]}/><meshStandardMaterial color="#a7d9d0" transparent opacity={.75}/></mesh>)}
+  <ClubDressing/>
   <mesh position={[0,.02,-.1]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[4.6,4.75,48]}/><meshBasicMaterial color="#d6b56d"/></mesh>
  </group>;
 }
