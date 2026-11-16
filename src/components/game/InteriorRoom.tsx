@@ -180,8 +180,8 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor}:
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} raycast={()=>null}><planeGeometry args={[N+3,N+3]}/><meshStandardMaterial color="#8c8a84" roughness={1}/></mesh>
   {floor(-7,-2.5,-7,-1.5,beige,"fA")}{floor(2.5,7,-7,-1.5,beige,"fB")}{floor(-2.5,2.5,-7,-1.5,grey,"fHall")}
   {floor(-7,2.5,-1.5,7,grey,"fLiving")}{floor(2.5,7,-1.5,2.5,blue,"fBath")}{floor(2.5,7,2.5,7,beige,"fKit")}
-  {run("x",-7,-7,7,[],"back")}{run("z",-7,-7,7,[[2.3,3.7]],"left")}{run("z",7,-7,7,[],"right")}
-  {run("x",7,-7,7,[],"front")}{mk(-7*s,2.7,3*s,T,.6,1.4*s,"lintel")}
+  {run("x",-7,-7,7,[],"back")}{run("z",-7,-7,7,[[5.0,6.4]],"left")}{run("z",7,-7,7,[],"right")}
+  {run("x",7,-7,7,[],"front")}{mk(-7*s,2.7,5.7*s,T,.6,1.4*s,"lintel")}
   {innerWalls(N).filter(w=>!gone?.includes(w.id)).map(w=>{const id="iw:"+w.id,pl=placements?.[id]??{x:w.x,z:w.z,rot:w.rot},on=rearrange?.picked===id;
    return <mesh key={id} position={[pl.x,H/2,pl.z]} rotation={[0,pl.rot,0]} castShadow receiveShadow {...(rearrange?{onClick:(e:any)=>{e.stopPropagation();rearrange.onPick(id);}}:{})}><boxGeometry args={[w.len,H,T]}/><meshStandardMaterial color={on?"#f5b041":navy} emissive={on?"#7a4a00":"#000000"} roughness={.9}/></mesh>;})}
   {[-.5,.5].flatMap(fx=>[-.5,.5].map(fz=><pointLight key={fx+":"+fz} position={[fx*N*.6,2.7,fz*N*.6]} intensity={.45} distance={N*.8} color="#ffe9c4"/>))}
