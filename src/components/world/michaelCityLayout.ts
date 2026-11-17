@@ -8,6 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
+import { GOV_SOLIDS } from "./governmentGeo";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
@@ -236,7 +237,7 @@ const META: Record<string, Meta> = {
   "michael-lounge": M("Lounge", "Nightlife District", "lounge", "landmark", "lounge", 6, 14, 13),
   "michael-bar": M("Bar", "Nightlife District", "bar", "landmark", "bar", 5, 13, 11),
   "michael-university": M("University Campus", "University District", "university", "landmark", "campus", 14, 40, 42),
-  "michael-government": M("Government Building", "Civic District", "government", "landmark", "government", 14, 36, 26),
+  "michael-government": M("Government Building", "Civic District", "government", "landmark", "government", 16, 38, 16),
   "michael-federal-court": M("Federal Court of Law", "Legal District", "court", "landmark", "court", 12, 22, 30),
   "michael-high-court": M("High Court", "Legal District", "court", "landmark", "court", 10, 22, 14),
   "michael-social-grounds": M("Social Grounds", "Beachfront District", "park", "recreation", "park", 3, 18, 21),
@@ -466,6 +467,12 @@ export function michaelSolids(): [number, number, number, number][] {
     if (l.model === "stadium") { out.push([l.cx, l.cz, 30, 28]); continue; }
     if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") continue;
     if (l.model === "airport") { out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]); continue; }
+    if (l.slug === "michael-government") {
+      // compound solids (building, gate pillars, walls, fountain...) from the plot-local plan
+      const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
+      for (const [lx, lz, hx, hz] of GOV_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
+      continue;
+    }
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
   }
   for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);

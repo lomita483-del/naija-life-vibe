@@ -7,6 +7,7 @@ import {
   type Chunk,
 } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
+import { governmentHouse } from "./governmentGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
@@ -418,6 +419,7 @@ function building(l: MichaelLandmark) {
       trees(f, 2); break;
     }
     case "government": case "city_hall": case "court": {
+      if (l.slug === "michael-government") { governmentHouse(f); break; }
       const hall = l.model === "city_hall", court = l.model === "court";
       lot(f, "#b9b5a8"); f.slab(0, f.zc + f.bd / 2 + 5, f.sw * .5, 8, "#d3cfc2", PAVE + .01);
       const w = f.bw, d = f.bd, h = l.height;
