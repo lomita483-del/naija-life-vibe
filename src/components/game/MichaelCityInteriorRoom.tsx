@@ -6,6 +6,8 @@ import { GlbModel } from "@/components/world/GlbModel";
 import { GLB_INTERIORS } from "@/components/world/glbBlocks";
 import { getMichaelLandmark, type MichaelModel } from "@/components/world/michaelCityLayout";
 import { RoomDressing, TexturedFloor, skinFor } from "@/components/game/RoomDressing";
+import { GOV_SLUG, GOV_SPOTS, GOV_STAFF, GOV_START, GOV_BOUNDS, GovernmentHouseScene, govBlocked, type GovAction } from "@/components/game/GovernmentHouse";
+import { isLiteGraphics } from "@/lib/graphics";
 
 /**
  * MICHAEL CITY public interiors. One purpose-built floor plan per building model, with partition walls that block
@@ -13,8 +15,8 @@ import { RoomDressing, TexturedFloor, skinFor } from "@/components/game/RoomDres
  * z in [-9,9], the street door is at z=+8.65.
  */
 type Rect = [number, number, number, number]; // cx, cz, half width, half depth
-export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: "reception" | "buy" | "rent_estate" | "rent_res" | "dues" };
-export type InteriorStaff = { name: string; x: number; z: number; gender: "male" | "female"; shirt: string };
+export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: "reception" | "buy" | "rent_estate" | "rent_res" | "dues"; gov?: GovAction; lv?: 0 | 1; dept?: string };
+export type InteriorStaff = { name: string; x: number; z: number; gender: "male" | "female"; shirt: string; lv?: 0 | 1 };
 type Zone = { x: number; z: number; text: string };
 type Layout = { glb?: { url: string; fit: number; rects: Rect[]; w: number; d: number }; start?: [number, number]; floor: string; wall: string; props: ReactNode; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; zones: Zone[] };
 
@@ -249,16 +251,18 @@ function layoutOf(location: Location): Layout {
 
 /** True when a room-local point sits inside furniture or a partition wall. */
 export function michaelInteriorBlocked(location: Location, x: number, z: number, pad = .35): boolean {
+  if (location.slug === GOV_SLUG) return govBlocked(x, z);
   const { blocks } = layoutOf(location);
   return blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad);
 }
-export const michaelInteriorStart = (location: Location): [number, number] => layoutOf(location).start ?? [1.2, 6.4];
+export const michaelInteriorStart = (location: Location): [number, number] => location.slug === GOV_SLUG ? GOV_START : layoutOf(location).start ?? [1.2, 6.4];
 /** Camera/walk limits [xMax, zMin, zMax] for a room. */
-export const michaelInteriorBounds = (location: Location): [number, number, number] => { const g = layoutOf(location).glb; return g ? [g.w / 2 - .4, -g.d / 2 + .4, g.d / 2 - .2] : [12.2, -8.6, 8.9]; };
-export const michaelInteriorSpots = (location: Location): InteriorSpot[] => layoutOf(location).spots;
-export const michaelInteriorStaff = (location: Location): InteriorStaff[] => layoutOf(location).staff;
+export const michaelInteriorBounds = (location: Location): [number, number, number] => { if (location.slug === GOV_SLUG) return GOV_BOUNDS; const g = layoutOf(location).glb; return g ? [g.w / 2 - .4, -g.d / 2 + .4, g.d / 2 - .2] : [12.2, -8.6, 8.9]; };
+export const michaelInteriorSpots = (location: Location): InteriorSpot[] => location.slug === GOV_SLUG ? GOV_SPOTS : layoutOf(location).spots;
+export const michaelInteriorStaff = (location: Location): InteriorStaff[] => location.slug === GOV_SLUG ? GOV_STAFF : layoutOf(location).staff;
 
-export function MichaelCityInteriorRoom({ location, onFloorClick, overview = false }: { location: Location; onFloorClick: (x: number, z: number) => void; overview?: boolean }) {
+export function MichaelCityInteriorRoom({ location, onFloorClick, overview = false, level = 0 }: { location: Location; onFloorClick: (x: number, z: number) => void; overview?: boolean; level?: 0 | 1 }) {
+  if (location.slug === GOV_SLUG) return <GovernmentHouseScene level={level} overview={overview} lite={isLiteGraphics()} onFloorClick={onFloorClick} />;
   const L = layoutOf(location);
   const floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z);
   const slug = String(location.slug ?? ""), isUnit = slug.startsWith("unit-");

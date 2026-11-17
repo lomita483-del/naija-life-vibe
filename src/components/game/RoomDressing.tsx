@@ -74,9 +74,9 @@ function floorTexture(kind: FloorKind, a: string, b: string, w: number, d: numbe
   return t;
 }
 
-export function TexturedFloor({ skin, w, d, y = 0, onClick }: { skin: Skin; w: number; d: number; y?: number; onClick?: (e: any) => void }) {
+export function TexturedFloor({ skin, w, d, y = 0, x = 0, z = 0, onClick }: { skin: Skin; w: number; d: number; y?: number; x?: number; z?: number; onClick?: (e: any) => void }) {
   const t = useMemo(() => floorTexture(skin.floor, skin.floorA, skin.floorB, w, d), [skin.floor, skin.floorA, skin.floorB, w, d]);
-  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} receiveShadow {...(onClick ? { onClick } : {})}>
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, y, z]} receiveShadow {...(onClick ? { onClick } : {})}>
     <planeGeometry args={[w, d]} /><meshStandardMaterial map={t} roughness={skin.floor === "marble" || skin.floor === "tile" ? .35 : .85} metalness={skin.floor === "marble" ? .08 : 0} />
   </mesh>;
 }
