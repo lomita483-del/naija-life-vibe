@@ -130,7 +130,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     return()=>window.clearInterval(timer);
   },[player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,player.health,player.energy,locations]);
   useEffect(()=>{setRegion("All");},[cityId]);
-  const atSelected=!!selected&&(selected.id===player.location_id||(mode==="ground"&&nearDoor===String(selected.id)));
+  const atSelected=!!selected&&(mode==="ground"?nearDoor===String(selected.id):selected.id===player.location_id);
   const canEnter=atSelected&&isEnterableLocation(selected);
 
   const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);if(mode==="sky")setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
@@ -169,7 +169,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const doors=useMemo(()=>cityLocations.map(l=>({id:String(l.id),p:locationPoint(l) as [number,number]})),[cityLocations]);
   useEffect(()=>{
     if(mode!=="ground"||moving||driving){setNearDoor(null);return;}
-    const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,7);setNearDoor(d?d.id:null);},300);
+    const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,5.5);setNearDoor(d?d.id:null);},300);
     return()=>window.clearInterval(t);
   },[mode,moving,driving,doors]);
   // the phone and other screens can ask for the map or a ride
@@ -349,7 +349,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       return <button type="button" onClick={()=>{if(isEnterableLocation(l))void enterHere(l);else setSelected(l);}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
         <DoorOpen size={18}/>{isEnterableLocation(l)?"Enter ":here?"At ":""}{isEnterableLocation(l)||here?l.name:l.name+" · tap to travel"}</button>;})()}
 
-    {!immersive && selected && <div className={"absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 shadow-[0_-20px_50px_rgba(42,72,63,.22)] "+bottomPad}>
+    {!immersive && selected && !(mode==="ground"&&(String(selected.id)===String(player.location_id)||nearDoor===String(selected.id))) && <div className={"absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] border-t border-white bg-white/96 p-4 shadow-[0_-20px_50px_rgba(42,72,63,.22)] "+bottomPad}>
       <div className="mx-auto max-w-3xl">
         <div className="mb-3 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700"><Compass size={21} /></div>

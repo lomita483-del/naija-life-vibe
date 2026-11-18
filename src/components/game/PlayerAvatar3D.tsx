@@ -58,11 +58,12 @@ function useSharedClips(){
 
 function PlayerNameplate({name,health,energy}:{name:string;health?:number;energy?:number}) {
  const hp=THREE.MathUtils.clamp(Number(health??100),0,100),ep=THREE.MathUtils.clamp(Number(energy??100),0,100);
- return <Html position={[0,2.28,0]} center distanceFactor={10} zIndexRange={[20,0]} occlude style={{pointerEvents:"none"}}>
-  <div style={{minWidth:104,maxWidth:142,padding:"5px 7px",borderRadius:9,background:"rgba(10,24,20,.92)",border:"1px solid rgba(255,255,255,.2)",boxShadow:"0 3px 12px rgba(0,0,0,.35)",color:"#fff",fontFamily:"inherit",textAlign:"center",whiteSpace:"nowrap"}}>
-   <div style={{fontSize:10,fontWeight:800,lineHeight:"13px",letterSpacing:.2,overflow:"hidden",textOverflow:"ellipsis",maxWidth:128}}>{name}</div>
-   <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4}}><span style={{fontSize:7,fontWeight:900,color:"#ffb5ad",width:9}}>HP</span><div style={{height:4,flex:1,background:"rgba(255,255,255,.18)",borderRadius:5,overflow:"hidden"}}><div style={{height:"100%",width:hp+"%",background:hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350",borderRadius:5}}/></div></div>
-   <div style={{display:"flex",alignItems:"center",gap:4,marginTop:3}}><span style={{fontSize:7,fontWeight:900,color:"#9bdcff",width:9}}>EN</span><div style={{height:4,flex:1,background:"rgba(255,255,255,.18)",borderRadius:5,overflow:"hidden"}}><div style={{height:"100%",width:ep+"%",background:"#42b9e8",borderRadius:5}}/></div></div>
+ const hc=hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350";
+ // no depth-occlusion raycast (it was costing a raycast per tag per frame); real players only
+ return <Html position={[0,2.3,0]} center distanceFactor={10} zIndexRange={[20,0]} style={{pointerEvents:"none"}}>
+  <div style={{minWidth:96,maxWidth:150,padding:"4px 9px 5px",borderRadius:999,background:"linear-gradient(180deg,rgba(18,40,33,.88),rgba(8,20,16,.92))",border:"1px solid rgba(255,214,120,.55)",boxShadow:"0 4px 14px rgba(0,0,0,.4)",color:"#fff",fontFamily:"inherit",textAlign:"center",whiteSpace:"nowrap",backdropFilter:"blur(4px)"}}>
+   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><span style={{width:6,height:6,borderRadius:6,background:hc,boxShadow:"0 0 6px "+hc}}/><span style={{fontSize:10.5,fontWeight:800,lineHeight:"13px",letterSpacing:.3,overflow:"hidden",textOverflow:"ellipsis",maxWidth:118}}>{name}</span></div>
+   <div style={{display:"flex",gap:3,marginTop:3}}><div style={{height:3,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:hp+"%",background:hc,borderRadius:4}}/></div><div style={{height:3,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:ep+"%",background:"#42b9e8",borderRadius:4}}/></div></div>
   </div>
  </Html>;
 }

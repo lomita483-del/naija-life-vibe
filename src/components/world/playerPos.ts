@@ -30,3 +30,6 @@ export function attachOrbitDrag(el:HTMLElement,o:{yaw:number;pitch:number;zoom:n
  el.addEventListener("pointerdown",down);el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);el.addEventListener("lostpointercapture",up);const reset=()=>{pts.clear();o.dragging=false;pinch=0;};window.addEventListener("blur",reset);el.addEventListener("wheel",wheel,{passive:false});
  return()=>{el.removeEventListener("pointerdown",down);el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);el.removeEventListener("lostpointercapture",up);window.removeEventListener("blur",reset);el.removeEventListener("wheel",wheel);};
 }
+
+/** Third-person camera distance multiplier chosen in Settings (phone app). */
+export const camPref={dist:.8};

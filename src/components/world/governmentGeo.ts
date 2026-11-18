@@ -306,3 +306,17 @@ export function governmentHouse(f: GF) {
   // lamp posts (heads glow after dark)
   for (const [x, z] of GOV_LAMPS) { C(x, z, .07, .1, 5.2, POST, 0, 6, false); B(x, z, .5, .22, .5, "#f6ecc8", 5.2); }
 }
+
+/** Walking height (m) of the compound surface at a plot-local point: terrace, ceremonial stairs, plaza, roads and lots sit above the lawn. */
+export function govGroundY(lx: number, lz: number): number {
+  if (lx < XL || lx > XR || lz < ZB || lz > ZF) return -1;
+  const ax = Math.abs(lx);
+  if (ax < 14 && lz > -2 && lz < 2.4) return .6;
+  if (ax < 13.4 && lz >= 2.4 && lz < 7.8) return .55 - Math.floor((lz - 2.4) / .9) * .09;
+  if (ax < 31 && lz >= 8 && lz < 20) return .16;
+  if (Math.hypot(lx, lz - 39) < 19 && Math.hypot(lx, lz - 39) > 12.9) return .09;
+  if (ax < 6.3 && lz > 58 && lz < 79) return .09;
+  if (ax > 27 && ax < 70 && lz > 32 && lz < 69.5) return .09;
+  if (Math.hypot(lx + 62, lz + 16) < 12) return .12;
+  return -1;
+}

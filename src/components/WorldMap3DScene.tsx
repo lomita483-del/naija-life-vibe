@@ -20,7 +20,8 @@ import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
-import { playerPos, moveInput, camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
+import { playerPos, moveInput, camOrbit, camPref, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
+import { loadSettings } from "@/lib/phoneApps";
 import { buildMichaelCityGeo, michaelLotCars } from "@/components/world/michaelCityGeo";
 import { useActiveCar } from "@/lib/garage";
 import { GlbModel } from "@/components/world/GlbModel";
@@ -584,7 +585,7 @@ function MichaelAmbientNPCs({lite}:{lite:boolean}){
   {name:"Commuter",slug:"michael-transit-hub",gender:"female",shirt:"#467e82"},
   {name:"Shopper",slug:"michael-retail-shops",gender:"male",shirt:"#8e6849"},
  ];
- return <>{people.slice(0,lite?5:10).map((p,i)=>{const lm=getMichaelLandmark(p.slug);if(!lm)return null;const [x,z]=[lm.door[0]+(i%2?1.6:-1.6),lm.door[1]+1.2];return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={npcAvatarUrl(p.name,p.gender,/officer|police|guard/i.test(p.name+p.slug)?"cop":"citizen")} gender={p.gender as "male"|"female"} name={p.name} animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
+ return <>{people.slice(0,lite?5:10).map((p,i)=>{const lm=getMichaelLandmark(p.slug);if(!lm)return null;const [x,z]=[lm.door[0]+(i%2?1.6:-1.6),lm.door[1]+1.2];return <group key={p.name} position={[x,.14,z]}><PlayerAvatar3D url={npcAvatarUrl(p.name,p.gender,/officer|police|guard/i.test(p.name+p.slug)?"cop":"citizen")} gender={p.gender as "male"|"female"} name="" animation="idle" style={{shirt:p.shirt}} scale={.72}/></group>;})}</>;
 }
 function RoofBoards({billboards}:{billboards:Billboard[]}){
  const spots=useMemo(()=>PLOTS.filter(p=>p.type==="high"||(p.type==="mid"&&p.floors>=5)).slice(0,billboards.length),[billboards.length]);
@@ -720,13 +721,14 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
  const st=useRef({yaw:0,prev:"sky" as "ground"|"sky",snap:true});
  const last=useRef<{x:number;z:number}|null>(null);
  // drag to look around the character, pinch / wheel to zoom (ground view only; the map view has OrbitControls)
+ useEffect(()=>{const sync=()=>{try{camPref.dist=loadSettings().cameraDistance;}catch{/* default */}};sync();window.addEventListener("phone-settings-changed",sync);return()=>window.removeEventListener("phone-settings-changed",sync);},[]);
  useEffect(()=>{if(mode!=="ground")return;resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit);},[mode,gl]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
   const c=controlsRef.current,cam=camera as THREE.PerspectiveCamera,r=st.current;
   if(mode==="ground"){
    if(c)c.enabled=false;
-   const car=playerPos.inCar,z=camOrbit.zoom;let back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z;const lookH=car?1.1:1.55;
+   const car=playerPos.inCar,z=camOrbit.zoom*camPref.dist;let back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z;const lookH=car?1.1:1.55;
    const eagle=!car&&playerPos.boost.fly&&playerPos.eagle>0;if(eagle){h=playerPos.eagle;back=playerPos.eagle*.45;}
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
    if(car){const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;r.yaw+=diff*(1-Math.exp(-4*dt));

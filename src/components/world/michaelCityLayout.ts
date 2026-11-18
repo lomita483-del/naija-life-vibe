@@ -8,7 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
-import { GOV_SOLIDS } from "./governmentGeo";
+import { GOV_SOLIDS, govGroundY } from "./governmentGeo";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
@@ -517,7 +517,13 @@ function roadNear(x: number, z: number): { kind: McRoad["kind"] } | null {
   }
   return null;
 }
+let govLm: MichaelLandmark | undefined;
 export function michaelSurfaceY(x: number, z: number): number {
+  govLm = govLm ?? MICHAEL_LANDMARKS.find(l => l.slug === "michael-government");
+  if (govLm) {
+    const dx = x - govLm.cx, dz = z - govLm.cz;
+    if (Math.abs(dx) < 95 && Math.abs(dz) < 85) { const sn = Math.sin(govLm.yaw), cs = Math.cos(govLm.yaw), g = govGroundY(dx * cs - dz * sn, dx * sn + dz * cs); if (g >= 0) return g; }
+  }
   const road = roadNear(x, z);
   if (road) return road.kind === "bridge" ? 0.5 : road.kind === "pier" ? 0.3 : 0.04;
   const ih = islandHeight(x, z);
