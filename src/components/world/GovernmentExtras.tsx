@@ -29,7 +29,7 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), poolGlow = useRef<THREE.MeshBasicMaterial>(null);
   const lampsRef = useRef<THREE.InstancedMesh>(null);
   const L1 = useRef<THREE.PointLight>(null), L2 = useRef<THREE.PointLight>(null), L3 = useRef<THREE.PointLight>(null);
-  const jetDefs = useMemo(() => [{ x: 0, z: 0, h: 3.8 }, ...Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i / 8 * Math.PI * 2) * 2.1, z: Math.sin(i / 8 * Math.PI * 2) * 2.1, h: 2.2 }))], []);
+  const jetDefs = useMemo(() => [{ x: 0, z: 0, h: 5, y: 4.2 }, ...Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i / 8 * Math.PI * 2) * 5.5, z: Math.sin(i / 8 * Math.PI * 2) * 5.5, h: 3.2, y: .6 }))], []);
   useEffect(() => {
     const d = new THREE.Object3D();
     GOV_LAMPS.forEach(([x, z], i) => { d.position.set(x, 5.3, z); d.updateMatrix(); lampsRef.current?.setMatrixAt(i, d.matrix); });
@@ -37,7 +37,7 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
   }, []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    jets.current.forEach((m, i) => { if (!m) return; const d = jetDefs[i]!, k = .65 + .35 * Math.sin(t * 3.1 + i * 1.7); m.scale.set(1, k, 1); m.position.y = .5 + d.h * k / 2; });
+    jets.current.forEach((m, i) => { if (!m) return; const d = jetDefs[i]!, k = .65 + .35 * Math.sin(t * 3.1 + i * 1.7); m.scale.set(1, k, 1); m.position.y = d.y + d.h * k / 2; });
     if (lampMat.current) lampMat.current.emissiveIntensity = night * 3.4;
     glowMat.opacity = night * .5;
     if (poolGlow.current) poolGlow.current.opacity = night * .6;
@@ -48,23 +48,23 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
     {signs.map(({ s, tex }, i) => <mesh key={i} position={[s.x, s.y, s.z]} rotation={[0, s.ry, 0]}><planeGeometry args={[s.w, s.h]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>)}
     {/* fountain jets */}
     <group position={[GOV_FOUNTAIN.x, 0, GOV_FOUNTAIN.z]}>
-      {jetDefs.map((d, i) => <mesh key={i} ref={el => { jets.current[i] = el; }} position={[d.x, .5 + d.h / 2, d.z]}><cylinderGeometry args={[.05, .16, d.h, 8, 1, true]} /><meshBasicMaterial color="#dff4ff" transparent opacity={.55} depthWrite={false} side={THREE.DoubleSide} /></mesh>)}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .56, 0]}><circleGeometry args={[3, 28]} /><meshBasicMaterial ref={poolGlow} color="#5fd0ff" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
+      {jetDefs.map((d, i) => <mesh key={i} ref={el => { jets.current[i] = el; }} position={[d.x, d.y + d.h / 2, d.z]}><cylinderGeometry args={[.05, .16, d.h, 8, 1, true]} /><meshBasicMaterial color="#dff4ff" transparent opacity={.55} depthWrite={false} side={THREE.DoubleSide} /></mesh>)}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .64, 0]}><circleGeometry args={[8, 40]} /><meshBasicMaterial ref={poolGlow} color="#5fd0ff" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
     </group>
     {/* night: glowing lamp heads, lit glass, column up-lights */}
     <instancedMesh ref={lampsRef} args={[undefined, undefined, GOV_LAMPS.length]} frustumCulled={false}><sphereGeometry args={[.3, 8, 6]} /><meshStandardMaterial ref={lampMat} color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={0} toneMapped={false} /></instancedMesh>
     <group>
-      <mesh position={[0, 7.7, -3.38]}><planeGeometry args={[9.4, 12.4]} /><primitive object={glowMat} attach="material" /></mesh>
+      <mesh position={[0, 9.5, -3.84]}><planeGeometry args={[19.6, 16.4]} /><primitive object={glowMat} attach="material" /></mesh>
       {[-1, 1].map(s => <group key={s}>
-        {[2.8, 7.7].map(y => <mesh key={y} position={[s * 10.85, y, -4.38]}><planeGeometry args={[7.2, 3]} /><primitive object={glowMat} attach="material" /></mesh>)}
-        <mesh position={[s * 17, 6.7, -3.4]}><planeGeometry args={[2.6, 10.2]} /><primitive object={glowMat} attach="material" /></mesh>
+        {[3.0, 7.6, 12.2].map(y => <mesh key={y} position={[s * 22, y, -3.86]}><planeGeometry args={[16.6, 3]} /><primitive object={glowMat} attach="material" /></mesh>)}
+        <mesh position={[s * 35.5, 8.8, -3.86]}><planeGeometry args={[8.2, 14.4]} /><primitive object={glowMat} attach="material" /></mesh>
       </group>)}
-      {[-5.5, -3.3, -1.1, 1.1, 3.3, 5.5].map(x => <mesh key={x} position={[x, .8, -1.1]}><boxGeometry args={[.35, .2, .35]} /><meshBasicMaterial color={night > .15 ? "#ffd58a" : "#8a8575"} toneMapped={false} /></mesh>)}
+      {[-9.8, -7, -4.2, -1.4, 1.4, 4.2, 7, 9.8].map(x => <mesh key={x} position={[x, .9, -.2]}><boxGeometry args={[.4, .22, .4]} /><meshBasicMaterial color={night > .15 ? "#ffd58a" : "#8a8575"} toneMapped={false} /></mesh>)}
     </group>
     {!lite && <>
-      <pointLight ref={L1} position={[0, 6, 1.5]} color="#ffd9a0" intensity={0} distance={30} decay={1.6} />
-      <pointLight ref={L2} position={[GOV_FOUNTAIN.x, 3, GOV_FOUNTAIN.z]} color="#9fdcff" intensity={0} distance={16} decay={1.6} />
-      <pointLight ref={L3} position={[0, 5.5, 19.5]} color="#ffd9a0" intensity={0} distance={18} decay={1.6} />
+      <pointLight ref={L1} position={[0, 8, 6]} color="#ffd9a0" intensity={0} distance={46} decay={1.6} />
+      <pointLight ref={L2} position={[GOV_FOUNTAIN.x, 4, GOV_FOUNTAIN.z]} color="#9fdcff" intensity={0} distance={26} decay={1.6} />
+      <pointLight ref={L3} position={[0, 5, 74]} color="#ffd9a0" intensity={0} distance={26} decay={1.6} />
     </>}
   </group>;
 }

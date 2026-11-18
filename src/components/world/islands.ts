@@ -216,6 +216,7 @@ export function compoundHeight(x: number, z: number) {
 export function compoundWalls(): [number, number, number, number][] {
   const out: [number, number, number, number][] = [], t = .25;
   for (const c of COMPOUNDS) {
+    if (c.id === "gov") continue;   // Government House fence, gate and walls are part of its own plan (GOV_SOLIDS)
     const F = c.fence, g0 = c.gate.at - c.gate.w / 2, g1 = c.gate.at + c.gate.w / 2, mx = (F.x0 + F.x1) / 2, mz = (F.z0 + F.z1) / 2;
     if (c.gate.side === "E") {
       out.push([mx, F.z0, (F.x1 - F.x0) / 2, t], [mx, F.z1, (F.x1 - F.x0) / 2, t], [F.x0, mz, t, (F.z1 - F.z0) / 2], [F.x1, (F.z0 + g0) / 2, t, (g0 - F.z0) / 2], [F.x1, (g1 + F.z1) / 2, t, (F.z1 - g1) / 2], [F.x1 - 6, g0 - 2.6, 2.2, 1.7]);
@@ -227,9 +228,7 @@ export function compoundWalls(): [number, number, number, number][] {
 }
 export const COMPOUND_SLOTS = {
   "michael-university": { parcel: -1, cx: -410, cz: 205, w: 70, d: 80, side: "E" as const },
-  "michael-government": { parcel: -1, cx: -134.7, cz: 405, w: 70, d: 60, side: "N" as const },
+  "michael-government": { parcel: -1, cx: -134.7, cz: 405, w: 90, d: 63, side: "N" as const },
   "michael-uni-visitors-n": { parcel: -1, cx: -340, cz: 170, w: 40, d: 26, side: "S" as const },
   "michael-uni-visitors-s": { parcel: -1, cx: -340, cz: 240, w: 40, d: 26, side: "N" as const },
-  "michael-gov-visitors-w": { parcel: -1, cx: -175, cz: 352, w: 40, d: 26, side: "E" as const },
-  "michael-gov-visitors-e": { parcel: -1, cx: -94, cz: 352, w: 40, d: 26, side: "W" as const },
 };

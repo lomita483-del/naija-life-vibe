@@ -831,6 +831,7 @@ function walledCompound(c: Compound) {
   const F = c.fence, G = c.gate, g0 = G.at - G.w / 2, g1 = G.at + G.w / 2, E = G.side === "E";
   const WALL = hex("#e6dfcd"), CAP = hex("#bdb5a2"), PIL = hex("#cfc7b3"), IRON = hex("#2b2f33");
   slab((F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2, F.x1 - F.x0 - 1, F.z1 - F.z0 - 1, 0, GROUND + .012, c.id === "uni" ? "#6fa352" : "#78a85a");
+  if (c.id === "gov") return;   // Government House: lawn only; its gate, fence, drive, parking and planting are drawn by governmentHouse()
   const run = (ax: number, az: number, bx: number, bz: number) => {
     const horiz = Math.abs(bz - az) < .01, len = horiz ? bx - ax : bz - az, cx = (ax + bx) / 2, cz = (az + bz) / 2;
     if (Math.abs(len) < .5) return;

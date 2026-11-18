@@ -121,7 +121,7 @@ const HH_NODES: [number, number][] = [
   [-134.7, 186], [-60, 186], [-60, 205],
   [-374, -37],
   // University gate + drive end, Government gate + drive end
-  [-296, 205], [-372, 205], [-134.7, 326], [-134.7, 392],
+  [-296, 205], [-372, 205], [-134.7, 326], [-134.7, 347],
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES];
@@ -154,7 +154,7 @@ const HH_ROADS: McRoad[] = ([
   [N0 + 1, CUG, "arterial", 8, [[-203, 205], [-250, 205], [-296, 205]]],
   [CUG, CUI, "street", 6.4, [[-296, 205], [-372, 205]]],
   [N0 + 3, CGG, "arterial", 8, [[-134.7, 239], [-134.7, 285], [-134.7, 326]]],
-  [CGG, CGI, "street", 6.4, [[-134.7, 326], [-134.7, 392]]],
+  [CGG, CGI, "street", 6.4, [[-134.7, 326], [-134.7, 347]]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
 const OLD_REMOVED = new Set([101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
@@ -237,7 +237,7 @@ const META: Record<string, Meta> = {
   "michael-lounge": M("Lounge", "Nightlife District", "lounge", "landmark", "lounge", 6, 14, 13),
   "michael-bar": M("Bar", "Nightlife District", "bar", "landmark", "bar", 5, 13, 11),
   "michael-university": M("University Campus", "University District", "university", "landmark", "campus", 14, 40, 42),
-  "michael-government": M("Government Building", "Civic District", "government", "landmark", "government", 16, 38, 16),
+  "michael-government": M("Government Building", "Civic District", "government", "landmark", "government", 21, 82, 28),
   "michael-federal-court": M("Federal Court of Law", "Legal District", "court", "landmark", "court", 12, 22, 30),
   "michael-high-court": M("High Court", "Legal District", "court", "landmark", "court", 10, 22, 14),
   "michael-social-grounds": M("Social Grounds", "Beachfront District", "park", "recreation", "park", 3, 18, 21),
@@ -273,8 +273,6 @@ const META: Record<string, Meta> = {
   "michael-estate-visitors-n": M("Estate Visitor Parking (North)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-uni-visitors-n": M("University Visitor Parking (North)", "University District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-uni-visitors-s": M("University Visitor Parking (South)", "University District", "car", "recreation", "carpark", 2, 36, 20),
-  "michael-gov-visitors-w": M("Government Visitor Parking (West)", "Civic District", "car", "recreation", "carpark", 2, 36, 20),
-  "michael-gov-visitors-e": M("Government Visitor Parking (East)", "Civic District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-estate-visitors-s": M("Estate Visitor Parking (South)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-central-carpark": M("Central Car Park", "Entertainment District", "car", "recreation", "carpark", 2, 40, 22),
   "michael-mountain-carpark": M("Summit Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
@@ -308,7 +306,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5], "michael-government": [-134.7, 397] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug); }
 /** Local->world helper for a landmark frame: local +z is the door direction. */
