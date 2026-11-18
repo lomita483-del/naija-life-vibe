@@ -304,13 +304,13 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  /** Height of an item's base: on the wall, on the ceiling, or on top of a table / counter below it. */
  function hostTopOf(pid:string):number{const e=extras.find(x=>x.pid===pid);const pl=placements[pid];if(!e||!pl)return 0;let top=0;
   for(const h of extras){if(h.pid===pid||!(isHost(h.item)||h.item.category==="Tables"))continue;const hp=placements[h.pid];if(!hp)continue;
-   if(mountOf(e.item)!=="surface"&&(e.item.size_w>h.item.size_w+.05||e.item.size_d>h.item.size_d+.05))continue;
-   const dx=pl.x-hp.x,dz=pl.z-hp.z,c=Math.cos(hp.rot),sn=Math.sin(hp.rot),lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(Math.abs(lx)<=h.item.size_w/2&&Math.abs(lz)<=h.item.size_d/2)top=Math.max(top,h.item.size_h);}
+   if(!/tv/.test(e.item.id)&&mountOf(e.item)!=="surface"&&(e.item.size_w>h.item.size_w+.05||e.item.size_d>h.item.size_d+.05))continue;
+   const dx=pl.x-hp.x,dz=pl.z-hp.z,c=Math.cos(hp.rot),sn=Math.sin(hp.rot),lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(Math.abs(lx)<=h.item.size_w/2&&Math.abs(lz)<=h.item.size_d/2)top=Math.max(top,/tv_stand/.test(h.item.id)?.5:h.item.size_h);}
   return top;}
  const TABLE_TOPPERS=["Electronics","Decor","Lighting","Equipment"];
  /** Height of an item's base: on the wall, on the ceiling, or on top of any table / counter below it. */
  const elevOf=(pid:string)=>{const e=extras.find(x=>x.pid===pid);if(!e)return 0;const m=mountOf(e.item);
-  if(m==="floor"){if(!TABLE_TOPPERS.includes(e.item.category)||(e.item.size_h??1)>1)return 0;return hostTopOf(pid);}
+  if(m==="floor"){if(!TABLE_TOPPERS.includes(e.item.category)||(e.item.size_h??1)>(/tv/.test(e.item.id)?1.3:1))return 0;return hostTopOf(pid);}
   if(m!=="surface")return baseY(e.item,m);return baseY(e.item,"surface",hostTopOf(pid));};
  const nudge=(dx:number,dz:number)=>{if(!picked)return;const wall=isWallId(picked),st=wall?.05:.2;moveItem(picked,p=>({...p,x:p.x+Math.sign(dx)*st,z:p.z+Math.sign(dz)*st}),wall);};
  const turn=(a:number)=>{if(picked)moveItem(picked,p=>({...p,rot:p.rot+(isWallId(picked)?Math.sign(a)*Math.PI/2:a)}));};
