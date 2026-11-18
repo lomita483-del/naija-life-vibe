@@ -29,7 +29,7 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), poolGlow = useRef<THREE.MeshBasicMaterial>(null);
   const lampsRef = useRef<THREE.InstancedMesh>(null);
   const L1 = useRef<THREE.PointLight>(null), L2 = useRef<THREE.PointLight>(null), L3 = useRef<THREE.PointLight>(null);
-  const jetDefs = useMemo(() => [{ x: 0, z: 0, h: 5, y: 4.2 }, ...Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i / 8 * Math.PI * 2) * 5.5, z: Math.sin(i / 8 * Math.PI * 2) * 5.5, h: 3.2, y: .6 }))], []);
+  const jetDefs = useMemo(() => [...Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i / 8 * Math.PI * 2) * 5.5, z: Math.sin(i / 8 * Math.PI * 2) * 5.5, h: 3.2, y: .6 })), ...Array.from({ length: 6 }, (_, i) => ({ x: Math.cos(i / 6 * Math.PI * 2) * 2.3, z: Math.sin(i / 6 * Math.PI * 2) * 2.3, h: 2.2, y: 2.6 }))], []);
   useEffect(() => {
     const d = new THREE.Object3D();
     GOV_LAMPS.forEach(([x, z], i) => { d.position.set(x, 5.3, z); d.updateMatrix(); lampsRef.current?.setMatrixAt(i, d.matrix); });
@@ -59,7 +59,7 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
         {[3.0, 7.6, 12.2].map(y => <mesh key={y} position={[s * 22, y, -3.86]}><planeGeometry args={[16.6, 3]} /><primitive object={glowMat} attach="material" /></mesh>)}
         <mesh position={[s * 35.5, 8.8, -3.86]}><planeGeometry args={[8.2, 14.4]} /><primitive object={glowMat} attach="material" /></mesh>
       </group>)}
-      {[-9.8, -7, -4.2, -1.4, 1.4, 4.2, 7, 9.8].map(x => <mesh key={x} position={[x, .9, -.2]}><boxGeometry args={[.4, .22, .4]} /><meshBasicMaterial color={night > .15 ? "#ffd58a" : "#8a8575"} toneMapped={false} /></mesh>)}
+      {[-9.8, -7, -4.2, 4.2, 7, 9.8].map(x => <mesh key={x} position={[x, .9, -.2]}><boxGeometry args={[.4, .22, .4]} /><meshBasicMaterial color={night > .15 ? "#ffd58a" : "#8a8575"} toneMapped={false} /></mesh>)}
     </group>
     {!lite && <>
       <pointLight ref={L1} position={[0, 8, 6]} color="#ffd9a0" intensity={0} distance={46} decay={1.6} />

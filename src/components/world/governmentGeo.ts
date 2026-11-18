@@ -39,6 +39,7 @@ export const GOV_SOLIDS: [number, number, number, number][] = [
   [-60, 12, 5.6, 3.3],                                        // security administration post
   [62, -6, 7.2, 4.7], [62, 14, 6.2, 4.2],                      // maintenance building, vehicle garage
   [50, -24, 2.6, 2.1], [60, -26, 2.3, 2.3], [66, -26, 2.3, 2.3], [72, -18, 2.1, 1.6],   // utility yard
+  [-62, -16, 1.4, 3.2], [-75.5, -25, 2.6, 1.9],                // helicopter, pilots' shelter
   [29, 76.3, 1.3, 1.3],                                       // pedestrian guard hut
   [14.6, 69, 1.1, 1.1], [-14.6, 69, 1.1, 1.1],                // inspection kiosks
   [63, 35, 5.2, 1.4],                                         // official bus
@@ -72,6 +73,19 @@ export function governmentHouse(f: GF) {
   const arrow = (x: number, z: number, dir: 1 | -1) => { S(x, z, .36, 1.8, "#f2f2ea", .105); [1.5, .95, .4].forEach((w, i) => S(x, z + dir * (1.05 + i * .3), w, .3, "#f2f2ea", .105)); };
   const FZ = -4, WALL = "#e8dfc7", PIL = "#d6ccb2";
 
+  // mown lawn: alternating stripes plus tufts and wild-flower patches so the grass is not one flat colour
+  for (let x = XL + 3.5; x < XR; x += 14) S(x + 3.5, 19, 7, 119, "#6e9f52", .03);
+  for (let x = XL + 10.5; x < XR; x += 14) S(x + 3.5, 19, 7, 119, "#82b25f", .03);
+  const nogo: [number, number, number, number][] = [[0, 39, 24, 24], [0, 68, 30, 24], [0, 8, 66, 28], [0, -16, 84, 32], [48.5, 51, 46, 44], [-48.5, 51, 46, 44], [0, 25.5, 170, 8], [80, -5.5, 8, 70], [-80, -5.5, 8, 70], [0, -37.6, 170, 6], [62, 4, 22, 36], [-60, 8, 16, 14], [-62, -16, 30, 30], [50, -24, 30, 14]];
+  let tuft = 0;
+  for (let k = 0; k < 900 && tuft < 140; k++) {
+    const h = (n: number) => { const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const x = XL + 4 + h(1) * (XR - XL - 8), z = ZB + 4 + h(2) * (ZF - ZB - 8);
+    if (nogo.some(([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 && Math.abs(z - cz) < d / 2)) continue;
+    tuft++;
+    if (h(3) < .18) { B(x, z, 1.4, .22, 1.4, "#4f8a3a", .03); B(x, z, .3, .3, .3, ["#f3d34a", "#ffffff", "#e8708a", "#b48be0"][Math.floor(h(4) * 4)]!, .2); B(x + .4, z + .3, .25, .26, .25, ["#f3d34a", "#ffffff", "#e8708a"][Math.floor(h(5) * 3)]!, .2); }
+    else { B(x, z, .5, .35, .12, "#4a8a3c", .03); B(x, z, .12, .4, .5, "#5a9a45", .03); B(x + .15, z + .1, .3, .28, .3, "#3f7a35", .03); }
+  }
   // ================================================================ GROUND: plaza, fountain loop, avenue, service road
   S(0, 14, 62, 12, STONE, .16);                                                       // stone-paved plaza (z 8..20)
   for (let k = -15; k <= 15; k++) S(k * 2, 14, .06, 12, STONE2, .165);
@@ -121,7 +135,7 @@ export function governmentHouse(f: GF) {
   for (const y of [7.2, 13.2]) B(0, FZ + .08, 20.2, .22, .12, GREEN, y);
   B(0, FZ + .1, 6.6, 4.5, .16, GOLD, .6); B(0, FZ + .15, 6.2, 4.1, .14, "#2e7658", .7); B(0, FZ + .2, .12, 4.1, .16, GOLD, .7);   // gold-framed glass doors
   // portico: eight tall columns, entablature, pediment, crest
-  for (const x of [-9.8, -7, -4.2, -1.4, 1.4, 4.2, 7, 9.8]) { C(x, -1.6, .95, .95, .45, "#e2d8bd", .6, 14); C(x, -1.6, .78, .7, 10.2, "#f4efde", 1.05, 14); C(x, -1.6, 1.0, 1.0, .5, GOLD, 11.25, 14); }
+  for (const x of [-9.8, -7, -4.2, 4.2, 7, 9.8]) { C(x, -1.6, .95, .95, .45, "#e2d8bd", .6, 14); C(x, -1.6, .78, .7, 10.2, "#f4efde", 1.05, 14); C(x, -1.6, 1.0, 1.0, .5, GOLD, 11.25, 14); }
   B(0, -2.3, 23.4, 1.6, 5.4, "#efe6cb", 11.75, ROOF); B(0, -2.3, 23.6, .22, 5.5, GOLD, 13.35);
   f.gable(0, -2.3, 23, 5.2, 3.0, "#e9dfc4", 13.6, .1);
   B(0, .38, 2.6, 2.6, .14, GOLD, 13.9); B(0, .46, 2.1, 2.1, .12, GREEN, 14.15); B(0, .54, .14, 1.7, .08, WHITE, 14.4); B(0, .54, 1.7, .14, .08, WHITE, 15.15);   // government crest
@@ -157,11 +171,24 @@ export function governmentHouse(f: GF) {
   for (const s of [-1, 1]) { B(s * 13.6, 5.2, .7, 1.0, 5.9, "#efe7d2", 0); B(s * 13.6, 8.3, 1.2, 1.5, 1.2, "#e2d8bd", 0); C(s * 13.6, 8.3, .4, .4, .5, GOLD, 1.5, 8); }
   f.flag(-16.5, 5.5, 13); f.flag(16.5, 5.5, 13); f.flag(-30, 11.5, 12); f.flag(30, 11.5, 12); f.flag(-12, 77, 11); f.flag(12, 77, 11);
 
+  // bronze statue of Unity: a standing figure holding a torch aloft, laurel wreath at the base
+  const BRZ = "#8a6a3a", BRZ2 = "#a9814a";
+  const statue = (x: number, z: number, y: number) => {
+    B(x - .28, z, .38, 1.5, .4, BRZ, y); B(x + .28, z, .38, 1.5, .4, BRZ, y);                // legs
+    B(x, z, 1.1, 1.5, .6, BRZ2, y + 1.5);                                                      // torso / robe
+    B(x, z, 1.5, .45, .7, BRZ, y + 1.2);                                                       // sash / hem
+    B(x - .85, z, .3, 1.3, .35, BRZ, y + 1.3); B(x + .85, z, .3, 1.0, .35, BRZ, y + 1.5);       // arms
+    B(x + .85, z, .3, 1.2, .35, BRZ, y + 2.5); B(x + .85, z, .5, .5, .5, GOLD, y + 3.7); C(x + .85, z, .12, .32, .9, "#f4c242", y + 4.2, 8);   // raised arm + torch + flame
+    B(x, z, .3, .3, .3, BRZ, y + 3.0); C(x, z, .3, .3, .6, BRZ2, y + 3.2, 10);                  // neck + head
+    C(x, z, .42, .42, .12, "#4f8a3a", y + 3.6, 10);                                            // laurel crown
+    B(x - .75, z - .35, .15, 1.9, .5, BRZ, y + 1.3);                                           // cloak
+  };
   // ================================================================ FOUNTAIN (basin, tiers, nozzles, flower ring)
   const { x: fx, z: fz } = GOV_FOUNTAIN;
   C(fx, fz, 8.6, 8.6, .5, "#e2dccb", .1, 40); C(fx, fz, 8.1, 8.1, .12, "#3f9fbe", .5, 40);
   for (let k = 0; k < 52; k++) { const a = k / 52 * Math.PI * 2; B(fx + Math.cos(a) * 8.5, fz + Math.sin(a) * 8.5, 1.0, .75, 1.0, "#e6dfce", .1); }   // stone coping
-  C(fx, fz, 2.2, 1.5, .8, "#dcd5c0", .6, 16); C(fx, fz, .8, .8, 1.4, "#dcd5c0", 1.4, 12); C(fx, fz, 1.0, 3.0, .6, "#dcd5c0", 2.0, 20); C(fx, fz, .5, .35, 1.1, "#dcd5c0", 2.6, 10); C(fx, fz, 1.3, 1.3, .2, GOLD, 3.7, 12);
+  C(fx, fz, 2.2, 1.5, .8, "#dcd5c0", .6, 16); C(fx, fz, .8, .8, 1.4, "#dcd5c0", 1.4, 12); C(fx, fz, 1.0, 3.0, .6, "#dcd5c0", 2.0, 20); B(fx, fz, 2.0, 1.3, 2.0, "#dcd5c0", 2.6, "#e9e3d0"); B(fx, fz, 2.3, .2, 2.3, GOLD, 3.9);   // statue plinth
+  statue(fx, fz, 4.1);
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; C(fx + Math.cos(a) * 5.5, fz + Math.sin(a) * 5.5, .22, .16, .4, "#cfc8b4", .5, 6); }
   for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; B(fx + Math.cos(a) * 10.6, fz + Math.sin(a) * 10.6, 1.5, .45, 1.5, k % 2 ? "#d94b6a" : "#e5b343", .27); }   // flowers on the island
   for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; B(fx + Math.cos(a) * 11.9, fz + Math.sin(a) * 11.9, 1.6, .7, 1.6, "#3f7a3a", .27); }
@@ -209,9 +236,9 @@ export function governmentHouse(f: GF) {
   // ================================================================ SIDE FACILITIES
   // security administration post (west) with waiting pavilion and benches
   B(-60, 12, 11, 3.6, 6.4, "#e9e0c8", 0, ROOF); B(-60, 15.2, 11.6, .35, .9, GREEN, 3.6); B(-60, 15.22, 8, 1.8, .1, GLASS, 1); B(-64.8, 15.22, 1.2, 2.2, .12, "#2f6b4f", 0);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(-62 + sx * 4, -3 + sz * 2.2, .11, .11, 3, "#e9e0c8", 0, 6, false);
-  B(-62, -3, 8.6, .16, 5.2, "#e9e0c8", 3); for (let k = 0; k < 8; k++) B(-62, -5 + k * .6, 8.6, .08, .14, GREEN, 3.18);
-  B(-62, -1.8, 5, .5, .6, "#8a6a45", 0); B(-62, -4.2, 5, .5, .6, "#8a6a45", 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(-62 + sx * 4, 3 + sz * 2.2, .11, .11, 3, "#e9e0c8", 0, 6, false);
+  B(-62, 3, 8.6, .16, 5.2, "#e9e0c8", 3); for (let k = 0; k < 8; k++) B(-62, 1 + k * .6, 8.6, .08, .14, GREEN, 3.18);
+  B(-62, 4.2, 5, .5, .6, "#8a6a45", 0); B(-62, 1.8, 5, .5, .6, "#8a6a45", 0);
   // maintenance building and vehicle garage (east)
   B(62, -6, 14, 5.2, 9, "#e6dcc2", 0, ROOF); B(62, -6, 14.6, .3, 9.6, GREEN, 5.2); for (const dx of [-3.6, 0, 3.6]) B(62 + dx, -1.46, 3.2, 3.6, .1, "#3d5a4a", 0);
   B(62, 14, 12, 4.4, 8, "#d8d1bc", 0, ROOF); B(62, 14, 12.6, .3, 8.6, GREEN, 4.4); for (const dx of [-3.6, 0, 3.6]) B(62 + dx, 18.02, 3, 3.2, .1, "#2c4439", 0);
@@ -219,9 +246,22 @@ export function governmentHouse(f: GF) {
   B(50, -24, 5, 3, 4, "#d4cdb8", 0, ROOF); C(60, -26, 2.2, 2.2, 5.4, "#cfd5d9", 0, 14); C(66, -26, 2.2, 2.2, 5.4, "#cfd5d9", 0, 14); B(72, -18, 4, 2.4, 3, "#8a9096", 0, "#6e757c");
   // pedestrian gate guard hut + checkpoint barrier on the avenue
   B(29, 76.3, 2.4, 2.6, 2.4, "#e4dcc6", 0, ROOF); B(29, 77.5, 1.6, 1.1, .1, GLASS, 1);
-  // formal garden behind the west side, hedged flower beds
-  for (const [gx, gz] of [[-62, -22], [-70, -30], [-54, -30]] as [number, number][]) { B(gx, gz, 9, .8, 2, HEDGE, 0); B(gx, gz + 3, 9, .35, 2, ["#d94b6a", "#e5b343", "#e86a2a"][Math.abs(gx) % 3]!, .1); }
-  for (let k = 0; k < 4; k++) B(-72 + k * 6, -14, 3, .7, 3, HEDGE, 0);
+  // helipad (west apron) with a placeholder helicopter, windsock, edge lights and a small shelter
+  const HX = -62, HZ = -16;
+  S(HX, HZ, 27, 27, "#4a4d52", .095);
+  C(HX, HZ, 11.8, 11.8, .03, "#e3a82c", .1, 40); C(HX, HZ, 11.2, 11.2, .03, "#3a3d42", .115, 40);
+  C(HX, HZ, 10.2, 10.2, .03, "#f2f2ea", .13, 40); C(HX, HZ, 9.7, 9.7, .03, "#3a3d42", .145, 40);
+  S(HX - 2.6, HZ, 1.2, 7.4, "#f2f2ea", .17); S(HX + 2.6, HZ, 1.2, 7.4, "#f2f2ea", .17); S(HX, HZ, 4, 1.2, "#f2f2ea", .17);   // the "H"
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; B(HX + Math.cos(a) * 11.5, HZ + Math.sin(a) * 11.5, .35, .25, .35, "#ffd27a", .1); }   // edge lights
+  S(-72.5, 0, 4, 6, "#4a4d52", .095);                                                    // taxi link to the service road
+  C(HX + 13, HZ + 11, .06, .06, 5, "#cfd5d9", 0, 6, false); B(HX + 13.6, HZ + 11, 1.4, .5, .5, "#e8602a", 4.5);   // windsock
+  B(HX - 13.5, HZ - 9, 5, 3, 3.6, "#e6dcc2", 0, ROOF); B(HX - 13.5, HZ - 7.2, 4, 1.4, .1, GLASS, 1);              // pilots' shelter
+  // placeholder helicopter (replace with the real model: stands at local (-62, -16), nose toward +z)
+  const HEL = "#f4f4ee";
+  B(HX, HZ, 2.2, 1.9, 4.2, HEL, .55, "#d4d8da"); B(HX, HZ + 1.9, 1.9, 1.0, 1.1, "#2a3a40", 1.1); B(HX, HZ - 3.8, .6, .7, 4.4, HEL, 1.3); B(HX, HZ - 6, .15, 1.8, .9, GREEN, 1.2);
+  B(HX, HZ, 2.3, .25, 4.3, GREEN, 1.0); B(HX, HZ, .5, .6, .5, "#555b60", 2.45);
+  B(HX - 1.2, HZ, .12, .12, 4.4, "#2a2d31", .3); B(HX + 1.2, HZ, .12, .12, 4.4, "#2a2d31", .3); B(HX - 1.2, HZ + .9, .12, .3, .12, "#2a2d31", .3); B(HX + 1.2, HZ + .9, .12, .3, .12, "#2a2d31", .3);
+  B(HX, HZ, 9.6, .08, .35, "#2a2d31", 3.05); B(HX, HZ, .35, .08, 9.6, "#2a2d31", 3.1);   // rotor blades
   for (const s of [-1, 1]) for (let k = 0; k < 6; k++) B(s * (14 + k * 4.5), -36.2, 3.4, .8, 1.2, HEDGE, 0);   // rear terrace hedges
 
   // ================================================================ GATE, PERIMETER WALL AND FENCE (the one main gate, at the original gate position)
@@ -256,7 +296,7 @@ export function governmentHouse(f: GF) {
 
   // ================================================================ LANDSCAPING: palms, trees, hedges, benches
   for (const s of [-1, 1]) for (let z = 61; z <= 77; z += 4) f.palm(s * 9.4, z, 1.05);          // along the avenue
-  for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * Math.PI * 2, r = 23.5; if (Math.abs(Math.cos(a)) > .9 && Math.sin(a) > 0) continue; f.palm(Math.cos(a) * r, 39 + Math.sin(a) * r, 1); }
+  for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * Math.PI * 2, r = 23.5; if (Math.abs(Math.cos(a)) > .9) continue; f.palm(Math.cos(a) * r, 39 + Math.sin(a) * r, 1); }
   for (const s of [-1, 1]) {
     for (const [x, z] of [[34, 10], [40, 4], [36, 22], [86, 70], [86, 40], [86, 8], [86, -20], [86, -34], [48, -34], [-48, -34]] as [number, number][]) f.palm(s * x, z, 1.05);
     for (const [x, z] of [[16, 10], [47, 4], [47, 14], [70, 20], [70, 6], [75, -8], [50, 10], [-10, -36]] as [number, number][]) f.tree(s * x, z, .95);

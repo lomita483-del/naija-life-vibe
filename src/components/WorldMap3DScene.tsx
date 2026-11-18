@@ -409,8 +409,8 @@ function MichaelTraffic({lite}:{lite:boolean}){
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={v.name==="taxi"?"#f2c431":car.color} scale={v.name==="taxi"?.95:.9}/>}</group>;})}</>;
 }
 /** Cars parked on the driveways of the Estates and the Residential Area, using the same imported vehicles as the traffic. */
-const PARK_IDX=[1,2,3,4,5,8,12,13,16,17],PARK_COLORS=["#d9d9d4","#2f4f7a","#c0392b","#555a5f","#d4ad48","#2e6a4f","#e8e2d2","#7a2e3a"];
-function MichaelParkedCars({lite}:{lite:boolean}){
+const LOT_CAR_IDX=[1,3,5,8,9,11,13,16,17,19,20,22],PARK_IDX=[1,2,3,4,5,8,12,13,16,17],PARK_COLORS=["#d9d9d4","#2f4f7a","#c0392b","#555a5f","#d4ad48","#2e6a4f","#e8e2d2","#7a2e3a"];
+function MichaelParkedCars({lite,focus}:{lite:boolean;focus:RefObject<THREE.Vector3>}){
  const spots=useMemo(()=>{
   const out:{x:number;z:number;yaw:number;k:number}[]=[];
   michaelEstateHomes().forEach((h,i)=>{if(i%5===2)return;out.push({x:h.x+h.face*6.5,z:h.z+5.35,yaw:h.face===1?Math.PI/2:-Math.PI/2,k:i});});
@@ -419,8 +419,18 @@ function MichaelParkedCars({lite}:{lite:boolean}){
   michaelLotCars().forEach((c,i)=>{out.push({x:c.x,z:c.z,yaw:c.yaw,k:i+13,body:c.body} as any);});
   return out;
  },[]);
+ // only cars near the player are mounted (each one is a full imported model): keeps the open world smooth
+ const[near,setNear]=useState<Set<number>>(()=>new Set());
+ const lastT=useRef(-9);
+ useFrame(({clock})=>{
+  const t=clock.elapsedTime;if(t-lastT.current<.7)return;lastT.current=t;
+  const f=focus.current,R=lite?70:110,R2=R*R,ns=new Set<number>();
+  spots.forEach((s,n)=>{const dx=s.x-f.x,dz=s.z-f.z;if(dx*dx+dz*dz<R2)ns.add(n);});
+  setNear(old=>{if(old.size===ns.size){let same=true;for(const n of ns)if(!old.has(n)){same=false;break;}if(same)return old;}return ns;});
+ });
  return <>{spots.map((s,n)=>{
-  const v=vehOf(PARK_IDX[s.k%PARK_IDX.length]!,lite),col=(s as any).body??PARK_COLORS[(s.k*3+1)%PARK_COLORS.length]!;
+  if(!near.has(n))return null;
+  const v=vehOf((s as any).body?LOT_CAR_IDX[s.k%LOT_CAR_IDX.length]!:PARK_IDX[s.k%PARK_IDX.length]!,lite),col=(s as any).body??PARK_COLORS[(s.k*3+1)%PARK_COLORS.length]!;
   return <group key={n} position={[s.x,michaelSurfaceY(s.x,s.z)+.1,s.z]} rotation={[0,s.yaw+((s as any).body?0:n%2?Math.PI:0),0]}>{v.kind==="glb"?
    <GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={col} scale={.9}/>}</group>;})}</>;
@@ -783,7 +793,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
-  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><GovernmentExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><GovernmentExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
