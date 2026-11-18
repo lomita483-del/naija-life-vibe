@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { ArrowLeft, Smartphone, Eye, MessageCircle, Send, Dumbbell, Trophy, Music2, Play, Check, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 import { PlayerAvatar3D, lookExtras, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
-import { GOV, GOV_SLUG, govTrack, govFloorY, govRoomAt, govCamBlocked, setGovAccess, type GovAction } from "@/components/game/GovernmentHouse";
+import { GOV, GOV_SLUG, LIFT, LIFT_X, LIFT_Z, LIFT_CALL_Z, liftRide, govTrack, govFloorY, govRoomAt, govCamBlocked, setGovAccess, type GovAction } from "@/components/game/GovernmentHouse";
 import { GovernmentPanel } from "@/components/game/GovernmentPanel";
 import { rp } from "@/lib/civic";
 import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, michaelInteriorStaff, michaelInteriorStart, michaelInteriorBounds } from "@/components/game/MichaelCityInteriorRoom";
@@ -53,7 +53,7 @@ const IFACE={yaw:0,t:0};
 function Mover({x,z,children,own,speedRef,lvl}:{x:number;z:number;children:ReactNode;own?:boolean;speedRef?:{current:number};lvl?:number}){
  const ref=useRef<THREE.Group>(null);
  useFrame((_,dt)=>{const g=ref.current;if(!g)return;const dx=x-g.position.x,dz=z-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,x,7,dt);g.position.z=THREE.MathUtils.damp(g.position.z,z,7,dt);
-  if(GOV.on){const ty=govFloorY(g.position.x,g.position.z,own?GOV.level:(lvl??0));g.position.y=THREE.MathUtils.damp(g.position.y,ty,10,dt);if(own)GOV.y=g.position.y;}
+  if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const ty=govFloorY(g.position.x,g.position.z,own?GOV.level:(lvl??0));g.position.y=THREE.MathUtils.damp(g.position.y,ty,10,dt);}if(own)GOV.y=g.position.y;}
   if(own){if(speedRef)speedRef.current=Math.hypot(dx,dz)*7;if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
   if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
@@ -72,7 +72,7 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
   let cx=tgt.current.x-Math.sin(heading)*back,cz=tgt.current.z-Math.cos(heading)*back;
   if(kind!=="football"){cx=Math.max(-bnd[0],Math.min(bnd[0],cx));cz=Math.max(bnd[1],Math.min(bnd[2],cz));}
   const cb=GOV.on?govCamBlocked:activeBlocked;if(cb){let tt=1;while(tt>.3&&cb(tgt.current.x+(cx-tgt.current.x)*tt,tgt.current.z+(cz-tgt.current.z)*tt))tt-=.08;if(tt<1){cx=tgt.current.x+(cx-tgt.current.x)*tt;cz=tgt.current.z+(cz-tgt.current.z)*tt;}}
-  camera.position.set(cx,GOV.on?Math.min(h,3.4)+GOV.y:h,cz);
+  camera.position.set(cx,GOV.on?Math.min(h,3.9)+GOV.y:h,cz);
   camera.lookAt(tgt.current.x+Math.sin(heading)*1.6,1.35+(GOV.on?GOV.y:0),tgt.current.z+Math.cos(heading)*1.6);
   const cam=camera as THREE.PerspectiveCamera;if(Math.abs(cam.fov-58)>.1){cam.fov=58;cam.updateProjectionMatrix();}
  });
@@ -107,6 +107,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   dt=Math.min(dt,.05);
   const K=keys.current;
   const kx=(K.has("d")||K.has("arrowright")?1:0)-(K.has("a")||K.has("arrowleft")?1:0),ky=(K.has("w")||K.has("arrowup")?1:0)-(K.has("s")||K.has("arrowdown")?1:0);
+  if(GOV.on&&LIFT.busy){target.current=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}return;}
   let jx=stick.x,jy=stick.y;if(Math.hypot(jx,jy)<.06){jx=kx;jy=ky;}
   const mag=Math.min(1,Math.hypot(jx,jy));
   const moving=mag>.08;
@@ -150,7 +151,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumRoom onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom overview={view==="overview"} onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom level={GOV.on?GOV.level:0} overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
   <Mover own speedRef={mySpeed} x={position[0]} z={position[1]}><PlayerAvatar3D speedRef={mySpeed} url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></Mover>
-  {[...guests,...npcs].map(g=><Mover key={g.key} x={g.x} z={g.z} lvl={g.l??0}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={guests.includes(g)?g.name:""} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
+  {[...guests,...npcs].filter(g=>!GOV.on||(g.l??0)===GOV.level).map(g=><Mover key={g.key} x={g.x} z={g.z} lvl={g.l??0}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={guests.includes(g)?g.name:""} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
   <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
@@ -259,7 +260,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const staff:Guest[]=groupKind==="club"?CLUB_DANCERS:isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
  const nearSpot=spotsHere.find(sp=>Math.hypot(sp.x-position[0],sp.z-position[1])<2.6&&(!isGov||(sp.lv??0)===GOV.level))??null;
- const useSpot=(sp:{label:string;line:string;uni?:UniTab;gov?:GovAction;dept?:string;auction?:"reception"|"buy"|"rent_estate"|"rent_res"|"dues"})=>{if(sp.gov==="exit"){onExit();return;}if(sp.gov==="lift"){GOV.level=GOV.level?0:1;setPosition(([x,z])=>[x,z]);toast.success(GOV.level?"Upper floor":"Ground floor");return;}if(sp.gov){if(sp.gov==="audience")void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"requests an audience with the Governor"}});setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setGovPanel({action:sp.gov,...(sp.dept?{dept:sp.dept}:{})});return;}if(sp.auction){setAuctionOpen(sp.auction);return;}if(sp.uni){setUniTab(sp.uni);return;}setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"is at the "+sp.label.toLowerCase()}});};
+ const useSpot=(sp:{label:string;line:string;uni?:UniTab;gov?:GovAction;dept?:string;auction?:"reception"|"buy"|"rent_estate"|"rent_res"|"dues"})=>{if(sp.gov==="exit"){onExit();return;}if(sp.gov==="lift"){if(!liftRide(()=>{setPosition(([x,z])=>[x,z]);toast.success(GOV.level?"Upper floor":"Ground floor");},()=>setPosition([LIFT_X,LIFT_CALL_Z]))){toast.message("The lift is moving");return;}setPosition([LIFT_X,LIFT_Z+.1]);return;}if(sp.gov){if(sp.gov==="audience")void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"requests an audience with the Governor"}});setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setGovPanel({action:sp.gov,...(sp.dept?{dept:sp.dept}:{})});return;}if(sp.auction){setAuctionOpen(sp.auction);return;}if(sp.uni){setUniTab(sp.uni);return;}setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"is at the "+sp.label.toLowerCase()}});};
  const posMap=useRef<Record<string,[number,number]>>({});
  {const m:Record<string,[number,number]>={};guests.forEach(g=>{m[g.key]=[g.x,g.z];});m[player.id]=position;posMap.current=m;}
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);

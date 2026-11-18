@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -8,7 +8,7 @@ import type { InteriorSpot, InteriorStaff } from "@/components/game/MichaelCityI
 /**
  * GOVERNMENT HOUSE (Michael City): a two-storey public building. Ground floor: entrance lobby with security checkpoint, grand atrium,
  * reception, town hall, six public/staff offices in the west wing and five ministries + conference room in the east wing.
- * Upper floor (reached by two walkable staircases or the lift): gallery + balconies over the atrium, the Governor's suite,
+ * Upper floor (reached by the glass lift): gallery + balconies over the atrium, the Governor's suite,
  * and the executive / administrative offices. Collision is level-aware; restricted rooms lock their door for players without the office/role.
  * Local coordinates: x east, z south, entrance at z=+17. Ground y=0, upper floor y=U.
  */
@@ -112,21 +112,46 @@ function pieces(w: Wall): [number, number][] {
 }
 const wallRect = (w: Wall, p: [number, number]): Rect => w.axis === "x" ? [w.at, (p[0] + p[1]) / 2, HT, (p[1] - p[0]) / 2] : [(p[0] + p[1]) / 2, w.at, (p[1] - p[0]) / 2, HT];
 
-// ------------------------------------------------------------------ stairs, walkable areas, collision
-const STRIPS: Rect[] = [[6.2, 1, 1.4, 7], [-6.2, 1, 1.4, 7]];   // x 4.8..7.6 / -7.6..-4.8, z -6..8
-const inRect = (r: Rect, x: number, z: number) => Math.abs(x - r[0]) <= r[2] && Math.abs(z - r[1]) <= r[3];
-export const onStairs = (x: number, z: number) => STRIPS.some(r => inRect(r, x, z));
+// ------------------------------------------------------------------ lift, walkable areas, collision
 const WALK0: Rect[] = [[0, 2.5, 22, 14.5], [0, -17, 10, 5]];
-const WALK1: Rect[] = [[0, -9, 10, 3], [-8.9, 5.25, 1.1, 11.25], [8.9, 5.25, 1.1, 11.25], ...STRIPS, [-16, 2.5, 6, 14.5], [16, 2.5, 6, 14.5], [0, -17, 10, 5]];
-const COMMON: Rect[] = [[4.8, 1, HT, 7], [7.6, 1, HT, 7], [-4.8, 1, HT, 7], [-7.6, 1, HT, 7]];
+const WALK1: Rect[] = [[0, -9, 10, 3], [-8.9, 5.25, 1.1, 11.25], [8.9, 5.25, 1.1, 11.25], [-16, 2.5, 6, 14.5], [16, 2.5, 6, 14.5], [0, -17, 10, 5]];
+/** The lift shaft is solid on both floors (the player is carried inside it while riding). */
+const COMMON: Rect[] = [[-8.7, -10.9, 1.0, .95]];
+/** Upper-floor slabs. The central gallery slab leaves a hole for the lift shaft. */
+const SLABS: Rect[] = [[1.3, -9, 8.7, 3], [-8.7, -7.9, 1.3, 1.9], [-8.9, 5.25, 1.1, 11.25], [8.9, 5.25, 1.1, 11.25], [-16, 2.5, 6, 14.5], [16, 2.5, 6, 14.5], [0, -17, 10, 5]];
+export const LIFT_X = -8.7, LIFT_Z = -10.9, LIFT_CALL_Z = -8.5;
+type LiftPhase = "idle" | "boarding" | "closing" | "moving" | "opening";
+/** Lift state machine: boarding → doors close → ride → doors open. `y` is the car floor height, `door` 0 closed..1 open. */
+export const LIFT = { phase: "idle" as LiftPhase, t: 0, from: 0 as Lv, to: 0 as Lv, y: 0, door: 1, at: 0 as Lv, busy: false, onLevel: null as null | (() => void), onDone: null as null | (() => void) };
+/** Starts a ride to the other floor. Returns false when the lift is already moving. */
+export function liftRide(onLevel: () => void, onDone: () => void): boolean {
+  if (LIFT.busy) return false;
+  LIFT.from = GOV.level; LIFT.to = GOV.level ? 0 : 1; LIFT.at = LIFT.from; LIFT.y = LIFT.from * U; LIFT.door = 1;
+  LIFT.phase = "boarding"; LIFT.t = 0; LIFT.busy = true; LIFT.onLevel = onLevel; LIFT.onDone = onDone;
+  return true;
+}
+const ease = (t: number) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+/** Advances the lift; called once per frame by the lift car in the scene. */
+export function liftTick(dt: number) {
+  if (!LIFT.busy) return;
+  LIFT.t += dt;
+  if (LIFT.phase === "boarding") { if (LIFT.t >= .7) { LIFT.phase = "closing"; LIFT.t = 0; } }
+  else if (LIFT.phase === "closing") { LIFT.door = Math.max(0, 1 - LIFT.t / .8); if (LIFT.t >= .8) { LIFT.door = 0; LIFT.phase = "moving"; LIFT.t = 0; } }
+  else if (LIFT.phase === "moving") {
+    const k = Math.min(1, LIFT.t / 3);
+    LIFT.y = (LIFT.from + (LIFT.to - LIFT.from) * ease(k)) * U;
+    if (k >= 1) { LIFT.y = LIFT.to * U; LIFT.at = LIFT.to; GOV.level = LIFT.to; LIFT.phase = "opening"; LIFT.t = 0; LIFT.onLevel?.(); }
+  } else if (LIFT.phase === "opening") {
+    LIFT.door = Math.min(1, LIFT.t / .8);
+    if (LIFT.t >= .8) { LIFT.door = 1; LIFT.phase = "idle"; LIFT.busy = false; const d = LIFT.onDone; LIFT.onDone = null; LIFT.onLevel = null; d?.(); }
+  }
+}
 const COLUMNS: [number, number][] = [[4, 13], [-4, 13], [4, 6.5], [-4, 6.5], [4, -1], [-4, -1], [4, -8], [-4, -8]];
 const PROPS0: Rect[] = [
-  [6.2, -7.7, 1.6, 1.5], [-6.2, -7.7, 1.6, 1.5],                       // under the stair landings
   [0, -6.4, 3.4, .8],                                                  // reception desk
   ...COLUMNS.map(([x, z]) => [x, z, .45, .45] as Rect),
   [-2.2 - .7, 11.5, .12, .12], [-2.2 + .7, 11.5, .12, .12], [2.2 - .7, 11.5, .12, .12], [2.2 + .7, 11.5, .12, .12],   // security arches
   [-9.3, 2.5, .6, 1.1], [-9.3, 7.4, .6, 1.1], [9.3, 2.5, .6, 1.1], [9.3, 7.4, .6, 1.1],                                // atrium sofas
-  [-8.7, -10.9, 1.2, .5],                                              // lift doors recess
 ];
 let FURN: { 0: Rect[]; 1: Rect[] } = { 0: [], 1: [] };
 let locked: Rect[] | null = null;
@@ -157,14 +182,12 @@ export function govCamBlocked(x: number, z: number): boolean {
   return x < -21.8 || x > 21.8 || z < -21.8 || z > 16.8 || hit(wallRects()[lv], x, z) || hit(FURN[lv], x, z);
 }
 export const GOV_BOUNDS: [number, number, number] = [21.8, -21.8, 16.8];
-export const govFloorY = (x: number, z: number, lv: number) => onStairs(x, z) ? Math.max(0, Math.min(U, U * (8 - z) / 14)) : lv ? U : 0;
-/** Called every time the player's position changes: handles climbing/leaving the stairs. */
-export function govTrack(x: number, z: number) {
-  GOV.x = x; GOV.z = z;
-  if (onStairs(x, z)) { if (GOV.level === 0 && z < -5.2) GOV.level = 1; else if (GOV.level === 1 && z > 7.2) GOV.level = 0; }
-}
+/** Flat floors only (no slopes), so the avatar never sinks or wobbles. */
+export const govFloorY = (_x: number, _z: number, lv: number) => lv ? U : 0;
+/** Called every time the player's position changes. */
+export function govTrack(x: number, z: number) { GOV.x = x; GOV.z = z; }
 export function govRoomAt(x: number, z: number, lv: number): string | null {
-  if (onStairs(x, z)) return "Grand Staircase";
+  if (Math.abs(x - LIFT_X) < 1.2 && Math.abs(z - LIFT_Z) < 1.1) return "Lift";
   for (const r of roomsOn(lv as Lv)) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return r.name;
   if (lv === 0) return z > 8.6 ? "Main Entrance Lobby" : z < -5 ? "Reception & Information" : "Grand Atrium";
   return z < -6 ? "Upper Gallery" : "Atrium Balcony";
@@ -213,7 +236,7 @@ const Label3 = ({ x, y, z, text, sub }: { x: number; y: number; z: number; text:
     <div style={{ whiteSpace: "nowrap", textAlign: "center", background: "rgba(12,60,36,.88)", border: "1px solid #c9a64b", color: "#f5e8b8", font: "800 11px system-ui", padding: "3px 8px", borderRadius: 6 }}>{text}{sub && <div style={{ font: "600 9px system-ui", color: "#cfe8d6" }}>{sub}</div>}</div></Html>;
 
 // ------------------------------------------------------------------ furnishing
-type Fr = { node: ReactNode[]; blocks: Rect[]; up?: Rect[]; lv: Lv; spots: InteriorSpot[]; staff: InteriorStaff[] };
+type Fr = { node: ReactNode[]; nodeUp?: ReactNode[]; blocks: Rect[]; up?: Rect[]; lv: Lv; spots: InteriorSpot[]; staff: InteriorStaff[] };
 const S = (x: number, z: number, lv: Lv, icon: string, label: string, line: string, gov?: GovAction, dept?: string): InteriorSpot =>
   ({ x, z, icon, label, line, lv, ...(gov ? { gov } : {}), ...(dept ? { dept } : {}) });
 const P = (name: string, x: number, z: number, lv: Lv, gender: "male" | "female", shirt: string): InteriorStaff => ({ name, x, z, gender, shirt, lv });
@@ -316,8 +339,8 @@ function furnishWing(r: Room): Fr {
 
 // ------------------------------------------------------------------ the north suite (town hall + Governor's suite) and atrium
 function furnishNorth(): Fr {
-  const n: ReactNode[] = [], blocks: Rect[] = [], ub: Rect[] = [], spots: InteriorSpot[] = [], staff: InteriorStaff[] = []; let k = 0; let tgt = blocks;
-  const bx = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: string, solid = false) => { n.push(<B key={k++} p={[x, y, z]} s={[sx, sy, sz]} c={c} />); if (solid) tgt.push([x, z, sx / 2, sz / 2]); };
+  const n: ReactNode[] = [], blocks: Rect[] = [], ub: Rect[] = [], spots: InteriorSpot[] = [], staff: InteriorStaff[] = []; let k = 0; let tgt = blocks; const nu: ReactNode[] = []; let cur = n;
+  const bx = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: string, solid = false) => { cur.push(<B key={k++} p={[x, y, z]} s={[sx, sy, sz]} c={c} />); if (solid) tgt.push([x, z, sx / 2, sz / 2]); };
   // ---- Town hall (ground): stage at the north wall, rows of seats, flags
   bx(0, .05, -20.6, 12, .1, 2.6, "#0b5a34"); bx(0, .65, -21.5, 3, 1.3, .9, "#4a3524", true); bx(0, 1.4, -21.5, 2.6, .1, .7, "#c9a64b");
   n.push(<Arms key={k++} x={0} y={3.1} z={-21.8} s={1.3} />);
@@ -327,28 +350,28 @@ function furnishNorth(): Fr {
   spots.push(S(0, -19.6, 0, "🎤", "Town hall podium", "Address the citizens: inaugurations, town halls, election celebrations and announcements are held here.", "announce", "public_service"), S(0, -14.4, 0, "🪑", "Take a seat", "You take a seat in the hall and wait for the next address."));
   staff.push(P("Protocol Officer", -4.5, -19.5, 0, "male", "#1a1f26"));
   // ---- Governor's Executive Office (upper)
-  tgt = ub; const y = U;
+  tgt = ub; cur = nu; const y = U;
   bx(-4, y + .76, -19.2, 3, .12, 1.4, "#4a3020"); bx(-4, y + .38, -19.2, 2.8, .76, 1.2, "#2c1c10"); ub.push([-4, -19.2, 1.55, .75]);
   bx(-4, y + .98, -18.9, .5, .34, .06, "#111"); bx(-4.8, y + .9, -19, .35, .12, .25, "#e0e0e0"); bx(-3.4, y + .84, -19.4, .45, .04, .3, "#c9a64b");
-  n.push(<Chair key={k++} x={-4} y={y} z={-20.4} r={0} c="#1a1f26" />); n.push(<Chair key={k++} x={-4.8} y={y} z={-17.4} r={Math.PI} c="#4a3524" />, <Chair key={k++} x={-3.2} y={y} z={-17.4} r={Math.PI} c="#4a3524" />);
-  n.push(<Arms key={k++} x={-4} y={y + 3} z={-21.8} s={1.1} />, <NigFlag key={k++} x={-6.6} y={y} z={-21.2} h={3} />, <NigFlag key={k++} x={-1.6} y={y} z={-21.2} h={3} />);
-  bx(-4, y + 2.2, -21.95, 8.4, 1.8, .1, "#9cc8e0"); n.push(<B key={k++} p={[-4, y + 2.2, -21.9]} s={[8.2, 1.7, .05]} c="#8ec0e8" glow o={.7} />);
+  nu.push(<Chair key={k++} x={-4} y={y} z={-20.4} r={0} c="#1a1f26" />); nu.push(<Chair key={k++} x={-4.8} y={y} z={-17.4} r={Math.PI} c="#4a3524" />, <Chair key={k++} x={-3.2} y={y} z={-17.4} r={Math.PI} c="#4a3524" />);
+  nu.push(<Arms key={k++} x={-4} y={y + 3} z={-21.8} s={1.1} />, <NigFlag key={k++} x={-6.6} y={y} z={-21.2} h={3} />, <NigFlag key={k++} x={-1.6} y={y} z={-21.2} h={3} />);
+  bx(-4, y + 2.2, -21.95, 8.4, 1.8, .1, "#9cc8e0"); nu.push(<B key={k++} p={[-4, y + 2.2, -21.9]} s={[8.2, 1.7, .05]} c="#8ec0e8" glow o={.7} />);
   bx(-9.5, y + 1.2, -18, .5, 2.4, 6, "#5a3d26", true);
-  bx(-7.5, y + .4, -14, .9, .8, 2.6, "#4a5a4a", true); n.push(<Sofa key={k++} x={-8.6} y={y} z={-14.2} r={Math.PI / 2} c="#3a5a4a" />);
-  bx(-4, y + .75, -14.6, 3.6, .1, 1.4, "#3a2a1c"); ub.push([-4, -14.6, 1.9, .8]); for (const dx of [-5.2, -2.8]) for (const dz of [-15.5, -13.7]) n.push(<Chair key={k++} x={dx} y={y} z={dz} r={dz < -14.6 ? 0 : Math.PI} c="#1f3a2c" />);
-  n.push(<Plant key={k++} x={-9} y={y} z={-12.9} />, <Plant key={k++} x={.8} y={y} z={-21.2} />);
+  bx(-7.5, y + .4, -14, .9, .8, 2.6, "#4a5a4a", true); nu.push(<Sofa key={k++} x={-8.6} y={y} z={-14.2} r={Math.PI / 2} c="#3a5a4a" />);
+  bx(-4, y + .75, -14.6, 3.6, .1, 1.4, "#3a2a1c"); ub.push([-4, -14.6, 1.9, .8]); for (const dx of [-5.2, -2.8]) for (const dz of [-15.5, -13.7]) nu.push(<Chair key={k++} x={dx} y={y} z={dz} r={dz < -14.6 ? 0 : Math.PI} c="#1f3a2c" />);
+  nu.push(<Plant key={k++} x={-9} y={y} z={-12.9} />, <Plant key={k++} x={.8} y={y} z={-21.2} />);
   spots.push(S(-4, -18, 1, "🏛️", "Governor's desk", "The Governor's desk: sign orders, address citizens and receive visitors. Authorised players can broadcast a statement from here.", "announce", "governor"),
     S(-4, -13.4, 1, "🗓️", "Executive conference table", "A private table for the Governor's meetings. Authorised officials can call a meeting here.", "meeting"),
     S(-7.5, -12.8, 1, "🛋️", "Executive sofas", "Soft leather sofas for informal talks with guests."));
   staff.push(P("Personal Assistant", -2.2, -17.4, 1, "female", "#1a1f26"));
   // ---- Governor's private waiting room, lounge, restroom (upper)
-  n.push(<Sofa key={k++} x={9} y={y} z={-14.5} r={-Math.PI / 2} c="#3a4a3a" />, <Sofa key={k++} x={5} y={y} z={-12.7} r={Math.PI} c="#3a4a3a" />);
+  nu.push(<Sofa key={k++} x={9} y={y} z={-14.5} r={-Math.PI / 2} c="#3a4a3a" />, <Sofa key={k++} x={5} y={y} z={-12.7} r={Math.PI} c="#3a4a3a" />);
   ub.push([9, -14.5, .6, 1.1], [5, -12.7, 1.1, .6]); bx(6.6, y + .4, -14.5, 1.4, .08, 1.2, "#3a2a1c", true);
-  n.push(<Sofa key={k++} x={4} y={y} z={-20.6} r={0} c="#4a3a2f" />); ub.push([4, -20.6, 1.1, .6]); bx(4, y + .4, -19, 1.2, .08, 1, "#3a2a1c");
+  nu.push(<Sofa key={k++} x={4} y={y} z={-20.6} r={0} c="#4a3a2f" />); ub.push([4, -20.6, 1.1, .6]); bx(4, y + .4, -19, 1.2, .08, 1, "#3a2a1c");
   for (const dz of [-20.5, -19, -17.6]) { bx(9.4, y + 1, dz, .06, 2, .06, "#8aa6a8"); }
   bx(8.2, y + .26, -21.4, .5, .52, .5, "#f4f4f0"); bx(7.6, y + .5, -19.5, .5, 1, .9, "#cfd8d8", true);
   spots.push(S(5, -14.2, 1, "🛋️", "Private waiting room", "Guests wait here until the Governor's aide calls them in.", "audience"), S(4, -19.6, 1, "☕", "Private lounge", "A quiet corner for the Governor to rest between sessions."));
-  return { node: n, blocks, up: ub, lv: 0, spots, staff };
+  return { node: n, nodeUp: nu, blocks, up: ub, lv: 0, spots, staff };
 }
 
 function furnishAtrium(): Fr {
@@ -369,16 +392,16 @@ function furnishAtrium(): Fr {
   // security checkpoint
   for (const x of [-2.2, 2.2]) n.push(<group key={k++} position={[x, 0, 11.5]}><B p={[-.7, 1.2, 0]} s={[.12, 2.4, .12]} c="#222" /><B p={[.7, 1.2, 0]} s={[.12, 2.4, .12]} c="#222" /><B p={[0, 2.35, 0]} s={[1.5, .14, .14]} c="#d94a3b" glow /></group>);
   n.push(<B key={k++} p={[-5.5, .5, 11.5]} s={[2, 1, .8]} c="#5a5e62" />, <B key={k++} p={[5.5, .5, 11.5]} s={[2, 1, .8]} c="#5a5e62" />);
-  // lift (north-west corner of the atrium, serves both floors)
-  for (const y of [0, U]) n.push(<B key={k++} p={[-8.7, y + 1.4, -11.88]} s={[2.2, 2.8, .1]} c="#9aa3a8" />, <B key={k++} p={[-8.7, y + 1.4, -11.8]} s={[.04, 2.7, .06]} c="#555" />, <B key={k++} p={[-7.5, y + 1.3, -11.78]} s={[.2, .4, .06]} c="#2fd06a" glow />);
+  // lift call buttons beside the doors (the car itself is <LiftCar/>)
+  for (const y of [0, U]) n.push(<B key={k++} p={[-6.9, y + 1.3, -9.85]} s={[.22, .5, .06]} c="#2a2a2a" />, <B key={k++} p={[-6.9, y + 1.42, -9.8]} s={[.1, .1, .05]} c="#2fd06a" glow />, <B key={k++} p={[-6.9, y + 1.2, -9.8]} s={[.1, .1, .05]} c="#e0a33b" glow />);
   // lights: chandeliers
   for (const z of [11, 1.5, -6]) n.push(<group key={k++} position={[0, 7.3, z]}><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[1.2, .08, 8, 28]} /><meshStandardMaterial color="#c9a64b" metalness={.5} roughness={.3} /></mesh>{[0, 1, 2, 3, 4, 5].map(i => <mesh key={i} position={[Math.cos(i * 1.047) * 1.2, -.15, Math.sin(i * 1.047) * 1.2]}><sphereGeometry args={[.14, 8, 8]} /><meshStandardMaterial color="#fff3c0" emissive="#ffe9a0" emissiveIntensity={1.4} /></mesh>)}<B p={[0, .6, 0]} s={[.05, 1.2, .05]} c="#c9a64b" /></group>);
   spots.push(
-    S(0, -4.6, 0, "🏛️", "Reception & Information", "Welcome to Government House. Departments are on the ground floor wings; the Governor's suite and executive offices are upstairs. Take the grand staircase or the lift.", undefined),
+    S(0, -4.6, 0, "🏛️", "Reception & Information", "Welcome to Government House. Departments are on the ground floor wings; the Governor's suite and executive offices are upstairs. Take the lift in the north-west corner of the atrium.", undefined),
     S(0, 13.3, 0, "🛂", "Security checkpoint", "Guards check every visitor at the arches. Restricted offices only open for authorised officials."),
     S(0, 16, 0, "🚪", "Exit to the street", "Leave Government House and return to the street.", "exit"),
-    S(-8.7, -10.6, 0, "🛗", "Lift (ground floor)", "Press the button to ride up to the upper floor.", "lift"),
-    S(-8.7, -10.6, 1, "🛗", "Lift (upper floor)", "Press the button to ride down to the ground floor.", "lift"),
+    S(-8.7, -8.5, 0, "🛗", "Lift (ground floor)", "Call the lift to ride up to the upper floor.", "lift"),
+    S(-8.7, -8.5, 1, "🛗", "Lift (upper floor)", "Call the lift to ride down to the ground floor.", "lift"),
     S(-9.3, 4.9, 0, "🛋️", "Executive lounge", "Leather sofas and a coffee table for visitors who are waiting."),
     S(8.8, 11.2, 0, "🔔", "Information bell", "A guard points you to the correct department.", undefined),
     S(0, -8.6, 1, "🏛️", "Upper gallery", "The gallery overlooks the atrium. Below, citizens queue at reception.", undefined),
@@ -408,6 +431,54 @@ function WallMesh({ w, lv }: { w: Wall; lv: Lv }) {
 }
 const Slab = ({ r, y = U - .15, c = TONE.slab }: { r: Rect; y?: number; c?: string }) => <mesh position={[r[0], y, r[1]]}><boxGeometry args={[r[2] * 2, .3, r[3] * 2]} /><meshStandardMaterial color={c} roughness={.5} /></mesh>;
 
+const LiftDoor = ({ y, floor }: { y: number; floor: Lv }) => {
+  const a = useRef<THREE.Mesh>(null), b = useRef<THREE.Mesh>(null);
+  useFrame(() => { const o = LIFT.at === floor ? LIFT.door : 0; if (a.current) a.current.position.x = LIFT_X - .5 - o * .5; if (b.current) b.current.position.x = LIFT_X + .5 + o * .5; });
+  return <group position={[0, y, 0]}>
+    <mesh ref={a} position={[LIFT_X - .5, 1.3, -9.9]}><boxGeometry args={[1, 2.6, .08]} /><meshStandardMaterial color="#cfd5d8" metalness={.7} roughness={.25} /></mesh>
+    <mesh ref={b} position={[LIFT_X + .5, 1.3, -9.9]}><boxGeometry args={[1, 2.6, .08]} /><meshStandardMaterial color="#cfd5d8" metalness={.7} roughness={.25} /></mesh>
+    <B p={[LIFT_X, 2.72, -9.9]} s={[2.5, .24, .14]} c="#c9a64b" /><B p={[LIFT_X - 1.2, 1.3, -9.9]} s={[.12, 2.6, .14]} c="#c9a64b" /><B p={[LIFT_X + 1.2, 1.3, -9.9]} s={[.12, 2.6, .14]} c="#c9a64b" />
+    <B p={[LIFT_X, 3.55, -9.9]} s={[2.5, 1.5, .1]} c="#9aa3a8" />
+  </group>;
+};
+/** The animated glass lift car: rides between the floors through a hole in the upper slab. */
+function LiftCar() {
+  const car = useRef<THREE.Group>(null), da = useRef<THREE.Mesh>(null), db = useRef<THREE.Mesh>(null);
+  const [txt, setTxt] = useState("G");
+  const last = useRef("G");
+  useFrame((_, dt) => {
+    liftTick(Math.min(dt, .05));
+    if (car.current) car.current.position.y = LIFT.y;
+    const o = LIFT.door;
+    if (da.current) da.current.position.x = -.5 - o * .5;
+    if (db.current) db.current.position.x = .5 + o * .5;
+    const t = LIFT.busy && LIFT.phase === "moving" ? (LIFT.to > LIFT.from ? "▲" : "▼") : LIFT.y > U / 2 ? "1" : "G";
+    if (t !== last.current) { last.current = t; setTxt(t); }
+  });
+  const glass = <meshStandardMaterial color="#bfe6f2" transparent opacity={.32} roughness={.1} metalness={.2} />;
+  return <>
+    {/* shaft: side panels and a full-height back, open at the front landings */}
+    <B p={[LIFT_X - 1.25, (U + 4.2) / 2, LIFT_Z]} s={[.1, U + 4.2, 2.1]} c="#9aa3a8" />
+    <B p={[LIFT_X + 1.25, (U + 4.2) / 2, LIFT_Z]} s={[.1, U + 4.2, 2.1]} c="#9aa3a8" />
+    <B p={[LIFT_X, (U + 4.2) / 2, -11.92]} s={[2.5, U + 4.2, .08]} c="#8a9298" />
+    <LiftDoor y={0} floor={0} /><LiftDoor y={U} floor={1} />
+    <group ref={car} position={[LIFT_X, 0, LIFT_Z]}>
+      <B p={[0, .03, 0]} s={[2, .06, 1.8]} c="#2a2a2e" /><B p={[0, .07, 0]} s={[1.7, .02, 1.5]} c="#c9a64b" />
+      <B p={[0, 2.74, 0]} s={[2, .1, 1.8]} c="#8a8f94" /><B p={[0, 2.67, 0]} s={[1.5, .04, 1.3]} c="#fff3c8" glow />
+      <B p={[0, 1.35, -.86]} s={[1.9, 2.6, .05]} c="#b9c2c7" /><B p={[0, 1.35, -.82]} s={[1.5, 1.9, .02]} c="#e8f2f6" glow o={.35} />
+      <mesh position={[-.97, 1.35, 0]}><boxGeometry args={[.03, 2.6, 1.7]} />{glass}</mesh>
+      <mesh position={[.97, 1.35, 0]}><boxGeometry args={[.03, 2.6, 1.7]} />{glass}</mesh>
+      {[-1, 1].map(s => <B key={s} p={[s * .98, 1.35, .88]} s={[.06, 2.6, .06]} c="#c9a64b" />)}
+      <B p={[0, 1.0, -.82]} s={[1.9, .05, .06]} c="#c9a64b" />
+      <B p={[.8, 1.25, -.8]} s={[.18, .5, .04]} c="#2a2a2a" />
+      <mesh ref={da} position={[-.5, 1.3, .9]}><boxGeometry args={[1, 2.6, .05]} /><meshStandardMaterial color="#d7dde0" metalness={.7} roughness={.25} transparent opacity={.85} /></mesh>
+      <mesh ref={db} position={[.5, 1.3, .9]}><boxGeometry args={[1, 2.6, .05]} /><meshStandardMaterial color="#d7dde0" metalness={.7} roughness={.25} transparent opacity={.85} /></mesh>
+      <Html position={[0, 2.45, .86]} center distanceFactor={9} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}><div style={{ background: "#111", color: "#ff9a3c", font: "800 12px ui-monospace,monospace", padding: "1px 8px", borderRadius: 4, border: "1px solid #c9a64b" }}>{txt}</div></Html>
+      <pointLight position={[0, 2.4, 0]} intensity={4} distance={5} color="#fff0c8" />
+    </group>
+  </>;
+}
+
 export function GovernmentHouseScene({ level, overview, lite, onFloorClick }: { level: Lv; overview: boolean; lite: boolean; onFloorClick: (x: number, z: number) => void }) {
   const skin = skinFor("government");
   const click = (e: { point: { x: number; z: number }; stopPropagation?: () => void }) => onFloorClick(e.point.x, e.point.z);
@@ -417,36 +488,29 @@ export function GovernmentHouseScene({ level, overview, lite, onFloorClick }: { 
     <TexturedFloor skin={skin} w={44} d={29} x={0} z={2.5} onClick={level === 0 ? click : undefined as never} />
     <TexturedFloor skin={skin} w={20} d={10} x={0} z={-17} onClick={level === 0 ? click : undefined as never} />
     {ROOMS.filter(r => r.lv === 0 && r.id !== "hall").map(r => <mesh key={r.id} position={[(r.x0 + r.x1) / 2, .02, (r.z0 + r.z1) / 2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[r.x1 - r.x0 - .4, r.z1 - r.z0 - .4]} /><meshStandardMaterial color={r.tint} roughness={.95} /></mesh>)}
-    {/* upper floor slabs (also the ground-floor ceilings) */}
-    {(!overview || level === 1) && <>
-      <Slab r={[0, -9, 10, 3]} /><Slab r={[-8.9, 5.25, 1.1, 11.25]} /><Slab r={[8.9, 5.25, 1.1, 11.25]} /><Slab r={[-16, 2.5, 6, 14.5]} /><Slab r={[16, 2.5, 6, 14.5]} /><Slab r={[0, -17, 10, 5]} />
-      {rooms.length > 0 && level === 1 && ROOMS.filter(r => r.lv === 1).map(r => <mesh key={r.id} position={[(r.x0 + r.x1) / 2, U + .02, (r.z0 + r.z1) / 2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[r.x1 - r.x0 - .4, r.z1 - r.z0 - .4]} /><meshStandardMaterial color={r.tint} roughness={.95} /></mesh>)}
-    </>}
-    {level === 1 && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, U + .03, -2.5]} onClick={click}><planeGeometry args={[44, 39]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>}
-    {/* stairs */}
-    {[-1, 1].map(s => <group key={s}>
-      <mesh position={[s * 6.2, U / 2, 1]} rotation={[Math.atan2(U, 14), 0, 0]}><boxGeometry args={[2.8, .25, Math.hypot(U, 14)]} /><meshStandardMaterial color="#e9e5da" roughness={.35} /></mesh>
-      <mesh position={[s * 6.2, U / 2 + .14, 1]} rotation={[Math.atan2(U, 14), 0, 0]}><boxGeometry args={[1.4, .03, Math.hypot(U, 14)]} /><meshStandardMaterial color="#0b6b3a" roughness={.9} /></mesh>
-      {[4.8, 7.6].map(x => <group key={x}><B p={[s * x, U / 2 + .5, 1]} s={[.08, .06, Math.hypot(U, 14)]} c="#c9a64b" r={0} /><mesh position={[s * x, U / 2 + .5, 1]} rotation={[Math.atan2(U, 14), 0, 0]}><boxGeometry args={[.06, .9, Math.hypot(U, 14)]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh></group>)}
-      <B p={[s * 6.2, .6, -7.7]} s={[2.8, 1.2, 2.6]} c="#efeae0" /><Plant x={s * 6.2} y={1.2} z={-7.7} />
-    </group>)}
-    {/* glass balcony railings */}
-    {[-1, 1].map(s => <mesh key={s} position={[s * 7.8, U + .55, 5.25]}><boxGeometry args={[.06, 1.1, 22.5]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh>)}
-    {[-1, 1].map(s => <mesh key={"g" + s} position={[s * 1.9, U + .55, -6]}><boxGeometry args={[2.8, 1.1, .06]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh>)}
-    {/* walls: current level always, the other level only when it is the floor below */}
-    {WALLS.filter(w => w.lv === 0 || !overview || level === 1).map((w, i) => <WallMesh key={i} w={w} lv={w.lv} />)}
+    {/* upper floor: solid slabs on the upper level; from the ground floor only their undersides (down-facing planes) are drawn, so the ceiling is there but never blocks the overview camera */}
+    {level === 1 ? <>
+      {SLABS.map((r, i) => <Slab key={i} r={r} />)}
+      {ROOMS.filter(r => r.lv === 1).map(r => <mesh key={r.id} position={[(r.x0 + r.x1) / 2, U + .02, (r.z0 + r.z1) / 2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[r.x1 - r.x0 - .4, r.z1 - r.z0 - .4]} /><meshStandardMaterial color={r.tint} roughness={.9} /></mesh>)}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, U + .03, -2.5]} onClick={click}><planeGeometry args={[44, 39]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+      {[-1, 1].map(s => <mesh key={s} position={[s * 7.8, U + .55, 5.25]}><boxGeometry args={[.06, 1.1, 22.5]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh>)}
+      {[-1, 1].map(s => <mesh key={"g" + s} position={[s * 1.9, U + .55, -6]}><boxGeometry args={[2.8, 1.1, .06]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh>)}
+    </> : SLABS.map((r, i) => <mesh key={i} position={[r[0], U - .3, r[1]]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[r[2] * 2, r[3] * 2]} /><meshStandardMaterial color={TONE.slab} roughness={.6} /></mesh>)}
+    <LiftCar />
+    {/* walls: the upper floor's walls exist only while you are upstairs */}
+    {WALLS.filter(w => w.lv === 0 || level === 1).map((w, i) => <WallMesh key={i} w={w} lv={w.lv} />)}
     {/* doors, signboards */}
-    {DOORS.filter(d => !overview || d.lv <= level).map((d, i) => <Door3 key={i} {...d} y={d.lv ? U : 0} />)}
+    {DOORS.filter(d => d.lv <= level).map((d, i) => <Door3 key={i} {...d} y={d.lv ? U : 0} />)}
     {ROOMS.filter(r => r.lv === level).map(r => {
       const mid = (r.z0 + r.z1) / 2, wing = r.id.length === 3 && r.id !== "hall";
       const pos: [number, number, number] = wing ? [r.x0 < 0 ? -9.2 : 9.2, (level ? U : 0) + 3.15, mid] : r.id === "hall" ? [0, 3.4, -11.4] : r.id === "gov" ? [-5, U + 3.3, -11.5] : r.id === "gwait" ? [6, U + 3.3, -11.5] : [r.x0 + 1.6, U + 3.3, r.z1 - .4];
       return <Label3 key={r.id} x={pos[0]} y={pos[1]} z={pos[2]} text={r.name} sub={r.rule ? "🔒 " + govRuleText(r) : undefined} />;
     })}
-    {/* ceilings / roof */}
-    {!overview && <mesh position={[0, U + 4.15, -2.5]}><boxGeometry args={[44, .3, 39]} /><meshStandardMaterial color="#f1ecdc" roughness={.8} /></mesh>}
-    {!overview && <mesh position={[0, U + 4.0, -2.5]}><boxGeometry args={[20, .1, 28]} /><meshStandardMaterial color="#fff3c8" emissive="#ffeab0" emissiveIntensity={.5} /></mesh>}
-    {/* furniture & decoration */}
-    {FR.map((f, i) => <group key={i}>{f.node}</group>)}
+    {/* roof: down-facing planes only (visible from inside, invisible from the overview camera above) */}
+    <mesh position={[0, U + 4.0, -2.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[44, 39]} /><meshStandardMaterial color="#f1ecdc" roughness={.8} /></mesh>
+    <mesh position={[0, U + 3.99, -2.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[20, 28]} /><meshStandardMaterial color="#fff3c8" emissive="#ffeab0" emissiveIntensity={.5} /></mesh>
+    {/* furniture & decoration: only the floor you are on (the atrium is open to both) */}
+    {FR.map((f, i) => i === 0 ? <group key={i}>{f.node}</group> : i === 1 ? <group key={i}>{level === 0 ? f.node : f.nodeUp}</group> : f.lv === level ? <group key={i}>{f.node}</group> : null)}
     {!lite && [11, 1.5, -6].map(z => <pointLight key={z} position={[0, level ? U + 2 : 5, z]} intensity={level ? 30 : 36} distance={22} color="#ffe6b0" />)}
     <mesh position={[0, .04, 16.6]}><boxGeometry args={[3.6, .06, .4]} /><meshStandardMaterial color="#d6b76e" /></mesh>
   </group>;
