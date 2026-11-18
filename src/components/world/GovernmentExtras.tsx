@@ -28,8 +28,7 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
   const glowMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), []);
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), poolGlow = useRef<THREE.MeshBasicMaterial>(null);
   const lampsRef = useRef<THREE.InstancedMesh>(null);
-  const L1 = useRef<THREE.PointLight>(null), L2 = useRef<THREE.PointLight>(null), L3 = useRef<THREE.PointLight>(null);
-  const jetDefs = useMemo(() => [...Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i / 8 * Math.PI * 2) * 5.5, z: Math.sin(i / 8 * Math.PI * 2) * 5.5, h: 3.2, y: .6 })), ...Array.from({ length: 6 }, (_, i) => ({ x: Math.cos(i / 6 * Math.PI * 2) * 2.3, z: Math.sin(i / 6 * Math.PI * 2) * 2.3, h: 2.2, y: 2.6 }))], []);
+    const jetDefs = useMemo(() => [...Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i / 8 * Math.PI * 2) * 5.5, z: Math.sin(i / 8 * Math.PI * 2) * 5.5, h: 3.2, y: .6 })), ...Array.from({ length: 6 }, (_, i) => ({ x: Math.cos(i / 6 * Math.PI * 2) * 2.3, z: Math.sin(i / 6 * Math.PI * 2) * 2.3, h: 2.2, y: 2.6 }))], []);
   useEffect(() => {
     const d = new THREE.Object3D();
     GOV_LAMPS.forEach(([x, z], i) => { d.position.set(x, 5.3, z); d.updateMatrix(); lampsRef.current?.setMatrixAt(i, d.matrix); });
@@ -41,7 +40,6 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
     if (lampMat.current) lampMat.current.emissiveIntensity = night * 3.4;
     glowMat.opacity = night * .5;
     if (poolGlow.current) poolGlow.current.opacity = night * .6;
-    if (L1.current) L1.current.intensity = night * 55; if (L2.current) L2.current.intensity = night * 30; if (L3.current) L3.current.intensity = night * 30;
   });
   if (!l) return null;
   return <group position={[l.cx, 0, l.cz]} rotation={[0, l.yaw, 0]}>
@@ -61,10 +59,5 @@ export function GovernmentExtras({ night, lite }: { night: number; lite: boolean
       </group>)}
       {[-9.8, -7, -4.2, 4.2, 7, 9.8].map(x => <mesh key={x} position={[x, .9, -.2]}><boxGeometry args={[.4, .22, .4]} /><meshBasicMaterial color={night > .15 ? "#ffd58a" : "#8a8575"} toneMapped={false} /></mesh>)}
     </group>
-    {!lite && <>
-      <pointLight ref={L1} position={[0, 8, 6]} color="#ffd9a0" intensity={0} distance={46} decay={1.6} />
-      <pointLight ref={L2} position={[GOV_FOUNTAIN.x, 4, GOV_FOUNTAIN.z]} color="#9fdcff" intensity={0} distance={26} decay={1.6} />
-      <pointLight ref={L3} position={[0, 5, 74]} color="#ffd9a0" intensity={0} distance={26} decay={1.6} />
-    </>}
   </group>;
 }

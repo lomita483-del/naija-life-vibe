@@ -293,13 +293,16 @@ function Villagers(){
 function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(location:Location)=>void}) {
  const a=anchorFor(location),[x,z]=a.door;
  const color=selected?"#f4c451":"#20a879";
+ const{camera}=useThree();const[lab,setLab]=useState(true);const lt=useRef(0);
+ // DOM labels are expensive: only show them for pins near the camera
+ useFrame(({clock})=>{if(clock.elapsedTime-lt.current<.6)return;lt.current=clock.elapsedTime;const dx=camera.position.x-x,dz=camera.position.z-z,on=selected||dx*dx+dz*dz<170*170;if(on!==lab)setLab(on);});
  const michael=String(location.city_id??"")==="michael_city"?getMichaelLandmark(String(location.slug??"")):undefined;
  const h=michael?Math.max(6,michael.height*2.5):a.landmark?(a.landmark.kind==="stadium"?16:a.landmark.kind==="airport"?20:a.landmark.kind==="refinery"?24:10):(a.plot?a.plot.floors*2.4+1.6:6);
  return <group position={[x,PAVE,z]} onClick={(event)=>{event.stopPropagation();onSelect(location);}}>
   <mesh position={[0,.18,0]} castShadow><cylinderGeometry args={[.035,.13,.36,8]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.35:.12}/></mesh>
   <mesh position={[0,.43,0]} castShadow><sphereGeometry args={[selected?.24:.18,12,10]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.45:.18}/></mesh>
   {selected&&<mesh position={[0,.02,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.5,.62,28]}/><meshBasicMaterial color="#f4c451"/></mesh>}
-  <Html position={[0,h,0]} center distanceFactor={22} pointerEvents="none" zIndexRange={[10,0]}><div className={"rounded-md border px-2 py-1 text-center text-[8px] font-bold tracking-wide shadow-xl whitespace-nowrap "+(selected?"border-amber-300 bg-amber-400 text-[#17231d]":"border-white/60 bg-[#172a25]/90 text-white")}>{location.name}</div></Html>
+  {lab&&<Html position={[0,h,0]} center distanceFactor={22} pointerEvents="none" zIndexRange={[10,0]}><div className={"rounded-md border px-2 py-1 text-center text-[8px] font-bold tracking-wide shadow-xl whitespace-nowrap "+(selected?"border-amber-300 bg-amber-400 text-[#17231d]":"border-white/60 bg-[#172a25]/90 text-white")}>{location.name}</div></Html>}
  </group>;
 }
 /** Landmarks without a game location still get a name in the world. */
@@ -369,7 +372,7 @@ function vehOf(i:number,lite:boolean):TVeh&{name:string}{
 }
 function MichaelTraffic({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
- const N=lite?30:100;
+ const N=lite?24:64;
  const cars=useRef(Array.from({length:N},(_,i)=>{
   const route=(i*37)%net.routes.length,r=net.routes[route]!;
   const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
@@ -406,7 +409,7 @@ function MichaelTraffic({lite}:{lite:boolean}){
  return <>{cars.map((car,i)=>{
   const v=vehOf(i,lite);
   return <group key={i} ref={el=>{refs.current[i]=el;}}>{v.kind==="glb"?
-   <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/>{v.name==="moto"&&<Rider x={0} y={.5} z={-.15} shirt={pick(["#d94b3d","#274f70","#d4ad48","#4d805b"],i)} helmet/>}{v.name==="jeep"&&<Rider x={.38} y={.55} z={.25} shirt={pick(["#e1e4e4","#274f70","#8a5a3c"],i)}/>}</></Suspense></GlbBoundary>
+   <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/>{v.name==="moto"&&<Rider x={0} y={.5} z={-.15} shirt={pick(["#d94b3d","#274f70","#d4ad48","#4d805b"],i)} helmet/>}{v.name==="jeep"&&<Rider x={.38} y={.55} z={.25} shirt={pick(["#e1e4e4","#274f70","#8a5a3c"],i)}/>}</></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={v.name==="taxi"?"#f2c431":car.color} scale={v.name==="taxi"?.95:.9}/>}</group>;})}</>;
 }
 /** Cars parked on the driveways of the Estates and the Residential Area, using the same imported vehicles as the traffic. */
@@ -433,7 +436,7 @@ function MichaelParkedCars({lite,focus}:{lite:boolean;focus:RefObject<THREE.Vect
   if(!near.has(n))return null;
   const v=vehOf((s as any).body?LOT_CAR_IDX[s.k%LOT_CAR_IDX.length]!:PARK_IDX[s.k%PARK_IDX.length]!,lite),col=(s as any).body??PARK_COLORS[(s.k*3+1)%PARK_COLORS.length]!;
   return <group key={n} position={[s.x,michaelSurfaceY(s.x,s.z)+.1,s.z]} rotation={[0,s.yaw+((s as any).body?0:n%2?Math.PI:0),0]}>{v.kind==="glb"?
-   <GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={!lite}/></Suspense></GlbBoundary>
+   <GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={col} scale={.9}/>}</group>;})}</>;
 }
 /** Red / amber / green signal heads at every junction, in step with the cars' stop logic. */
@@ -676,8 +679,10 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
    const bst=playerPos.boost,sp=mag>.12?(moveInput.run?5.2:2.8)*Math.min(1,.45+mag*.7)*bst.speed*(bst.fly?1.8:1):0;
    if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-13*dt));}
-   if(sp>0){
-    const step=sp*(swimRef.current?.55:1)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
+   // smooth acceleration / braking instead of an instant start and stop
+   const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?8:11)*dt));me2.sp=ns<.04?0:ns;
+   if(me2.sp>0){
+    const step=me2.sp*(swimRef.current?.55:1)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
     // the sea is swimmable: any open water inside the world bounds (Michael City only)
     const can=(x:number,z:number)=>stand(x,z,.5)||(cityId==="michael_city"&&x>-540&&x<640&&z>-290&&z<500&&michaelTerrain(x,z)===0);
     if(bst.fly){me.x+=dx;me.z+=dz;}
@@ -685,8 +690,8 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
     else if(can(me.x+dx,me.z))me.x+=dx;
     else if(can(me.x,me.z+dz))me.z+=dz;
    }
-   speedRef.current=sp;
-   const w=sp>0;if(w!==walking)setWalking(w);
+   speedRef.current=me2.sp;
+   const w=me2.sp>.25;if(w!==walking)setWalking(w);
    const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z);
    swimRef.current=sw;if(sw!==swimming)setSwimming(sw);
    const baseY=sw?WATER_Y-.8+Math.sin(clock.elapsedTime*2.2)*.06:(cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y));
