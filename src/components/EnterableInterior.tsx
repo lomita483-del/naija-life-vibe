@@ -62,7 +62,7 @@ function Mover({x,z,children,own,speedRef,lvl}:{x:number;z:number;children:React
 /** Third-person follow camera: sits behind the character, drag to orbit, pinch / wheel to zoom, kept inside the room. */
 function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroupKind|null;bnd:[number,number,number]}){
  const{camera,gl}=useThree();
- const tgt=useRef({x:position[0],z:position[1]});
+ const tgt=useRef({x:position[0],z:position[1]});const smooth=useRef({t:1});
  useEffect(()=>{resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit,{minPitch:-.1,maxPitch:.75,minZoom:.5,maxZoom:1.8});},[gl]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
@@ -71,7 +71,10 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
   const heading=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=(kind==="football"?7:4.4)*z*Math.cos(camOrbit.pitch*.7),h=(kind==="football"?3.6:2.3)*z+Math.sin(camOrbit.pitch)*4.5*z;
   let cx=tgt.current.x-Math.sin(heading)*back,cz=tgt.current.z-Math.cos(heading)*back;
   if(kind!=="football"){cx=Math.max(-bnd[0],Math.min(bnd[0],cx));cz=Math.max(bnd[1],Math.min(bnd[2],cz));}
-  const cb=GOV.on?govCamBlocked:activeBlocked;if(cb){let tt=1;while(tt>.3&&cb(tgt.current.x+(cx-tgt.current.x)*tt,tgt.current.z+(cz-tgt.current.z)*tt))tt-=.08;if(tt<1){cx=tgt.current.x+(cx-tgt.current.x)*tt;cz=tgt.current.z+(cz-tgt.current.z)*tt;}}
+  const cb=GOV.on?govCamBlocked:activeBlocked;let shrink=1;if(cb){let tt=1;while(tt>.3&&cb(tgt.current.x+(cx-tgt.current.x)*tt,tgt.current.z+(cz-tgt.current.z)*tt))tt-=.08;shrink=tt;}
+  // pull in instantly when a wall is behind, ease back out smoothly so orbiting never snaps or stalls
+  const sm=smooth.current;if(shrink<sm.t)sm.t=shrink;else sm.t+=(shrink-sm.t)*(1-Math.exp(-6*dt));
+  cx=tgt.current.x+(cx-tgt.current.x)*sm.t;cz=tgt.current.z+(cz-tgt.current.z)*sm.t;
   camera.position.set(cx,GOV.on?Math.min(h,3.9)+GOV.y:h,cz);
   camera.lookAt(tgt.current.x+Math.sin(heading)*1.6,1.35+(GOV.on?GOV.y:0),tgt.current.z+Math.cos(heading)*1.6);
   const cam=camera as THREE.PerspectiveCamera;if(Math.abs(cam.fov-58)>.1){cam.fov=58;cam.updateProjectionMatrix();}
