@@ -14,6 +14,7 @@ export function resetOrbit(){camOrbit.yaw=0;camOrbit.pitch=0;camOrbit.zoom=1;}
  */
 export function attachOrbitDrag(el:HTMLElement,o:{yaw:number;pitch:number;zoom:number;dragging:boolean;moved:boolean},opts:{minPitch?:number;maxPitch?:number;minZoom?:number;maxZoom?:number}={}){
  const pts=new Map<number,{x:number;y:number}>();
+ const prevTA=el.style.touchAction;el.style.touchAction="none";   // stops the browser taking over the drag as a page scroll (which cancelled turning on phones)
  let startX=0,startY=0,pinch=0;
  const minP=opts.minPitch??-.25,maxP=opts.maxPitch??.9,minZ=opts.minZoom??.55,maxZ=opts.maxZoom??1.9;
  const down=(e:PointerEvent)=>{try{el.setPointerCapture(e.pointerId);}catch{/* not capturable */}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){startX=e.clientX;startY=e.clientY;o.moved=false;}if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a!.x-b!.x,a!.y-b!.y);}};
@@ -28,7 +29,7 @@ export function attachOrbitDrag(el:HTMLElement,o:{yaw:number;pitch:number;zoom:n
  const up=(e:PointerEvent)=>{pts.delete(e.pointerId);if(pts.size===0)o.dragging=false;pinch=0;};
  const wheel=(e:WheelEvent)=>{e.preventDefault();o.zoom=Math.max(minZ,Math.min(maxZ,o.zoom*(1+Math.sign(e.deltaY)*.08)));};
  el.addEventListener("pointerdown",down);el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);el.addEventListener("lostpointercapture",up);const reset=()=>{pts.clear();o.dragging=false;pinch=0;};window.addEventListener("blur",reset);el.addEventListener("wheel",wheel,{passive:false});
- return()=>{el.removeEventListener("pointerdown",down);el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);el.removeEventListener("lostpointercapture",up);window.removeEventListener("blur",reset);el.removeEventListener("wheel",wheel);};
+ return()=>{el.style.touchAction=prevTA;el.removeEventListener("pointerdown",down);el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);el.removeEventListener("lostpointercapture",up);window.removeEventListener("blur",reset);el.removeEventListener("wheel",wheel);};
 }
 
 /** Third-person camera distance multiplier chosen in Settings (phone app). */
