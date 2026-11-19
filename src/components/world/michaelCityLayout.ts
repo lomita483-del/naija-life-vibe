@@ -9,6 +9,7 @@
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
 import { GOV_SOLIDS, govGroundY } from "./governmentGeo";
+import { UNI_SOLIDS, uniGroundY } from "./universityGeo";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
@@ -121,7 +122,7 @@ const HH_NODES: [number, number][] = [
   [-134.7, 186], [-60, 186], [-60, 205],
   [-374, -37],
   // University gate + drive end, Government gate + drive end
-  [-296, 205], [-372, 205], [-134.7, 326], [-134.7, 347],
+  [-296, 205], [-413, 205], [-134.7, 326], [-134.7, 347],
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES];
@@ -152,7 +153,7 @@ const HH_ROADS: McRoad[] = ([
   [EN2, ES2, "street", 6.4, [[-399.4, -37], [-399.4, 37]]],
   // University (west causeway, gate, 76 m drive) and Government House (south causeway, gate, drive)
   [N0 + 1, CUG, "arterial", 8, [[-203, 205], [-250, 205], [-296, 205]]],
-  [CUG, CUI, "street", 6.4, [[-296, 205], [-372, 205]]],
+  [CUG, CUI, "arterial", 8, [[-296, 205], [-413, 205]]],
   [N0 + 3, CGG, "arterial", 8, [[-134.7, 239], [-134.7, 285], [-134.7, 326]]],
   [CGG, CGI, "street", 6.4, [[-134.7, 326], [-134.7, 347]]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
@@ -271,8 +272,6 @@ const META: Record<string, Meta> = {
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
   "michael-estate-visitors-n": M("Estate Visitor Parking (North)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
-  "michael-uni-visitors-n": M("University Visitor Parking (North)", "University District", "car", "recreation", "carpark", 2, 36, 20),
-  "michael-uni-visitors-s": M("University Visitor Parking (South)", "University District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-estate-visitors-s": M("Estate Visitor Parking (South)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-central-carpark": M("Central Car Park", "Entertainment District", "car", "recreation", "carpark", 2, 40, 22),
   "michael-mountain-carpark": M("Summit Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
@@ -306,7 +305,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5], "michael-government": [-134.7, 397] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-448.6, 205] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug); }
 /** Local->world helper for a landmark frame: local +z is the door direction. */
@@ -471,6 +470,12 @@ export function michaelSolids(): [number, number, number, number][] {
       for (const [lx, lz, hx, hz] of GOV_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
       continue;
     }
+    if (l.slug === "michael-university") {
+      // campus solids (buildings, gate, walls, fountain, stands...) from the plot-local plan
+      const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
+      for (const [lx, lz, hx, hz] of UNI_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
+      continue;
+    }
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
   }
   for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);
@@ -517,12 +522,17 @@ function roadNear(x: number, z: number): { kind: McRoad["kind"] } | null {
   }
   return null;
 }
-let govLm: MichaelLandmark | undefined;
+let govLm: MichaelLandmark | undefined, uniLm: MichaelLandmark | undefined;
 export function michaelSurfaceY(x: number, z: number): number {
   govLm = govLm ?? MICHAEL_LANDMARKS.find(l => l.slug === "michael-government");
   if (govLm) {
     const dx = x - govLm.cx, dz = z - govLm.cz;
     if (Math.abs(dx) < 95 && Math.abs(dz) < 85) { const sn = Math.sin(govLm.yaw), cs = Math.cos(govLm.yaw), g = govGroundY(dx * cs - dz * sn, dx * sn + dz * cs); if (g >= 0) return g; }
+  }
+  uniLm = uniLm ?? MICHAEL_LANDMARKS.find(l => l.slug === "michael-university");
+  if (uniLm) {
+    const dx = x - uniLm.cx, dz = z - uniLm.cz;
+    if (dx > -125 && dx < 125 && dz > -100 && dz < 185) { const sn = Math.sin(uniLm.yaw), cs = Math.cos(uniLm.yaw), g = uniGroundY(dx * cs - dz * sn, dx * sn + dz * cs); if (g >= 0) return g; }
   }
   const road = roadNear(x, z);
   if (road) return road.kind === "bridge" ? 0.5 : road.kind === "pier" ? 0.3 : 0.04;

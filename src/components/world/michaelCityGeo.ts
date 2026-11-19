@@ -8,6 +8,7 @@ import {
 } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
 import { governmentHouse } from "./governmentGeo";
+import { universityCampus } from "./universityGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
@@ -605,7 +606,7 @@ function building(l: MichaelLandmark) {
       for (const sx of [-1, 0, 1]) { f.box(sx * f.sw * .2, lzc, .9, 1.5, .5, "#d63a36", .15); f.box(sx * f.sw * .2, lzc, 1.5, .3, 2.2, "#4d4f50", 0); }
       f.box(f.sw / 2 - 2, f.sd / 2 - 2.5, .6, 7, .4, "#2b2f33", 0); f.box(f.sw / 2 - 2, f.sd / 2 - 2.5, 1.8, 1.7, .3, "#f4d03f", 6.5); break;
     }
-    case "campus": campus(f); break;
+    case "campus": universityCampus(f); break;
     case "stadium": stadium(f); break;
     case "airport": airport(f); break;
     case "seaport": seaport(f); break;
@@ -617,22 +618,6 @@ function building(l: MichaelLandmark) {
   }
 }
 
-function campus(f: Fr) {
-  const w = f.sw, d = f.sd;
-  f.slab(0, 0, w - .6, d - .6, "#79a55a", GROUND + .01);
-  f.slab(0, 0, 3.4, d - 2, "#d6cfbd", PAVE); f.slab(0, d * .1, w - 2, 3, "#d6cfbd", PAVE);              // axis path + cross path
-  f.box(0, -d / 2 + 9, 16, 11, 11, "#e1d4b0", 0, "#8d6b42"); f.win(0, -d / 2 + 9, 16, 11, 4, 0, true, false);        // administration
-  f.box(0, -d / 2 + 9 + 5.5, 4, 8, 4, "#e1d4b0", 11); f.cyl(0, -d / 2 + 9 + 5.5, 2.2, .3, 2.6, "#7a2f2a", 19, 8);
-  f.box(-w * .3, -2, 9, 9, 10, "#d9cfb8", 0, "#8d6b42"); f.win(-w * .3, -2, 9, 10, 4, 0, false, false); f.cyl(-w * .3, -2, 3.2, 3.2, 1.2, "#7a2f2a", 9, 16);   // library with dome
-  f.box(w * .3, -2, 11, 6, 10, "#e5d8b3", 0, "#8d6b42"); f.win(w * .3, -2, 11, 10, 3, 0, false, false);
-  for (let i = -2; i <= 2; i++) f.cyl(w * .3 + i * 2, 3.4, .35, .35, 5.6, "#f2eadb", 0, 8);                 // lecture hall columns
-  f.box(-w * .3, d * .3, 10, 10, 6, "#d8b7a1", 0, "#8d4a3a"); f.win(-w * .3, d * .3, 10, 6, 4, 0, false, false);   // hostels
-  f.box(w * .3, d * .3, 10, 10, 6, "#d8b7a1", 0, "#8d4a3a"); f.win(w * .3, d * .3, 10, 6, 4, 0, false, false);
-  for (const sx of [-1, 1]) f.box(sx * 3.2, d / 2 - .6, 1.2, 4, 1.2, "#e9e1cf", 0);                         // main gate pillars + security post
-  f.box(0, d / 2 - .6, 8, .8, 1, "#7a2f2a", 3.6); f.box(5.8, d / 2 - 1.8, 2.4, 2.6, 2.4, "#d9d3c0", 0, "#4f4b44");
-  f.box(0, d * .1, 5, .2, 5, "#c8c3b4", .1); f.cyl(0, d * .1, 1.1, 1.1, .5, "#5aa0b8", .1, 10);              // quad fountain
-  for (const [lx, lz] of [[-w * .15, -2], [w * .15, -2], [-w * .15, d * .3], [w * .15, d * .3], [-w * .42, d * .1], [w * .42, d * .1]] as Vec[]) f.tree(lx, lz, 1);
-}
 function stadium(f: Fr) {
   const [cx, cz] = f.at(0, 0), rx = 31, rz = 29, c: [number, number] = [cx, cz];
   const ring = (r0: number, r1: number, y0: number, y1: number, col: string, seg = 48) => {
@@ -831,7 +816,7 @@ function walledCompound(c: Compound) {
   const F = c.fence, G = c.gate, g0 = G.at - G.w / 2, g1 = G.at + G.w / 2, E = G.side === "E";
   const WALL = hex("#e6dfcd"), CAP = hex("#bdb5a2"), PIL = hex("#cfc7b3"), IRON = hex("#2b2f33");
   slab((F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2, F.x1 - F.x0 - 1, F.z1 - F.z0 - 1, 0, GROUND + .012, c.id === "uni" ? "#6fa352" : "#78a85a");
-  if (c.id === "gov") return;   // Government House: lawn only; its gate, fence, drive, parking and planting are drawn by governmentHouse()
+  if (c.id === "gov" || c.id === "uni") return;   // lawn only; the gate, fence, drives, parking and planting are drawn by governmentHouse() / universityCampus()
   const run = (ax: number, az: number, bx: number, bz: number) => {
     const horiz = Math.abs(bz - az) < .01, len = horiz ? bx - ax : bz - az, cx = (ax + bx) / 2, cz = (az + bz) / 2;
     if (Math.abs(len) < .5) return;

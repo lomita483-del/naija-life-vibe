@@ -9,7 +9,7 @@ import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMAR
 import { islandHeight } from "@/components/world/islands";
 let michaelTerrainCanvas:HTMLCanvasElement|null=null;
 /** Whole Michael City map incl. the two islands: x -240..620, z -270..480. */
-const MX0=-520,MX1=620,MZ0=-270,MZ1=480;
+const MX0=-560,MX1=620,MZ0=-270,MZ1=480;
 function michaelTerrainImage(){
  if(michaelTerrainCanvas)return michaelTerrainCanvas;
  if(typeof document==="undefined")return null;
