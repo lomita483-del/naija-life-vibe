@@ -128,7 +128,7 @@ function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number
    head.current[0]=THREE.MathUtils.damp(head.current[0],position[0],9,dt);head.current[1]=THREE.MathUtils.damp(head.current[1],position[1],9,dt);
    const hd=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=4.6*z*Math.cos(camOrbit.pitch*.7),h=2.4*z+Math.sin(camOrbit.pitch)*4.6*z;
    const[cx,cz]=clampHome(head.current[0]-Math.sin(hd)*back,head.current[1]-Math.cos(hd)*back);
-   camera.position.set(cx,h,cz);camera.lookAt(head.current[0]+Math.sin(hd)*1.6,1.35,head.current[1]+Math.cos(hd)*1.6);
+   camera.position.set(cx,Math.min(h,2.8),cz);camera.lookAt(head.current[0]+Math.sin(hd)*1.6,1.35,head.current[1]+Math.cos(hd)*1.6);
    return;
   }
   if(mode!=="Eyes")return;
@@ -195,7 +195,7 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
 function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing,placements,rearrange,onMoveItem}:{wallColor:string|null;tileColor:string|null;elevOf:(pid:string)=>number;onInteract:(pid:string)=>void;goneWalls:string[];extras:{pid:string;item:Furn}[];placements:Placements;rearrange:Rearrange|undefined;onMoveItem:(x:number,z:number)=>void;player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number}}){
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
-  <InteriorRoom tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
+  <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
   {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
   <RoomCamera mode={cameraMode} position={position} facing={facing}/>

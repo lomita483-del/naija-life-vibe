@@ -50,11 +50,13 @@ const clampForVenue=(kind:VenueGroupKind|null,x:number,z:number,from?:[number,nu
 
 /** Direction the player is actually walking (set by StickMover every frame it moves), so the avatar always faces where it goes. */
 const IFACE={yaw:0,t:0};
+/** Live position of the player's own character, written every frame by StickMover so the avatar and camera follow with no 14 Hz state lag. */
+const OWN={x:0,z:0,on:false};
 function Mover({x,z,children,own,speedRef,lvl}:{x:number;z:number;children:ReactNode;own?:boolean;speedRef?:{current:number};lvl?:number}){
- const ref=useRef<THREE.Group>(null);
- useFrame((_,dt)=>{const g=ref.current;if(!g)return;const dx=x-g.position.x,dz=z-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,x,7,dt);g.position.z=THREE.MathUtils.damp(g.position.z,z,7,dt);
+ const ref=useRef<THREE.Group>(null);const prev=useRef<[number,number]|null>(null);
+ useFrame((_,dt)=>{const g=ref.current;if(!g)return;dt=Math.min(dt,.05);const live=!!own&&OWN.on,tx=live?OWN.x:x,tz=live?OWN.z:z,rate=live?30:7;const dx=tx-g.position.x,dz=tz-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,tx,rate,dt);g.position.z=THREE.MathUtils.damp(g.position.z,tz,rate,dt);
   if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const ty=govFloorY(g.position.x,g.position.z,own?GOV.level:(lvl??0));g.position.y=THREE.MathUtils.damp(g.position.y,ty,10,dt);}if(own)GOV.y=g.position.y;}
-  if(own){if(speedRef)speedRef.current=Math.hypot(dx,dz)*7;if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
+  if(own){if(speedRef){const pv=prev.current;speedRef.current=pv&&dt>0?Math.min(6,Math.hypot(g.position.x-pv[0],g.position.z-pv[1])/dt):0;prev.current=[g.position.x,g.position.z];}if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
   if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
 }
@@ -66,16 +68,20 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
  useEffect(()=>{resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit,{minPitch:-.1,maxPitch:.75,minZoom:.5,maxZoom:1.8});},[gl]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
-  const k=1-Math.exp(-9*dt);
-  tgt.current.x+=(position[0]-tgt.current.x)*k;tgt.current.z+=(position[1]-tgt.current.z)*k;
+  const k=1-Math.exp(-(OWN.on?18:9)*dt);
+  tgt.current.x+=((OWN.on?OWN.x:position[0])-tgt.current.x)*k;tgt.current.z+=((OWN.on?OWN.z:position[1])-tgt.current.z)*k;
   const heading=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=(kind==="football"?7:4.4)*z*Math.cos(camOrbit.pitch*.7),h=(kind==="football"?3.6:2.3)*z+Math.sin(camOrbit.pitch)*4.5*z;
   let cx=tgt.current.x-Math.sin(heading)*back,cz=tgt.current.z-Math.cos(heading)*back;
   if(kind!=="football"){cx=Math.max(-bnd[0],Math.min(bnd[0],cx));cz=Math.max(bnd[1],Math.min(bnd[2],cz));}
-  const cb=GOV.on?govCamBlocked:activeBlocked;let shrink=1;if(cb){let tt=1;while(tt>.3&&cb(tgt.current.x+(cx-tgt.current.x)*tt,tgt.current.z+(cz-tgt.current.z)*tt))tt-=.08;shrink=tt;}
+  const cb=GOV.on?govCamBlocked:activeBlocked;
+  const rayFree=(hd:number)=>{if(!cb)return 1;let tt=1;const ex=tgt.current.x-Math.sin(hd)*back,ez=tgt.current.z-Math.cos(hd)*back;while(tt>.3&&cb(tgt.current.x+(ex-tgt.current.x)*tt,tgt.current.z+(ez-tgt.current.z)*tt))tt-=.08;return tt;};
+  let shrink=cb?rayFree(heading):1;
+  // player against a wall: swing the camera round to the open side instead of staring into the wall
+  if(cb&&kind!=="football"&&shrink<.6&&!camOrbit.dragging){for(const off of [.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,Math.PI]){if(rayFree(heading+off)>=.9){camOrbit.yaw+=off*(1-Math.exp(-2.6*dt));break;}}}
   // pull in instantly when a wall is behind, ease back out smoothly so orbiting never snaps or stalls
   const sm=smooth.current;if(shrink<sm.t)sm.t=shrink;else sm.t+=(shrink-sm.t)*(1-Math.exp(-6*dt));
   cx=tgt.current.x+(cx-tgt.current.x)*sm.t;cz=tgt.current.z+(cz-tgt.current.z)*sm.t;
-  camera.position.set(cx,GOV.on?Math.min(h,3.9)+GOV.y:h,cz);
+  camera.position.set(cx,GOV.on?Math.min(h,3.9)+GOV.y:kind==="football"?h:Math.min(h,5.4),cz);
   camera.lookAt(tgt.current.x+Math.sin(heading)*1.6,1.35+(GOV.on?GOV.y:0),tgt.current.z+Math.cos(heading)*1.6);
   const cam=camera as THREE.PerspectiveCamera;if(Math.abs(cam.fov-58)>.1){cam.fov=58;cam.updateProjectionMatrix();}
  });
@@ -110,7 +116,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   dt=Math.min(dt,.05);
   const K=keys.current;
   const kx=(K.has("d")||K.has("arrowright")?1:0)-(K.has("a")||K.has("arrowleft")?1:0),ky=(K.has("w")||K.has("arrowup")?1:0)-(K.has("s")||K.has("arrowdown")?1:0);
-  if(GOV.on&&LIFT.busy){target.current=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}return;}
+  if(GOV.on&&LIFT.busy){OWN.on=false;target.current=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}return;}
   let jx=stick.x,jy=stick.y;if(Math.hypot(jx,jy)<.06){jx=kx;jy=ky;}
   const mag=Math.min(1,Math.hypot(jx,jy));
   const moving=mag>.08;
@@ -120,13 +126,13 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   if(!moving&&target.current){tdx=target.current[0]-cur.current[0];tdz=target.current[1]-cur.current[1];tdist=Math.hypot(tdx,tdz);if(tdist<.12)target.current=null;else auto=true;}
   const active=moving||auto;
   if(active!==walking.current){walking.current=active;onWalking(active);}
-  if(!active){cur.current=position;since.current=0;return;}
+  if(!active){if(OWN.on){OWN.on=false;onPosition(cur.current);since.current=0;return;}cur.current=position;since.current=0;return;}
   if(auto){
    const step=Math.min(tdist,3.3*(kind==="football"?1.5:1)*dt);
    const nx=clampForVenue(kind,cur.current[0]+tdx/tdist*step,cur.current[1]+tdz/tdist*step,cur.current);
    if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])<step*.2)target.current=null;   // blocked by a wall or furniture
    if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(nx[0]-cur.current[0],nx[1]-cur.current[1]);IFACE.t=performance.now();}
-   cur.current=nx;if(GOV.on)govTrack(nx[0],nx[1]);since.current+=dt;
+   cur.current=nx;OWN.x=nx[0];OWN.z=nx[1];OWN.on=true;if(GOV.on)govTrack(nx[0],nx[1]);since.current+=dt;
    if(since.current>.05||!target.current){since.current=0;onPosition(nx);}
    return;
   }
@@ -140,7 +146,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   const dx=(fwdX*jy+rightX*jx)/Math.max(.001,mag)*speed*dt,dz=(fwdZ*jy+rightZ*jx)/Math.max(.001,mag)*speed*dt;
   const next=clampForVenue(kind,cur.current[0]+dx,cur.current[1]+dz,cur.current);
   if(Math.hypot(next[0]-cur.current[0],next[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(next[0]-cur.current[0],next[1]-cur.current[1]);IFACE.t=performance.now();}
-  cur.current=next;if(GOV.on)govTrack(next[0],next[1]);
+  cur.current=next;OWN.x=next[0];OWN.z=next[1];OWN.on=true;if(GOV.on)govTrack(next[0],next[1]);
   since.current+=dt;
   if(since.current>.07){since.current=0;onPosition(next);}
  });
