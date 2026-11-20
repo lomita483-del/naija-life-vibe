@@ -291,17 +291,30 @@ function Villagers(){
 // ---------------------------------------------------------------------------
 // Location labels and pins
 // ---------------------------------------------------------------------------
+/** Pulsing ground ring + bobbing arrow marking an enterable door. */
+function EnterGlyph({selected}:{selected:boolean}){
+ const arrow=useRef<THREE.Group>(null),ring=useRef<THREE.Mesh>(null);
+ useFrame(({clock})=>{const t=clock.elapsedTime;if(arrow.current)arrow.current.position.y=2.5+Math.sin(t*3)*.25;if(ring.current){const k=1+((t*.9)%1)*.5;ring.current.scale.set(k,k,1);(ring.current.material as THREE.MeshBasicMaterial).opacity=.85-((t*.9)%1)*.7;}});
+ const c=selected?"#ffffff":"#f4c451";
+ return <>
+  <mesh ref={ring} position={[0,.06,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.9,1.15,32]}/><meshBasicMaterial color={c} transparent opacity={.8} depthWrite={false}/></mesh>
+  <mesh position={[0,.05,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.85,24]}/><meshBasicMaterial color="#f4c451" transparent opacity={.28} depthWrite={false}/></mesh>
+  <group ref={arrow} position={[0,2.5,0]}><mesh rotation={[Math.PI,0,0]}><coneGeometry args={[.45,.8,4]}/><meshStandardMaterial color={c} emissive="#f4c451" emissiveIntensity={.9}/></mesh><mesh position={[0,.7,0]}><boxGeometry args={[.22,.6,.22]}/><meshStandardMaterial color={c} emissive="#f4c451" emissiveIntensity={.9}/></mesh>
+   <Html position={[0,1.45,0]} center distanceFactor={16} pointerEvents="none" zIndexRange={[9,0]}><div className="rounded bg-[#f4c451] px-1.5 py-[1px] text-[7px] font-black tracking-widest text-[#17231d] shadow whitespace-nowrap">ENTER</div></Html></group>
+ </>;
+}
 function Pin({location,selected,onSelect}:{location:Location;selected:boolean;onSelect:(location:Location)=>void}) {
  const a=anchorFor(location),[x,z]=a.door;
  const color=selected?"#f4c451":"#20a879";
- const{camera}=useThree();const[lab,setLab]=useState(true);const lt=useRef(0);
+ const{camera}=useThree();const[lab,setLab]=useState(true);const[near,setNear]=useState(false);const lt=useRef(0);
  // DOM labels are expensive: only show them for pins near the camera
- useFrame(({clock})=>{if(clock.elapsedTime-lt.current<.6)return;lt.current=clock.elapsedTime;const dx=camera.position.x-x,dz=camera.position.z-z,on=selected||dx*dx+dz*dz<170*170;if(on!==lab)setLab(on);});
+ useFrame(({clock})=>{if(clock.elapsedTime-lt.current<.6)return;lt.current=clock.elapsedTime;const dx=camera.position.x-x,dz=camera.position.z-z,on=selected||dx*dx+dz*dz<170*170,nr=selected||dx*dx+dz*dz<55*55;if(on!==lab)setLab(on);if(nr!==near)setNear(nr);});
  const michael=String(location.city_id??"")==="michael_city"?getMichaelLandmark(String(location.slug??"")):undefined;
  const h=michael?Math.max(6,michael.height*2.5):a.landmark?(a.landmark.kind==="stadium"?16:a.landmark.kind==="airport"?20:a.landmark.kind==="refinery"?24:10):(a.plot?a.plot.floors*2.4+1.6:6);
  return <group position={[x,PAVE,z]} onClick={(event)=>{event.stopPropagation();onSelect(location);}}>
   <mesh position={[0,.18,0]} castShadow><cylinderGeometry args={[.035,.13,.36,8]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.35:.12}/></mesh>
   <mesh position={[0,.43,0]} castShadow><sphereGeometry args={[selected?.24:.18,12,10]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected?.45:.18}/></mesh>
+  {near&&<EnterGlyph selected={selected}/>}
   {selected&&<mesh position={[0,.02,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.5,.62,28]}/><meshBasicMaterial color="#f4c451"/></mesh>}
   {lab&&<Html position={[0,h,0]} center distanceFactor={22} pointerEvents="none" zIndexRange={[10,0]}><div className={"rounded-md border px-2 py-1 text-center text-[8px] font-bold tracking-wide shadow-xl whitespace-nowrap "+(selected?"border-amber-300 bg-amber-400 text-[#17231d]":"border-white/60 bg-[#172a25]/90 text-white")}>{location.name}</div></Html>}
  </group>;

@@ -5,7 +5,7 @@ import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEmote, stopEmote } from "@/lib/emote";
 import { OrbitControls } from "@react-three/drei";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { getCityNpcs, type Player, type Location } from "@/lib/game";
@@ -153,6 +153,39 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
  return null;
 }
 
+/** Fades wall-like boxes that sit between the camera and the player (or around the camera) so walls never block the view inside interiors/homes. */
+function WallFader({position}:{position:[number,number]}){
+ const{scene,camera}=useThree();
+ const walls=useRef<THREE.Mesh[]>([]);const since=useRef(9);const scan=useRef(9);
+ const rc=useMemo(()=>new THREE.Raycaster(),[]);const box=useMemo(()=>new THREE.Box3(),[]);
+ const tgt=useMemo(()=>new THREE.Vector3(),[]);const dir=useMemo(()=>new THREE.Vector3(),[]);const sc=useMemo(()=>new THREE.Vector3(),[]);
+ useFrame((_,dt)=>{
+  scan.current+=dt;since.current+=dt;
+  if(scan.current>1.2){scan.current=0;const found:THREE.Mesh[]=[];
+   scene.traverse(o=>{const m=o as THREE.Mesh;if(!m.isMesh||m.userData.noFade)return;const g=m.geometry as THREE.BoxGeometry;if(g?.type!=="BoxGeometry"||Array.isArray(m.material))return;
+    const q=g.parameters;m.getWorldScale(sc);const w=q.width*Math.abs(sc.x),h=q.height*Math.abs(sc.y),d=q.depth*Math.abs(sc.z);
+    if(h<2.2||Math.min(w,d)>.9||Math.max(w,d)<2)return;
+    if(!m.userData.wf){m.material=(m.material as THREE.Material).clone();m.userData.wf={a:1};}
+    found.push(m);});
+   walls.current=found;}
+  if(since.current<.05)return;const step=since.current;since.current=0;
+  tgt.set(position[0],1.1,position[1]);dir.copy(tgt).sub(camera.position);const dist=dir.length();
+  const hits=new Set<THREE.Object3D>();
+  if(dist>.3){dir.normalize();rc.set(camera.position,dir);rc.far=Math.max(0,dist-.35);rc.intersectObjects(walls.current,false).forEach(h=>hits.add(h.object));}
+  const k=1-Math.exp(-14*step);
+  for(const m of walls.current){
+   box.setFromObject(m).expandByScalar(.7);
+   const want=hits.has(m)||box.containsPoint(camera.position)?.12:1;
+   const st=m.userData.wf as{a:number};const mat=m.material as THREE.MeshStandardMaterial;
+   const n=Math.abs(want-st.a)<.01?want:st.a+(want-st.a)*k;
+   if(n===st.a)continue;st.a=n;
+   const solid=n>=.999;if(mat.transparent===solid){mat.transparent=!solid;mat.depthWrite=solid;mat.needsUpdate=true;}
+   mat.opacity=n;
+  }
+ });
+ return null;
+}
+
 function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target}:{target:{current:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
  const[walking,setWalking]=useState(false); const mySpeed=useRef(0); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const floorClick=(x:number,z:number)=>{if(onFloorTap())return;const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];};
@@ -163,6 +196,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   {[...guests,...npcs].filter(g=>!GOV.on||(g.l??0)===GOV.level).map(g=><Mover key={g.key} x={g.x} z={g.z} lvl={g.l??0}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={guests.includes(g)?g.name:""} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
   <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
+  {kind!=="football"&&<WallFader position={position}/>}
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
  </>;
 }
