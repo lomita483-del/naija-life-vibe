@@ -10,6 +10,7 @@
  */
 import { GOV_SOLIDS, govGroundY } from "./governmentGeo";
 import { UNI_SOLIDS, UNI_DOORS, uniGroundY } from "./universityGeo";
+import { COURT_SOLIDS, COURT_DOORS } from "./courtGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
@@ -25,7 +26,7 @@ export type MichaelDistrict =
 
 export type MichaelModel =
   | "airport" | "stadium" | "seaport" | "beach" | "island" | "roundabout" | "estates" | "residential" | "park"
-  | "campus" | "campus_part" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
+  | "campus" | "campus_part" | "high_court" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
   | "government" | "city_hall" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
   | "market" | "food_stalls" | "black_market" | "retail" | "boutique" | "dealership" | "grocery" | "convenience"
   | "carpark" | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license" | "gym" | "auction" | "apartments";
@@ -126,6 +127,8 @@ const HH_NODES: [number, number][] = [
   [-296, 205], [-435, 205], [-134.7, 326], [-134.7, 347],
   // University campus network (plot frame world = (-410 + lz, 205 - lx)): front road, middle avenue, fountain circle, academic avenue, west spine, rear road
   [-320, 205], [-320, 109], [-398, 205], [-398, 109], [-398, 443], [-454, 224], [-473, 205], [-454, 186], [-454, 443], [-454, 111], [-516, 443], [-516, 205], [-516, 111], [-300, 443],
+  // High Court gate (N0+32): the compound drive starts here
+  [214, -172],
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES];
@@ -171,6 +174,7 @@ const HH_ROADS: McRoad[] = ([
   [N0 + 22, N0 + 31, "street", 8, [[-398, 443], [-300, 443]]],
   [N0 + 28, N0 + 29, "street", 8, [[-516, 443], [-516, 205]]],
   [N0 + 29, N0 + 30, "street", 8, [[-516, 205], [-516, 111]]],
+  [28, N0 + 32, "street", 7, [[192, -166], [214, -172]]],
   [N0 + 3, CGG, "arterial", 8, [[-134.7, 239], [-134.7, 285], [-134.7, 326]]],
   [CGG, CGI, "street", 6.4, [[-134.7, 326], [-134.7, 347]]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
@@ -257,7 +261,7 @@ const META: Record<string, Meta> = {
   "michael-university": M("University Campus", "University District", "university", "landmark", "campus", 14, 40, 42),
   "michael-government": M("Government Building", "Civic District", "government", "landmark", "government", 21, 82, 28),
   "michael-federal-court": M("Federal Court of Law", "Legal District", "court", "landmark", "court", 12, 22, 30),
-  "michael-high-court": M("High Court", "Legal District", "court", "landmark", "court", 10, 22, 14),
+  "michael-high-court": M("High Court", "Legal District", "court", "landmark", "high_court", 14, 40, 42),
   "michael-social-grounds": M("Social Grounds", "Beachfront District", "park", "recreation", "park", 3, 18, 21),
   "michael-estates": M("Estates", "Residential District", "house", "residential", "estates", 7, 18, 8),
   "michael-residential-area": M("Residential Area", "Residential District", "house", "residential", "residential", 7, 25, 19),
@@ -299,7 +303,7 @@ const META: Record<string, Meta> = {
   "michael-beach": M("Beach", "Beachfront District", "beach", "recreation", "beach", 3, 120, 22),
 };
 /** Models that fill the whole plot instead of one building with a forecourt. */
-const OPEN_PLOT = new Set<MichaelModel>(["campus", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "busstop", "carpark"]);
+const OPEN_PLOT = new Set<MichaelModel>(["campus", "high_court", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "busstop", "carpark"]);
 const YAW: Record<string, number> = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
 
 function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
@@ -322,7 +326,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {
@@ -497,6 +501,11 @@ export function michaelSolids(): [number, number, number, number][] {
       // campus solids (buildings, gate, walls, fountain, stands...) from the plot-local plan
       const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
       for (const [lx, lz, hx, hz] of UNI_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
+      continue;
+    }
+    if (l.slug === "michael-high-court") {
+      const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
+      for (const [lx, lz, hx, hz] of COURT_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
       continue;
     }
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);

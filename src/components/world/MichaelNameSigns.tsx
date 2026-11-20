@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { MICHAEL_LANDMARKS, type MichaelLandmark } from "./michaelCityLayout";
 
 const SKIP = new Set(["roundabout", "island", "beach", "busstop"]);
-const OPEN = new Set(["campus", "market", "food_stalls", "black_market", "park", "estates", "residential", "seaport", "stadium", "airport"]);
+const OPEN = new Set(["campus", "high_court", "market", "food_stalls", "black_market", "park", "estates", "residential", "seaport", "stadium", "airport"]);
 
 function signTexture(text: string, aspect: number) {
   const W = 1024, H = Math.round(W / aspect);
