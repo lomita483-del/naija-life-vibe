@@ -8,6 +8,9 @@ import { getMichaelLandmark, type MichaelModel } from "@/components/world/michae
 import { RoomDressing, TexturedFloor, skinFor } from "@/components/game/RoomDressing";
 import { GOV_SLUG, GOV_SPOTS, GOV_STAFF, GOV_START, GOV_BOUNDS, GovernmentHouseScene, govBlocked, type GovAction } from "@/components/game/GovernmentHouse";
 import { isLiteGraphics } from "@/lib/graphics";
+import { isUniPartSlug, uniPlan, uniStart, UniInteriorRoom } from "@/components/game/universityInteriors";
+
+const uniOf = (location: Location) => { const slug = String(location.slug ?? ""); return isUniPartSlug(slug) ? uniPlan(slug) : null; };
 
 /**
  * MICHAEL CITY public interiors. One purpose-built floor plan per building model, with partition walls that block
@@ -252,17 +255,20 @@ function layoutOf(location: Location): Layout {
 /** True when a room-local point sits inside furniture or a partition wall. */
 export function michaelInteriorBlocked(location: Location, x: number, z: number, pad = .35): boolean {
   if (location.slug === GOV_SLUG) return govBlocked(x, z);
+  const up = uniOf(location); if (up) return up.blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad);
   const { blocks } = layoutOf(location);
   return blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad);
 }
-export const michaelInteriorStart = (location: Location): [number, number] => location.slug === GOV_SLUG ? GOV_START : layoutOf(location).start ?? [1.2, 6.4];
+export const michaelInteriorStart = (location: Location): [number, number] => location.slug === GOV_SLUG ? GOV_START : uniOf(location) ? uniStart(uniOf(location)!) : layoutOf(location).start ?? [1.2, 6.4];
 /** Camera/walk limits [xMax, zMin, zMax] for a room. */
-export const michaelInteriorBounds = (location: Location): [number, number, number] => { if (location.slug === GOV_SLUG) return GOV_BOUNDS; const g = layoutOf(location).glb; return g ? [g.w / 2 - .4, -g.d / 2 + .4, g.d / 2 - .2] : [12.2, -8.6, 8.9]; };
-export const michaelInteriorSpots = (location: Location): InteriorSpot[] => location.slug === GOV_SLUG ? GOV_SPOTS : layoutOf(location).spots;
-export const michaelInteriorStaff = (location: Location): InteriorStaff[] => location.slug === GOV_SLUG ? GOV_STAFF : layoutOf(location).staff;
+export const michaelInteriorBounds = (location: Location): [number, number, number] => { if (location.slug === GOV_SLUG) return GOV_BOUNDS; const up = uniOf(location); if (up) return [up.w / 2 - .4, -up.d / 2 + .4, up.d / 2 - .2]; const g = layoutOf(location).glb; return g ? [g.w / 2 - .4, -g.d / 2 + .4, g.d / 2 - .2] : [12.2, -8.6, 8.9]; };
+export const michaelInteriorSpots = (location: Location): InteriorSpot[] => location.slug === GOV_SLUG ? GOV_SPOTS : uniOf(location)?.spots ?? layoutOf(location).spots;
+export const michaelInteriorStaff = (location: Location): InteriorStaff[] => location.slug === GOV_SLUG ? GOV_STAFF : uniOf(location)?.staff ?? layoutOf(location).staff;
 
 export function MichaelCityInteriorRoom({ location, onFloorClick, overview = false, level = 0 }: { location: Location; onFloorClick: (x: number, z: number) => void; overview?: boolean; level?: 0 | 1 }) {
   if (location.slug === GOV_SLUG) return <GovernmentHouseScene level={level} overview={overview} lite={isLiteGraphics()} onFloorClick={onFloorClick} />;
+  const up = uniOf(location);
+  if (up) return <UniInteriorRoom plan={up} title={String(location.name ?? "")} overview={overview} onFloorClick={onFloorClick} />;
   const L = layoutOf(location);
   const floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z);
   const slug = String(location.slug ?? ""), isUnit = slug.startsWith("unit-");

@@ -685,7 +685,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    if(me2.sp>0){
     const step=me2.sp*(swimRef.current?.55:1)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
     // the sea is swimmable: any open water inside the world bounds (Michael City only)
-    const can=(x:number,z:number)=>stand(x,z,.5)||(cityId==="michael_city"&&x>-580&&x<640&&z>-290&&z<500&&michaelTerrain(x,z)===0);
+    const can=(x:number,z:number)=>stand(x,z,.5)||(cityId==="michael_city"&&x>-600&&x<640&&z>-290&&z<500&&michaelTerrain(x,z)===0);
     if(bst.fly){me.x+=dx;me.z+=dz;}
     else if(can(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz;}
     else if(can(me.x+dx,me.z))me.x+=dx;

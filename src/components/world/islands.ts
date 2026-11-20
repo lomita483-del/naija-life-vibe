@@ -193,7 +193,7 @@ export type Compound = {
   causeway: { x0: number; x1: number; z0: number; z1: number; r: number };
 };
 export const COMPOUNDS: Compound[] = [
-  { id: "uni", fence: { x0: -526, x1: -296, z0: 116, z1: 380 }, gate: { side: "E", at: 205, w: 28 }, land: { x0: -538, x1: -284, z0: 104, z1: 392, r: 14 }, causeway: { x0: -300, x1: -198, z0: 190, z1: 220, r: 6 } },
+  { id: "uni", fence: { x0: -548, x1: -296, z0: 105, z1: 455 }, gate: { side: "E", at: 205, w: 28 }, land: { x0: -560, x1: -284, z0: 94, z1: 467, r: 14 }, causeway: { x0: -300, x1: -198, z0: 190, z1: 220, r: 6 } },
   { id: "gov", fence: { x0: -226, x1: -44, z0: 326, z1: 446 }, gate: { side: "N", at: -134.7, w: 16 }, land: { x0: -238, x1: -32, z0: 314, z1: 458, r: 14 }, causeway: { x0: -150, x1: -119, z0: 232, z1: 330, r: 6 } },
 ];
 /** Rounded rectangles that must be stamped into the city grid where they overlap it. */
@@ -204,7 +204,7 @@ export function compoundD(x: number, z: number) {
   return m;
 }
 export function compoundTerrain(x: number, z: number): number {
-  if (x < -560 || x > -20 || z < 90 || z > 470) return 0;
+  if (x < -585 || x > -20 || z < 90 || z > 485) return 0;
   const d = compoundD(x, z);
   return d < -2 ? 1 : d < 1.5 ? 2 : 0;
 }
