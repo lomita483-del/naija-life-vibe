@@ -68,7 +68,7 @@ function PlayerNameplate({name,health,energy}:{name:string;health?:number;energy
  </Html>;
 }
 /** Global character size: slightly smaller so people read as people next to buildings, cars and doors. */
-const AVATAR_SIZE=.82;
+const AVATAR_SIZE=.72;
 function FallbackAvatar({name,selected,onClick,scale=1,style={},gender,health,energy}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string;health?:number;energy?:number}) {
  const ref=useRef<THREE.Group>(null);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
