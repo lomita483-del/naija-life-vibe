@@ -172,3 +172,26 @@
   .game-bottom-nav button svg { width: 1rem !important; height: 1rem !important; }
   .game-activity-bar { left: .65rem !important; right: 5.2rem !important; top: .55rem !important; bottom: auto !important; padding: .5rem !important; }
 }
+
+
+/* Compact interior presentation for landscape touch screens. */
+@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+  .interior-topbar { min-height: 2.4rem; }
+  .interior-topbar button { font-size: .58rem !important; padding: .3rem .45rem !important; }
+  .interior-group-panel { left: .5rem !important; top: 2.8rem !important; width: min(42vw, 250px) !important; max-height: 42vh; overflow-y: auto; }
+  .interior-group-panel button { font-size: .58rem !important; padding: .35rem .5rem !important; }
+  .interior-group-panel p, .interior-group-panel span { font-size: .55rem !important; }
+  .home-interior-header { padding: .25rem .5rem !important; }
+  .home-needs-compact { top: 2.7rem !important; left: .5rem !important; padding: .3rem !important; gap: .2rem !important; }
+  .home-needs-compact button { width: 4.4rem !important; }
+  .home-quick-actions { top: 2.7rem !important; right: .5rem !important; gap: .2rem !important; }
+  .home-quick-actions button { padding: .28rem .45rem !important; font-size: .55rem !important; }
+  .game-minimap { top: .55rem !important; right: .55rem !important; width: 68px !important; height: 68px !important; }
+  .game-hud-top { padding: .35rem .55rem !important; }
+  .game-hud-top > div { padding: .3rem .5rem !important; font-size: .62rem !important; }
+  .game-needs-strip { top: 2.8rem !important; left: .5rem !important; padding: .3rem !important; gap: .2rem !important; }
+  .game-needs-strip button { width: 4.5rem !important; }
+  .game-location-sheet { max-height: 38vh !important; }
+  .game-bottom-nav { right: .5rem !important; width: 3.6rem !important; }
+  .game-activity-bar { max-width: 34vw; }
+}
