@@ -193,7 +193,7 @@ export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS].
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
-export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, -90, 190), clamp(50 + z / MZ, -90, 190)]; }
+export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, -90, 240), clamp(50 + z / MZ, -90, 190)]; }
 /** World size of the whole map. */
 export const MICHAEL_WORLD = { w: MC.W * MC.S, d: MC.H * MC.S * MC.ZS };
 
@@ -260,7 +260,6 @@ const META: Record<string, Meta> = {
   "michael-bar": M("Bar", "Nightlife District", "bar", "landmark", "bar", 5, 13, 11),
   "michael-university": M("University Campus", "University District", "university", "landmark", "campus", 14, 40, 42),
   "michael-government": M("Government Building", "Civic District", "government", "landmark", "government", 21, 82, 28),
-  "michael-federal-court": M("Federal Court of Law", "Legal District", "court", "landmark", "court", 12, 22, 30),
   "michael-high-court": M("High Court", "Legal District", "court", "landmark", "high_court", 14, 40, 42),
   "michael-social-grounds": M("Social Grounds", "Beachfront District", "park", "recreation", "park", 3, 18, 21),
   "michael-estates": M("Estates", "Residential District", "house", "residential", "estates", 7, 18, 8),

@@ -11,7 +11,7 @@ export type Island = {
   rim: number;                                      // volcano crater rim radius (0 for the mountain)
 };
 export const ISLANDS: Island[] = [
-  { id: "mountain", name: "Summit Island", cx: 440, cz: -60, rx: 150, rz: 115, px: 458, pz: -72, peak: 62, R: 78, rim: 0 },
+  { id: "mountain", name: "Summit Island", cx: 540, cz: -60, rx: 150, rz: 115, px: 558, pz: -72, peak: 62, R: 78, rim: 0 },
   { id: "volcano", name: "Ember Island", cx: 385, cz: 350, rx: 140, rz: 108, px: 402, pz: 338, peak: 50, R: 92, rim: 14 },
 ];
 export const LAVA_R = 8.5;
@@ -19,18 +19,18 @@ export const LAVA_R = 8.5;
 /** Landmark plots on the islands (same shape as the master-map slots). */
 export const ISLAND_SLOTS = {
   "michael-central-carpark": { parcel: 19, cx: 39, cz: -82, w: 42, d: 26, side: "S" as const },
-  "michael-mountain-carpark": { parcel: -1, cx: 336, cz: -64, w: 44, d: 28, side: "S" as const },
-  "michael-gym": { parcel: -1, cx: 345, cz: -106, w: 42, d: 26, side: "S" as const },
+  "michael-mountain-carpark": { parcel: -1, cx: 436, cz: -64, w: 44, d: 28, side: "S" as const },
+  "michael-gym": { parcel: -1, cx: 445, cz: -106, w: 42, d: 26, side: "S" as const },
   "michael-volcano-carpark": { parcel: -1, cx: 296, cz: 308, w: 44, d: 28, side: "S" as const },
 };
 
 /** Flat building / parking pads: [cx, cz, half width, half depth]. */
 export const ISLAND_PADS: [number, number, number, number][] = [
-  [336, -62, 25, 17], [345, -104, 24, 16], [296, 308, 25, 18], [352, -46, 7, 7], [332, 330, 7, 7],
+  [436, -62, 25, 17], [445, -104, 24, 16], [296, 308, 25, 18], [452, -46, 7, 7], [332, 330, 7, 7],
 ];
 /** Land road centre-lines (flattened corridor around them). */
 export const ISLAND_ROAD_LINES: Pt[][] = [
-  [[296, -46], [336, -47], [354, -46]],
+  [[396, -46], [436, -47], [454, -46]],
   [[255, 322], [296, 326], [334, 330]],
 ];
 
@@ -121,7 +121,7 @@ export function trailPoints(i: Island, from: Pt, turns: number, endR: number, st
   return out;
 }
 export const ISLAND_TRAILS: { island: Island; pts: Pt[] }[] = [
-  { island: ISLANDS[0]!, pts: trailPoints(ISLANDS[0]!, [380, -52], -2.0, 4) },
+  { island: ISLANDS[0]!, pts: trailPoints(ISLANDS[0]!, [480, -52], -2.0, 4) },
   { island: ISLANDS[1]!, pts: trailPoints(ISLANDS[1]!, [340, 332], 1.6, 17) },
 ];
 /** Shoreline promenade loops (bike path) around each island at 80 % of the coast radius. */
@@ -138,11 +138,11 @@ export function distToTrails(x: number, z: number) {
 
 /** Nodes and roads that join the islands to the city. Node ids are filled in by the layout. */
 export const ISLAND_BRIDGES = {
-  mountain: { from: [219, -41] as Pt, to: [296, -46] as Pt, pts: [[219, -41], [252, -43], [296, -46]] as Pt[] },
+  mountain: { from: [219, -41] as Pt, to: [396, -46] as Pt, pts: [[219, -41], [270, -42], [330, -44], [396, -46]] as Pt[] },
   volcano: { from: [184, 175] as Pt, to: [255, 322] as Pt, pts: [[184, 175], [200, 215], [224, 258], [242, 296], [255, 322]] as Pt[] },
 };
 export const ISLAND_LAND_ROADS = {
-  mountain: [[296, -46], [336, -47], [354, -46]] as Pt[],
+  mountain: [[396, -46], [436, -47], [454, -46]] as Pt[],
   volcano: [[255, 322], [296, 326], [334, 330]] as Pt[],
 };
 
@@ -196,7 +196,7 @@ export const COMPOUNDS: Compound[] = [
   { id: "uni", fence: { x0: -548, x1: -296, z0: 105, z1: 455 }, gate: { side: "E", at: 205, w: 28 }, land: { x0: -560, x1: -284, z0: 94, z1: 467, r: 14 }, causeway: { x0: -300, x1: -198, z0: 190, z1: 220, r: 6 } },
   { id: "gov", fence: { x0: -226, x1: -44, z0: 326, z1: 446 }, gate: { side: "N", at: -134.7, w: 16 }, land: { x0: -238, x1: -32, z0: 314, z1: 458, r: 14 }, causeway: { x0: -150, x1: -119, z0: 232, z1: 330, r: 6 } },
   // High Court of Justice: walled court compound on reclaimed land in the bay east of the Stadium (gate on the west side)
-  { id: "court", fence: { x0: 214, x1: 306, z0: -214, z1: -130 }, gate: { side: "W", at: -172, w: 20 }, land: { x0: 204, x1: 316, z0: -224, z1: -120, r: 12 }, causeway: { x0: 200, x1: 214, z0: -178, z1: -166, r: 3 } },
+  { id: "court", fence: { x0: 214, x1: 306, z0: -214, z1: -130 }, gate: { side: "W", at: -172, w: 20 }, land: { x0: 204, x1: 458, z0: -272, z1: -100, r: 16 }, causeway: { x0: 200, x1: 214, z0: -178, z1: -166, r: 3 } },
 ];
 /** Rounded rectangles that must be stamped into the city grid where they overlap it. */
 export const COMPOUND_STAMPS = COMPOUNDS.flatMap(c => [c.land, c.causeway]);
@@ -206,7 +206,7 @@ export function compoundD(x: number, z: number) {
   return m;
 }
 export function compoundTerrain(x: number, z: number): number {
-  const inCourt = x > 196 && x < 330 && z > -236 && z < -108;
+  const inCourt = x > 196 && x < 470 && z > -290 && z < -90;
   if (!inCourt && (x < -585 || x > -20 || z < 90 || z > 485)) return 0;
   const d = compoundD(x, z);
   return d < -2 ? 1 : d < 1.5 ? 2 : 0;

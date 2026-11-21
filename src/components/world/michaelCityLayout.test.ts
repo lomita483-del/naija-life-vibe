@@ -20,7 +20,7 @@ const requiredNames = [
   "Market Square","Food Stalls","Transit Hub","Movie Theater","Nightlife Venue",
   "Casino","Black Market","Convenience Store","Seaport","Train Station",
   "Employment Center","Job Board","CCYABA Center Office","Government Building",
-  "Federal Court of Law","High Court","University Campus","Residential Area",
+  "High Court","University Campus","Residential Area",
   "Beach","City Hall","License Center","Busstop","Gas Station","Groceries Stores",
 ];
 

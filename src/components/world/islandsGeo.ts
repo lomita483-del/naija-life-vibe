@@ -73,6 +73,28 @@ function palmI(x: number, y: number, z: number, s: number, seed: string) {
     g.tri([tx, y + h, tz], [ex, y + h - .9 * s, ez], [mx + px, my, mz + pz], shade(col, .9)); g.tri([tx, y + h, tz], [mx - px, my, mz - pz], [ex, y + h - .9 * s, ez], shade(col, .8));
   }
 }
+function bush(x: number, y: number, z: number, s: number, seed: string) {
+  const cols = ["#3f7a3a", "#4a8a40", "#356b34"].map(hex), c = cols[Math.floor(rnd(seed + "c") * cols.length)]!;
+  cyl(x, y, z, 1.25 * s, .55 * s, 1.15 * s, 6, c, true);
+  cyl(x + .5 * s, y, z - .3 * s, .8 * s, .35 * s, .9 * s, 5, shade(c, 1.1), true);
+}
+/** The reclaimed land around the High Court is left as forest and bush: dense, with the compound, its approach road and a ring of building room kept clear. */
+function courtForest() {
+  const c = COMPOUNDS.find(k => k.id === "court"); if (!c) return;
+  const F = c.fence, step = 5.4;
+  for (let x = c.land.x0; x < c.land.x1; x += step) for (let z = c.land.z0; z < c.land.z1; z += step) {
+    const seed = `cf${Math.round(x)}_${Math.round(z)}`;
+    const tx = x + (rnd(seed + "x") - .5) * step * .9, tz = z + (rnd(seed + "z") - .5) * step * .9;
+    if (Math.abs(tx) < 232 && Math.abs(tz) < 262) continue;                       // inside the city grid: not ours
+    if (compoundD(tx, tz) > -9) continue;                                          // keep a clear beach
+    if (tx > F.x0 - 12 && tx < F.x1 + 12 && tz > F.z0 - 12 && tz < F.z1 + 12) continue;   // the compound and its margin
+    if (islandD(ISLANDS[0]!, tx, tz) < 1.12) continue;                             // clear of the mountain's own forest
+    const r = rnd(seed + "k");
+    if (r < .22) bush(tx, 0, tz, .8 + rnd(seed + "s") * .7, seed);
+    else if (r < .36) palmI(tx, 0, tz, .95 + rnd(seed + "s") * .5, seed);
+    else if (r < .85) pine(tx, 0, tz, 1.3 + rnd(seed + "s") * .95, seed);
+  }
+}
 function boulder(x: number, y: number, z: number, s: number, seed: string) {
   const g = chunkAt(x, z), col = mix(ROCK2, ROCK, rnd(seed + "b"));
   const top: number[] = [x + (rnd(seed + "t") - .5) * s * .4, y + s * .95, z];
@@ -146,7 +168,7 @@ function features(i: Island) {
   cyl(lx, ly + .3, lz + 1, .09, .07, 6, 5, hex("#d8dce0"), false);
   box(lx + .9, ly + 5.2, lz + 1, 1.6, .9, .06, 0, hex(i.id === "mountain" ? "#2e7d32" : "#e4572e"));
   // trailhead hut and notice board beside the island road end
-  const th: Pt = i.id === "mountain" ? [352, -55] : [332, 337];
+  const th: Pt = i.id === "mountain" ? [452, -55] : [332, 337];
   const hy = islandHeight(th[0], th[1]) ?? 0;
   box(th[0], hy, th[1], 6.5, 3, 4.5, 0, hex("#caa77a"), hex("#7b4d2e"));
   box(th[0], hy + 3, th[1], 7.4, .35, 5.4, 0, hex("#8b3a2a"));
@@ -178,6 +200,7 @@ function compoundLand() {
       if (Math.abs(cx) < 228 && Math.abs(cz) < 259) continue;
       const d = compoundD(cx, cz);
       if (d > 3.5) continue;
+      if (c.id === "court" && islandD(ISLANDS[0]!, cx, cz) < 1.0) continue;   // the mountain draws its own ground where the two lands meet
       const h = (a: number, b: number) => compoundHeight(a, b);
       const A = [x, h(x, z), z], B = [x, h(x, z + step), z + step], Cc = [x + step, h(x + step, z + step), z + step], D = [x + step, h(x + step, z), z];
       const sand = d > -3 && d < 1.8;
@@ -189,5 +212,6 @@ function compoundLand() {
 export function buildIslands() {
   estateLand();
   compoundLand();
+  courtForest();
   for (const i of ISLANDS) { heightfield(i); forest(i); features(i); }
 }
