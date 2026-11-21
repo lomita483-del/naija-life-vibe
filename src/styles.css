@@ -198,8 +198,8 @@
 
 @media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
   .game-world-joystick { left: .6rem !important; bottom: calc(.55rem + env(safe-area-inset-bottom)) !important; }
-  .game-world-joystick > div { width: 88px !important; height: 88px !important; }
-  .game-world-joystick > div > div:last-child { width: 36px !important; height: 36px !important; }
+  .game-world-joystick > div > div { width: 88px !important; height: 88px !important; }
+  .game-world-joystick > div > div > div:last-child { width: 36px !important; height: 36px !important; }
   .game-world-actions { right: .55rem !important; bottom: calc(.55rem + env(safe-area-inset-bottom)) !important; gap: .3rem !important; }
   .game-world-actions button { min-height: 2rem !important; height: 2rem !important; padding: .25rem .5rem !important; font-size: .58rem !important; }
   .game-world-actions button svg { width: 1rem !important; height: 1rem !important; }
