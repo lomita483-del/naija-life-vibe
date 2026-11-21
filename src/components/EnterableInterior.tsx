@@ -80,8 +80,7 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
   const cb=GOV.on?govCamBlocked:activeBlocked;
   const rayFree=(hd:number)=>{if(!cb)return 1;let tt=1;const ex=tgt.current.x-Math.sin(hd)*back,ez=tgt.current.z-Math.cos(hd)*back;while(tt>.3&&cb(tgt.current.x+(ex-tgt.current.x)*tt,tgt.current.z+(ez-tgt.current.z)*tt))tt-=.08;return tt;};
   let shrink=cb?rayFree(heading):1;
-  // player against a wall: swing the camera round to the open side instead of staring into the wall
-  if(cb&&kind!=="football"&&shrink<.6&&!camOrbit.dragging){for(const off of [.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,Math.PI]){if(rayFree(heading+off)>=.9){camOrbit.yaw+=off*(1-Math.exp(-2.6*dt));break;}}}
+  // Do not rotate the orbit repeatedly when a wall is behind the player: that caused visible camera oscillation. The camera is smoothly shortened instead.
   // pull in instantly when a wall is behind, ease back out smoothly so orbiting never snaps or stalls
   const sm=smooth.current;if(shrink<sm.t)sm.t=shrink;else sm.t+=(shrink-sm.t)*(1-Math.exp(-6*dt));
   cx=tgt.current.x+(cx-tgt.current.x)*sm.t;cz=tgt.current.z+(cz-tgt.current.z)*sm.t;
