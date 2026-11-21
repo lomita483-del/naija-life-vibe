@@ -167,13 +167,13 @@ function wallRects(): { 0: Rect[]; 1: Rect[] } {
   for (const w of WALLS) for (const p of pieces(w)) WALLR[w.lv].push(wallRect(w, p));
   return WALLR;
 }
-const hit = (list: Rect[], x: number, z: number, pad = .22) => { for (const r of list) if (Math.abs(x - r[0]) <= r[2] + pad && Math.abs(z - r[1]) <= r[3] + pad) return true; return false; };
+const hit = (list: Rect[], x: number, z: number, pad = .1) => { for (const r of list) if (Math.abs(x - r[0]) <= r[2] + pad && Math.abs(z - r[1]) <= r[3] + pad) return true; return false; };
 /** True when (x,z) can't be walked on at the player's current level. */
 export function govBlocked(x: number, z: number): boolean {
   const lv = GOV.level;
   if (x < -21.8 || x > 21.8 || z < -21.8 || z > 16.8) return true;
   if (!hit(lv ? WALK1 : WALK0, x, z, 0)) return true;
-  if (hit(wallRects()[lv], x, z) || hit(COMMON, x, z) || hit(FURN[lv], x, z) || hit(lockedDoors(), x, z)) return true;
+  if (hit(wallRects()[lv], x, z, .1) || hit(COMMON, x, z, .1) || hit(FURN[lv], x, z, .1) || hit(lockedDoors(), x, z, .1)) return true;
   return lv === 0 && hit(PROPS0, x, z);
 }
 /** For the camera: walls and furniture only (the open atrium void is not "blocked"). */
