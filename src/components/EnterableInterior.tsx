@@ -42,8 +42,9 @@ const CLUB_DANCERS:Guest[]=[["Tunde","male","#c0392b",-3.4,-1.8],["Ngozi","femal
 type Guest = { l?: number; key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string; skin?: string; hair?: string; face?: string; build?: string; worn?: any };
 
 let activeBlocked:((x:number,z:number)=>boolean)|null=null;
+let activeBounds:[number,number,number]|null=null;
 const clampForVenue=(kind:VenueGroupKind|null,x:number,z:number,from?:[number,number]):[number,number] =>{
- const c:[number,number]=kind==="football"?clampStadium(x,z):GOV.on?[Math.max(-21.8,Math.min(21.8,x)),Math.max(-21.8,Math.min(16.8,z))]:clampInterior(x,z);
+ const c:[number,number]=kind==="football"?clampStadium(x,z):GOV.on?[Math.max(-21.8,Math.min(21.8,x)),Math.max(-21.8,Math.min(16.8,z))]:activeBounds?[Math.max(-activeBounds[0],Math.min(activeBounds[0],x)),Math.max(activeBounds[1],Math.min(activeBounds[2],z))]:clampInterior(x,z);
  if(!activeBlocked||!from||!activeBlocked(c[0],c[1]))return c;
  const sx:[number,number]=[c[0],from[1]],sz:[number,number]=[from[0],c[1]];
  if(!activeBlocked(sx[0],sx[1]))return sx;
@@ -305,6 +306,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const roomHere=isGov?govRoomAt(position[0],position[1],GOV.level):null;
  useEffect(()=>{if(!roomHere)return;setBanner(roomHere);const t=window.setTimeout(()=>setBanner(null),2600);return()=>window.clearTimeout(t);},[roomHere]);
  activeBlocked=isMichael?(x:number,z:number)=>michaelInteriorBlocked(location,x,z):null;
+ activeBounds=isMichael?michaelInteriorBounds(location):null;
  const staff:Guest[]=groupKind==="club"?CLUB_DANCERS:isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
  const nearSpot=spotsHere.find(sp=>Math.hypot(sp.x-position[0],sp.z-position[1])<2.6&&(!isGov||(sp.lv??0)===GOV.level))??null;
