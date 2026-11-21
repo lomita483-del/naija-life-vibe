@@ -749,7 +749,7 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
   if(mode==="ground"){
    if(c)c.enabled=false;
    const car=playerPos.inCar,z=camOrbit.zoom*camPref.dist;let back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z;const lookH=car?1.1:1.55;
-   const eagle=!car&&playerPos.boost.fly&&playerPos.eagle>0;if(eagle){h=playerPos.eagle;back=playerPos.eagle*.45;}
+   const eagle=!car&&playerPos.boost.fly&&playerPos.eagle>0;if(eagle){/* free look: drag up/down tilts between top-down and horizon, drag sideways spins, pinch/wheel zooms */const el=Math.max(.08,Math.min(1.45,1.0-camOrbit.pitch*1.25)),dist=playerPos.eagle*1.1*camOrbit.zoom;h=dist*Math.sin(el);back=dist*Math.cos(el);}
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
    if(car){const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;r.yaw+=diff*(1-Math.exp(-4*dt));
     // when you let go and drive forward the camera swings back behind the car
@@ -758,11 +758,11 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
    const ay=r.yaw+camOrbit.yaw;playerPos.camYaw=ay;
    const y=playerPos.y??0;let tx=playerPos.x-Math.sin(ay)*back,tz=playerPos.z-Math.cos(ay)*back,hh=h;
    // never let walls or buildings sit between the camera and the character: pull the camera in
-   if(!car&&playerPos.stand){let tt=1;while(tt>.28&&!playerPos.stand(playerPos.x+(tx-playerPos.x)*tt,playerPos.z+(tz-playerPos.z)*tt,.2))tt-=.08;if(tt<1){tx=playerPos.x+(tx-playerPos.x)*tt;tz=playerPos.z+(tz-playerPos.z)*tt;hh=h+(1-tt)*2.2;}}
+   if(!car&&!eagle&&playerPos.stand){let tt=1;while(tt>.28&&!playerPos.stand(playerPos.x+(tx-playerPos.x)*tt,playerPos.z+(tz-playerPos.z)*tt,.2))tt-=.08;if(tt<1){tx=playerPos.x+(tx-playerPos.x)*tt;tz=playerPos.z+(tz-playerPos.z)*tt;hh=h+(1-tt)*2.2;}}
    const k=r.prev!=="ground"?1:1-Math.exp(-14*dt);
    camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+hh-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
    const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
-   camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6);
+   if(eagle)camera.lookAt(playerPos.x,y+1,playerPos.z);else camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6);
    const fov=car?62:58;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
    if(c)c.target.set(playerPos.x,0,playerPos.z);
   }else{

@@ -60,19 +60,21 @@ function PlayerNameplate({name,health,energy}:{name:string;health?:number;energy
  const hp=THREE.MathUtils.clamp(Number(health??100),0,100),ep=THREE.MathUtils.clamp(Number(energy??100),0,100);
  const hc=hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350";
  // no depth-occlusion raycast (it was costing a raycast per tag per frame); real players only
- return <Html position={[0,2.3,0]} center distanceFactor={10} zIndexRange={[20,0]} style={{pointerEvents:"none"}}>
+ return <Html position={[0,2.3,0]} center distanceFactor={6.5} zIndexRange={[20,0]} style={{pointerEvents:"none"}}>
   <div style={{minWidth:96,maxWidth:150,padding:"4px 9px 5px",borderRadius:999,background:"linear-gradient(180deg,rgba(18,40,33,.88),rgba(8,20,16,.92))",border:"1px solid rgba(255,214,120,.55)",boxShadow:"0 4px 14px rgba(0,0,0,.4)",color:"#fff",fontFamily:"inherit",textAlign:"center",whiteSpace:"nowrap",backdropFilter:"blur(4px)"}}>
    <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><span style={{width:6,height:6,borderRadius:6,background:hc,boxShadow:"0 0 6px "+hc}}/><span style={{fontSize:10.5,fontWeight:800,lineHeight:"13px",letterSpacing:.3,overflow:"hidden",textOverflow:"ellipsis",maxWidth:118}}>{name}</span></div>
    <div style={{display:"flex",gap:3,marginTop:3}}><div style={{height:3,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:hp+"%",background:hc,borderRadius:4}}/></div><div style={{height:3,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:ep+"%",background:"#42b9e8",borderRadius:4}}/></div></div>
   </div>
  </Html>;
 }
+/** Global character size: slightly smaller so people read as people next to buildings, cars and doors. */
+const AVATAR_SIZE=.82;
 function FallbackAvatar({name,selected,onClick,scale=1,style={},gender,health,energy}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string;health?:number;energy?:number}) {
  const ref=useRef<THREE.Group>(null);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
  const shirt=colorNames[style.shirt??"blue"]??"#2863a4";
  const hairStyle=style.hair??"short";
- return <group ref={ref} scale={scale} onClick={e=>{e.stopPropagation();onClick?.();}}>
+ return <group ref={ref} scale={scale*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}>
   <mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.28,.78,5,9]}/><meshStandardMaterial color={shirt}/></mesh>
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
   <mesh position={[0,1.62,0]} scale={hairStyle==="afro"?[1.38,1.2,1.3]:hairStyle==="fade"?[1,.72,1]:[1,1,1]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
@@ -335,7 +337,7 @@ function Rig({url,gender,style={},animation="idle",name,health,energy,selected,o
   g.rotation.z=THREE.MathUtils.damp(g.rotation.z,rz,10,dt);
  });
 
- return <group scale={scale*(kid?.68:1)} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} health={health} energy={energy}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
+ return <group scale={scale*(kid?.68:1)*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} health={health} energy={energy}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {

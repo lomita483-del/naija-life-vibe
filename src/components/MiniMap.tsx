@@ -7,9 +7,34 @@ import { playerPos } from "@/components/world/playerPos";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, michaelWorldPoint, michaelTerrain } from "@/components/world/michaelCityLayout";
 import { islandHeight } from "@/components/world/islands";
+import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
+import { createTopDown } from "@/components/world/michaelTopDown";
+/** The map is painted from the real baked 3D geometry (roofs, roads, trees, beaches), a few chunks at a time so the game never stalls. Until it is ready the plain terrain map is shown. */
+let topDown:HTMLCanvasElement|null=null,topDownBusy=false;
+const topDownWaiters=new Set<()=>void>();
+function ensureTopDown(onReady:()=>void){
+ if(topDown){return;}
+ topDownWaiters.add(onReady);
+ if(topDownBusy||typeof document==="undefined")return;
+ topDownBusy=true;
+ window.setTimeout(()=>{
+  try{
+   const chunks=buildMichaelCityGeo(),T=createTopDown(MX0,MZ0,MX1,MZ1,1.75);let i=0;
+   const step=()=>{
+    const t0=performance.now();
+    while(i<chunks.length&&performance.now()-t0<12){T.addChunk(chunks[i++]!);}
+    if(i<chunks.length){window.setTimeout(step,0);return;}
+    const img=T.finish(),c=document.createElement("canvas");c.width=img.w;c.height=img.h;
+    const g=c.getContext("2d");if(g){const id=g.createImageData(img.w,img.h);id.data.set(img.data);g.putImageData(id,0,0);topDown=c;}
+    topDownBusy=false;topDownWaiters.forEach(f=>f());topDownWaiters.clear();
+   };
+   step();
+  }catch{topDownBusy=false;}
+ },60);
+}
 let michaelTerrainCanvas:HTMLCanvasElement|null=null;
 /** Whole Michael City map incl. the two islands: x -240..620, z -270..480. */
-const MX0=-585,MX1=620,MZ0=-270,MZ1=480;
+const MX0=-585,MX1=720,MZ0=-290,MZ1=480;
 function michaelTerrainImage(){
  if(michaelTerrainCanvas)return michaelTerrainCanvas;
  if(typeof document==="undefined")return null;
@@ -65,9 +90,10 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
   g.lineCap="round";g.lineJoin="round";
   const michael=cityId==="michael_city";
   if(michael){
-    const t=michaelTerrainImage();
+    const real=topDown;
+    const t=real??michaelTerrainImage();
     if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(MX0),Z(MZ0),(MX1-MX0)*S,(MZ1-MZ0)*S);}
-    for(const road of MICHAEL_ROADS){
+    if(!real)for(const road of MICHAEL_ROADS){
       const pts=road.points.map(([mx,my])=>michaelWorldPoint(mx,my));
       for(const pass of [0,1]){
         g.strokeStyle=pass===0?"rgba(49,55,56,.72)":road.kind==="highway"?"#4d5357":road.kind==="bridge"?"#b8a47d":"#777d7e";
@@ -76,12 +102,12 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
         g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();
       }
     }
-    for(const h of michaelEstateHomes()){g.fillStyle="rgba(190,140,110,.55)";g.fillRect(X(h.x0),Z(h.z0),(h.x1-h.x0)*S,(h.z1-h.z0)*S);g.fillStyle="#b5694f";g.fillRect(X(h.x-4),Z(h.z-4),8*S,8*S);}
-    for(const h of michaelStarterHomes()){g.fillStyle="#4f9d86";g.fillRect(X(h.x-h.w/2),Z(h.z-h.w/2),h.w*S,h.w*S);}
+    if(!real){for(const h of michaelEstateHomes()){g.fillStyle="rgba(190,140,110,.55)";g.fillRect(X(h.x0),Z(h.z0),(h.x1-h.x0)*S,(h.z1-h.z0)*S);g.fillStyle="#b5694f";g.fillRect(X(h.x-4),Z(h.z-4),8*S,8*S);}
+    for(const h of michaelStarterHomes()){g.fillStyle="#4f9d86";g.fillRect(X(h.x-h.w/2),Z(h.z-h.w/2),h.w*S,h.w*S);}}
     g.font=`${Math.round(9*dpr)}px system-ui,sans-serif`;g.textAlign="center";
     for(const lm of MICHAEL_LANDMARKS){
-      g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(lm.cx),Z(lm.cz),Math.max(5*dpr,Math.min(lm.slotW,lm.slotD)*.45*S),0,Math.PI*2);g.fill();
-      if(v.scale>.75){g.fillStyle="#18352f";if(heading){g.save();g.translate(X(lm.cx),Z(lm.cz));g.rotate(-rot);g.fillText(lm.name,0,3*dpr);g.restore();}else g.fillText(lm.name,X(lm.cx),Z(lm.cz)+3*dpr);}
+      if(!real){g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(lm.cx),Z(lm.cz),Math.max(5*dpr,Math.min(lm.slotW,lm.slotD)*.45*S),0,Math.PI*2);g.fill();}
+      if(v.scale>.75){g.lineWidth=3*dpr;g.strokeStyle="rgba(255,255,255,.85)";g.fillStyle="#12302a";const lab=(x:number,y:number)=>{g.strokeText(lm.name,x,y);g.fillText(lm.name,x,y);};if(heading){g.save();g.translate(X(lm.cx),Z(lm.cz));g.rotate(-rot);lab(0,3*dpr);g.restore();}else lab(X(lm.cx),Z(lm.cz)+3*dpr);}
     }
   }else{
     const t=terrainImage();if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(-WORLD.half),Z(-WORLD.half),WORLD.half*2*S,WORLD.half*2*S);}
@@ -119,6 +145,8 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
   const live=useRef({pins,currentId,selectedId});
   live.current={pins,currentId,selectedId};
   const cityId=cityOfLocation(locations.find(l=>String(l.id)===String(currentId)));
+  const[,bump]=useState(0);
+  useEffect(()=>{if(cityId==='michael_city')ensureTopDown(()=>bump(n=>n+1));},[cityId]);
   const[view,setView]=useState<View>({cx:0,cz:0,scale:1.6});
   const viewRef=useRef(view);viewRef.current=view;
 

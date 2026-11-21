@@ -142,3 +142,12 @@
     color: var(--color-foreground);
   }
 }
+
+
+/* Landscape phones: the interface was laid out for portrait, so every rem-based size (text, buttons, panels, HUD) is scaled down to fit a wide, short screen. */
+@media (orientation: landscape) and (max-height: 640px) {
+  html { font-size: clamp(9px, 2.55vh, 13px); }
+}
+@media (orientation: landscape) and (max-height: 640px) and (pointer: coarse) {
+  html { font-size: clamp(8.5px, 2.35vh, 12px); }
+}
