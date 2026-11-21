@@ -151,3 +151,22 @@
 @media (orientation: landscape) and (max-height: 640px) and (pointer: coarse) {
   html { font-size: clamp(8.5px, 2.35vh, 12px); }
 }
+
+
+/* Landscape RPG HUD: retain the existing controls but arrange them for a wide, short gameplay viewport. */
+@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+  html { font-size: clamp(9px, 1.55vh, 12px); }
+  .game-hud-top { padding: .45rem .7rem !important; gap: .45rem !important; }
+  .game-hud-top > div { padding: .4rem .65rem !important; gap: .4rem !important; }
+  .game-needs-strip { top: 3.25rem !important; left: .6rem !important; padding: .35rem !important; gap: .25rem !important; border-radius: .85rem !important; }
+  .game-needs-strip button { width: 6.6rem !important; min-height: 1rem; }
+  .game-location-sheet { left: .65rem !important; right: auto !important; bottom: .65rem !important; width: min(34vw, 25rem) !important; max-width: none !important; max-height: 46vh; overflow-y: auto; padding: .65rem !important; border-radius: 1rem !important; }
+  .game-location-sheet h2 { font-size: 1rem !important; line-height: 1.2 !important; }
+  .game-location-sheet .mt-2 { margin-top: .4rem !important; }
+  .game-location-sheet input { min-height: 2rem; }
+  .game-bottom-nav { left: auto !important; right: .65rem !important; top: 50% !important; bottom: auto !important; transform: translateY(-50%); width: 4.35rem; padding: .35rem !important; border: 1px solid rgba(255,255,255,.12); border-radius: 1rem; }
+  .game-bottom-nav > div { grid-template-columns: 1fr !important; gap: .2rem !important; max-width: none !important; }
+  .game-bottom-nav button { gap: .15rem !important; padding: .4rem .15rem !important; font-size: .62rem !important; }
+  .game-bottom-nav button svg { width: 1rem !important; height: 1rem !important; }
+  .game-activity-bar { left: .65rem !important; right: 5.2rem !important; top: .55rem !important; bottom: auto !important; padding: .5rem !important; }
+}
