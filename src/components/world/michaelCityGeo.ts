@@ -1,6 +1,7 @@
 // MICHAEL CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
+import { STAD, STADIUM_FLOODS, STADIUM_LAMPS } from "./stadiumGeo";
 import { ESTATE_FENCE, ESTATE_DX, COMPOUNDS, type Compound } from "./islands";
 import {
   beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE,
@@ -621,39 +622,102 @@ function building(l: MichaelLandmark) {
 }
 
 function stadium(f: Fr) {
-  const [cx, cz] = f.at(0, 0), rx = 31, rz = 29, c: [number, number] = [cx, cz];
-  const ring = (r0: number, r1: number, y0: number, y1: number, col: string, seg = 48) => {
-    const g = chunkAt(c[0], c[1]);
-    for (let i = 0; i < seg; i++) {
-      const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2, k = .85 + .15 * Math.cos((a0 + a1) / 2);
-      const P = (a: number, r: number, y: number): number[] => [c[0] + Math.cos(a) * rx * r, y, c[1] + Math.sin(a) * rz * r];
-      g.quad(P(a0, r0, y1), P(a0, r1, y0), P(a1, r1, y0), P(a1, r0, y1), shade(hex(col), k));
-    }
-  };
-  const wallRing = (r: number, y0: number, y1: number, col: string, seg = 48) => {
-    const g = chunkAt(c[0], c[1]);
+  // Premium football stadium: white and blue oval with glass bays, sloping segmented roof, blue bowl with a gold VIP stand,
+  // running track, striped pitch with markings and goals, floodlights, scoreboard, glass entrance pavilion and landscaped plaza.
+  const [cx, cz] = f.at(0, 0), { RX, RZ, PITCH_X, PITCH_Z, TRACK } = STAD;
+  const g = chunkAt(cx, cz);
+  const E = (a: number, rx: number, rz: number, y: number): number[] => [cx + Math.cos(a) * rx, y, cz + Math.sin(a) * rz];
+  const lamb = (a0: number, a1: number) => .86 + .14 * Math.cos((a0 + a1) / 2 - .9);
+  /** Sloped band between two ellipses (semi-axes a0 -> a1) rising from y0 to y1; colours picked per segment. */
+  const band = (rx0: number, rz0: number, rx1: number, rz1: number, y0: number, y1: number, seg: number, colOf: (i: number) => string) => {
     for (let i = 0; i < seg; i++) {
       const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
-      const P = (a: number, y: number): number[] => [c[0] + Math.cos(a) * rx * r, y, c[1] + Math.sin(a) * rz * r];
-      g.quad(P(a0, y0), P(a1, y0), P(a1, y1), P(a0, y1), shade(hex(col), .8 + .2 * Math.cos((a0 + a1) / 2 - 1)));
+      g.quad(E(a0, rx0, rz0, y0), E(a0, rx1, rz1, y1), E(a1, rx1, rz1, y1), E(a1, rx0, rz0, y0), shade(hex(colOf(i)), lamb(a0, a1)));
     }
   };
-  disc(c[0], PAVE, c[1], 1, 4, hex("#79a55a"));
-  const g = chunkAt(c[0], c[1]);
-  for (let i = 0; i < 48; i++) { const a0 = i / 48 * Math.PI * 2, a1 = (i + 1) / 48 * Math.PI * 2; g.tri([c[0], .3, c[1]], [c[0] + Math.cos(a1) * rx * .56, .3, c[1] + Math.sin(a1) * rz * .56], [c[0] + Math.cos(a0) * rx * .56, .3, c[1] + Math.sin(a0) * rz * .56], hex(i % 2 ? "#3f9a52" : "#3b9250")); }
-  wallRing(1, 0, 7.5, "#d7dce0"); wallRing(.98, 7.5, 8.2, "#7f8d99");
-  ring(.98, .62, 1.2, 7.6, "#3a6fb5"); ring(.82, .62, 2, 6, "#c9ced2", 48);                              // stepped seating bowl
-  ring(.98, .86, 4.6, 8, "#d8a93a");
-  wallRing(.58, .3, 1.5, "#c5c9cc");
-  // pitch markings
-  const L = (lx: number, lz: number, w: number, d: number) => f.slab(lx, lz, w, d, "#f3f4ec", .33);
-  L(0, 0, .3, rz * .9); L(0, rz * .45, rx * .5, .3); L(0, -rz * .45, rx * .5, .3); L(rx * .27, 0, .3, rz * .9); L(-rx * .27, 0, .3, rz * .9); L(0, rz * .27, .3, .3);
-  // roof canopy on the main (south) stand + floodlight towers
-  f.box(0, rz * .74, rx * 1.1, .6, 7, "#aab3ba", 8.6, "#e8ecef");
-  for (const [lx, lz] of [[-.78, -.78], [.78, -.78], [-.78, .78], [.78, .78]] as Vec[]) { f.cyl(lx * rx, lz * rz, .35, .25, 17, "#8f9aa3", 0, 6, false); f.box(lx * rx, lz * rz, 3.2, 1.4, 1.2, "#f7f1cf", 17); }
-  f.box(0, rz + 2.6, 14, 1.8, 1.4, "#c0392b", 0); f.box(0, rz + 3.4, 12, 3, .4, "#1e2a35", 7.4);
-  for (const sx of [-1, 1]) f.box(sx * 9, rz + 3.8, 2.2, 2.6, 2.2, "#e8dfc9", 0, "#8d6b42");      // ticket booths
-  f.slab(0, rz + 7, 36, 10, "#8f9193", PAVE); for (const sx of [-1, 1]) f.car(sx * 12, rz + 8, Math.PI / 2, sx > 0 ? "#2f6fb5" : "#d9d9d4");
+  /** Vertical wall on an ellipse, outward-facing. */
+  const wall = (rx: number, rz: number, y0: number, y1: number, seg: number, colOf: (i: number) => string) => {
+    for (let i = 0; i < seg; i++) {
+      const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+      g.quad(E(a0, rx, rz, y0), E(a1, rx, rz, y0), E(a1, rx, rz, y1), E(a0, rx, rz, y1), shade(hex(colOf(i)), lamb(a0, a1)));
+    }
+  };
+  const flatRing = (rx0: number, rz0: number, rx1: number, rz1: number, y: number, seg: number, colOf: (i: number) => string) => band(rx0, rz0, rx1, rz1, y, y, seg, colOf);
+  const SEG = 64, southVip = (i: number) => { const a = (i + .5) / SEG * Math.PI * 2; return a > Math.PI * .22 && a < Math.PI * .78; };
+
+  // ---- ground: stone plaza over the whole plot, lawn corners
+  f.slab(0, 0, STAD.SLOT_W - 2, STAD.SLOT_D - 2, "#cfc9b6", PAVE);
+  f.slab(0, 0, STAD.SLOT_W - 8, STAD.SLOT_D - 8, "#7aae5c", PAVE + .01);
+  flatRing(0, 0, RX + 3.5, RZ + 3.5, PAVE + .03, 48, () => "#d8d2c0");
+
+  // ---- outer facade: alternating white panels and blue glass bays, dark plinth and blue crown
+  wall(RX, RZ, 0, 1.2, SEG, () => "#1f4f8a");
+  wall(RX, RZ, 1.2, 12, SEG, i => i % 4 < 2 ? "#f2f5f8" : i % 4 === 2 ? "#3b78b8" : "#2a63a3");
+  wall(RX, RZ, 12, 13.2, SEG, () => "#2a6fb8");
+  for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; if (Math.sin(a) > .7 && Math.abs(Math.cos(a)) < .42) continue; f.cyl(Math.cos(a) * (RX + .7), Math.sin(a) * (RZ + .7), .38, .38, 12.2, "#eef2f5", 0, 6, true); }   // support columns
+
+  // ---- roof: segmented white panels sloping toward the pitch, blue rims, visible thickness
+  band(RX + 1.1, RZ + 1.1, RX * .72, RZ * .72, 14.6, 12.6, SEG, i => i % 2 ? "#f4f6f8" : "#e3e9ef");
+  wall(RX + 1.1, RZ + 1.1, 13.6, 14.6, SEG, () => "#2a6fb8");
+  wall(RX * .72, RZ * .72, 11.9, 12.6, SEG, () => "#2a6fb8");
+  band(RX + 1.1, RZ + 1.1, RX * .72, RZ * .72, 14.0, 11.9, SEG, () => "#9aa6b2");   // underside
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; f.cyl(Math.cos(a) * RX * .76, Math.sin(a) * RZ * .76, .22, .22, 2.4, "#c9d3dc", 10.2, 5, true); }   // inner roof struts
+
+  // ---- seating bowl: lower and upper tiers (blue), concourse, gold VIP stand on the main (south) side, aisles
+  const seat = (i: number) => i % 8 === 0 ? "#e8edf2" : "#2b66b0";
+  const seat2 = (i: number) => i % 8 === 0 ? "#e8edf2" : "#1f5aa6";
+  const px = PITCH_X / 2 + TRACK, pz = PITCH_Z / 2 + TRACK;
+  for (let k = 0; k < 3; k++) { const t0 = k / 3, t1 = (k + 1) / 3; band(px + 1 + (RX * .66 - px) * t0, pz + 1 + (RZ * .66 - pz) * t0, px + 1 + (RX * .66 - px) * t1, pz + 1 + (RZ * .66 - pz) * t1, 1.1 + 1.5 * t0 * 3, 1.1 + 1.5 * (t0 * 3 + 1), SEG, i => k % 2 ? (southVip(i) ? "#d8a93a" : seat2(i)) : (southVip(i) ? "#e5b94f" : seat(i))); }
+  flatRing(RX * .66, RZ * .66, RX * .72, RZ * .72, 5.4, SEG, () => "#e9eef2");
+  for (let k = 0; k < 3; k++) { const t0 = k / 3, t1 = (k + 1) / 3; const r0x = RX * .72 + (RX * .93 - RX * .72) * t0, r1x = RX * .72 + (RX * .93 - RX * .72) * t1, r0z = RZ * .72 + (RZ * .93 - RZ * .72) * t0, r1z = RZ * .72 + (RZ * .93 - RZ * .72) * t1; band(r0x, r0z, r1x, r1z, 5.6 + 1.6 * k, 7.2 + 1.6 * k, SEG, i => k % 2 ? seat2(i) : seat(i)); }
+  wall(RX * .93, RZ * .93, 5.6, 10.4, SEG, () => "#dfe5ea");
+  flatRing(RX * .93, RZ * .93, RX * .99, RZ * .99, 10.4, SEG, () => "#cdd5dc");
+
+  // ---- running track (red) and striped pitch with markings
+  flatRing(PITCH_X / 2 + .2, PITCH_Z / 2 + .2, px, pz, .28, 48, () => "#b5523b");
+  flatRing(px, pz, px + .8, pz + .8, .3, 48, () => "#e9ece6");
+  for (let i = 0; i < 9; i++) f.slab(-PITCH_X / 2 + (i + .5) * PITCH_X / 9, 0, PITCH_X / 9, PITCH_Z, i % 2 ? "#3f8f46" : "#4aa152", .32);
+  const L = (x: number, z: number, w: number, d: number) => f.slab(x, z, w, d, "#f4f6ee", .335);
+  const hx = PITCH_X / 2, hz = PITCH_Z / 2;
+  L(0, -hz, PITCH_X, .25); L(0, hz, PITCH_X, .25); L(-hx, 0, .25, PITCH_Z); L(hx, 0, .25, PITCH_Z); L(0, 0, .25, PITCH_Z);
+  for (const s of [-1, 1]) { L(s * (hx - 3), 0, .25, 10); L(s * (hx - 1.6), -5, 3.2, .25); L(s * (hx - 1.6), 5, 3.2, .25); L(s * (hx - 5.5), 0, .25, 6); L(s * (hx - 3.5), -3, 5.4, .25); L(s * (hx - 3.5), 3, 5.4, .25); }
+  { const cr = 3.4; for (let i = 0; i < 28; i++) { const a0 = i / 28 * Math.PI * 2, a1 = (i + 1) / 28 * Math.PI * 2; g.quad([cx + Math.cos(a0) * (cr - .12), .34, cz + Math.sin(a0) * (cr - .12)], [cx + Math.cos(a0) * (cr + .12), .34, cz + Math.sin(a0) * (cr + .12)], [cx + Math.cos(a1) * (cr + .12), .34, cz + Math.sin(a1) * (cr + .12)], [cx + Math.cos(a1) * (cr - .12), .34, cz + Math.sin(a1) * (cr - .12)], hex("#f4f6ee")); } }
+  // goals with posts, crossbar and net  (f.box(x, z, width, HEIGHT, depth, colour, y0))
+  for (const s of [-1, 1]) {
+    const x = s * (hx + .4);
+    f.cyl(x, -1.8, .07, .07, 2.4, "#f4f6f4", .3, 5, true); f.cyl(x, 1.8, .07, .07, 2.4, "#f4f6f4", .3, 5, true); f.box(x, 0, .1, .1, 3.7, "#f4f6f4", 2.65);
+    f.box(x + s * 2, 0, .06, 2.4, 3.7, "#dfe5e9", .3); f.box(x + s * 1, 0, 2, .05, 3.7, "#dfe5e9", 2.7);
+    f.box(x + s * 1, -1.85, 2, 2.4, .05, "#dfe5e9", .3); f.box(x + s * 1, 1.85, 2, 2.4, .05, "#dfe5e9", .3);
+  }
+  // technical areas, player tunnel, scoreboard, banner boards
+  for (const sx of [-1, 1]) { f.box(sx * 8, hz + 1.9, 6, 1.2, 1.1, "#c7ced4", .3, "#8fb3d6"); f.box(sx * 8, hz + 1.5, 6.2, .15, .1, "#2a6fb8", 2.0); }
+  f.box(0, pz + .4, 5.2, 3.4, 1.8, "#101820", .3, "#1b2a38"); f.box(0, pz + .4, 5.6, .3, .5, "#2a6fb8", 3.7);   // tunnel mouth
+  f.box(0, -RZ * .66, 12, 4.6, .5, "#10141a", 6.2, "#2fa3ff"); f.box(0, -RZ * .66 + .3, 11.4, 3.9, .1, "#1b3f7a", 6.5, "#2fa3ff");   // main scoreboard
+  for (const sx of [-1, 1]) f.box(sx * (hx + 2.8), 0, .4, 1.1, 8, "#1d4f9f", .3, "#2fa3ff");
+
+  // ---- floodlight towers (heads glow at night via StadiumExtras)
+  for (const [lx, lz] of STADIUM_FLOODS) { f.cyl(lx, lz, .42, .28, 24, "#8f9aa3", 0, 6, false); f.box(lx, lz, 4.4, 1.9, 1.2, "#f7f1cf", 23.2, "#fff6d0"); f.box(lx, lz, 3.6, .5, 1.0, "#dcd7bb", 25.0); }
+
+  // ---- main entrance: glass pavilion built against the bowl, canopy, steps, gate doors, ticket booths and security cabins (all inside the plot, z <= 27)
+  const pzf = RZ - .3, Zf = pzf + 2.3;
+  f.box(0, pzf, 22, 8.6, 4.6, "#eef2f5", 0, "#f4f6f8"); f.box(0, Zf, 20.4, 7.6, .25, "#2b4a6a", .4, "#3b78b8");   // body + glass front
+  for (let i = -4; i <= 4; i++) f.box(i * 2.4, Zf + .08, .18, 7.6, .2, "#d9e2ea", .4);                                    // mullions
+  f.box(0, Zf + 1.1, 24, .5, 4.2, "#2a6fb8", 8.7, "#f4f6f8"); f.box(0, Zf + 1.1, 24.4, .22, 4.4, "#14265a", 8.45);       // canopy
+  for (const sx of [-1, 1]) { f.box(sx * 6, Zf + .15, 4.2, 3.2, .25, "#12202c", .4); f.box(sx * 6, Zf + .2, 4.6, .3, .3, "#c9a64b", 3.6); }   // gate doors A and B
+  f.box(0, Zf + .15, 5.2, 3.4, .25, "#12202c", .4); f.box(0, Zf + .2, 5.6, .3, .3, "#c9a64b", 3.8);                          // centre door
+  f.slab(0, Zf + 1.4, 20, 1.5, "#bdb6a3", .1); f.slab(0, Zf + 2.6, 22, 1, "#cfc9b6", .06);                                  // steps
+  for (const sx of [-1, 1]) { f.box(sx * 14.5, Zf + 1.4, 2.6, 2.4, 2.0, "#e8dfc9", 0, "#2a6fb8"); f.box(sx * 17.4, Zf + 1.6, .15, 1.9, .15, "#c0392b", .8); }   // ticket booths
+  for (const sx of [-1, 1]) f.box(sx * 11.5, Zf + 1.4, 1.6, 2.2, 1.4, "#d7dde2", 0, "#14265a");                              // security checkpoint cabins
+  // banners and digital advertising screens along the facade
+  for (let k = 0; k < 8; k++) { const a = Math.PI * (.15 + k * .1); const bx = Math.cos(a) * (RX + .06), bz = Math.sin(a) * (RZ + .06); if (Math.abs(bx) < 14) continue; f.box(bx, bz, .5, 6.4, .3, k % 2 ? "#14265a" : "#2a6fb8", 2.3); f.box(bx, bz + .05, .22, 6.4, .3, "#f2f5f8", 2.3); }
+  for (const sx of [-1, 1]) f.box(sx * 27, RZ * .62 + 1.6, 7, 3, .35, "#10141a", 3.2, "#2fa3ff");                            // digital screens
+  // ---- landscaping: palms, hedges, benches, walkways, perimeter fence
+  for (const [x, z] of [[-37, 24], [37, 24], [-37, -24], [37, -24], [-31, 26], [31, 26], [-24, 26.4], [24, 26.4], [-17, 26.4], [17, 26.4], [-38, 12], [38, 12], [-38, -12], [38, -12], [0, -26]] as [number, number][]) f.palm(x, z, 1);
+  for (const sx of [-1, 1]) { f.box(sx * 21, RZ + 4.6, 8, 1.1, 1.0, "#3f7a3a", 0); f.box(sx * 31, RZ + 4.2, 6, 1.2, 1.0, "#3f7a3a", 0); f.box(sx * 24, RZ + 5.6, 1.8, .6, .5, "#7a5a3a", 0); }
+  for (let x = -30; x <= 30; x += 5) f.cyl(x, -RZ - 3.6, .12, .12, 1.4, "#e8edf2", 0, 5, true);
+  f.box(0, -RZ - 3.6, 61, .12, .12, "#2a6fb8", 1.2); f.box(0, -RZ - 3.6, 61, .12, .12, "#e8edf2", .5);
+  for (const [x, z, c] of [[-27, RZ + 5.2, "#2f6fb5"], [27, RZ + 5.2, "#d9d9d4"], [-34, RZ + 2, "#c0392b"], [34, RZ + 2, "#2d3b4f"]] as [number, number, string][]) f.car(x, z, Math.PI / 2, c);
+  for (const [x, z] of STADIUM_LAMPS) { f.cyl(x, z, .08, .1, 5.2, "#3c4248", 0, 6, false); f.box(x, z, .5, .22, .5, "#f6ecc8", 5.2); }
 }
 function airport(f: Fr) {
   const w = f.sw, d = f.sd;

@@ -11,6 +11,7 @@
 import { GOV_SOLIDS, govGroundY } from "./governmentGeo";
 import { UNI_SOLIDS, UNI_DOORS, uniGroundY } from "./universityGeo";
 import { COURT_SOLIDS, COURT_DOORS } from "./courtGeo";
+import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
@@ -58,6 +59,8 @@ const MC_SLOTS: Record<string, McSlot> = {
   ...MC_SLOTS_BASE,
   ...ISLAND_SLOTS,
   ...COMPOUND_SLOTS,
+  // Michael City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
+  "michael-stadium": { parcel: -1, cx: 54, cz: -136, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
@@ -179,7 +182,8 @@ const HH_ROADS: McRoad[] = ([
   [CGG, CGI, "street", 6.4, [[-134.7, 326], [-134.7, 347]]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
-const OLD_REMOVED = new Set([101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
+/* 37, 41, 49, 53: the small north-south street at x~66 that cut the lawn the new Stadium stands on; 16: the inner access loop of the old stadium site. */
+const OLD_REMOVED = new Set([16, 37, 41, 49, 53, 101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
 const OLD_REWIRED: Record<number, Partial<McRoad>> = {};
 /** Bridges and island roads: Summit Island (east) and Ember Island (south-east). */
 const ISL_ROADS: McRoad[] = ([
@@ -325,7 +329,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-stadium": [54 + STADIUM_DOOR[0], -136 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {
@@ -487,7 +491,7 @@ export function michaelSolids(): [number, number, number, number][] {
   const out: [number, number, number, number][] = [];
   for (const l of MICHAEL_LANDMARKS) {
     if (l.kind === "recreation" || l.model === "roundabout" || l.model === "estates" || l.model === "residential" || l.model === "busstop") continue;
-    if (l.model === "stadium") { out.push([l.cx, l.cz, 30, 28]); continue; }
+    if (l.model === "stadium") { for (const [lx, lz, hx, hz] of STADIUM_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") continue;
     if (l.model === "airport") { out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]); continue; }
     if (l.slug === "michael-government") {
