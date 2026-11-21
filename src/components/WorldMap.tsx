@@ -313,14 +313,14 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       <b className="block text-[11px] font-black tracking-wider">{cityId==="michael_city"?"MICHAEL CITY":cityId==="downtown"?"DOWNTOWN CITY":"OASIS CITY"}</b>
       <span className="text-[8px] font-semibold text-amber-200">Live · Work · Play · Thrive</span>
     </div>}
-    {!immersive && <div className="absolute left-3 top-[116px] z-50">
+    {!immersive && <div className="absolute left-3 top-[calc(.45rem+env(safe-area-inset-top))] z-50">
       <button type="button" onClick={()=>setDistrictsOpen(v=>!v)} className="rounded-xl border border-white/25 bg-[#071a22]/90 px-3 py-2 text-[10px] font-black text-white shadow-xl backdrop-blur">☰ Districts · {region} {districtsOpen?"▲":"▼"}</button>
       {districtsOpen&&<div className="mt-1 max-h-[55vh] w-44 overflow-y-auto rounded-xl border border-white/15 bg-[#071a22]/95 p-1.5 shadow-2xl backdrop-blur-xl">
        {regions.map(item=><button key={item} type="button" onClick={()=>{selectRegion(item);setDistrictsOpen(false);}} className={"block w-full rounded-lg px-2.5 py-2 text-left text-[10px] font-bold "+(region===item?"bg-emerald-400 text-[#092018]":"text-white/85 hover:bg-white/10")}>{item}</button>)}
       </div>}
     </div>}
 
-    {(!immersive || mode==="ground") && <div className={"game-world-joystick pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
+    {(!immersive || mode==="ground") && <div className={"game-world-joystick pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(.5rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <div className="pointer-events-auto">{mode==="ground"?<Joystick/>:<DPad onMove={nudge}/>}</div>
     </div>}
 
@@ -377,7 +377,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </div>
     </div>}
 
-    {!immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[30vh] w-48 overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[236px]":"top-[246px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
+    {false && !immersive && nearby.length>0&&<div className={"absolute right-3 z-40 max-h-[30vh] w-48 overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/20 bg-[#10231e]/90 text-white shadow-xl backdrop-blur "+(embedded?"top-[236px]":"top-[246px]")}><div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-black"><Users size={14}/> Nearby players · {nearby.length}</div><div className="max-h-[28vh] overflow-y-auto p-2">{nearby.slice(0,12).map(p=><button key={p.user_id} type="button" onClick={()=>setProfile(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"><span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-300/20 text-[10px] font-black">{(p.display_name||p.username||"?").slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[10px] font-bold">{p.display_name||p.username}</span><span className={p.online?"h-2 w-2 rounded-full bg-emerald-400":"h-2 w-2 rounded-full bg-white/25"}/></button>)}</div></div>}
     {doorNear&&!doorPanel&&!interiorOpen&&mode==="ground"&&<button type="button" onClick={()=>setDoorPanel(doorNear)} className="absolute bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black shadow-xl">🚪 {doorNear.code===myHomeCode?"Your home · ":"Enter "}{doorNear.label}</button>}
     {doorPanel&&<UnitPanel code={doorPanel.code} label={doorPanel.label} onClose={()=>setDoorPanel(null)} onEnter={slot=>{const mine=myUnits.current.some(u=>u.building_code===doorPanel.code&&u.slot===slot);setDoorPanel(null);if(mine){window.dispatchEvent(new CustomEvent("lagos-open-home"));return;}setInteriorLocation(unitLocation(doorPanel.code,slot,doorPanel.label) as unknown as Location);setInteriorOpen(true);setInviteOpen(false);}}/>}
     {interiorOpen&&String((interiorLocation as any)?.slug??"").startsWith("unit-")&&createPortal(<button type="button" onClick={()=>setInviteOpen(o=>!o)} className="fixed right-3 top-20 z-[210] rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-black shadow-lg">✉️ Invite</button>,document.body)}
