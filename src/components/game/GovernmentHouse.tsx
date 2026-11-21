@@ -114,7 +114,7 @@ const wallRect = (w: Wall, p: [number, number]): Rect => w.axis === "x" ? [w.at,
 
 // ------------------------------------------------------------------ lift, walkable areas, collision
 const WALK0: Rect[] = [[0, 2.5, 22, 14.5], [0, -17, 10, 5]];
-const WALK1: Rect[] = [[0, -9, 10, 3], [-8.9, 5.25, 1.1, 11.25], [8.9, 5.25, 1.1, 11.25], [-16, 2.5, 6, 14.5], [16, 2.5, 6, 14.5], [0, -17, 10, 5]];
+const WALK1: Rect[] = [[1.3, -9, 8.7, 3], [-8.7, -7.9, 1.3, 1.9], [-8.9, 5.25, 1.1, 11.25], [8.9, 5.25, 1.1, 11.25], [-16, 2.5, 6, 14.5], [16, 2.5, 6, 14.5], [0, -17, 10, 5]];
 /** The lift shaft is solid on both floors (the player is carried inside it while riding). */
 const COMMON: Rect[] = [[-8.7, -10.9, 1.0, .95]];
 /** Upper-floor slabs. The central gallery slab leaves a hole for the lift shaft. */
