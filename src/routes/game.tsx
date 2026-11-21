@@ -248,11 +248,11 @@ function Game(){
 
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>
-  {!mapOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
-  {!mapOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
-  {!mapOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
+  {!mapOpen&&!homeSceneOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}
-  <BottomNav tab={tab==="world"?"":tab} onHome={()=>void rideHome()} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>
+  {!homeSceneOpen&&<BottomNav tab={tab==="world"?"":tab} onHome={()=>void rideHome()} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>}
 
   {panelOpen&&<div className="fixed inset-x-2 bottom-[84px] top-[60px] z-[85] overflow-y-auto rounded-[1.5rem] border border-white/10 bg-[#080a0c]/95 shadow-2xl backdrop-blur-xl">
    <div className="sticky top-0 z-10 flex gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080a0c]/95 p-2">{PANEL_TABS.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={"shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black "+(tab===id?"bg-emerald-400 text-black":"bg-white/10")}>{label}</button>)}<button onClick={()=>setTab("world")} className="ml-auto shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-black">✕</button></div>
