@@ -173,6 +173,21 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,5.5);setNearDoor(d?d.id:null);},300);
     return()=>window.clearInterval(t);
   },[mode,moving,driving,doors]);
+  // Persist the real on-foot arrival as soon as the player walks up to a building.
+  // This is independent of ride booking, so the phone, map and multiplayer presence share the same current place.
+  const lastPhysicalLocation=useRef<string|null>(null);
+  useEffect(()=>{
+    const id=nearDoor;
+    if(!id||id===String(player.location_id??"")||id===lastPhysicalLocation.current||moving||driving||interiorOpen)return;
+    lastPhysicalLocation.current=id;
+    let alive=true;
+    void travelWithTransport(id,"walk").then(async()=>{
+      if(!alive)return;
+      const updated=await getMyPlayer();
+      if(updated)onPlayerChange(updated);
+    }).catch(()=>{if(lastPhysicalLocation.current===id)lastPhysicalLocation.current=null;});
+    return()=>{alive=false;};
+  },[nearDoor,player.location_id,moving,driving,interiorOpen]);
   // the phone and other screens can ask for the map or a ride
   useEffect(()=>{
     const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"|"job"}|undefined;const l=d?.locationId?cityLocations.find(x=>String(x.id)===String(d.locationId)):null;if(!l)return;
@@ -321,7 +336,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {(!immersive || mode==="ground") && <div className={"game-world-joystick pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(.5rem+env(safe-area-inset-bottom))]":"bottom-5")}>
-      <div className="pointer-events-auto">{mode==="ground"?<Joystick/>:<DPad onMove={nudge}/>}</div>
+      <div className="pointer-events-auto"><Joystick/></div>
     </div>}
 
     {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
