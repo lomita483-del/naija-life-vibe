@@ -205,3 +205,13 @@
   .game-world-actions button svg { width: 1rem !important; height: 1rem !important; }
   .game-minimap { width: 68px !important; height: 68px !important; }
 }
+
+@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+  .interior-action-panel { left: .5rem !important; right: auto !important; bottom: .5rem !important; width: min(52vw, 520px) !important; max-height: 78vh !important; border-radius: 1rem !important; padding: .65rem !important; border: 1px solid rgba(212,175,55,.25) !important; }
+  .interior-action-panel input, .interior-action-panel textarea, .interior-action-panel select { padding: .35rem .5rem !important; font-size: .65rem !important; }
+  .interior-action-panel button { padding: .3rem .5rem !important; font-size: .62rem !important; }
+  .court-action-backdrop { align-items: center !important; padding: .5rem !important; }
+  .court-action-panel { width: min(78vw, 720px) !important; max-height: 88vh !important; border-radius: 1rem !important; }
+  .court-action-panel button, .court-action-panel input, .court-action-panel textarea, .court-action-panel select { font-size: .65rem !important; }
+  .court-action-panel button { padding: .35rem .55rem !important; }
+}
