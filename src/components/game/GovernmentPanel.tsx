@@ -31,7 +31,7 @@ export function GovernmentPanel({ action, dept, onClose, onLift }: { action: Gov
     void rp<any>("gov_my_access").then(a => setMine(a?.role ?? null)).catch(() => undefined);
   }, [action]);
   const heading = action === "petition" ? "Petitions & complaints" : action === "inbox" ? "Department inbox" : action === "jobs" ? "Government jobs" : action === "announce" ? "Address the citizens" : action === "meeting" ? "Call a meeting" : "Audience";
-  return <div className="absolute inset-x-0 bottom-0 z-40 max-h-[75%] overflow-y-auto rounded-t-3xl border-t border-amber-300/30 bg-[#0e1d16]/97 p-4 shadow-2xl backdrop-blur-xl">
+  return <div className="interior-action-panel absolute inset-x-0 bottom-0 z-40 max-h-[75%] overflow-y-auto rounded-t-3xl border-t border-amber-300/30 bg-[#0e1d16]/97 p-4 shadow-2xl backdrop-blur-xl">
     <div className="mb-3 flex items-center justify-between"><div className="text-sm font-black text-amber-200">🏛️ {heading}</div><button onClick={onClose} className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white">Close</button></div>
     {(action === "petition" || action === "inbox") && <>
       <div className="mb-2 flex flex-wrap gap-1">{DEPTS.map(([k, n]) => <button key={k} onClick={() => setD(k)} className={"rounded-full px-2.5 py-1 text-[10px] font-bold " + (d === k ? "bg-amber-300 text-black" : "bg-white/10 text-white/80")}>{n}</button>)}</div>
