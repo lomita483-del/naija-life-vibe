@@ -239,7 +239,7 @@ function Game(){
  const panelOpen=tab!=="world"&&tab!=="map"&&tab!=="phone";
  const mapOpen=tab==="map";
  const mood=Number(player.happiness??player.mood??90);
- return <main className="relative min-h-screen overflow-hidden bg-[#05030a] text-white">
+ return <main className="relative h-[100dvh] min-h-0 overflow-hidden bg-[#05030a] text-white">
   {moneyFx&&<motion.div initial={{y:20,opacity:0,scale:.8}} animate={{y:-35,opacity:1,scale:1}} exit={{opacity:0}} className={"pointer-events-none fixed left-1/2 top-24 z-[200] -translate-x-1/2 rounded-full px-4 py-2 text-lg font-black shadow-2xl "+(moneyFx.positive?"bg-emerald-400 text-black":"bg-red-400 text-black")}>{moneyFx.text}</motion.div>}
   {state&&Math.min(Number(state.hunger),Number(state.energy),Number(state.hygiene),Number(state.bladder),Number(state.fun),Number(state.social))<10&&<motion.div initial={{opacity:0}} animate={{opacity:[0,.35,0,.25,0]}} transition={{duration:1.2,repeat:Infinity}} className="pointer-events-none fixed inset-0 z-[150] border-[5px] border-red-500/60 bg-red-500/5"/>}
 
