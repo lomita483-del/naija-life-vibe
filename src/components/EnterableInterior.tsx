@@ -132,7 +132,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   if(active!==walking.current){walking.current=active;onWalking(active);}
   if(!active){if(OWN.on){OWN.on=false;onPosition(cur.current);since.current=0;return;}cur.current=position;since.current=0;return;}
   if(auto){
-   const step=Math.min(tdist,3.3*(kind==="football"?1.5:1)*dt);
+   const step=Math.min(tdist,1.45*(kind==="football"?1.5:1)*dt);
    const nx=clampForVenue(kind,cur.current[0]+tdx/tdist*step,cur.current[1]+tdz/tdist*step,cur.current);
    if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])<step*.2)target.current=null;   // blocked by a wall or furniture
    if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(nx[0]-cur.current[0],nx[1]-cur.current[1]);IFACE.t=performance.now();}
@@ -146,7 +146,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   if(view!=="third"&&fl<.2){fwdX=0;fwdZ=-1;}
   if(view==="third"){const h=Math.PI+camOrbit.yaw;fwdX=Math.sin(h);fwdZ=Math.cos(h);}
   const rightX=-fwdZ,rightZ=fwdX;
-  const speed=3.3*mag*(kind==="football"?1.5:1);
+  const speed=1.45*mag*(kind==="football"?1.5:1);
   const dx=(fwdX*jy+rightX*jx)/Math.max(.001,mag)*speed*dt,dz=(fwdZ*jy+rightZ*jx)/Math.max(.001,mag)*speed*dt;
   const next=clampForVenue(kind,cur.current[0]+dx,cur.current[1]+dz,cur.current);
   if(Math.hypot(next[0]-cur.current[0],next[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(next[0]-cur.current[0],next[1]-cur.current[1]);IFACE.t=performance.now();}
