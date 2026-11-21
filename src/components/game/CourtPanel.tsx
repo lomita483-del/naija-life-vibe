@@ -21,7 +21,7 @@ export function CourtPanel({ tab, onClose, onChanged }: { tab: CourtTab; onClose
   const load = useCallback(async () => {
     try { const d = await courtDocket(); setAcc(d.access); setCases(d.cases ?? []); } catch (e) { toast.error((e as Error).message); }
   }, []);
-  useEffect(() => { void load(); const t = window.setInterval(() => void load(), 6000); return () => window.clearInterval(t); }, [load]);
+  useEffect(() => { void load(); const t = window.setInterval(() => void load(), 3000); return () => window.clearInterval(t); }, [load]);
   useEffect(() => { if (view === "warrants") void courtWarrants().then(setWarrants).catch(e => { setWarrants([]); toast.error((e as Error).message); }); }, [view]);
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); toast.success(ok); await load(); onChanged?.(); return true; } catch (e) { toast.error((e as Error).message); return false; } finally { setBusy(false); } };
 
