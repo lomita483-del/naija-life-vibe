@@ -1,5 +1,8 @@
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
 import { Html } from "@react-three/drei";
-import type { ThreeEvent } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useCourtZones } from "@/lib/court";
 import type { InteriorSpot, InteriorStaff } from "@/components/game/MichaelCityInteriorRoom";
 import { UNI_SLUG_PREFIX } from "@/components/world/universityParts";
 
@@ -8,6 +11,7 @@ import { UNI_SLUG_PREFIX } from "@/components/world/universityParts";
  * geometry: partition walls with door gaps block walking, furniture blocks walking, rooms carry spots and staff.
  * Plan coordinates are room-local: x in [-W/2, W/2], z in [-D/2, D/2]; the street door is the south side (z = +D/2).
  */
+import { COURT_SLUG, courtPlan } from "@/components/game/courtInteriors";
 import { Pl, theatre, WOOD, DARK, LIGHT, GREEN, GOLD, BLUE, RED, GREY, SOFA, WHITE, BOOK, type UniPlan, type UBox, type BoxOpt } from "@/components/game/planKit";
 export type { UniPlan };
 
@@ -249,22 +253,47 @@ const BUILD: Record<string, () => Pl> = {
 };
 
 const cache = new Map<string, UniPlan>();
-export const isUniPartSlug = (slug: string) => slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)];
+export const isUniPartSlug = (slug: string) => slug === COURT_SLUG || (slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)]);
 export function uniStart(plan: UniPlan): [number, number] {
   for (let z = plan.d / 2 - 1.2; z > -plan.d / 2; z -= .5) for (const x of [0, 1, -1, 2, -2, 3, -3, 4, -4]) if (!plan.blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + .6 && Math.abs(z - cz) < hd + .6)) return [x, z];
   return [0, plan.d / 2 - 1.5];
 }
 export function uniPlan(slug: string): UniPlan | null {
+  if (slug === COURT_SLUG) return courtPlan();
   const id = slug.slice(UNI_SLUG_PREFIX.length), hit = cache.get(id);
   if (hit) return hit;
   const b = BUILD[id]; if (!b) return null;
-  const p = b(); const out: UniPlan = { w: p.w, d: p.d, floor: p.floor, wall: p.wall, accent: p.accent, boxes: p.boxes, walls: p.walls, blocks: p.blocks, spots: p.spots, staff: p.staff, labels: p.labels, floors: p.floors };
+  const p = b(); const out: UniPlan = { w: p.w, d: p.d, floor: p.floor, wall: p.wall, accent: p.accent, boxes: p.boxes, walls: p.walls, blocks: p.blocks, spots: p.spots, staff: p.staff, labels: p.labels, floors: p.floors, locks: p.locks };
   cache.set(id, out); return out;
 }
 
 const Bx = ({ b, h }: { b: UBox; h?: number }) => <mesh position={[b.x, (b.y ?? 0) + (h ?? b.h) / 2, b.z]} castShadow receiveShadow><boxGeometry args={[b.w, h ?? b.h, b.d]} /><meshStandardMaterial color={b.c} roughness={.72} {...(b.glow ? { emissive: b.glow, emissiveIntensity: .8 } : {})} {...(b.o ? { transparent: true, opacity: b.o } : {})} /></mesh>;
 
+
+/** Furniture boxes grouped by material into InstancedMeshes: one draw call per colour instead of one mesh per box. */
+function InstBoxes({ boxes }: { boxes: UBox[] }) {
+  const groups = useMemo(() => { const m = new Map<string, UBox[]>(); for (const b of boxes) { const k = `${b.c}|${b.glow ?? ""}|${b.o ?? ""}`; (m.get(k) ?? m.set(k, []).get(k)!).push(b); } return [...m.values()]; }, [boxes]);
+  return <>{groups.map((g, i) => <InstGroup key={i} g={g} />)}</>;
+}
+function InstGroup({ g }: { g: UBox[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = ref.current; if (!m) return; const o = new THREE.Object3D();
+    g.forEach((b, i) => { o.position.set(b.x, (b.y ?? 0) + b.h / 2, b.z); o.scale.set(b.w, b.h, b.d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere();
+  }, [g]);
+  const b0 = g[0]!;
+  return <instancedMesh ref={ref} args={[undefined, undefined, g.length]} castShadow={false} receiveShadow frustumCulled={false}><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial color={b0.c} roughness={.72} {...(b0.glow ? { emissive: b0.glow, emissiveIntensity: .8 } : {})} {...(b0.o ? { transparent: true, opacity: b0.o } : {})} /></instancedMesh>;
+}
+/** Keeps only the labels and icons near the camera mounted: hundreds of DOM overlays are too heavy for phones. */
+function useNearCamera(on: boolean, r: number) {
+  const [cell, setCell] = useState<[number, number]>([1e6, 1e6]);
+  useFrame(({ camera }) => { if (!on) return; const cx = Math.round(camera.position.x / 4), cz = Math.round(camera.position.z / 4); setCell(p => p[0] === cx && p[1] === cz ? p : [cx, cz]); });
+  return (x: number, z: number) => !on || Math.hypot(x - cell[0] * 4, z - cell[1] * 4) < r;
+}
+
 export function UniInteriorRoom({ plan, title, overview, onFloorClick }: { plan: UniPlan; title: string; overview: boolean; onFloorClick: (x: number, z: number) => void }) {
+  const near = useNearCamera(plan.labels.length + plan.spots.length > 70, 26), zonesNow = useCourtZones();
   const { w, d } = plan, floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z), wh = overview ? 1.5 : 6;
   const wallMat = <meshStandardMaterial color={plan.wall} roughness={.8} />;
   return <>
@@ -276,12 +305,13 @@ export function UniInteriorRoom({ plan, title, overview, onFloorClick }: { plan:
     <mesh position={[0, .4, -d / 2 + .02]}><boxGeometry args={[w, .8, .06]} /><meshStandardMaterial color={plan.accent} /></mesh>
     {!overview && Array.from({ length: Math.max(2, Math.floor(w / 9)) }, (_, i) => { const n = Math.max(2, Math.floor(w / 9)); return <mesh key={"w" + i} position={[-w / 2 + (i + .5) * w / n, 3.6, -d / 2 + .02]}><boxGeometry args={[Math.min(5, w / n - 2), 1.6, .05]} /><meshStandardMaterial color="#9fd0e0" emissive="#9fd0e0" emissiveIntensity={.35} /></mesh>; })}
     {plan.walls.map((x, i) => <Bx key={"wl" + i} b={x} h={overview ? 1 : x.h} />)}
-    {plan.boxes.map((x, i) => <Bx key={"b" + i} b={x} />)}
+    {plan.boxes.length > 80 ? <InstBoxes boxes={plan.boxes} /> : plan.boxes.map((x, i) => <Bx key={"b" + i} b={x} />)}
+    {(plan.locks ?? []).filter(l => !zonesNow.has(l.zone) && l.zone !== "public").map((l, i) => <mesh key={"lk" + i} position={[l.x, 1.5, l.z]}><boxGeometry args={[Math.max(.1, l.hx * 2), 3, Math.max(.1, l.hz * 2)]} /><meshStandardMaterial color="#cc3333" transparent opacity={.28} depthWrite={false} /></mesh>)}
     {!overview && <mesh position={[0, 6.1, 0]}><boxGeometry args={[w, .2, d]} /><meshStandardMaterial color="#eef0e8" /></mesh>}
     {!overview && Array.from({ length: Math.floor(w / 10) * Math.floor(d / 9) }, (_, i) => { const nx = Math.floor(w / 10), x = -w / 2 + (i % nx + .5) * w / nx, z = -d / 2 + (Math.floor(i / nx) + .5) * d / Math.floor(d / 9); return <mesh key={"l" + i} position={[x, 5.95, z]}><boxGeometry args={[3, .1, 1.2]} /><meshStandardMaterial color="#fff6d8" emissive="#f3d27a" emissiveIntensity={1.1} /></mesh>; })}
     <Html position={[0, overview ? 1.8 : 4.9, -d / 2 + .4]} center distanceFactor={16} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}><div style={{ whiteSpace: "nowrap", background: "rgba(14,50,34,.9)", color: "#f2d98a", font: "900 13px system-ui", padding: "3px 12px", borderRadius: 10, letterSpacing: ".06em", border: "1px solid #c9a64b" }}>{title.toUpperCase()}</div></Html>
-    {plan.labels.map((l, i) => <Html key={"lb" + i} position={[l.x, 3.2, l.z]} center distanceFactor={14} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}><div style={{ whiteSpace: "nowrap", background: "rgba(16,24,22,.78)", color: "#f2e7b8", font: "800 10px system-ui", padding: "2px 6px", borderRadius: 7 }}>{l.text}</div></Html>)}
-    {plan.spots.map((s, i) => <Html key={"sp" + i} position={[s.x, 1.7, s.z]} center distanceFactor={14} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}><div style={{ fontSize: 20, filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))" }}>{s.icon}</div></Html>)}
+    {plan.labels.filter(l => near(l.x, l.z)).map((l, i) => <Html key={"lb" + i} position={[l.x, 3.2, l.z]} center distanceFactor={14} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}><div style={{ whiteSpace: "nowrap", background: "rgba(16,24,22,.78)", color: "#f2e7b8", font: "800 10px system-ui", padding: "2px 6px", borderRadius: 7 }}>{l.text}</div></Html>)}
+    {plan.spots.filter(s => near(s.x, s.z)).map((s, i) => <Html key={"sp" + i} position={[s.x, 1.7, s.z]} center distanceFactor={14} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}><div style={{ fontSize: 20, filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))" }}>{s.icon}</div></Html>)}
     <mesh position={[0, .03, d / 2 - .3]}><boxGeometry args={[3, .05, .5]} /><meshStandardMaterial color="#d6b76e" /></mesh>
     <Html position={[0, .2, d / 2 - .8]} center distanceFactor={14} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}><div style={{ whiteSpace: "nowrap", color: "#fff", font: "800 10px system-ui", background: "rgba(0,0,0,.55)", padding: "1px 6px", borderRadius: 6 }}>EXIT ↓</div></Html>
   </>;

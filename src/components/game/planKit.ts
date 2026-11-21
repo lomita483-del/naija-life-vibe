@@ -5,12 +5,14 @@ export type Rect = [number, number, number, number];
 export type BoxOpt = { y?: number; blk?: boolean; glow?: string; o?: number };
 export type UBox = { x: number; z: number; w: number; d: number; h: number; c: string; y: number; glow?: string; o?: number };
 export type Wl = UBox & { glass: boolean };
-export type UniPlan = { w: number; d: number; floor: string; wall: string; accent: string; boxes: UBox[]; walls: Wl[]; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; labels: { x: number; z: number; text: string }[]; floors: { x: number; z: number; w: number; d: number; c: string }[] };
+export type UniPlan = { w: number; d: number; floor: string; wall: string; accent: string; boxes: UBox[]; walls: Wl[]; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; labels: { x: number; z: number; text: string }[]; floors: { x: number; z: number; w: number; d: number; c: string }[]; locks?: PlanLock[] };
+/** A restricted doorway/area: blocked unless the player's court access includes `zone`. */
+export type PlanLock = { x: number; z: number; hx: number; hz: number; zone: string; label: string };
 
 export const WOOD = "#8a6549", DARK = "#2f3a40", LIGHT = "#e9e4d6", GREEN = "#1d5a3a", GOLD = "#c9a64b", BLUE = "#2f5d86", RED = "#9a3a3a", GREY = "#8d949a", SOFA = "#3f6b5c", WHITE = "#f4f1e8", BOOK = "#a06d45";
 
 export class Pl {
-  boxes: UBox[] = []; walls: Wl[] = []; blocks: Rect[] = []; spots: InteriorSpot[] = []; staff: InteriorStaff[] = []; labels: { x: number; z: number; text: string }[] = []; floors: UniPlan["floors"] = [];
+  boxes: UBox[] = []; walls: Wl[] = []; blocks: Rect[] = []; spots: InteriorSpot[] = []; staff: InteriorStaff[] = []; labels: { x: number; z: number; text: string }[] = []; floors: UniPlan["floors"] = []; locks: PlanLock[] = [];
   constructor(public w: number, public d: number, public floor: string, public wall: string, public accent: string) {}
   box(x: number, z: number, w: number, d: number, h: number, c: string, o: BoxOpt = {}) {
     this.boxes.push({ x, z, w, d, h, c, y: o.y ?? 0, ...(o.glow ? { glow: o.glow } : {}), ...(o.o ? { o: o.o } : {}) });
@@ -34,6 +36,7 @@ export class Pl {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = (side: string, mid: number): [number, number][] => door === side ? [[at ?? mid, gw]] : [];
     this.wl(x0, z0, x1, z0, g("n", cx), glass); this.wl(x0, z1, x1, z1, g("s", cx), glass); this.wl(x0, z0, x0, z1, g("w", cz), glass); this.wl(x1, z0, x1, z1, g("e", cz), glass);
   }
+  lock(x: number, z: number, hx: number, hz: number, zone: string, label: string) { this.locks.push({ x, z, hx, hz, zone, label }); }
   floorTint(x: number, z: number, w: number, d: number, c: string) { this.floors.push({ x, z, w, d, c }); }
   label(x: number, z: number, text: string) { this.labels.push({ x, z, text }); }
   spot(x: number, z: number, icon: string, label: string, line: string, extra: Partial<InteriorSpot> = {}) { this.spots.push({ x, z, icon, label, line, ...extra }); }

@@ -28,6 +28,9 @@ import { ClubPanel, ClubBanner } from "@/components/game/ClubPanel";
 import { useClubFeed, useClubAudio, useSuspenseAudio } from "@/lib/club";
 import { AuctionPanel } from "@/components/game/AuctionPanel";
 import { UniversityPanel } from "@/components/game/UniversityPanel";
+import { CourtPanel } from "@/components/game/CourtPanel";
+import { courtAccess, setCourtZones } from "@/lib/court";
+import type { CourtTab } from "@/components/game/courtInteriors";
 import type { UniTab } from "@/lib/university";
 import { joystickSize, loadSettings } from "@/lib/phoneApps";
 import { camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
@@ -206,6 +209,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const [position,setPosition]=useState<[number,number]>(startPos);
  const [chatOpen,setChatOpen]=useState(false);
  const [uniTab,setUniTab]=useState<UniTab|null>(null);
+ const [courtTab,setCourtTab]=useState<CourtTab|null>(null);
+ useEffect(()=>{if(location.slug!=="michael-high-court")return;let alive=true;const go=()=>void courtAccess().then(a=>{if(alive)setCourtZones(a.zones??[]);}).catch(()=>{if(alive)setCourtZones([]);});go();const t=window.setInterval(go,30000);return()=>{alive=false;window.clearInterval(t);setCourtZones(null);};},[location.slug]);
  const [auctionOpen,setAuctionOpen]=useState<null|"reception"|"buy"|"rent_estate"|"rent_res"|"dues">(null);
  const [view,setView]=useState<"third"|"overview">(()=>loadSettings().interiorView);
  const stick=useRef<StickValue>({x:0,y:0}).current;
@@ -303,7 +308,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const staff:Guest[]=groupKind==="club"?CLUB_DANCERS:isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
  const nearSpot=spotsHere.find(sp=>Math.hypot(sp.x-position[0],sp.z-position[1])<2.6&&(!isGov||(sp.lv??0)===GOV.level))??null;
- const useSpot=(sp:{label:string;line:string;uni?:UniTab;gov?:GovAction;dept?:string;auction?:"reception"|"buy"|"rent_estate"|"rent_res"|"dues"})=>{if(sp.gov==="exit"){onExit();return;}if(sp.gov==="lift"){if(!liftRide(()=>{setPosition(([x,z])=>[x,z]);toast.success(GOV.level?"Upper floor":"Ground floor");},()=>setPosition([LIFT_X,LIFT_CALL_Z]))){toast.message("The lift is moving");return;}setPosition([LIFT_X,LIFT_Z+.1]);return;}if(sp.gov){if(sp.gov==="audience")void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"requests an audience with the Governor"}});setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setGovPanel({action:sp.gov,...(sp.dept?{dept:sp.dept}:{})});return;}if(sp.auction){setAuctionOpen(sp.auction);return;}if(sp.uni){setUniTab(sp.uni);return;}setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"is at the "+sp.label.toLowerCase()}});};
+ const useSpot=(sp:{label:string;line:string;uni?:UniTab;gov?:GovAction;dept?:string;court?:string;auction?:"reception"|"buy"|"rent_estate"|"rent_res"|"dues"})=>{if(sp.gov==="exit"){onExit();return;}if(sp.gov==="lift"){if(!liftRide(()=>{setPosition(([x,z])=>[x,z]);toast.success(GOV.level?"Upper floor":"Ground floor");},()=>setPosition([LIFT_X,LIFT_CALL_Z]))){toast.message("The lift is moving");return;}setPosition([LIFT_X,LIFT_Z+.1]);return;}if(sp.gov){if(sp.gov==="audience")void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"requests an audience with the Governor"}});setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setGovPanel({action:sp.gov,...(sp.dept?{dept:sp.dept}:{})});return;}if(sp.auction){setAuctionOpen(sp.auction);return;}if(sp.uni){setUniTab(sp.uni);return;}if(sp.court){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setCourtTab(sp.court as CourtTab);return;}setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"is at the "+sp.label.toLowerCase()}});};
  const posMap=useRef<Record<string,[number,number]>>({});
  {const m:Record<string,[number,number]>={};guests.forEach(g=>{m[g.key]=[g.x,g.z];});m[player.id]=position;posMap.current=m;}
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);
@@ -334,6 +339,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   {govPanel&&<GovernmentPanel action={govPanel.action} {...(govPanel.dept?{dept:govPanel.dept}:{})} onClose={()=>setGovPanel(null)}/>}
   {auctionOpen&&<AuctionPanel office={auctionOpen} onSwitch={setAuctionOpen} onClose={()=>setAuctionOpen(null)} onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}
   {uniTab&&<UniversityPanel tab={uniTab} onClose={()=>setUniTab(null)} onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}
+  {courtTab&&<CourtPanel tab={courtTab} onClose={()=>setCourtTab(null)} onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}
   {nearSpot&&<button onClick={()=>useSpot(nearSpot)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-[#1d2a24] shadow-xl">{nearSpot.icon} {nearSpot.label}</button>}
   {!chatOpen&&<button onClick={()=>setChatOpen(true)} aria-label="Open chat" className="absolute bottom-5 left-4 z-20 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#111713]/90 text-emerald-300 shadow-xl backdrop-blur-xl"><MessageCircle size={20}/></button>}
   {chatOpen&&<div className="absolute bottom-4 left-3 z-20 w-[min(300px,70vw)] rounded-2xl border border-white/10 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={()=>setChatOpen(false)} aria-label="Close chat" className="absolute right-2 top-2 text-xs text-white/60">✕</button><div className="mb-2 flex items-center gap-2 text-xs font-black"><MessageCircle size={14} className="text-emerald-300"/> Nearby conversation</div><div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">{chat.slice(-5).map((m,i)=><p key={i}><b className="text-amber-200">{m.name}:</b> {m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();void send()}} className="mt-2 flex gap-2"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something..." className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"/><button className="rounded-xl bg-emerald-500 px-3 text-black"><Send size={14}/></button></form>{near.length>0&&<div className="mt-2 flex flex-wrap gap-1">{near.map(g=><button key={g.key} onClick={()=>void greet(g)} className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] text-emerald-200">Wave at {g.name}</button>)}</div>}</div>}
