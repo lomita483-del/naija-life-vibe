@@ -320,7 +320,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </div>}
     </div>}
 
-    {(!immersive || mode==="ground") && <div className={"pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
+    {(!immersive || mode==="ground") && <div className={"game-world-joystick pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <div className="pointer-events-auto">{mode==="ground"?<Joystick/>:<DPad onMove={nudge}/>}</div>
     </div>}
 
