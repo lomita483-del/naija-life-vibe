@@ -73,6 +73,7 @@ function Game(){
  const[serverEvents,setServerEvents]=useState<any[]>([]);
  const[activity,setActivity]=useState<Activity|null>(null);
  const[activityProgress,setActivityProgress]=useState(0);
+ const needsMutationAt=useRef(0);
  const[activityBusy,setActivityBusy]=useState(false);
  const[jobStatus,setJobStatus]=useState<PlayerJobStatus|null>(null);
  const[jobPrompt,setJobPrompt]=useState(false);
@@ -96,7 +97,7 @@ function Game(){
   const unsubscribe=subscribeLagosChat(m=>{if(m.player_id===player.id)return;if(m.location_id&&m.location_id!==player.location_id)return;toast(m.display_name+": "+m.message);});
   return()=>{window.clearInterval(t);unsubscribe();};
  },[player?.id,player?.location_id]);
- useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{void tickHustle().then(s=>{if(s){setState(s);if(s.evicted)toast.warning("Landlord eviction: you have been moved to Tier 1.");if(s.hospitalized)toast.error("Emergency hospitalization — recovery costs ₦30,000.");if(s.active_event)toast.info(s.active_event);}}).catch(()=>{});},15000);return()=>window.clearInterval(t);},[player?.id]);
+ useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{const requestAt=Date.now();void tickHustle().then(s=>{if(s&&requestAt>=needsMutationAt.current){setState(s);if(s.evicted)toast.warning("Landlord eviction: you have been moved to Tier 1.");if(s.hospitalized)toast.error("Emergency hospitalization — recovery costs ₦30,000.");if(s.active_event)toast.info(s.active_event);}}).catch(()=>{});},15000);return()=>window.clearInterval(t);},[player?.id]);
  useEffect(()=>{void import("@/lib/lagosHustle").then(async m=>{try{setServerEvents(await m.getActiveEvents())}catch{}});const ch=supabase.channel("lagos-server-events").on("postgres_changes",{event:"*",schema:"public",table:"active_events"},payload=>setServerEvents(x=>[payload.new,...x].filter(e=>new Date(e.expires_at)>new Date())));void ch.subscribe();return()=>{void supabase.removeChannel(ch)}},[]);
  useEffect(()=>{if(!player)return;const t=window.setInterval(()=>{if(Math.random()<0.18){const pool=[["checkpoint","LASTMA / Task Force Checkpoint"],["agbero","Agbero Fare Increase"],["tech_client","Unexpected Tech Client"],["pickpocket","Street Pickpocket"]];const e=pool[Math.floor(Math.random()*pool.length)];if(e&&e[0]!==undefined&&e[1]!==undefined)setEncounter({type:e[0],title:e[1]})}},60000);return()=>window.clearInterval(t)},[player?.id]);
  useEffect(()=>{if(!state)return;const t=window.setInterval(()=>setRentSeconds(Math.max(0,Math.floor((new Date(state.rent_due_at).getTime()-Date.now())/1000))),1000);return()=>window.clearInterval(t);},[state?.rent_due_at]);
@@ -197,6 +198,7 @@ function Game(){
     void(async()=>{
      try{
       const result=await hustleAction(activity.id);
+      needsMutationAt.current=Date.now();
       toast.success(activity.label,{description:result.message+(result.reward?" +"+formatNaira(result.reward):"")+(result.cost?" · -"+formatNaira(result.cost):"")});
       if(result.reward){flashMoney("+"+formatNaira(result.reward),true);ding("up");}
       else if(result.cost){flashMoney("-"+formatNaira(result.cost),false);ding("down");}
