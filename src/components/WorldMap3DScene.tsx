@@ -693,7 +693,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
-   const bst=playerPos.boost,sp=mag>.12?(moveInput.run?5.2:2.8)*Math.min(1,.45+mag*.7)*bst.speed*(bst.fly?1.8:1):0;
+   const bst=playerPos.boost,sp=mag>.12?(moveInput.run?3.6:1.45)*Math.min(1,.45+mag*.7)*bst.speed*(bst.fly?1.8:1):0;
    if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-13*dt));}
    // smooth acceleration / braking instead of an instant start and stop
    const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?8:11)*dt));me2.sp=ns<.04?0:ns;
@@ -720,7 +720,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   }else{
    // Overview remains a playable camera: the left joystick moves the character on the ground.
    const ox=moveInput.turn,oz=moveInput.fwd,mag=Math.min(1,Math.hypot(ox,oz));
-   const speed=(moveInput.run?5.2:2.35)*mag*(playerPos.boost?.speed??1);
+   const speed=(moveInput.run?3.6:1.45)*mag*(playerPos.boost?.speed??1);
    if(mag>.08){
     const dx=ox/Math.max(.001,mag)*speed*dt,dz=-oz/Math.max(.001,mag)*speed*dt;
     const nx=me.x+dx,nz=me.z+dz;
