@@ -77,6 +77,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [locations,setLocations]=useState<Location[]>([]);
   const [selected,setSelected]=useState<Location|null>(null);
   const [region,setRegion]=useState("All");
+  const [districtsOpen,setDistrictsOpen]=useState(false);
   const [online,setOnline]=useState(1);
   const [now,setNow]=useState(new Date());
   const [billboards,setBillboards]=useState<Billboard[]>([]);
@@ -312,12 +313,11 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       <b className="block text-[11px] font-black tracking-wider">{cityId==="michael_city"?"MICHAEL CITY":cityId==="downtown"?"DOWNTOWN CITY":"OASIS CITY"}</b>
       <span className="text-[8px] font-semibold text-amber-200">Live · Work · Play · Thrive</span>
     </div>}
-    {!immersive && <div className={"absolute left-1/2 z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 gap-2 overflow-x-auto overscroll-x-contain touch-pan-x pointer-events-auto pb-1 [-webkit-overflow-scrolling:touch] "+(embedded?"top-[64px]":"top-[74px]")}>
-      {regions.map((item)=>(
-        <button key={item} type="button" onClick={()=>selectRegion(item)} className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-black shadow-lg backdrop-blur-xl ${region===item?"border-[#1d3935]/10 bg-white/90 text-[#1d3935]":"border-white/30 bg-black/20 text-white/80"}`}>
-          {item}
-        </button>
-      ))}
+    {!immersive && <div className="absolute left-3 top-[116px] z-50">
+      <button type="button" onClick={()=>setDistrictsOpen(v=>!v)} className="rounded-xl border border-white/25 bg-[#071a22]/90 px-3 py-2 text-[10px] font-black text-white shadow-xl backdrop-blur">☰ Districts · {region} {districtsOpen?"▲":"▼"}</button>
+      {districtsOpen&&<div className="mt-1 max-h-[55vh] w-44 overflow-y-auto rounded-xl border border-white/15 bg-[#071a22]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+       {regions.map(item=><button key={item} type="button" onClick={()=>{selectRegion(item);setDistrictsOpen(false);}} className={"block w-full rounded-lg px-2.5 py-2 text-left text-[10px] font-bold "+(region===item?"bg-emerald-400 text-[#092018]":"text-white/85 hover:bg-white/10")}>{item}</button>)}
+      </div>}
     </div>}
 
     {(!immersive || mode==="ground") && <div className={"pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
@@ -338,7 +338,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </>}
     </div>}
 
-    {!immersive && <button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[116px]":"top-[126px]")} style={{right:"calc(.75rem + 112px + 10px)"}}>
+    {!immersive && <button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[116px]":"top-[126px]")} style={{right:"calc(.75rem + 84px + 8px)"}}>
       {mode==="ground"?<Eye size={22}/>:<Footprints size={22}/>}
     </button>}
 
