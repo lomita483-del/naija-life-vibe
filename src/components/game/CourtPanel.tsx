@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Scale, X } from "lucide-react";
 import { naira } from "@/lib/civic";
-import { COURT_CATEGORIES, COURT_ROOMS, courtAddWitness, courtDocket, courtEvidence, courtFile, courtJudgment, courtProceed, courtRequestHearing, courtSchedule, courtTake, courtWarrantIssue, courtWarrantServe, courtWarrants, type CourtAccess, type CourtCase, type CourtWarrant } from "@/lib/court";
+import { COURT_CATEGORIES, COURT_ROOMS, courtAddWitness, courtAppealDecide, courtAppealFile, courtDocket, courtEvidence, courtFile, courtJudgment, courtProceed, courtRequestHearing, courtSchedule, courtTake, courtWarrantIssue, courtWarrantServe, courtWarrants, type CourtAccess, type CourtCase, type CourtWarrant } from "@/lib/court";
 import type { CourtTab } from "@/components/game/courtInteriors";
 
 const box = "w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40";
@@ -99,6 +99,13 @@ function CaseCard({ c, acc, open, toggle, busy, run }: { c: CourtCase; acc: Cour
         <div className="flex gap-1"><input type="number" min={0} className={box} placeholder="Fine ₦" value={fine || ""} onChange={e => setFine(Math.max(0, Number(e.target.value) || 0))} />{crim ? <input type="number" min={0} className={box} placeholder="Jail min" value={jail || ""} onChange={e => setJail(Math.max(0, Number(e.target.value) || 0))} /> : <input type="number" min={0} className={box} placeholder="Damages ₦" value={dmg || ""} onChange={e => setDmg(Math.max(0, Number(e.target.value) || 0))} />}</div>
         <input className={box} placeholder="Reasons for judgment" value={text} onChange={e => setText(e.target.value)} />
         <button disabled={busy || !verdict || text.trim().length < 3} className={btn} onClick={() => void run(() => courtJudgment(c.id, verdict, fine, jail, dmg, text.trim()), "Judgment delivered")}>Deliver judgment</button></div>}
+      {c.appeal_state && <div className="rounded-xl bg-sky-300/10 p-2">Appeal: <b>{c.appeal_state}</b>{c.appeal_reason ? " — " + c.appeal_reason : ""}</div>}
+      {st === "judged" && c.status === "convicted" && !c.appeal_state && (mine === "Defendant" || mine === "Defence lawyer") && c.ruled_at && Date.now() - new Date(c.ruled_at).getTime() < 864e5 && <div className="space-y-1 rounded-xl bg-white/5 p-2"><div className="font-black">Appeal conviction (within 24h)</div>
+        <input className={box} placeholder="Grounds of appeal" value={text} onChange={e => setText(e.target.value)} />
+        <button disabled={busy || text.trim().length < 5} className={btn} onClick={() => void run(async () => { await courtAppealFile(c.id, text.trim()); setText(""); }, "Appeal filed")}>File appeal</button></div>}
+      {c.appeal_state === "pending" && a?.judge && mine !== "Judge" && <div className="space-y-1 rounded-xl bg-amber-300/10 p-2"><div className="font-black">Decide appeal</div>
+        <input className={box} placeholder="Reasons" value={text} onChange={e => setText(e.target.value)} />
+        <div className="flex gap-1"><button disabled={busy} className={btn} onClick={() => void run(() => courtAppealDecide(c.id, true, text.trim()), "Conviction overturned")}>Overturn</button><button disabled={busy} className={ghost} onClick={() => void run(() => courtAppealDecide(c.id, false, text.trim()), "Appeal dismissed")}>Dismiss appeal</button></div></div>}
     </div>}
   </div>;
 }

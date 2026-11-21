@@ -690,7 +690,48 @@ export function roadOnlyRoute(from: [number, number], to: [number, number]): [nu
     const all = dedupe([...ao.pts, ...mid, ...bo.pts]), l = routeLen(all);
     if (l < bl) { bl = l; best = all; }
   }
+  // two places on the same stretch of road (or the same road vertex): a straight line would cut through the buildings,
+  // so drive out to the nearest *other* road vertex near the destination instead
+  if (!best || routeLen(best) < 24) {
+    let alt: { r: number; k: number; d: number } = { r: -1, k: 0, d: 1e18 };
+    MC_ROADS.forEach((r, ri) => { if (r.kind === "pier") return; r.pts.forEach((q, k) => { if (ri === A.r && k === A.k) return; const d = Math.hypot(q[0] - to[0], q[1] - to[1]); if (d < alt.d && Math.hypot(q[0] - MC_ROADS[A.r]!.pts[A.k]![0], q[1] - MC_ROADS[A.r]!.pts[A.k]![1]) > 18) alt = { r: ri, k, d }; }); });
+    if (alt.r >= 0) {
+      const rc = MC_ROADS[alt.r]!, bo2 = [{ node: rc.a, pts: sub(alt.r, 0, alt.k) }, { node: rc.b, pts: sub(alt.r, rc.pts.length - 1, alt.k) }];
+      let b2: [number, number][] | null = A.r === alt.r ? sub(A.r, A.k, alt.k) : null, l2 = b2 ? routeLen(b2) : 1e18;
+      for (const ao of aOpts) for (const bo of bo2) { const mid = nodePath(ao.node, bo.node); if (!mid) continue; const all = dedupe([...ao.pts, ...mid, ...bo.pts]), l = routeLen(all); if (l < l2 && l > 18) { l2 = l; b2 = all; } }
+      if (b2 && b2.length > 1) return b2;
+    }
+  }
   return best && best.length > 1 ? best : [from, to];
+}
+
+let wIndex: { w: number; segs: [number, number, number, number][] }[] | null = null;
+function roadWidthAt(x: number, z: number): number {
+  wIndex = wIndex ?? MC_ROADS.filter(r => r.kind !== "pier").map(r => ({ w: r.w, segs: r.pts.slice(1).map((p, i) => [r.pts[i]![0], r.pts[i]![1], p[0], p[1]] as [number, number, number, number]) }));
+  let bw = 8, bd = 1e9;
+  for (const { w, segs } of wIndex) for (const [ax, az, bx, bz] of segs) {
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9, t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < bd) { bd = d; bw = w; }
+  }
+  return bw;
+}
+/** Move a route onto the right-hand lane (same offset the ambient traffic uses), so booked rides keep to their side of the road. */
+export function laneRoute(r: [number, number][]): [number, number][] {
+  if (r.length < 2) return r;
+  const out: [number, number][] = [];
+  for (let i = 0; i < r.length; i++) {
+    const p = r[i]!;
+    const a = r[Math.max(0, i - 1)]!, b = r[Math.min(r.length - 1, i + 1)]!;
+    let h0x = 0, h0z = 0, h1x = 0, h1z = 0;
+    if (i > 0) { h0x = p[0] - a[0]; h0z = p[1] - a[1]; const l = Math.hypot(h0x, h0z) || 1; h0x /= l; h0z /= l; }
+    if (i < r.length - 1) { h1x = b[0] - p[0]; h1z = b[1] - p[1]; const l = Math.hypot(h1x, h1z) || 1; h1x /= l; h1z /= l; }
+    let hx = h0x + h1x, hz = h0z + h1z; const hl = Math.hypot(hx, hz);
+    if (hl < 1e-6) { hx = h1x || h0x; hz = h1z || h0z; } else { hx /= hl; hz /= hl; }
+    const off = Math.min(2.1, roadWidthAt(p[0], p[1]) * .26), cosHalf = Math.max(.62, hx * (h1x || h0x) + hz * (h1z || h0z));
+    const k = off / cosHalf;
+    out.push([p[0] - hz * k, p[1] + hx * k]);
+  }
+  return out;
 }
 
 type SignalStop = { d: number; j: number; ns: boolean };
@@ -743,7 +784,7 @@ function rideSpawn(from: [number, number]): [number, number][] {
  * they get out and walk to the door. The player is never moved before the car reaches them.
  */
 export function michaelRidePlan(from: [number, number], to: [number, number], mode: string, startT = 0) {
-  const approach = rideSpawn(from), ride = roadOnlyRoute(from, to);
+  const approach = laneRoute(rideSpawn(from)), ride = laneRoute(roadOnlyRoute(from, to));
   const la = routeLen(approach), lr = routeLen(ride);
   const ta0 = Math.max(3, Math.min(14, michaelTripSeconds([0, 0], [la, 0], mode))), tb = 1.4;
   const tc0 = Math.max(5, Math.min(60, michaelTripSeconds([0, 0], [lr, 0], mode))), te = 2.2;

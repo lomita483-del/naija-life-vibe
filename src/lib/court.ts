@@ -6,7 +6,7 @@ export type CourtCase = {
   id: string; case_no: string; category: string; kind: string; title: string; description: string; status: string; court_state: string; fine: number; jail_minutes: number;
   hearing_at: string | null; court_room: string | null; verdict: string | null; judgment: string | null; created_at: string;
   defendant: string | null; plaintiff: string | null; lawyer: string | null; prosecutor: string | null; judge: string | null; officer: string | null;
-  summoned: boolean; evidence: string[] | null; witnesses: string[] | null; proceedings_recent: { at: string; who: string; act: string; text: string }[] | null; my_role: string | null;
+  appeal_state?: string | null; appeal_reason?: string | null; ruled_at?: string | null; summoned: boolean; evidence: string[] | null; witnesses: string[] | null; proceedings_recent: { at: string; who: string; act: string; text: string }[] | null; my_role: string | null;
 };
 export type CourtDocket = { access: CourtAccess; cases: CourtCase[] };
 export type CourtWarrant = { id: string; target: string; reason: string; status: string; issued_by: string; at: string };
@@ -21,6 +21,8 @@ export const courtAddWitness = (id: string, name: string) => rp("court_add_witne
 export const courtEvidence = (id: string, text: string) => rp("court_evidence", { _id: id, _text: text });
 export const courtProceed = (id: string, act: string, text: string) => rp("court_proceed", { _id: id, _act: act, _text: text });
 export const courtJudgment = (id: string, verdict: string, fine: number, jail: number, damages: number, text: string) => rp("court_judgment", { _id: id, _verdict: verdict, _fine: fine, _jail: jail, _damages: damages, _text: text });
+export const courtAppealFile = (id: string, reason: string) => rp("court_appeal_file", { _id: id, _reason: reason });
+export const courtAppealDecide = (id: string, overturn: boolean, text: string) => rp("court_appeal_decide", { _id: id, _overturn: overturn, _text: text });
 export const courtWarrants = () => rp<CourtWarrant[]>("court_warrants");
 export const courtWarrantIssue = (name: string, reason: string) => rp("court_warrant_issue", { _name: name, _reason: reason });
 export const courtWarrantServe = (id: string) => rp("court_warrant_serve", { _id: id });

@@ -617,6 +617,7 @@ function RoofBoards({billboards}:{billboards:Billboard[]}){
 function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false,cityId="oasis"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean;cityId?:string}){
  const myCar=useActiveCar();
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
+ const parkedCar=useRef<THREE.Group>(null),parked=useRef<{x:number;y:number;z:number;yaw:number}|null>(null);
  const planRef=useRef<{plan:any;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);const[flying,setFlying]=useState(false);const[swimming,setSwimming]=useState(false);const swimRef=useRef(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK["danfo"]!;
@@ -635,7 +636,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const stand=(x:number,z:number,pad:number)=>cityId==="michael_city"?michaelCanStand(x,z,pad):canStand(x,z,pad);
  playerPos.stand=stand;
  useFrame(({clock},dt)=>{
-  const p=person.current,c=car.current,oc=ownCar.current;if(!p||!c||!oc)return;
+  const p=person.current,c=car.current,oc=ownCar.current,pc=parkedCar.current;if(!p||!c||!oc||!pc)return;
   dt=Math.min(dt,.05);
   const me=pos.current;
   playerPos.city=cityId;
@@ -666,8 +667,9 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   planRef.current=null;c.visible=false;
   // get in / out of your own car
   if(driving!==prevDriving.current){
-   if(driving){me.v=0;}
+   if(driving){me.v=0;const pk=parked.current;if(pk&&Math.hypot(pk.x-me.x,pk.z-me.z)<80){me.x=pk.x;me.z=pk.z;me.y=pk.y;me.yaw=pk.yaw;}parked.current=null;}
    else{
+    parked.current={x:me.x,y:me.y,z:me.z,yaw:me.yaw};
     const rx=-Math.cos(me.yaw)*2.4,rz=Math.sin(me.yaw)*2.4;
     if(stand(me.x+rx,me.z+rz,.5)){me.x+=rx;me.z+=rz;}
     lastIdle.current=[me.x,me.z];
@@ -675,7 +677,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    prevDriving.current=driving;
   }
   if(driving){
-   p.visible=false;oc.visible=true;speedRef.current=0;
+   p.visible=false;oc.visible=true;pc.visible=false;speedRef.current=0;
    const throttle=moveInput.fwd,max=moveInput.run?26:17;
    me.v+=throttle*(throttle*me.v<0?16:7)*dt;
    me.v*=Math.pow(throttle===0?.35:.8,dt);
@@ -690,6 +692,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    return;
   }
   oc.visible=false;p.visible=true;
+  {const pk=parked.current;pc.visible=!!pk;if(pk){pc.position.set(pk.x,pk.y,pk.z);pc.rotation.y=pk.yaw;}}
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
@@ -740,6 +743,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  return <>
   <group ref={car} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
   <group ref={ownCar} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
+  <group ref={parkedCar} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
    <PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} health={Number(player.health??100)} energy={Number(player.energy??100)} animation={flying?"jump":walking?"walk":(emote??(animation||"idle"))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style}),...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.8}/>
   </group>

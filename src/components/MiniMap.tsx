@@ -53,10 +53,10 @@ function michaelTerrainImage(){
 
 export type RideMode="danfo"|"uber"|"indrive"|"suv";
 const MODES:{id:RideMode;label:string;icon:typeof Bus;note:string}[]=[
-  {id:"danfo",label:"Danfo",icon:Bus,note:"Cheapest, makes stops"},
-  {id:"uber",label:"Uber",icon:CarFront,note:"Comfortable"},
-  {id:"indrive",label:"InDrive",icon:CarFront,note:"Quick"},
-  {id:"suv",label:"SUV",icon:CarFront,note:"Premium"},
+  {id:"danfo",label:"Danfo",icon:Bus,note:"₦300 · cheapest"},
+  {id:"uber",label:"Uber",icon:CarFront,note:"₦2,500"},
+  {id:"indrive",label:"InDrive",icon:CarFront,note:"₦2,500 · quick"},
+  {id:"suv",label:"SUV",icon:CarFront,note:"₦10,000 · premium"},
 ];
 const ROAD_COL:Record<string,[string,number]>={arterial:["#f8f3e6",3.4],flyover:["#ffd98a",3.6],street:["#ffffff",2.2],dirt:["#d9c9a3",1.4]};
 

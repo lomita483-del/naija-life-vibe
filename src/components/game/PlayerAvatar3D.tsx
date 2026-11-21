@@ -62,7 +62,7 @@ function PlayerNameplate({name,health,energy}:{name:string;health?:number;energy
  // no depth-occlusion raycast (it was costing a raycast per tag per frame); real players only
  return <Html position={[0,2.3,0]} center distanceFactor={6.5} zIndexRange={[20,0]} style={{pointerEvents:"none"}}>
   <div style={{minWidth:76,maxWidth:112,padding:"3px 6px 4px",borderRadius:999,background:"linear-gradient(180deg,rgba(18,40,33,.88),rgba(8,20,16,.92))",border:"1px solid rgba(255,214,120,.55)",boxShadow:"0 4px 14px rgba(0,0,0,.4)",color:"#fff",fontFamily:"inherit",textAlign:"center",whiteSpace:"nowrap",backdropFilter:"blur(4px)"}}>
-   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:3}}><span style={{width:4,height:4,borderRadius:4,background:hc,boxShadow:"0 0 6px "+hc}}/><span style={{fontSize:9,fontWeight:700,lineHeight:"11px",letterSpacing:.2,overflow:"hidden",textOverflow:"ellipsis",maxWidth:92}}>{name}</span></div>
+   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:3}}><span style={{width:4,height:4,borderRadius:4,background:hc,boxShadow:"0 0 6px "+hc}}/><span style={{fontSize:9,fontWeight:600,lineHeight:"11px",letterSpacing:.2,overflow:"hidden",textOverflow:"ellipsis",maxWidth:92}}>{name}</span></div>
    <div style={{display:"flex",gap:3,marginTop:3}}><div style={{height:2.5,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:hp+"%",background:hc,borderRadius:4}}/></div><div style={{height:3,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:ep+"%",background:"#42b9e8",borderRadius:4}}/></div></div>
   </div>
  </Html>;
