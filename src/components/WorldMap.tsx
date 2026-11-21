@@ -305,7 +305,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </div>
       <div className="pointer-events-auto flex items-center gap-2">
         <div className="rounded-full border border-[#1d3935]/10 bg-white/85 px-4 py-2 text-sm font-black text-[#1e3b35] shadow-xl"><Banknote size={17} className="mr-1 inline text-emerald-700" />{formatNaira(Number(player.balance ?? 0))}</div>
-        <div className="rounded-full border border-[#1d3935]/10 bg-[#0d1515]/90 px-3 py-2 text-sm font-black text-white shadow-xl"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" />{online} online</div>
+        
       </div>
     </div>}
 
