@@ -195,7 +195,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
 
   return <>
     <button type="button" aria-label="Open map" onClick={()=>setOpen(true)}
-      className={"absolute right-3 z-40 overflow-hidden rounded-2xl border-2 border-white bg-[#9fcbe3] shadow-xl "+(embedded?"top-[116px]":"top-[126px]")} style={{width:112,height:112}}>
+      className={"game-minimap absolute right-3 z-40 overflow-hidden rounded-xl border border-white/80 bg-[#9fcbe3] shadow-xl "+(embedded?"top-[116px]":"top-[126px]")} style={{width:84,height:84}}>
       <canvas ref={small} className="block h-full w-full"/>
       <span className="absolute bottom-1 left-1 rounded-full bg-black/55 px-2 py-0.5 text-[9px] font-black text-white">MAP · tap</span>
     </button>
