@@ -114,11 +114,11 @@ const wallRect = (w: Wall, p: [number, number]): Rect => w.axis === "x" ? [w.at,
 
 // ------------------------------------------------------------------ lift, walkable areas, collision
 const WALK0: Rect[] = [[0, 2.5, 22, 14.5], [0, -17, 10, 5]];
-const WALK1: Rect[] = [[1.3, -9, 8.7, 3], [-8.7, -7.9, 1.3, 1.9], [-8.9, 5.25, 1.1, 11.25], [8.9, 5.25, 1.1, 11.25], [-16, 2.5, 6, 14.5], [16, 2.5, 6, 14.5], [0, -17, 10, 5]];
+const WALK1: Rect[] = [[1.3, -9, 8.85, 3.15], [-8.7, -7.9, 1.45, 2.05], [-8.9, 5.25, 1.25, 11.4], [8.9, 5.25, 1.25, 11.4], [-16, 2.5, 6.15, 14.65], [16, 2.5, 6.15, 14.65], [0, -17, 10.15, 5.15]];
 /** The lift shaft is solid on both floors (the player is carried inside it while riding). */
 const COMMON: Rect[] = [[-8.7, -10.9, 1.0, .95]];
 /** Upper-floor slabs. The central gallery slab leaves a hole for the lift shaft. */
-const SLABS: Rect[] = [[1.3, -9, 8.7, 3], [-8.7, -7.9, 1.3, 1.9], [-8.9, 5.25, 1.1, 11.25], [8.9, 5.25, 1.1, 11.25], [-16, 2.5, 6, 14.5], [16, 2.5, 6, 14.5], [0, -17, 10, 5]];
+const SLABS: Rect[] = [[1.3, -9, 8.85, 3.15], [-8.7, -7.9, 1.45, 2.05], [-8.9, 5.25, 1.25, 11.4], [8.9, 5.25, 1.25, 11.4], [-16, 2.5, 6.15, 14.65], [16, 2.5, 6.15, 14.65], [0, -17, 10.15, 5.15]];
 export const LIFT_X = -8.7, LIFT_Z = -10.9, LIFT_CALL_Z = -8.5;
 type LiftPhase = "idle" | "boarding" | "closing" | "moving" | "opening";
 /** Lift state machine: boarding → doors close → ride → doors open. `y` is the car floor height, `door` 0 closed..1 open. */
@@ -183,7 +183,7 @@ export function govCamBlocked(x: number, z: number): boolean {
 }
 export const GOV_BOUNDS: [number, number, number] = [21.8, -21.8, 16.8];
 /** Flat floors only (no slopes), so the avatar never sinks or wobbles. */
-export const govFloorY = (_x: number, _z: number, lv: number) => lv ? U : 0;
+export const govFloorY = (_x: number, _z: number, lv: number) => lv ? U + .01 : 0;
 /** Called every time the player's position changes. */
 export function govTrack(x: number, z: number) { GOV.x = x; GOV.z = z; }
 export function govRoomAt(x: number, z: number, lv: number): string | null {
@@ -491,7 +491,7 @@ export function GovernmentHouseScene({ level, overview, lite, onFloorClick }: { 
     {/* upper floor: solid slabs on the upper level; from the ground floor only their undersides (down-facing planes) are drawn, so the ceiling is there but never blocks the overview camera */}
     {level === 1 ? <>
       {SLABS.map((r, i) => <Slab key={i} r={r} />)}
-      {ROOMS.filter(r => r.lv === 1).map(r => <mesh key={r.id} position={[(r.x0 + r.x1) / 2, U + .02, (r.z0 + r.z1) / 2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[r.x1 - r.x0 - .4, r.z1 - r.z0 - .4]} /><meshStandardMaterial color={r.tint} roughness={.9} /></mesh>)}
+      {ROOMS.filter(r => r.lv === 1).map(r => <mesh key={r.id} position={[(r.x0 + r.x1) / 2, U + .01, (r.z0 + r.z1) / 2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[r.x1 - r.x0 - .4, r.z1 - r.z0 - .4]} /><meshStandardMaterial color={r.tint} roughness={.9} /></mesh>)}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, U + .03, -2.5]} onClick={click}><planeGeometry args={[44, 39]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
       {[-1, 1].map(s => <mesh key={s} position={[s * 7.8, U + .55, 5.25]}><boxGeometry args={[.06, 1.1, 22.5]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh>)}
       {[-1, 1].map(s => <mesh key={"g" + s} position={[s * 1.9, U + .55, -6]}><boxGeometry args={[2.8, 1.1, .06]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh>)}
