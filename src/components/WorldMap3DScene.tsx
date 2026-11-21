@@ -718,12 +718,21 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    const fl=bst.fly&&liftRef.current>2;if(fl!==flying)setFlying(fl);
    p.rotation.order="YXZ";p.rotation.x+=((fl?(sp>0?1.15:.2):sw?(sp>0?1.25:.5):0)-p.rotation.x)*Math.min(1,dt*5);
   }else{
-   // map view: stand where the map put us
-   speedRef.current=0;if(walking)setWalking(false);
-   me.x=idlePos[0];me.z=idlePos[1];me.y=0;
-   p.position.set(me.x,PAVE,me.z);
-   faceAngle(p,anchorOfPoint(end).yaw,dt,6);
-   me.yaw=p.rotation.y;
+   // Overview remains a playable camera: the left joystick moves the character on the ground.
+   const ox=moveInput.turn,oz=moveInput.fwd,mag=Math.min(1,Math.hypot(ox,oz));
+   const speed=(moveInput.run?5.2:2.35)*mag*(playerPos.boost?.speed??1);
+   if(mag>.08){
+    const dx=ox/Math.max(.001,mag)*speed*dt,dz=-oz/Math.max(.001,mag)*speed*dt;
+    const nx=me.x+dx,nz=me.z+dz;
+    if(stand(nx,nz,.5)){me.x=nx;me.z=nz;}
+    me.yaw=Math.atan2(dx,-dz);
+   }
+   speedRef.current=speed;
+   const w=mag>.08;if(w!==walking)setWalking(w);
+   me.y=cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y);
+   p.position.set(me.x,me.y+PAVE,me.z);
+   faceAngle(p,me.yaw,dt,14);
+   lastIdle.current=[me.x,me.z];
   }
   lastIdle.current=[me.x,me.z];
   playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y+liftRef.current:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
