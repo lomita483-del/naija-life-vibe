@@ -59,7 +59,7 @@ const OWN={x:0,z:0,on:false};
 function Mover({x,z,children,own,speedRef,lvl}:{x:number;z:number;children:ReactNode;own?:boolean;speedRef?:{current:number};lvl?:number}){
  const ref=useRef<THREE.Group>(null);const prev=useRef<[number,number]|null>(null);
  useFrame((_,dt)=>{const g=ref.current;if(!g)return;dt=Math.min(dt,.05);const live=!!own&&OWN.on,tx=live?OWN.x:x,tz=live?OWN.z:z,rate=live?30:7;const dx=tx-g.position.x,dz=tz-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,tx,rate,dt);g.position.z=THREE.MathUtils.damp(g.position.z,tz,rate,dt);
-  if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const ty=govFloorY(g.position.x,g.position.z,own?GOV.level:(lvl??0));g.position.y=THREE.MathUtils.damp(g.position.y,ty,10,dt);}if(own)GOV.y=g.position.y;}
+  if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const floorLevel=own?GOV.level:(lvl??0);const ty=govFloorY(g.position.x,g.position.z,floorLevel);g.position.y=ty;}if(own)GOV.y=g.position.y;}
   if(own){if(speedRef){const pv=prev.current;speedRef.current=pv&&dt>0?Math.min(6,Math.hypot(g.position.x-pv[0],g.position.z-pv[1])/dt):0;prev.current=[g.position.x,g.position.z];}if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
   if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
