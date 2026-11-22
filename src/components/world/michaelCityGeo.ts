@@ -439,16 +439,76 @@ function building(l: MichaelLandmark) {
       lowWall(f, 8, "#d8d2c0"); trees(f, 5); break;
     }
     case "hospital": {
-      lot(f, "#c4c8c8"); const w = f.bw, d = f.bd;
-      f.box(0, f.zc - d * .1, w * .5, 17, d * .7, "#eef2f1", 0, "#cfd8d8"); f.win(0, f.zc - d * .1, w * .5, d * .7, 7, 0, false, false);
-      f.box(-w * .36, f.zc + d * .12, w * .3, 11, d * .5, "#e3e9e8", 0, "#c4cfcf"); f.win(-w * .36, f.zc + d * .12, w * .3, d * .5, 4, 0, false, false);
-      f.box(w * .36, f.zc + d * .12, w * .3, 11, d * .5, "#e3e9e8", 0, "#c4cfcf"); f.win(w * .36, f.zc + d * .12, w * .3, d * .5, 4, 0, false, false);
-      f.box(0, f.zc + d * .45, w * .36, 4.4, 3.4, "#e7ecec", 0, "#a9b3b3"); f.win(0, f.zc + d * .45, w * .36, 3.4, 2, 0, true, false);
-      f.box(0, f.zc + d * .45 + 3.2, w * .5, .3, 5, "#d4504a", 3.3);                              // emergency canopy
-      f.box(0, f.zc - d * .1 + d * .35 + .1, 1.3, 4, .2, "#d63a3a", 9); f.box(0, f.zc - d * .1 + d * .35 + .1, 4, 1.3, .2, "#d63a3a", 10.4);
-      f.cyl(0, f.zc - d * .1, 3.4, 3.4, .15, "#e6e8e6", 17, 16); f.box(0, f.zc - d * .1, 2, .06, .5, "#d63a3a", 17.2);
-      f.car(-f.sw * .25, f.sd / 2 - 3.2, Math.PI / 2, "#f4f4ef", "#d63a3a"); f.car(f.sw * .25, f.sd / 2 - 3.2, Math.PI / 2, "#d9dddf");
-      lowWall(f, 8, "#d9dedd"); trees(f, 4); break;
+      // MICHAEL CITY GENERAL HOSPITAL: tower + two wings, porte-cochere, ER annex with ambulance bay, pharmacy annex, gated grounds.
+      lot(f, "#b4b9b9", false);
+      const w = f.bw, d = f.bd, zc = f.zc, zf = zc + d / 2, zb = zc - d / 2, wf = zf - 8;            // wf: front face of the tall wings
+      const WALL = "#f2f4f3", PANEL = "#c8d0d3", GLASS = "#4f86b8", DEEP = "#2f5f8f", RED = "#d63a3a", NAVY = "#14213d", HALF = w / 2, FL = 3.4;
+      const wingW = HALF - 7.5, wcx = 7.5 + wingW / 2, wingD = wf - zb, wingZ = (wf + zb) / 2;
+      // tall wings (4 floors) + central tower (5 floors)
+      for (const sx of [-1, 1]) {
+        f.box(sx * wcx, wingZ, wingW, FL * 4, wingD, WALL, 0, "#aeb7ba");
+        f.box(sx * wcx, wingZ, wingW + .5, .45, wingD + .5, PANEL, FL * 4, PANEL);
+        for (let i = 1; i < 4; i++) f.box(sx * wcx, wf + .07, wingW - .6, 1.7, .12, GLASS, i * FL + .8);               // ribbon glass above the annexes
+        for (let i = 0; i < 4; i++) { f.box(sx * (HALF + .07), wingZ, .12, 1.7, wingD - 1.2, GLASS, i * FL + .8); f.box(sx * wcx, zb - .07, wingW - .6, 1.7, .12, GLASS, i * FL + .8); }
+        for (let i = 0; i < 4; i++) f.box(sx * wcx, wf + .1, wingW + .1, .3, .22, PANEL, i * FL + 3.1);
+      }
+      f.box(0, zc, 15, FL * 5.15, d, WALL, 0, "#aeb7ba");
+      f.box(0, zc, 15.5, .5, d + .5, PANEL, FL * 5.15, PANEL);
+      for (let i = 1; i < 5; i++) { f.box(0, zf + .07, 12.8, 2.2, .12, GLASS, i * FL + .55); f.box(0, zf + .13, 13.4, .3, .1, PANEL, i * FL + 2.95); }
+      for (let k = -3; k <= 3; k++) f.box(k * 1.9, zf + .16, .5, FL * 4.4, .2, k % 2 ? PANEL : "#9fa9ad", FL + .4);   // vertical architectural fins
+      f.box(0, zf + .07, 13, 3.2, .12, DEEP, .3);                                                                      // lobby curtain wall
+      for (const sx of [-1, 1]) { f.box(sx * 7.7, zc, .12, FL * 5.15 - .5, d - 2, GLASS, 2); }
+      // roof: helipad, plant, water tank
+      f.cyl(0, zc - 3, 3.6, 3.6, .18, "#e9ecea", FL * 5.15 + .5, 18); f.box(0, zc - 3, 2.2, .06, .5, RED, FL * 5.15 + .7); f.box(-.9, zc - 3, .5, .06, 2, RED, FL * 5.15 + .72); f.box(.9, zc - 3, .5, .06, 2, RED, FL * 5.15 + .72);
+      f.box(-4.5, zc + 5, 3, 1.6, 2.4, "#9aa3a6", FL * 5.15 + .5); f.box(4.8, zc + 6, 2.2, 1.4, 1.8, "#8e989b", FL * 5.15 + .5); f.cyl(4.6, zc - 6, 1.1, 1.1, 1.6, "#3f6f9c", FL * 5.15 + .5, 10);
+      // entrance: glass doors, steps, porte-cochere canopy on columns
+      f.box(0, zf + .5, 8, .2, 1.8, "#d8d4c8", 0);
+      f.box(0, zf + 5, 12, .5, 9.6, WALL, 4.6, "#c8d0d3");
+      f.box(0, zf + 9.9, 12.4, .45, .3, RED, 4.6);
+      for (const sx of [-1, 1]) for (const zz of [3.2, 8.6]) f.cyl(sx * 5.4, zf + zz, .42, .42, 4.6, "#f4f2ea", 0, 10);
+      // sign panel + cross above the doors
+      f.box(0, zf + .2, 11.4, 2.3, .25, NAVY, 5.4); f.box(0, zf + .35, 10.6, .12, .06, "#8fb4d9", 5.5); f.box(0, zf + .35, 10.6, .12, .06, "#8fb4d9", 7.5);
+      f.cyl(0, zf + .3, 1.35, 1.35, .22, "#ffffff", 8.2, 18); f.box(0, zf + .45, .7, 2, .12, RED, 8.2 + .0 - .35 + .35); f.box(0, zf + .45, 2, .7, .12, RED, 8.2 + .65);
+      // ER annex (right): red canopy over the ambulance bay, EMERGENCY board, three ambulances
+      f.box(HALF - 3.75 - .0, (wf + zf) / 2, 7.5, 4.4, zf - wf, "#e9eeee", 0, "#aab4b6"); f.box(HALF - 3.75, zf + .07, 6.4, 2.4, .12, GLASS, .9);
+      f.box(HALF - 3.75, zf + .3, 6.4, 1.1, .3, RED, 4.5); f.box(HALF - 3.75, zf + .5, 5.6, .5, .1, "#ffffff", 4.8);
+      f.box(HALF - 3.4, zf + 5.4, 9.6, .35, 9, "#e8564f", 3.9); for (const zz of [3.4, 9]) for (const sx of [-1, 1]) f.cyl(HALF - 3.4 + sx * 4.3, zf + zz, .22, .22, 3.9, "#f0f0ea", 0, 8);
+      f.slab(HALF - 3.4, zf + 6, 10, 11, "#6d7174", PAVE + .004);
+      for (let i = 0; i < 3; i++) f.car(HALF - 6.3 + i * 2.9, zf + 7, Math.PI / 2, "#f6f6f2", RED);
+      // pharmacy / outpatient annex (left)
+      f.box(-(HALF - 3.75), (wf + zf) / 2, 7.5, 4.4, zf - wf, "#e9eeee", 0, "#aab4b6"); f.box(-(HALF - 3.75), zf + .07, 6.4, 2.4, .12, GLASS, .9);
+      f.box(-(HALF - 3.75), zf + .3, 6.4, 1.1, .3, "#1f9d57", 4.5); f.box(-(HALF - 3.75), zf + .5, 5, .5, .1, "#ffffff", 4.8); f.box(-(HALF - 3.75) - 2.6, zf + .55, .8, .22, .08, "#ffffff", 4.82); f.box(-(HALF - 3.75) - 2.6, zf + .55, .22, .8, .08, "#ffffff", 4.82);
+      // forecourt: drive loop + fountain
+      const fz = zf + 13;
+      f.slab(0, zf + (f.sd / 2 - zf) / 2 + 1, 8, f.sd / 2 - zf, "#46494c", PAVE + .003);
+      f.slab(0, fz, 13, 13, "#46494c", PAVE + .003);
+      f.cyl(0, fz, 3.7, 3.7, .5, "#f0eee4", PAVE, 20); f.cyl(0, fz, 3.1, 3.1, .56, "#3f8fd0", PAVE, 20); f.cyl(0, fz, .25, .25, 2.2, "#bfe4ff", PAVE, 8); f.cyl(0, fz, 1.2, .3, .9, "#cfe9ff", PAVE + .5, 10);
+      f.cyl(0, fz, 3.1, 3.1, .02, "#79c0ee", PAVE + .57, 20);
+      for (let a = 0; a < 6; a++) f.box(Math.cos(a) * 4.9, fz + Math.sin(a) * 4.9, .15, .06, 1.2, "#f4f4f0", PAVE + .01);
+      f.slab(HALF - 3.4, zf + 15, 5.5, 14, "#46494c", PAVE + .003);                                                      // ambulance access lane
+      for (let k = 0; k < 6; k++) f.box(HALF - 3.4, zf + 10 + k * 2, .15, .05, 1, "#f4d03f", PAVE + .01);
+      // visitor parking (left of the drive) + pedestrian walkway
+      f.slab(-9.8, zf + 11.5, 11, 14, "#8f9496", PAVE + .003);
+      for (let k = 0; k < 6; k++) f.box(-14.2 + k * 1.8, zf + 11.5, .1, .05, 4.6, "#f1efe6", PAVE + .008);
+      f.car(-13.3, zf + 10.5, Math.PI / 2, "#d9dddf"); f.car(-11.5, zf + 12.5, Math.PI / 2, "#274f70"); f.car(-8, zf + 10.5, Math.PI / 2, "#8e3b3b"); f.car(-6.4, zf + 12.8, Math.PI / 2, "#e1e4e4");
+      f.slab(-4.8, zf + 7, 2.4, 9, "#dcc9a8", PAVE + .006);
+      // fence, gate piers, kerb stripes
+      const fy = f.sd / 2 - .5, fcol = "#1b2024";
+      for (const [x0, x1] of [[-16.2, -4.6], [4.6, 11], [14.3, 16.2]] as [number, number][]) { f.box((x0 + x1) / 2, fy, x1 - x0, 1.7, .12, fcol); f.box((x0 + x1) / 2, fy, x1 - x0, .12, .16, fcol, 1.5); }
+      for (const gx of [-4.6, 4.6, 11.6, 13.9, -16.2]) f.box(gx, fy, 1.1, 2.7, 1.1, "#efe6cf", 0, "#cfc7b0");
+      for (const sx of [-1, 1]) f.box(sx * 16.2, (f.sd / 2 + -f.sd / 2) / 2, .12, 1.7, f.sd - 1, fcol);
+      f.box(0, -f.sd / 2 + .5, f.sw - .6, 1.7, .12, fcol);
+      f.box(-9, fy - .1, 7.8, 2.2, .35, NAVY, 0, NAVY); f.box(-9, fy - .1, 7.6, .9, .4, "#ffffff", .7); f.box(-12.3, fy - .1, .9, .22, .44, RED, 1.55); f.box(-12.3, fy - .1, .22, .9, .44, RED, 1.55);
+      for (let k = 0; k < 26; k++) f.box(-15.6 + k * 1.2, f.sd / 2 - .05, .6, .22, .5, k % 2 ? "#1c1c1c" : "#efefef");
+      f.box(7.8, fy - 3, 2.4, 2.4, 2.4, "#e7ecec", 0, "#51565a"); f.box(7.8, fy - 3, 2.6, .25, 2.6, "#4a5560", 2.4); f.box(7.8, fy - 1.8, 1.4, 1.3, .1, GLASS, .9);     // security checkpoint
+      // wayfinding sign, lamps, benches, gardens, palms
+      f.box(-2.6, zf + 5.5, .3, 3.6, .3, "#2a3238"); for (const [i, c] of ["#d63a3a", "#2f6ccf", "#8a3fb0", "#1f9d57", "#2f6ccf"].entries()) f.box(-2.6, zf + 5.62, 2.2, .55, .12, c, 1.2 + i * .62 - .3);
+      for (const [lx, lz] of [[-4.2, zf + 2], [4.2, zf + 2], [-14, zf + 3], [14.5, zf + 3], [-3, zf + 16], [3, zf + 16], [-14, zb + 3], [14, zb + 3]] as [number, number][]) { f.cyl(lx, lz, .08, .1, 4.6, "#2b2f33", 0, 6); f.box(lx, lz, .55, .22, .55, "#fff1b8", 4.6); }
+      for (const lx of [-3.2, 3.2]) f.box(lx, zf + 3.4, 2, .45, .55, "#8a6549", 0);
+      for (const sx of [-1, 1]) { f.box(sx * 7.6, zf + 3.4, 2.6, .5, 1.6, "#3e8a49", 0); f.box(sx * 7.6, zf + 3.4, 2.2, .2, 1.2, ["#e0457b", "#f2b632"][sx > 0 ? 0 : 1]!, .5); }
+      for (const [lx, lz] of [[-13.5, zf + 1.6], [-8, zf + 1], [8.8, zf + 1.4], [15, zf + 1.5], [-14.5, zf + 18], [14.8, zf + 18], [-15, zc], [15.4, zc + 2], [-15.5, zb + 2], [15.5, zb + 2]] as [number, number][]) f.palm(lx, lz, 1.05);
+      for (const [lx, lz] of [[-5.5, zb + 2], [5.5, zb + 2], [0, zb + 1.5]] as [number, number][]) f.tree(lx, lz, .9);
+      break;
     }
     case "apartments": {
       lot(f, "#b9b9b0"); f.slab(0, f.sd / 2 - 3.6, f.sw * .8, 2.4, "#c9c9c0", PAVE + .01);
