@@ -61,6 +61,8 @@ const MC_SLOTS: Record<string, McSlot> = {
   ...COMPOUND_SLOTS,
   // Michael City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 54, cz: -136, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
+  // Hospital: slot grown to the whole parcel (x 43..78.5, z -62..-11.5) so no grass strips are left around it
+  "michael-hospital": { parcel: 22, cx: 60.8, cz: -36.75, w: 35.5, d: 50.5, side: "S" },
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
@@ -272,7 +274,7 @@ const META: Record<string, Meta> = {
   "michael-boutique": M("Boutique", "Commercial District", "boutique", "landmark", "boutique", 6, 22, 12),
   "michael-car-dealership": M("Car Dealership", "Commercial District", "car", "landmark", "dealership", 6, 22, 11),
   "michael-city-roundabout": M("City Roundabout", "Commercial District", "roundabout", "landmark", "roundabout", 20, 30, 36),
-  "michael-hospital": M("Hospital", "Healthcare District", "hospital", "landmark", "hospital", 18, 30, 25),
+  "michael-hospital": M("Hospital", "Healthcare District", "hospital", "landmark", "hospital", 26, 34, 34),
   "michael-pharmacy": M("Pharmacy", "Healthcare District", "pharmacy", "landmark", "pharmacy", 5, 15, 14),
   "michael-police-station": M("Police Station", "Security District", "police", "landmark", "police_station", 9, 15, 26),
   "michael-police": M("Police", "Security District", "police", "landmark", "police_outpost", 5, 14, 14),
@@ -314,6 +316,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
   const lw = slot.side === "N" || slot.side === "S" ? slot.w : slot.d, ld = slot.side === "N" || slot.side === "S" ? slot.d : slot.w;
   let bw: number, bd: number, zc: number;
   if (OPEN_PLOT.has(meta.model)) { bw = lw; bd = ld; zc = 0; }
+  else if (meta.model === "hospital") { bw = lw - 2; bd = ld - 17; zc = -ld / 2 + bd / 2 + 1.5; }   // the hospital fills its plot: building to the back fence, 15 m fenced forecourt in front
   else { bw = Math.max(6, Math.min(meta.pw, lw - 3)); bd = Math.max(6, Math.min(meta.pd, ld - 6)); zc = -ld / 2 + bd / 2 + 1.5; }
   const bx = slot.cx + zc * s, bz = slot.cz + zc * c;
   const swap = slot.side === "E" || slot.side === "W";
