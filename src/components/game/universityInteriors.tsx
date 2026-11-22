@@ -13,6 +13,7 @@ import { UNI_SLUG_PREFIX } from "@/components/world/universityParts";
  * Plan coordinates are room-local: x in [-W/2, W/2], z in [-D/2, D/2]; the street door is the south side (z = +D/2).
  */
 import { COURT_SLUG, courtPlan } from "@/components/game/courtInteriors";
+import { HOSP_SLUG, hospitalPlan } from "@/components/game/hospitalInteriors";
 import { Pl, theatre, WOOD, DARK, LIGHT, GREEN, GOLD, BLUE, RED, GREY, SOFA, WHITE, BOOK, type UniPlan, type UBox, type BoxOpt } from "@/components/game/planKit";
 export type { UniPlan };
 
@@ -254,13 +255,14 @@ const BUILD: Record<string, () => Pl> = {
 };
 
 const cache = new Map<string, UniPlan>();
-export const isUniPartSlug = (slug: string) => slug === COURT_SLUG || (slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)]);
+export const isUniPartSlug = (slug: string) => slug === COURT_SLUG || slug === HOSP_SLUG || (slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)]);
 export function uniStart(plan: UniPlan): [number, number] {
   for (let z = plan.d / 2 - 1.2; z > -plan.d / 2; z -= .5) for (const x of [0, 1, -1, 2, -2, 3, -3, 4, -4]) if (!plan.blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + .6 && Math.abs(z - cz) < hd + .6)) return [x, z];
   return [0, plan.d / 2 - 1.5];
 }
 export function uniPlan(slug: string): UniPlan | null {
   if (slug === COURT_SLUG) return courtPlan();
+  if (slug === HOSP_SLUG) return hospitalPlan();
   const id = slug.slice(UNI_SLUG_PREFIX.length), hit = cache.get(id);
   if (hit) return hit;
   const b = BUILD[id]; if (!b) return null;
