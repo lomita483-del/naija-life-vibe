@@ -132,7 +132,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     return()=>window.clearInterval(timer);
   },[player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,player.health,player.energy,locations]);
   useEffect(()=>{setRegion("All");},[cityId]);
-  const atSelected=!!selected&&(mode==="ground"?nearDoor===String(selected.id):selected.id===player.location_id);
+  const atSelected=!!selected&&nearDoor===String(selected.id);
   const canEnter=atSelected&&isEnterableLocation(selected);
 
   const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);if(mode==="sky")setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
@@ -170,10 +170,10 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   // which building door (if any) is within reach
   const doors=useMemo(()=>cityLocations.map(l=>({id:String(l.id),p:locationPoint(l) as [number,number]})),[cityLocations]);
   useEffect(()=>{
-    if(mode!=="ground"||moving||driving){setNearDoor(null);return;}
+    if(moving||driving){setNearDoor(null);return;}
     const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,5.5);setNearDoor(d?d.id:null);},300);
     return()=>window.clearInterval(t);
-  },[mode,moving,driving,doors]);
+  },[moving,driving,doors]);
   // Persist the real on-foot arrival as soon as the player walks up to a building.
   // This is independent of ride booking, so the phone, map and multiplayer presence share the same current place.
   const lastPhysicalLocation=useRef<string|null>(null);
