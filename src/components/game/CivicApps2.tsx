@@ -2,6 +2,7 @@ import { useState } from "react";
 import { naira, useRp } from "@/lib/civic";
 import { Btn, Card, H, Inp, PlayerPick, Tabs } from "@/components/game/CivicUi";
 import { StatusStrip } from "@/components/game/CivicApps";
+import { GovAdminPanel } from "@/components/game/GovAdminPanel";
 
 const ago = (d: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)); return m < 60 ? m + "m ago" : Math.round(m / 60) + "h ago"; };
 const left = (d: string) => { const s = Math.max(0, Math.round((new Date(d).getTime() - Date.now()) / 1000)); return Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s"; };
@@ -14,13 +15,14 @@ export function GovernmentApp({ startTab = "gov" }: { startTab?: string }) {
   const mine: string[] = g.my_offices ?? [];
   const isPres = mine.includes("president") || g.is_admin;
   const anyOffice = mine.length > 0 || g.is_admin;
-  return <div className="pb-8"><Tabs value={tab} onChange={setTab} tabs={[["gov", "Government"], ["news", "Announcements"], ...(anyOffice ? [["power", "My powers"] as [string, string]] : [])]} />
+  return <div className="pb-8"><Tabs value={tab} onChange={setTab} tabs={[["gov", "Government"], ["house", "Government House"], ["news", "Announcements"], ...(anyOffice ? [["power", "My powers"] as [string, string]] : [])]} />
     <div className="space-y-3 px-3">
       {tab === "gov" && <>
         <Card className="bg-gradient-to-br from-emerald-800 to-slate-900 text-white"><div className="text-[10px] font-bold uppercase tracking-widest text-white/60">State treasury</div><div className="text-2xl font-black">{naira(g.treasury)}</div>
           <div className="mt-1 text-[10px] text-white/70">Fines ×{g.fine_multiplier}% · Bail ×{g.bail_multiplier}% · Tax {g.tax_rate}%{g.free_health ? " · FREE HEALTH" : ""}{g.free_school ? " · FREE SCHOOL" : ""}</div></Card>
         {(g.offices ?? []).map((o: any) => <Card key={o.code}><div className="flex justify-between"><b className="text-sm">{o.title}</b><span className="text-[10px] font-bold text-black/40">{o.elected ? "Elected" : "Appointed"} · {naira(o.salary)}</span></div>
           {(o.holders ?? []).length === 0 ? <p className="text-[11px] text-black/40">Vacant{o.elected ? " — election pending" : ""}</p> : (o.holders as any[]).map((h: any) => <p key={h.id} className="text-xs">👤 <b>{h.name}</b> {h.party && <span className="rounded bg-black/10 px-1 text-[10px] font-black">{h.party}</span>}</p>)}</Card>)}</>}
+      {tab === "house" && <div className="-mx-3"><GovAdminPanel /></div>}
       {tab === "news" && <>{(g.announcements ?? []).length === 0 && <Card className="text-xs text-black/50">No announcements yet.</Card>}
         {(g.announcements ?? []).map((a: any) => <Card key={a.id}><b className="text-sm">📢 {a.title}</b><p className="text-xs">{a.body}</p><p className="mt-1 text-[10px] text-black/40">{a.author_title ?? "Government"} · {ago(a.created_at)}</p></Card>)}</>}
       {tab === "power" && <Powers g={g} isPres={isPres} mine={mine} act={act} busy={busy} />}
