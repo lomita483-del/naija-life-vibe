@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HospitalPanel } from "@/components/game/HospitalPanel";
 import { naira, useRp } from "@/lib/civic";
 import { Bar, Btn, Card, H, Inp, PlayerPick, Stars, Tabs } from "@/components/game/CivicUi";
 
@@ -94,12 +95,13 @@ export function HealthApp() {
   const { data: s, act: actS } = useRp<any>("rp_status", undefined, 6000);
   const { data: menu, act } = useRp<any>("hospital_menu");
   const { data: here } = useRp<any[]>("rp_players_here", undefined, 8000);
-  const [tab, setTab] = useState("me");
+  const [tab, setTab] = useState("mch");
   const isDoc = s?.role?.role === "medical" && s?.role?.rank >= 1;
   const run = async (f: string, a: any, ok: string) => { await act(f, a, ok); await actS("rp_status"); };
   if (!s || !menu) return <p className="p-6 text-center text-xs text-black/50">Loading…</p>;
-  return <div className="pb-8"><Tabs value={tab} onChange={setTab} tabs={[["me", "Hospital"], ["pharm", "Pharmacy"], ...(isDoc ? [["doc", "Doctor desk"] as [string, string]] : [])]} />
+  return <div className="pb-8"><Tabs value={tab} onChange={setTab} tabs={[["mch", "City Health"], ["me", "Hospital"], ["pharm", "Pharmacy"], ...(isDoc ? [["doc", "Doctor desk"] as [string, string]] : [])]} />
     <div className="space-y-3 px-3"><StatusStrip s={s} />
+      {tab === "mch" && <HospitalPanel embedded />}
       {tab === "me" && <>
         {menu.free && <Card className="bg-emerald-50 text-xs font-bold text-emerald-700">🎉 Free healthcare is active — all hospital services are free!</Card>}
         <p className="px-1 text-[10px] text-black/45">You must be at Michael Hospital to be treated.</p>

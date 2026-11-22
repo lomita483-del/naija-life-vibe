@@ -274,7 +274,7 @@ const META: Record<string, Meta> = {
   "michael-boutique": M("Boutique", "Commercial District", "boutique", "landmark", "boutique", 6, 22, 12),
   "michael-car-dealership": M("Car Dealership", "Commercial District", "car", "landmark", "dealership", 6, 22, 11),
   "michael-city-roundabout": M("City Roundabout", "Commercial District", "roundabout", "landmark", "roundabout", 20, 30, 36),
-  "michael-hospital": M("Hospital", "Healthcare District", "hospital", "landmark", "hospital", 26, 34, 34),
+  "michael-hospital": M("Hospital", "Healthcare District", "hospital", "landmark", "hospital", 23.6, 34, 34),
   "michael-pharmacy": M("Pharmacy", "Healthcare District", "pharmacy", "landmark", "pharmacy", 5, 15, 14),
   "michael-police-station": M("Police Station", "Security District", "police", "landmark", "police_station", 9, 15, 26),
   "michael-police": M("Police", "Security District", "police", "landmark", "police_outpost", 5, 14, 14),
