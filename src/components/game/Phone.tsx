@@ -1,4 +1,5 @@
 import { cityOfLocation } from "@/lib/city";
+import { useHereLabel } from "@/lib/herePlace";
 import { EconomyApp } from "@/components/game/EconomyApp";
 import { CHARACTERS, characterUrl, getPreferredCharacter, setPreferredCharacter } from "@/lib/characters";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -81,6 +82,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const home=()=>setApp(null);
   const refreshPlayer=()=>{void getMyPlayer().then(p=>{if(p)onPlayerUpdate(p);});};
   const here=locations.find(l=>String(l.id)===String(player.location_id));
+  const hereLabel=useHereLabel(here?.name??"");
 
   return <div className="fixed inset-0 z-[160] grid place-items-center bg-black/80 p-3" onClick={onClose}>
     <div onClick={e=>e.stopPropagation()} className="relative flex h-[min(780px,92vh)] w-[min(380px,100%)] flex-col overflow-hidden rounded-[3rem] border-[10px] border-[#1b1b1f] bg-black shadow-[0_0_0_2px_#3a3a40,0_30px_80px_rgba(0,0,0,.7)]">
@@ -100,7 +102,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
         <span className="mt-1 text-[84px] font-extralight leading-none tracking-tight">{time}</span>
         <div className="mt-10 w-full space-y-2 text-left">
           <div className="rounded-2xl bg-white/25 p-3"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Banknote size={12}/>NAIRABANK · now</div><div className="mt-1 text-sm font-semibold">Balance {formatNaira(balance)}</div></div>
-          {here&&<div className="rounded-2xl bg-white/25 p-3"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><MapPin size={12}/>MAPS · now</div><div className="mt-1 text-sm font-semibold">You are at {here.name}</div></div>}
+          {here&&<div className="rounded-2xl bg-white/25 p-3"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><MapPin size={12}/>MAPS · now</div><div className="mt-1 text-sm font-semibold">You are at {hereLabel}</div></div>}
           {nearby.length>0&&<div className="rounded-2xl bg-white/25 p-3"><div className="flex items-center gap-2 text-[10px] font-bold text-white/70"><Users size={12}/>CONTACTS · now</div><div className="mt-1 text-sm font-semibold">{nearby.length} {nearby.length===1?"person is":"people are"} around you</div></div>}
         </div>
         <span className="mt-auto pb-5 text-xs font-semibold text-white/80">Tap to unlock</span>

@@ -1,4 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { CityEditorPanel } from "@/components/game/CityEditorPanel";
+import { cityOfLocation } from "@/lib/city";
+import { useHereLabel } from "@/lib/herePlace";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -58,6 +61,7 @@ function Game(){
  useEffect(()=>{const open=()=>setPhoneOpen(true);window.addEventListener("lagos-open-phone",open);return()=>window.removeEventListener("lagos-open-phone",open);},[]);
  const[locations,setLocations]=useState<Location[]>([]);
  const[locationName,setLocationName]=useState("Lagos Hustle");
+ const hereLabel=useHereLabel(locationName);
  const[focusId,setFocusId]=useState<string|null>(null);
  const[gameClock,setGameClock]=useState(new Date());
  const[moneyFx,setMoneyFx]=useState<{text:string;positive:boolean}|null>(null);
@@ -251,9 +255,10 @@ function Game(){
 
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>
+  <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
   {!mapOpen&&!homeSceneOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<LocationSheet locationName={locationName} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<LocationSheet locationName={hereLabel} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}
   {!homeSceneOpen&&<BottomNav tab={tab==="world"?"":tab} onHome={()=>void rideHome()} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>}
 

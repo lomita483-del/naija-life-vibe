@@ -20,6 +20,7 @@ import { isLiteGraphics } from "@/lib/graphics";
 import { MiniMap } from "@/components/MiniMap";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { nearestDoor } from "@/components/world/worldData";
+import { publishHere, placeLabel } from "@/lib/herePlace";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -171,9 +172,11 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const doors=useMemo(()=>cityLocations.map(l=>({id:String(l.id),p:locationPoint(l) as [number,number]})),[cityLocations]);
   useEffect(()=>{
     if(moving||driving){setNearDoor(null);return;}
-    const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,5.5);setNearDoor(d?d.id:null);},300);
+    const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,5.5);setNearDoor(d?d.id:null);
+      let bn:string|null=null,bd=1e9;for(const dr of doors){const dd=Math.hypot(dr.p[0]-playerPos.x,dr.p[1]-playerPos.z);if(dd<bd){bd=dd;bn=dr.id;}}
+      const nm=bn?locations.find(x=>String(x.id)===bn)?.name??null:null;publishHere(placeLabel(nm,bd));},300);
     return()=>window.clearInterval(t);
-  },[moving,driving,doors]);
+  },[moving,driving,doors,locations]);
   // Persist the real on-foot arrival as soon as the player walks up to a building.
   // This is independent of ride booking, so the phone, map and multiplayer presence share the same current place.
   const lastPhysicalLocation=useRef<string|null>(null);

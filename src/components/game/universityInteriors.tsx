@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEditor, setBuilding, loadFurn, selectFurn } from "@/lib/cityEditor";
 import * as THREE from "three";
 import { Html } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -300,6 +301,11 @@ export function UniInteriorRoom({ plan, title, overview, onFloorClick }: { plan:
   useFrame(({ clock }) => { if (Math.floor(clock.elapsedTime) % 30 === 0) { const h = Math.floor(lagosHour()); setHour(p => Math.floor(p) === h ? p : lagosHour()); } });
   const night = hour < 6 || hour >= 19;
   const near = useNearCamera(plan.labels.length + plan.spots.length > 70, 26), zonesNow = useCourtZones();
+  const ed = useEditor();
+  useEffect(() => { setBuilding(title); void loadFurn(title); return () => setBuilding(null); }, [title]);
+  const ovs = ed.furn[title];
+  const boxes = useMemo(() => !ovs ? plan.boxes : plan.boxes.map((b, i) => { const o = ovs["b" + i]; if (!o) return b; const q = Math.round(o.rot) % 2 !== 0; return { ...b, x: o.x, z: o.z, ...(q ? { w: b.d, d: b.w } : {}) }; }), [plan.boxes, ovs]);
+  const pick = (i: number) => (e: ThreeEvent<MouseEvent>) => { if (!ed.admin || !ed.furnMode) return; e.stopPropagation(); const b = boxes[i]!, o = ovs?.["b" + i]; selectFurn({ building: title, idx: i, x: b.x, z: b.z, rot: o?.rot ?? 0, w: b.w, d: b.d }); };
   const { w, d } = plan, floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z), wh = overview ? 1.5 : 6;
   const wallMat = <meshStandardMaterial color={plan.wall} roughness={.8} />;
   return <>
@@ -311,7 +317,7 @@ export function UniInteriorRoom({ plan, title, overview, onFloorClick }: { plan:
     <mesh position={[0, .4, -d / 2 + .02]}><boxGeometry args={[w, .8, .06]} /><meshStandardMaterial color={plan.accent} /></mesh>
     {!overview && Array.from({ length: Math.max(2, Math.floor(w / 9)) }, (_, i) => { const n = Math.max(2, Math.floor(w / 9)); return <mesh key={"w" + i} position={[-w / 2 + (i + .5) * w / n, 3.6, -d / 2 + .02]}><boxGeometry args={[Math.min(5, w / n - 2), 1.6, .05]} /><meshStandardMaterial color={night ? "#1b2a44" : "#9fd0e0"} emissive={night ? "#22365e" : "#9fd0e0"} emissiveIntensity={night ? .25 : .35} /></mesh>; })}
     {plan.walls.map((x, i) => <Bx key={"wl" + i} b={x} h={overview ? 1 : x.h} />)}
-    {plan.boxes.length > 80 ? <InstBoxes boxes={plan.boxes} night={night} /> : plan.boxes.map((x, i) => <Bx key={"b" + i} b={x} />)}
+    {ed.furnMode ? boxes.map((x, i) => <group key={"e" + i} onClick={pick(i)}><Bx b={x} />{ed.sel?.idx === i && <mesh position={[x.x, (x.y ?? 0) + x.h + .05, x.z]}><boxGeometry args={[x.w + .2, .1, x.d + .2]} /><meshBasicMaterial color="#fbbf24" /></mesh>}</group>) : boxes.length > 80 ? <InstBoxes boxes={boxes} night={night} /> : boxes.map((x, i) => <Bx key={"b" + i} b={x} />)}
     {(plan.locks ?? []).filter(l => !zonesNow.has(l.zone) && l.zone !== "public").map((l, i) => <mesh key={"lk" + i} position={[l.x, 1.5, l.z]}><boxGeometry args={[Math.max(.1, l.hx * 2), 3, Math.max(.1, l.hz * 2)]} /><meshStandardMaterial color="#cc3333" transparent opacity={.28} depthWrite={false} /></mesh>)}
     {!overview && <mesh position={[0, 6.1, 0]}><boxGeometry args={[w, .2, d]} /><meshStandardMaterial color="#eef0e8" /></mesh>}
     {!overview && Array.from({ length: Math.floor(w / 10) * Math.floor(d / 9) }, (_, i) => { const nx = Math.floor(w / 10), x = -w / 2 + (i % nx + .5) * w / nx, z = -d / 2 + (Math.floor(i / nx) + .5) * d / Math.floor(d / 9); return <mesh key={"l" + i} position={[x, 5.95, z]}><boxGeometry args={[3, .1, 1.2]} /><meshStandardMaterial color="#fff6d8" emissive="#f3d27a" emissiveIntensity={night ? 1.8 : 1.1} /></mesh>; })}

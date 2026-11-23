@@ -72,6 +72,8 @@ const slide=(from:[number,number],to:[number,number]):[number,number]=>{
 /** Waypoints the player is currently walking along (tap-to-walk). Cleared by the joystick. */
 let HOME_PATH:[number,number][]=[];
 /** Direction the player is steering (set by the joystick/keys), so the avatar faces where it is going. */
+/** Furniture is modelled at real size but the avatar is scaled down; shrink loose furniture to match so a chair/desk/bed is not taller than the person. Walls, doors, rugs stay full size. */
+const FURN_K=(it:{category?:string;shape?:string})=>/wall|door|rug|floor/i.test((it.category||"")+" "+(it.shape||""))?1:.68;
 const HOME_FACE={yaw:0,t:0};
 /** While set, the avatar uses a piece of furniture: it snaps onto it (seat, bed, shower, toilet) with the right height, facing and pitch instead of standing beside it. */
 const HOME_POSE={on:false,x:0,y:0,z:0,yaw:0,pitch:0};
@@ -206,7 +208,7 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
   <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
-  {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
+  {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
   <RoomCamera mode={cameraMode} position={position} facing={facing}/>
  </>;
@@ -411,7 +413,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
     let pose:{x:number;z:number;y:number;yaw:number;pitch:number}|null=null;
     if(pl){const fx=Math.sin(pl.rot),fz=Math.cos(pl.rot);
      if(["sit","tv","games","read","wc"].includes(a.key)&&seatItem)pose={x:pl.x-fx*.05,z:pl.z-fz*.05,y:0,yaw:pl.rot,pitch:0};
-     else if(a.key==="sleep"&&bedItem)pose={x:pl.x,z:pl.z,y:.62,yaw:pl.rot,pitch:-Math.PI/2};
+     else if(a.key==="sleep"&&bedItem)pose={x:pl.x,z:pl.z,y:.42,yaw:pl.rot,pitch:-Math.PI/2};
      else if(a.key==="sit"&&bedItem)pose={x:pl.x+fx*.5,z:pl.z+fz*.5,y:0,yaw:pl.rot,pitch:0};
      else if(a.key==="bath")pose={x:pl.x,z:pl.z,y:0,yaw:pl.rot,pitch:0};
      else if(["eat","mirror","tv","read"].includes(a.key))pose={x:pl.x+fx*.95,z:pl.z+fz*.95,y:0,yaw:pl.rot+Math.PI,pitch:0};}

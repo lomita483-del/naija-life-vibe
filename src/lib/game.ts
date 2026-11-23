@@ -1,4 +1,5 @@
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
+import { loadAdmin } from "@/lib/cityEditor";
 import { layoutLocations } from "@/components/world/worldData";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 import { installGuestGuard, isGuest, guestPlayer } from "@/lib/guest";
@@ -61,7 +62,9 @@ export async function getMyPlayer(): Promise<Player | null> {
 }
 
 export async function getLocations(): Promise<Location[]> {
-  const { data, error } = await (supabase.from("locations" as any).select("*").eq("enabled", true).order("sort_order") as any);
+  const admin = await loadAdmin();
+  const q = supabase.from("locations" as any).select("*");
+  const { data, error } = await ((admin ? q.or("enabled.eq.true,city_id.eq.oasis") : q.eq("enabled", true)).order("sort_order") as any);
   if (error) throw error;
   const rows = (data ?? []) as Location[];
   layoutLocations(rows); // gives every location its own city block before anything asks where its door is
