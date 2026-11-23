@@ -99,7 +99,7 @@ export function HealthApp() {
   const isDoc = s?.role?.role === "medical" && s?.role?.rank >= 1;
   const run = async (f: string, a: any, ok: string) => { await act(f, a, ok); await actS("rp_status"); };
   if (!s || !menu) return <p className="p-6 text-center text-xs text-black/50">Loading…</p>;
-  return <div className="pb-8"><Tabs value={tab} onChange={setTab} tabs={[["mch", "City Health"], ["me", "Hospital"], ["pharm", "Pharmacy"], ...(isDoc ? [["doc", "Doctor desk"] as [string, string]] : [])]} />
+  return <div className="pb-8"><Tabs value={tab} onChange={setTab} tabs={[["mch", "City Health"], ["pharm", "Pharmacy"]]} />
     <div className="space-y-3 px-3"><StatusStrip s={s} />
       {tab === "mch" && <HospitalPanel embedded />}
       {tab === "me" && <>
