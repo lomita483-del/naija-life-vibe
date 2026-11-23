@@ -36,6 +36,14 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
  const[walking,setWalking]=useState(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  useFrame((_,dt)=>{
   const g=ref.current;if(!g)return;
+  if(HOME_POSE.on){
+   g.rotation.order="YXZ";g.position.x=THREE.MathUtils.damp(g.position.x,HOME_POSE.x,9,dt);g.position.z=THREE.MathUtils.damp(g.position.z,HOME_POSE.z,9,dt);g.position.y=THREE.MathUtils.damp(g.position.y,HOME_POSE.y,9,dt);
+   const dy=((HOME_POSE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dy*(1-Math.exp(-10*dt));g.rotation.x=THREE.MathUtils.damp(g.rotation.x,HOME_POSE.pitch,9,dt);
+   speedRef.current=0;if(moving.current){moving.current=false;setWalking(false);}
+   if(Math.hypot(position[0]-HOME_POSE.x,position[1]-HOME_POSE.z)>.7)HOME_POSE.on=false;
+   return;
+  }
+  if(Math.abs(g.position.y)>.001||Math.abs(g.rotation.x)>.001){g.position.y=THREE.MathUtils.damp(g.position.y,0,10,dt);g.rotation.x=THREE.MathUtils.damp(g.rotation.x,0,10,dt);}
   const dx=position[0]-g.position.x,dz=position[1]-g.position.z;
   g.position.x=THREE.MathUtils.damp(g.position.x,position[0],7,dt);
   g.position.z=THREE.MathUtils.damp(g.position.z,position[1],7,dt);
@@ -65,6 +73,8 @@ const slide=(from:[number,number],to:[number,number]):[number,number]=>{
 let HOME_PATH:[number,number][]=[];
 /** Direction the player is steering (set by the joystick/keys), so the avatar faces where it is going. */
 const HOME_FACE={yaw:0,t:0};
+/** While set, the avatar uses a piece of furniture: it snaps onto it (seat, bed, shower, toilet) with the right height, facing and pitch instead of standing beside it. */
+const HOME_POSE={on:false,x:0,y:0,z:0,yaw:0,pitch:0};
 const findPath=(from:[number,number],to:[number,number]):[number,number][]=>{
  const N=getHomeSize(),h=N/2-.4,S=.25,W=Math.ceil((2*h)/S)+1;
  const cell=(v:number)=>Math.max(0,Math.min(W-1,Math.round((v+h)/S))),pos=(i:number)=>-h+i*S;
@@ -396,10 +406,22 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    const near=!arranging&&!action?extras.map(e=>{const pl=placements[e.pid];return pl&&!e.pid.startsWith("cart:")&&actionsFor(e.item).length?{e,d:Math.hypot(pl.x-position[0],pl.z-position[1])}:null;}).filter((x):x is {e:{pid:string;item:Furn};d:number}=>!!x&&x.d<1.9).sort((a,b)=>a.d-b.d)[0]:null;
    const cur=interactId?extras.find(e=>e.pid===interactId):null;
    const run=(a:HomeAction)=>{
-    const pl=cur?placements[cur.pid]:undefined;if(pl&&a.kind!=="work")walkTo(position,[pl.x+(pl.x>0?-1:1)*.8,pl.z+.9]);
-    if(a.kind==="server"&&a.action){onAction(a.action,a.label,a.duration);if(a.emote)playEmote(a.emote);}
+    const pl=cur?placements[cur.pid]:undefined;
+    const idn=((cur?.item as any)?.id||"")+" "+((cur?.item as any)?.name||"");const seatItem=/sofa|couch|armchair|chair|stool|toilet|bench/i.test(idn)&&!/bed/i.test(idn),bedItem=/bed/i.test(idn)&&!/bedside/i.test(idn);
+    let pose:{x:number;z:number;y:number;yaw:number;pitch:number}|null=null;
+    if(pl){const fx=Math.sin(pl.rot),fz=Math.cos(pl.rot);
+     if(["sit","tv","games","read","wc"].includes(a.key)&&seatItem)pose={x:pl.x-fx*.05,z:pl.z-fz*.05,y:0,yaw:pl.rot,pitch:0};
+     else if(a.key==="sleep"&&bedItem)pose={x:pl.x,z:pl.z,y:.62,yaw:pl.rot,pitch:-Math.PI/2};
+     else if(a.key==="sit"&&bedItem)pose={x:pl.x+fx*.5,z:pl.z+fz*.5,y:0,yaw:pl.rot,pitch:0};
+     else if(a.key==="bath")pose={x:pl.x,z:pl.z,y:0,yaw:pl.rot,pitch:0};
+     else if(["eat","mirror","tv","read"].includes(a.key))pose={x:pl.x+fx*.95,z:pl.z+fz*.95,y:0,yaw:pl.rot+Math.PI,pitch:0};}
+    const seated=!!pose&&pose.pitch===0&&pose.y===0&&(seatItem||bedItem)&&["sit","tv","games","read","wc"].includes(a.key);
+    const em=a.emote??(seated?"UAL_Sitting_Idle_Loop":undefined);
+    if(pose&&pl){HOME_PATH=[];Object.assign(HOME_POSE,pose,{on:true});setPosition([pose.x,pose.z]);const px=pl.x,pz=pl.z,rot=pl.rot;window.setTimeout(()=>{if(HOME_POSE.on){HOME_POSE.on=false;const o:[number,number]=[px+Math.sin(rot)*1.5,pz+Math.cos(rot)*1.5];setPosition(clampHome(o[0],o[1]));}},Math.max(2,a.duration)*1000);}
+    else if(pl&&a.kind!=="work")walkTo(position,[pl.x+(pl.x>0?-1:1)*.8,pl.z+.9]);
+    if(a.kind==="server"&&a.action){onAction(a.action,a.label,a.duration);if(em)playEmote(em);}
     else if(a.kind==="work"){onOpenNeeds();}
-    else{if(a.emote)playEmote(a.emote);setLocalAct({label:a.label,until:Date.now()+a.duration*1000,duration:a.duration});window.setTimeout(()=>{stopEmote();setLocalAct(x=>x&&x.until<=Date.now()+50?null:x);},a.duration*1000);}
+    else{if(em)playEmote(em);setLocalAct({label:a.label,until:Date.now()+a.duration*1000,duration:a.duration});window.setTimeout(()=>{stopEmote();setLocalAct(x=>x&&x.until<=Date.now()+50?null:x);},a.duration*1000);}
     setInteractId(null);
    };
    return <>

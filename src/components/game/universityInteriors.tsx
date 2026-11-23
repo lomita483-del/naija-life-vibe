@@ -14,7 +14,7 @@ import { UNI_SLUG_PREFIX } from "@/components/world/universityParts";
  */
 import { COURT_SLUG, courtPlan } from "@/components/game/courtInteriors";
 import { HOSP_SLUG, hospitalPlan } from "@/components/game/hospitalInteriors";
-import { Pl, theatre, WOOD, DARK, LIGHT, GREEN, GOLD, BLUE, RED, GREY, SOFA, WHITE, BOOK, type UniPlan, type UBox, type BoxOpt } from "@/components/game/planKit";
+import { Pl, addDeskNpcs, theatre, WOOD, DARK, LIGHT, GREEN, GOLD, BLUE, RED, GREY, SOFA, WHITE, BOOK, type UniPlan, type UBox, type BoxOpt } from "@/components/game/planKit";
 export type { UniPlan };
 
 
@@ -261,13 +261,13 @@ export function uniStart(plan: UniPlan): [number, number] {
   return [0, plan.d / 2 - 1.5];
 }
 export function uniPlan(slug: string): UniPlan | null {
-  if (slug === COURT_SLUG) return courtPlan();
-  if (slug === HOSP_SLUG) return hospitalPlan();
+  if (slug === COURT_SLUG) return addDeskNpcs(courtPlan());
+  if (slug === HOSP_SLUG) return addDeskNpcs(hospitalPlan());
   const id = slug.slice(UNI_SLUG_PREFIX.length), hit = cache.get(id);
   if (hit) return hit;
   const b = BUILD[id]; if (!b) return null;
   const p = b(); const out: UniPlan = { w: p.w, d: p.d, floor: p.floor, wall: p.wall, accent: p.accent, boxes: p.boxes, walls: p.walls, blocks: p.blocks, spots: p.spots, staff: p.staff, labels: p.labels, floors: p.floors, locks: p.locks };
-  cache.set(id, out); return out;
+  cache.set(id, addDeskNpcs(out)); return out;
 }
 
 const Bx = ({ b, h }: { b: UBox; h?: number }) => <mesh position={[b.x, (b.y ?? 0) + (h ?? b.h) / 2, b.z]} castShadow receiveShadow><boxGeometry args={[b.w, h ?? b.h, b.d]} /><meshStandardMaterial color={b.c} roughness={.72} {...(b.glow ? { emissive: b.glow, emissiveIntensity: .8 } : {})} {...(b.o ? { transparent: true, opacity: b.o } : {})} /></mesh>;

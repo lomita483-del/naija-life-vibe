@@ -62,3 +62,33 @@ export class Pl {
 export function theatre(p: Pl, zFront: number, rows: number, pitch: number, halfW: number, aisle = 1.4, cx = 0) {
   for (let r = 0; r < rows; r++) { const z = zFront + r * pitch, w = halfW - aisle / 2 - .6; for (const s of [-1, 1]) p.bench(cx + s * (aisle / 2 + .3 + w / 2), z, w, r % 2 ? "#8a6a48" : "#7d5b3c"); p.deco(cx, z, aisle, .6, .04, "#6a4a3a", 0); }
 }
+
+const SHIRTS = ["#2f5d86", "#46657a", "#6b4c32", "#2d7a5a", "#7a3b4a", "#3a4a6a"];
+const FIRST = ["Ada", "Bayo", "Chidi", "Dayo", "Ebere", "Femi", "Gozie", "Halima", "Ife", "Jide", "Kemi", "Lola", "Musa", "Ngozi", "Obi", "Peju", "Remi", "Sade", "Tayo", "Uche"];
+/** Puts an NPC behind the counter/desk of every interaction spot that has no staff member next to it (once per plan). */
+export function addDeskNpcs(plan: UniPlan): UniPlan {
+  if ((plan as UniPlan & { _desk?: boolean })._desk) return plan; (plan as UniPlan & { _desk?: boolean })._desk = true;
+  let n = 0;
+  for (const sp of plan.spots) {
+    if (plan.staff.some(s => Math.hypot(s.x - sp.x, s.z - sp.z) < 2.6)) continue;
+    let best: UBox | null = null, bd = 3;
+    for (const b of plan.boxes) {
+      if (b.h < .5 || b.h > 2.2 || (b.y ?? 0) > .5) continue;
+      const dx = Math.max(Math.abs(sp.x - b.x) - b.w / 2, 0), dz = Math.max(Math.abs(sp.z - b.z) - b.d / 2, 0), d = Math.hypot(dx, dz);
+      if (d < bd) { bd = d; best = b; }
+    }
+    let x = sp.x, z = sp.z - 1.4, ok = false;
+    if (best) {
+      const vx = best.x - sp.x, vz = best.z - sp.z, alongX = Math.abs(vx) > Math.abs(vz);
+      x = alongX ? best.x + Math.sign(vx || 1) * (best.w / 2 + .6) : best.x; z = alongX ? best.z : best.z + Math.sign(vz || -1) * (best.d / 2 + .6);
+      ok = !plan.walls.some(w => Math.abs(x - w.x) < w.w / 2 + .3 && Math.abs(z - w.z) < w.d / 2 + .3);
+    }
+    if (!ok) for (const [ox, oz] of [[0, -1.4], [0, 1.4], [1.4, 0], [-1.4, 0], [1.4, -1.4], [-1.4, -1.4]] as [number, number][]) {
+      const cx = sp.x + ox, cz = sp.z + oz;
+      if (!plan.blocks.some(([bx, bz, hw, hd]) => Math.abs(cx - bx) < hw + .35 && Math.abs(cz - bz) < hd + .35) && Math.abs(cx) < plan.w / 2 - .6 && Math.abs(cz) < plan.d / 2 - .6) { x = cx; z = cz; ok = true; break; }
+    }
+    if (!ok) continue;
+    plan.staff.push({ name: sp.label.replace(/^(The )/, "") + " " + (n % 2 ? "Attendant" : "Clerk") + " " + FIRST[n % FIRST.length], x, z, gender: n % 3 === 1 ? "male" : "female", shirt: SHIRTS[n % SHIRTS.length]! }); n++;
+  }
+  return plan;
+}
