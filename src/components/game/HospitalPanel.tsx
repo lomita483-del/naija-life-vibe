@@ -175,6 +175,7 @@ function Jobs({ run, busy }: { run: Run; busy: boolean }) {
   if (!j) return <p className="py-6 text-center text-xs text-white/60">Loading…</p>;
   return <>
     {j.mine && j.mine.status === "active" && <div className={card + " space-y-1 text-xs"}><div className="text-sm font-black">You work here</div><div>{POS[j.mine.position]} · employee {j.mine.emp_no} · {j.mine.attendance} shifts{j.mine.owed > 0 ? " · owed " + naira(j.mine.owed) : ""}</div></div>}
+    {j.mine && j.mine.status === "active" && <button disabled={busy} className={ghost} onClick={async () => { await run(H.hospResign); load(); }}>Resign from the hospital</button>}
     {j.application && <div className={card + " text-xs"}>Application pending: {POS[j.application.position]}</div>}
     {j.positions.map((p: any) => <div key={p.code} className={card + " space-y-1"}><Row><b className="text-sm">{p.title}</b><span className="text-amber-200">{naira(p.salary)} / shift</span></Row>
       <div className="text-[11px] text-white/60">{p.dept} · {p.shift} · {p.filled} on staff</div><div className="text-[11px] text-white/80">{p.req}</div>
@@ -201,11 +202,12 @@ function Desk({ run, busy }: { run: Run; busy: boolean }) {
   useEffect(() => { const go = () => { void H.hospQueueList().then(setQueue).catch(() => {}); void H.hospApptStaff().then(setAp).catch(() => {}); }; go(); const t = window.setInterval(go, 5000); return () => window.clearInterval(t); }, []);
   return <div className={card + " space-y-2"}><div className="text-sm font-black">Reception desk</div>
     <div className="flex gap-2"><input className={box} placeholder="Patient number or username" value={q} onChange={e => setQ(e.target.value)} /><button disabled={busy} className={btn} onClick={async () => { try { setP(await H.hospDeskLookup(q)); } catch (e) { toast.error((e as Error).message); } }}>Find</button></div>
+    <div className="flex gap-2"><button disabled={busy || !q} className={ghost} onClick={() => void run(() => H.hospRegisterUser(q, "", "", ""))}>Register this username as a patient</button></div>
     {p && <div className="rounded-xl bg-white/5 p-2 text-xs"><b>{p.name}</b> · {p.patient_no} · {p.here ? "at hospital" : "away"} · owes {naira(p.owed)}{p.queue ? " · queue " + p.queue.dept + " #" + p.queue.ticket : ""}{p.admitted ? " · admitted" : ""}
       {p.invoices.map((i: any, k: number) => <div key={k} className="text-white/60">{i.kind} {naira(i.amount)} {i.status}</div>)}</div>}
     <div className="text-xs"><b>Registered patients waiting ({queue.length})</b>{queue.map(x => <div key={x.id} className="text-white/70">#{x.ticket} {x.name} · {x.patient_no} · {x.dept} · {x.waiting_min}m</div>)}</div>
     <div className="text-xs"><b>Appointments</b>{ap.length === 0 && <div className="text-white/60">None soon.</div>}{ap.map(a => <div key={a.id} className="text-white/70">{dt(a.slot)} · {a.name} · {a.dept}</div>)}</div>
-    <p className="text-[10px] text-white/50">To register someone present at reception, ask them to use the registration desk; you can also register a patient from their username when they are inside the hospital.</p>
+    <p className="text-[10px] text-white/50">The person must be inside the hospital to be registered by username.</p>
   </div>;
 }
 

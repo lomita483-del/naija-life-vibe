@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { rp } from "@/lib/civic";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -479,6 +480,21 @@ function LiftCar() {
   </>;
 }
 
+/** Name plates over the Executive Council chamber chairs: the live Governor, Deputy Governor and Commissioners take the seats in order (server roster, refreshed every 30 s). */
+function CabinetPlates() {
+  const [seats, setSeats] = useState<{ title: string; name: string }[]>([]);
+  useEffect(() => { let alive = true; const go = () => void rp<{ title: string; name: string }[]>("gov_cabinet_seats").then(r => { if (alive) setSeats(Array.isArray(r) ? r : []); }).catch(() => {}); go(); const t = window.setInterval(go, 30000); return () => { alive = false; window.clearInterval(t); }; }, []);
+  const r = ROOMS.find(x => x.kind === "council"); if (!r) return null;
+  const side = r.x0 < 0 ? -1 : 1, zc = (r.z0 + r.z1) / 2, len = 7.5, cnt = 5, out: ReactNode[] = [];
+  for (let i = 0; i < cnt; i++) for (const row of [0, 1]) {
+    const idx = i * 2 + row, who = seats[idx], dx = 6.8 - len / 2 + .8 + i * ((len - 1.6) / (cnt - 1));
+    out.push(<Html key={idx} position={[side * (10 + dx), U + 1.55, zc + (row ? 1.7 : -1.7)]} center distanceFactor={9} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+      <div style={{ background: who ? "rgba(12,32,22,.86)" : "rgba(30,30,30,.55)", color: who ? "#f6e7b4" : "#9aa", border: "1px solid rgba(214,183,110,.6)", borderRadius: 6, padding: "1px 6px", font: "700 9px system-ui", whiteSpace: "nowrap", textAlign: "center" }}>
+        {who ? <>{who.name}<div style={{ fontWeight: 500, fontSize: 7, opacity: .8 }}>{who.title}</div></> : "Vacant seat"}</div></Html>);
+  }
+  return <>{out}</>;
+}
+
 export function GovernmentHouseScene({ level, overview, lite, onFloorClick }: { level: Lv; overview: boolean; lite: boolean; onFloorClick: (x: number, z: number) => void }) {
   const skin = skinFor("government");
   const click = (e: { point: { x: number; z: number }; stopPropagation?: () => void }) => onFloorClick(e.point.x, e.point.z);
@@ -497,6 +513,7 @@ export function GovernmentHouseScene({ level, overview, lite, onFloorClick }: { 
       {[-1, 1].map(s => <mesh key={"g" + s} position={[s * 1.9, U + .55, -6]}><boxGeometry args={[2.8, 1.1, .06]} /><meshStandardMaterial color="#9cc8e0" transparent opacity={.4} /></mesh>)}
     </> : SLABS.map((r, i) => <mesh key={i} position={[r[0], U - .3, r[1]]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[r[2] * 2, r[3] * 2]} /><meshStandardMaterial color={TONE.slab} roughness={.6} /></mesh>)}
     <LiftCar />
+    {level === 1 && !lite && <CabinetPlates />}
     {/* walls: the upper floor's walls exist only while you are upstairs */}
     {WALLS.filter(w => w.lv === 0 || level === 1).map((w, i) => <WallMesh key={i} w={w} lv={w.lv} />)}
     {/* doors, signboards */}

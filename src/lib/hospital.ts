@@ -48,3 +48,5 @@ export const hospStaffList = () => rp<any[]>("hosp_staff_list");
 export const hospStaffSet = (p: string, position: string) => rp<any>("hosp_staff_set", { _pid: p, _position: position });
 export const hospDismiss = (p: string) => rp<any>("hosp_dismiss", { _pid: p });
 export const hospClockIn = () => rp<any>("hosp_clock_in");
+export const hospResign = () => rp<any>("hosp_resign");
+export const hospRegisterUser = (u: string, blood: string, allergies: string, contact: string) => rp<any>("hosp_register_user", { _username: u, _blood: blood || null, _allergies: allergies, _contact: contact });
