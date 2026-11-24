@@ -34,6 +34,8 @@ import { UniversityExtras } from "@/components/world/UniversityExtras";
 import { CourtExtras } from "@/components/world/CourtExtras";
 import { StadiumExtras } from "@/components/world/StadiumExtras";
 import { GovProjectsExtras } from "@/components/world/GovProjectsExtras";
+import { Snow, ChristmasDecor as MichaelChristmas } from "@/components/world/ChristmasLayer";
+import { snowSky } from "@/lib/dayNight";
 import { signalFor, michaelDeckAt, michaelCanStand, michaelTerrain, michaelSurfaceY, michaelGroundY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
@@ -143,14 +145,6 @@ function RoofBoard({item,x,z,y}:{item:Billboard;x:number;z:number;y:number}){
 // ---------------------------------------------------------------------------
 const worldMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,side:THREE.DoubleSide});
 
-function ChristmasSnow({focus,lite=false}:{focus:RefObject<THREE.Vector3>;lite?:boolean}){
- const points=useRef<THREE.Points>(null),count=lite?420:1100;
- const geometry=useMemo(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(count*3);for(let i=0;i<count;i++){p[i*3]=(Math.random()-.5)*190;p[i*3+1]=Math.random()*78+3;p[i*3+2]=(Math.random()-.5)*190;}g.setAttribute("position",new THREE.BufferAttribute(p,3));return g;},[count]);
- const material=useMemo(()=>new THREE.PointsMaterial({color:"#f4fbff",size:lite ? 0.23 : 0.31,transparent:true,opacity:.86,depthWrite:false}),[lite]);
- useFrame((_,dt)=>{const obj=points.current;if(!obj)return;const p=obj.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<count;i++){let y=p.getY(i)-dt*(lite?5.2:7.2);let x=p.getX(i)+Math.sin(i*1.73+performance.now()*.00035)*dt*.75;let z=p.getZ(i)+Math.cos(i*1.31+performance.now()*.0003)*dt*.55;if(y<.5){y=75+Math.random()*8;x=(Math.random()-.5)*190;z=(Math.random()-.5)*190;}p.setXYZ(i,x,y,z);}p.needsUpdate=true;obj.position.set(focus.current.x,0,focus.current.z);});
- useEffect(()=>()=>{geometry.dispose();material.dispose();},[geometry,material]);
- return <points ref={points} geometry={geometry} material={material} frustumCulled={false}/>;
-}
 function ChristmasTree({position}:{position:[number,number,number]}){
  return <group position={position} scale={1.15}>
   <mesh position={[0,.42,0]}><cylinderGeometry args={[.12,.18,.8,7]}/><meshStandardMaterial color="#68452d"/></mesh>
@@ -848,16 +842,19 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
  // real Nigeria time (WAT): refresh the sky every 20 seconds
- const[sky,setSky]=useState<Sky>(()=>skyNow());
+ const[sky0,setSky]=useState<Sky>(()=>skyNow());
+ const[xmas,setXmas]=useState(()=>{try{return loadSettings().christmas!==false;}catch{return true;}});
+ useEffect(()=>{const f=()=>{try{setXmas(loadSettings().christmas!==false);}catch{/* default */}};window.addEventListener("phone-settings-changed",f);return()=>window.removeEventListener("phone-settings-changed",f);},[]);
+ const sky=useMemo(()=>xmas?snowSky(sky0):sky0,[xmas,sky0]);
  useEffect(()=>{const t=window.setInterval(()=>setSky(skyNow()),20000);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  return <>
-  <color attach="background" args={[sky.horizon]}/><fog attach="fog" args={[sky.horizon,230,640]}/><SkyDome sky={sky} lite={lite}/>
+  <color attach="background" args={[sky.horizon]}/><fog attach="fog" args={[sky.horizon,xmas?60:230,xmas?360:640]}/><SkyDome sky={sky} lite={lite}/>
   <ambientLight intensity={sky.ambient}/><hemisphereLight args={[sky.hemiSky,sky.hemiGround,sky.hemi]}/>
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
-   <ChristmasSnow focus={focus} lite={lite}/><ChristmasDecor locations={cityLocations} cityId={cityId}/>
+  {xmas&&<Snow lite={lite}/>}{xmas&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
   <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
   {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>

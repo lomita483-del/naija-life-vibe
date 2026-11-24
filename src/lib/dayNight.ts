@@ -51,3 +51,10 @@ export function skyAt(hour: number): Sky {
   };
 }
 export const skyNow = () => skyAt(lagosHour());
+
+/** Cold, overcast "snowy day" version of any sky (Christmas weather). */
+export function snowSky(s: Sky): Sky {
+  const k = 0.7, day = mix("#cfd8e2", "#aab6c4", 0.3), night = "#2b3547";
+  const base = mix(day, night, s.night), z = mix("#b9c6d4", "#1c2538", s.night);
+  return { ...s, bg: mix(s.bg, base, k), fog: mix(s.fog, base, k), horizon: mix(s.horizon, base, k), zenith: mix(s.zenith, z, k), hemiSky: mix(s.hemiSky, "#dbe6f2", .5), hemiGround: mix(s.hemiGround, "#e8eef4", .7), sun: s.sun * 0.55, ambient: s.ambient + .12 };
+}
