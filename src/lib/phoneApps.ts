@@ -49,8 +49,8 @@ export type StoreItem = { item_id: string; item_name: string; description: strin
 export const storeCatalog = () => rpc<StoreItem[]>("lagos_catalog");
 
 // ---- Settings (kept on this device)
-export type PhoneSettings = { graphics: "auto" | "lite" | "high"; joystick: "small" | "medium" | "large"; interiorView: "third" | "overview"; clock24: boolean; reduceMotion: boolean; cameraDistance: number };
-export const DEFAULT_SETTINGS: PhoneSettings = { graphics: "auto", joystick: "medium", interiorView: "third", clock24: true, reduceMotion: false, cameraDistance: 0.8 };
+export type PhoneSettings = { graphics: "auto" | "lite" | "high"; joystick: "small" | "medium" | "large"; interiorView: "third" | "overview"; clock24: boolean; reduceMotion: boolean; cameraDistance: number; view: "third" | "first" };
+export const DEFAULT_SETTINGS: PhoneSettings = { graphics: "auto", joystick: "medium", interiorView: "third", clock24: true, reduceMotion: false, cameraDistance: 0.8, view: "third" };
 export function loadSettings(): PhoneSettings {
   try { return { ...DEFAULT_SETTINGS, ...(JSON.parse(window.localStorage.getItem("phoneSettings") || "{}")) }; } catch { return DEFAULT_SETTINGS; }
 }

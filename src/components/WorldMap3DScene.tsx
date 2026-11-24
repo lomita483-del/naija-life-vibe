@@ -696,7 +696,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    lastIdle.current=[me.x,me.z];
    return;
   }
-  oc.visible=false;p.visible=true;
+  oc.visible=false;p.visible=!playerPos.fp;
   {const pk=parked.current;pc.visible=!!pk;if(pk){pc.position.set(pk.x,pk.y,pk.z);pc.rotation.y=pk.yaw;}}
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
@@ -760,7 +760,7 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
  const st=useRef({yaw:0,prev:"sky" as "ground"|"sky",snap:true});
  const last=useRef<{x:number;z:number}|null>(null);
  // drag to look around the character, pinch / wheel to zoom (ground view only; the map view has OrbitControls)
- useEffect(()=>{const sync=()=>{try{camPref.dist=loadSettings().cameraDistance;}catch{/* default */}};sync();window.addEventListener("phone-settings-changed",sync);return()=>window.removeEventListener("phone-settings-changed",sync);},[]);
+ useEffect(()=>{const sync=()=>{try{const ls=loadSettings();camPref.dist=ls.cameraDistance;camPref.first=ls.view==="first";}catch{/* default */}};sync();window.addEventListener("phone-settings-changed",sync);return()=>window.removeEventListener("phone-settings-changed",sync);},[]);
  useEffect(()=>{if(mode!=="ground")return;resetOrbit();return attachOrbitDrag(gl.domElement,camOrbit);},[mode,gl]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
@@ -770,6 +770,8 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
    const car=playerPos.inCar,z=camOrbit.zoom*camPref.dist;let back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z;const lookH=car?1.1:1.55;
    const eagle=!car&&playerPos.boost.fly&&playerPos.eagle>0;if(eagle){/* free look: drag up/down tilts between top-down and horizon, drag sideways spins, pinch/wheel zooms */const el=Math.max(.08,Math.min(1.45,1.0-camOrbit.pitch*1.25)),dist=playerPos.eagle*1.1*camOrbit.zoom;h=dist*Math.sin(el);back=dist*Math.cos(el);}
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
+   const fp=camPref.first&&!car&&!eagle;playerPos.fp=fp;
+   if(fp){const ay2=r.yaw+camOrbit.yaw;playerPos.camYaw=ay2;const y0=playerPos.y??0,pit=Math.max(-1.1,Math.min(1.1,-camOrbit.pitch*.8));camera.position.set(playerPos.x+Math.sin(ay2)*.12,y0+1.62,playerPos.z+Math.cos(ay2)*.12);camera.lookAt(playerPos.x+Math.sin(ay2)*Math.cos(pit)*5,y0+1.62+Math.sin(pit)*5,playerPos.z+Math.cos(ay2)*Math.cos(pit)*5);if(Math.abs(cam.fov-72)>.1){cam.fov+=(72-cam.fov)*.2;cam.updateProjectionMatrix();}if(c)c.target.set(playerPos.x,0,playerPos.z);r.prev="ground";return;}
    if(car){const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;r.yaw+=diff*(1-Math.exp(-4*dt));
     // when you let go and drive forward the camera swings back behind the car
     if(!camOrbit.dragging&&Math.abs(moveInput.fwd)>.1)camOrbit.yaw*=Math.exp(-1.8*dt);}
