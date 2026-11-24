@@ -110,7 +110,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const controlsRef=useRef<ControlsRef>(null);
   const scenePresenceRef=useRef<any>(null);
 
-  useEffect(()=>{void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{setBillboards(boards);setLocations(rows);onLocations?.(rows);const initial = rows.find((l)=>l.id===player.location_id) ?? rows[0] ?? null; setSelected(initial); if(initial){ const p = locationPoint(initial); setCameraTarget(p); setTravelTarget(p); } }).catch(()=>{ setLocations([]); setSelected(null); });},[player.location_id]);
+  useEffect(()=>{let alive=true;void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{if(!alive)return;setBillboards(boards);setLocations(rows);onLocations?.(rows);const activeCity=cityOfLocation(rows.find(l=>String(l.id)===String(player.location_id))??null);const initial=rows.find(l=>String(l.id)===String(player.location_id))??rows.find(l=>String(l.city_id??"oasis")===activeCity)??null;if(initial){setSelected(initial);const p=locationPoint(initial);setCameraTarget(p);setTravelTarget(p);}else{setSelected(null);} }).catch(()=>{if(alive){setLocations([]);setSelected(null);}});return()=>{alive=false;};},[player.location_id]);
   useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t);},[]);
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   useEffect(()=>{onNearby?.(nearby);},[nearby]);
