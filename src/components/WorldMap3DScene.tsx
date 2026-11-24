@@ -146,7 +146,7 @@ const worldMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,m
 function ChristmasSnow({focus,lite=false}:{focus:RefObject<THREE.Vector3>;lite?:boolean}){
  const points=useRef<THREE.Points>(null),count=lite?420:1100;
  const geometry=useMemo(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(count*3);for(let i=0;i<count;i++){p[i*3]=(Math.random()-.5)*190;p[i*3+1]=Math.random()*78+3;p[i*3+2]=(Math.random()-.5)*190;}g.setAttribute("position",new THREE.BufferAttribute(p,3));return g;},[count]);
- const material=useMemo(()=>new THREE.PointsMaterial({color:"#f4fbff",size:lite?.23:.31,transparent:true,opacity:.86,depthWrite:false}),[lite]);
+ const material=useMemo(()=>new THREE.PointsMaterial({color:"#f4fbff",size:lite ? 0.23 : 0.31,transparent:true,opacity:.86,depthWrite:false}),[lite]);
  useFrame((_,dt)=>{const obj=points.current;if(!obj)return;const p=obj.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<count;i++){let y=p.getY(i)-dt*(lite?5.2:7.2);let x=p.getX(i)+Math.sin(i*1.73+performance.now()*.00035)*dt*.75;let z=p.getZ(i)+Math.cos(i*1.31+performance.now()*.0003)*dt*.55;if(y<.5){y=75+Math.random()*8;x=(Math.random()-.5)*190;z=(Math.random()-.5)*190;}p.setXYZ(i,x,y,z);}p.needsUpdate=true;obj.position.set(focus.current.x,0,focus.current.z);});
  useEffect(()=>()=>{geometry.dispose();material.dispose();},[geometry,material]);
  return <points ref={points} geometry={geometry} material={material} frustumCulled={false}/>;
