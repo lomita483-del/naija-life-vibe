@@ -159,6 +159,13 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     return()=>{window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);moveInput.fwd=0;moveInput.turn=0;moveInput.run=false;};
   },[mode,interiorOpen]);
   useEffect(()=>{moveInput.run=running;},[running]);
+  // after a rotation / preview resize the canvas can keep its old size (half the screen blank): re-measure a few times
+  useEffect(()=>{
+    let t: number[]=[];
+    const kick=()=>{t.forEach(window.clearTimeout);t=[80,350,900].map(ms=>window.setTimeout(()=>window.dispatchEvent(new Event("resize")),ms));};
+    window.addEventListener("orientationchange",kick);window.visualViewport?.addEventListener("resize",kick);kick();
+    return()=>{window.removeEventListener("orientationchange",kick);window.visualViewport?.removeEventListener("resize",kick);t.forEach(window.clearTimeout);};
+  },[]);
   // house front doors in Michael City (estate + residential): show an Enter button when standing at one
   useEffect(()=>{
     if(mode!=="ground"||interiorOpen){setDoorNear(null);return;}
@@ -309,7 +316,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const bottomPad=embedded?"pb-[calc(5.5rem+env(safe-area-inset-bottom))]":"pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
   return <div className={"landscape-game-shell fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
-    <Canvas camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
+    <Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
       <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"oasis"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>

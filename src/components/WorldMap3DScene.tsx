@@ -34,7 +34,7 @@ import { UniversityExtras } from "@/components/world/UniversityExtras";
 import { CourtExtras } from "@/components/world/CourtExtras";
 import { StadiumExtras } from "@/components/world/StadiumExtras";
 import { GovProjectsExtras } from "@/components/world/GovProjectsExtras";
-import { signalFor, michaelDeckAt, michaelCanStand, michaelTerrain, michaelSurfaceY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
+import { signalFor, michaelDeckAt, michaelCanStand, michaelTerrain, michaelSurfaceY, michaelGroundY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
 
 export { locationPoint, tripSeconds };
 export type ControlsRef = ComponentRef<typeof OrbitControls>;
@@ -60,6 +60,8 @@ type CarFile="NormalCar1"|"NormalCar2"|"SUV"|"SportsCar"|"SportsCar2"|"Taxi";
 const CAR_MODELS:CarFile[]=["NormalCar1","NormalCar2","SUV","SportsCar","SportsCar2"];
 const BODY_MATERIALS=new Set(["Yellow","Blue","LightBlue","Orange","White"]);
 const carMaterialCache=new Map<string,Record<string,THREE.Material>>();
+import { editorCanStand } from "@/lib/editGeo";
+const ZERO_Y=()=>0;
 function carMaterials(color:string){
  let set=carMaterialCache.get(color);
  if(!set){
@@ -714,7 +716,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=me2.sp;
    const w=me2.sp>.25;if(w!==walking)setWalking(w);
-   const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z);
+   const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z)&&!editorCanStand(me.x,me.z);
    swimRef.current=sw;if(sw!==swimming)setSwimming(sw);
    const baseY=sw?WATER_Y-.8+Math.sin(clock.elapsedTime*2.2)*.06:(cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y));
    me.y+=(baseY-me.y)*Math.min(1,dt*(sw?6:14));
@@ -833,7 +835,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <StaticWorld lite={lite} cityId={cityId}/>
   <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
   {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
-  <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelSurfaceY:()=>0} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>
+  <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>

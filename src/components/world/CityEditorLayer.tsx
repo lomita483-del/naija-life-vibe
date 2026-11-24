@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, type ReactNode } from "react";
 import * as THREE from "three";
 import { Html } from "@react-three/drei";
 import { loadEdits, useEditor, edState, curvePts, landOutline } from "@/lib/cityEditor";
+import { bridgeSamples, landY, rebuildSurfaces, SKIRT, type Sample } from "@/lib/editGeo";
 import { useGLTF } from "@react-three/drei";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { pieceById } from "@/lib/bridgeCatalog";
@@ -11,6 +12,7 @@ import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: string; surfaceY: (x: number, z: number) => number; renderCar: (color: string) => ReactNode }) {
   const ed = useEditor();
   useEffect(() => { void loadEdits(cityId); const t = window.setInterval(() => void loadEdits(cityId), 45000); return () => window.clearInterval(t); }, [cityId]);
+  useEffect(() => { rebuildSurfaces(ed.edits, surfaceY); return () => rebuildSurfaces([], surfaceY); }, [ed.edits, surfaceY]);
   return <group>
     {ed.edits.map(e => {
       const d = e.data ?? {};
@@ -58,34 +60,67 @@ function Site({ d, y }: { d: any; y: number }) {
 }
 export { edState };
 
+const LABEL_STYLE = { whiteSpace: "nowrap", background: "rgba(14,50,34,.9)", color: "#f2d98a", font: "900 12px system-ui", padding: "2px 8px", borderRadius: 6 } as const;
+function noiseTex(base: string, kind: string) {
+  const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!; g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  const col = new THREE.Color(base);
+  for (let i = 0; i < 900; i++) { const k = .85 + Math.random() * .3, r = kind === "grass" ? 1 + Math.random() * 1.6 : 1 + Math.random() * 2.2; g.fillStyle = "#" + col.clone().multiplyScalar(k).getHexString() + "cc"; g.fillRect(Math.random() * 128, Math.random() * 128, kind === "grass" ? 1 : r, r); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+export const LAND_KINDS: Record<string, { label: string; color: string; kind: string }> = { grass: { label: "Grass", color: "#6f9f4a", kind: "grass" }, sand: { label: "Sand", color: "#d8c28a", kind: "sand" }, soil: { label: "Soil", color: "#8a6a4a", kind: "soil" }, concrete: { label: "Concrete", color: "#a9a9a4", kind: "concrete" }, park: { label: "Park", color: "#4f8f45", kind: "grass" } };
+
 function Land({ d, surfaceY }: { d: any; surfaceY: (x: number, z: number) => number }) {
   const o = useMemo(() => landOutline(d), [d]);
-  const { geo, y, cx, cz } = useMemo(() => {
-    if (o.length < 3) return { geo: null, y: 0, cx: 0, cz: 0 };
-    const cx = o.reduce((a, p) => a + p[0], 0) / o.length, cz = o.reduce((a, p) => a + p[1], 0) / o.length;
-    const y = Number.isFinite(Number(d.y)) ? Number(d.y) : Math.max(.15, ...o.map(p => surfaceY(p[0], p[1]))) + .06;
-    const sh = new THREE.Shape(o.map(p => new THREE.Vector2(p[0], -p[1])));
-    return { geo: new THREE.ShapeGeometry(sh), y, cx, cz };
-  }, [o, d.y, surfaceY]);
-  if (!geo) return null;
+  const spec = LAND_KINDS[String(d.surface || "grass")] ?? LAND_KINDS.grass!;
+  const tex = useMemo(() => { const t = noiseTex(spec.color, spec.kind); t.repeat.set(1 / 5, 1 / 5); return t; }, [spec.color, spec.kind]);
+  const { top, skirt, y, cx, cz } = useMemo(() => {
+    if (o.length < 3) return { top: null, skirt: null, y: 0, cx: 0, cz: 0 };
+    const cx = o.reduce((a, p) => a + p[0], 0) / o.length, cz = o.reduce((a, p) => a + p[1], 0) / o.length, y = landY(d, o, surfaceY);
+    const top = new THREE.ShapeGeometry(new THREE.Shape(o.map(p => new THREE.Vector2(p[0], -p[1]))));
+    top.rotateX(-Math.PI / 2); // x stays, shape y (-z) becomes z
+    const uv = top.getAttribute("uv"), pos = top.getAttribute("position"); for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), pos.getZ(i));
+    // sloping embankment so the land blends into the ground instead of floating as a slab
+    let area = 0; for (let i = 0; i < o.length; i++) { const a = o[i]!, b = o[(i + 1) % o.length]!; area += a[0] * b[1] - b[0] * a[1]; }
+    const sg = area > 0 ? 1 : -1, P: number[] = [], I: number[] = [];
+    for (let i = 0; i < o.length; i++) {
+      const a = o[i]!, b = o[(i + 1) % o.length]!, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = sg * dz / l * SKIRT, nz = -sg * dx / l * SKIRT;
+      const ga = Math.min(y, surfaceY(a[0] + nx, a[1] + nz)) - .05, gb = Math.min(y, surfaceY(b[0] + nx, b[1] + nz)) - .05, k = P.length / 3;
+      P.push(a[0], y, a[1], b[0], y, b[1], a[0] + nx, ga, a[1] + nz, b[0] + nx, gb, b[1] + nz); I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+    const skirt = new THREE.BufferGeometry(); skirt.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); skirt.setIndex(I); skirt.computeVertexNormals();
+    return { top, skirt, y, cx, cz };
+  }, [o, d, surfaceY]);
+  if (!top) return null;
   return <group>
-    <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} receiveShadow><meshStandardMaterial color={String(d.color || "#7fae5a")} roughness={1} side={THREE.DoubleSide} /></mesh>
-    {d.name && <Html position={[cx, y + 3, cz]} center distanceFactor={40} style={{ pointerEvents: "none" }}><div style={{ whiteSpace: "nowrap", background: "rgba(14,50,34,.9)", color: "#f2d98a", font: "900 12px system-ui", padding: "2px 8px", borderRadius: 6 }}>📍 {String(d.name)}</div></Html>}
+    <mesh geometry={top} position={[0, y, 0]} receiveShadow><meshStandardMaterial map={tex} roughness={1} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} /></mesh>
+    {skirt && <mesh geometry={skirt} receiveShadow><meshStandardMaterial color={spec.kind === "concrete" ? "#8d8d88" : "#7a5f43"} roughness={1} side={THREE.DoubleSide} /></mesh>}
+    {d.name && <Html position={[cx, y + 3, cz]} center distanceFactor={40} style={{ pointerEvents: "none" }}><div style={LABEL_STYLE}>📍 {String(d.name)}</div></Html>}
   </group>;
 }
 
+/** Sweep a box (lateral lat0..lat1, height y0..y1 relative to the centre line) along the sampled path. */
+function sweepBox(S: Sample[], lat0: number, lat1: number, y0: number, y1: number) {
+  const P: number[] = [], I: number[] = [], prof: [number, number][] = [[lat0, y1], [lat1, y1], [lat1, y0], [lat0, y0]];
+  S.forEach(s => { const nx = -s.tz, nz = s.tx; prof.forEach(([l, h]) => P.push(s.x + nx * l, s.y + h, s.z + nz * l)); });
+  for (let i = 1; i < S.length; i++) for (let f = 0; f < 4; f++) { const a = (i - 1) * 4 + f, b = (i - 1) * 4 + (f + 1) % 4, c = i * 4 + f, e = i * 4 + (f + 1) % 4; I.push(a, c, b, b, c, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+
 function Bridge({ d, surfaceY }: { d: any; surfaceY: (x: number, z: number) => number }) {
-  const P: [number, number][] = d.pts ?? [];
-  if (P.length < 2) return null;
-  const a = P[0]!, b = P[P.length - 1]!, w = Number(d.w) || 8, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), deckY = Math.max(surfaceY(a[0], a[1]), surfaceY(b[0], b[1]), .5) + (Number(d.h) || 1.2);
-  const piers = Math.max(0, Math.floor(len / 12) - 1);
-  return <group position={[(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2]} rotation={[0, yaw, 0]}>
-    <mesh position={[0, deckY, 0]} castShadow receiveShadow><boxGeometry args={[w, .5, len]} /><meshStandardMaterial color="#3a3d42" roughness={.9} /></mesh>
-    {[-1, 1].map(s => <mesh key={s} position={[s * (w / 2 - .15), deckY + .55, 0]}><boxGeometry args={[.25, 1, len]} /><meshStandardMaterial color="#c9c9c4" /></mesh>)}
-    <mesh position={[0, deckY + .27, 0]}><boxGeometry args={[.15, .02, len]} /><meshBasicMaterial color="#f2d94a" /></mesh>
-    {Array.from({ length: piers }, (_, i) => { const t = -len / 2 + (i + 1) * len / (piers + 1), top = deckY - .25, bot = -2; return <mesh key={i} position={[0, (top + bot) / 2, t]} castShadow><boxGeometry args={[w * .5, top - bot, 1.4]} /><meshStandardMaterial color="#9a9a94" /></mesh>; })}
-    {d.name && <Html position={[0, deckY + 3, 0]} center distanceFactor={40} style={{ pointerEvents: "none" }}><div style={{ whiteSpace: "nowrap", background: "rgba(14,50,34,.9)", color: "#f2d98a", font: "900 12px system-ui", padding: "2px 8px", borderRadius: 6 }}>🌉 {String(d.name)}</div></Html>}
+  const S = useMemo(() => bridgeSamples(d, surfaceY), [d, surfaceY]);
+  const w = Number(d.w) || 8, g = useMemo(() => S.length < 2 ? null : ({
+    deck: sweepBox(S, -w / 2, w / 2, -.5, 0), railL: sweepBox(S, -w / 2, -w / 2 + .3, 0, 1), railR: sweepBox(S, w / 2 - .3, w / 2, 0, 1), line: sweepBox(S, -.07, .07, 0, .02),
+  }), [S, w]);
+  if (!g) return null;
+  const piers = S.filter((_, i) => i % 6 === 3 && i > 3 && i < S.length - 3).map(s => ({ s, base: surfaceY(s.x, s.z) - 2 })).filter(p => p.s.y - .5 - p.base > 1.2);
+  const mid = S[Math.floor(S.length / 2)]!;
+  return <group>
+    <mesh geometry={g.deck} castShadow receiveShadow><meshStandardMaterial color="#3a3d42" roughness={.9} side={THREE.DoubleSide} /></mesh>
+    <mesh geometry={g.railL} castShadow><meshStandardMaterial color="#c9c9c4" side={THREE.DoubleSide} /></mesh>
+    <mesh geometry={g.railR} castShadow><meshStandardMaterial color="#c9c9c4" side={THREE.DoubleSide} /></mesh>
+    <mesh geometry={g.line}><meshBasicMaterial color="#f2d94a" /></mesh>
+    {piers.map((p, i) => <mesh key={i} position={[p.s.x, (p.s.y - .5 + p.base) / 2, p.s.z]} rotation={[0, Math.atan2(p.s.tx, p.s.tz), 0]} castShadow><boxGeometry args={[w * .5, p.s.y - .5 - p.base, 1.4]} /><meshStandardMaterial color="#9a9a94" /></mesh>)}
+    {d.name && <Html position={[mid.x, mid.y + 3, mid.z]} center distanceFactor={40} style={{ pointerEvents: "none" }}><div style={LABEL_STYLE}>🌉 {String(d.name)}</div></Html>}
   </group>;
 }
 
@@ -98,6 +133,6 @@ function Piece({ d, surfaceY }: { d: any; surfaceY: (x: number, z: number) => nu
   const x = Number(d.x), z = Number(d.z), sg = d.mir ? -1 : 1;
   return <group position={[x, surfaceY(x, z) + (Number(d.e) || 0), z]} rotation={[0, Number(d.yaw) || 0, 0]} scale={[Number(d.sl) || 1, Number(d.sh) || 1, (Number(d.sw) || 1) * sg]}>
     <group position={[0, 0, p.pz ?? 0]}><primitive object={scene} /></group>
-    {d.name && <Html position={[0, (p.size[1] + 2), 0]} center distanceFactor={40} style={{ pointerEvents: "none" }}><div style={{ whiteSpace: "nowrap", background: "rgba(14,50,34,.9)", color: "#f2d98a", font: "900 12px system-ui", padding: "2px 8px", borderRadius: 6 }}>🌉 {String(d.name)}</div></Html>}
+    {d.name && <Html position={[0, (p.size[1] + 2), 0]} center distanceFactor={40} style={{ pointerEvents: "none" }}><div style={LABEL_STYLE}>🌉 {String(d.name)}</div></Html>}
   </group>;
 }

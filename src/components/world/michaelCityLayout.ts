@@ -17,6 +17,7 @@ import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
+import { editorCanStand, editorSurfaceAt } from "@/lib/editGeo";
 export type MichaelDistrict =
   | "Airport District" | "Stadium District" | "University District"
   | "Civic District" | "Legal District" | "Island District"
@@ -537,6 +538,7 @@ export function michaelDeckAt(x: number, z: number): boolean {
 }
 let deckIndex: { w: number; segs: [number, number, number, number][] }[] | null = null;
 export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
+  if (editorCanStand(x, z)) return true;
   if (michaelDeckAt(x, z)) return true;
   const t = michaelTerrain(x, z);
   if (t === 0) return false;
@@ -561,7 +563,12 @@ function roadNear(x: number, z: number): { kind: McRoad["kind"] } | null {
   return null;
 }
 let govLm: MichaelLandmark | undefined, uniLm: MichaelLandmark | undefined;
+/** Height of the person-standing surface including admin-built decks and land. */
 export function michaelSurfaceY(x: number, z: number): number {
+  const ey = editorSurfaceAt(x, z, michaelGroundY(x, z)); return ey !== null ? ey : michaelGroundY(x, z);
+}
+/** The built-in ground only (what admin pieces are placed on). */
+export function michaelGroundY(x: number, z: number): number {
   govLm = govLm ?? MICHAEL_LANDMARKS.find(l => l.slug === "michael-government");
   if (govLm) {
     const dx = x - govLm.cx, dz = z - govLm.cz;
@@ -872,4 +879,29 @@ export function michaelJunctionCorners(jx: number, jz: number, dirs: number[]): 
     }
   }
   return out;
+}
+
+// ---- admin overrides of the built-in roads (moved / widened); applied at load, so a reload shows them ----
+const ROAD_ORIG = new Map<number, { pts: McRoad["pts"]; w: number }>();
+export function applyRoadFixes(fix: Record<string, { x: number; z: number; rot: number }>) {
+  MC_ROADS.forEach((r, i) => {
+    let o = ROAD_ORIG.get(i); if (!o) { o = { pts: r.pts, w: r.w }; ROAD_ORIG.set(i, o); }
+    const f = fix["r" + i];
+    if (!f) { r.pts = o.pts; r.w = o.w; return; }
+    r.pts = o.pts.map(q => { const c = [...q] as typeof q; c[0] = q[0] + f.x; c[1] = q[1] + f.z; return c; });
+    r.w = Math.max(2, o.w + f.rot);
+  });
+  roadIndex = null; wIndex = null; deckIndex = null;
+}
+/** The built-in road closest to a point (piers excluded), for the admin editor. */
+export function nearestBuiltinRoad(x: number, z: number): { i: number; w: number; kind: string; d: number } | null {
+  let best: { i: number; w: number; kind: string; d: number } | null = null;
+  MC_ROADS.forEach((r, i) => {
+    if (r.kind === "pier") return;
+    for (let k = 1; k < r.pts.length; k++) {
+      const a = r.pts[k - 1]!, b = r.pts[k]!, dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-9, t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+      if (!best || d < best.d) best = { i, w: r.w, kind: r.kind, d };
+    }
+  });
+  return best;
 }

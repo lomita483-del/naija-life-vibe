@@ -5,6 +5,7 @@ import { useHereLabel } from "@/lib/herePlace";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { loadFurn, ROADS } from "@/lib/cityEditor";
 import { BriefcaseBusiness, Home } from "lucide-react";
 import { workLock } from "@/lib/workLock";
 import { unitDues } from "@/lib/units";
@@ -42,6 +43,8 @@ function Game(){
  const[state,setState]=useState<HustleState|null>(null);
  const[tab,setTab]=useState("world");
  const[needsOpen,setNeedsOpen]=useState(false);
+ const[roadsReady,setRoadsReady]=useState(false);
+ useEffect(()=>{let ok=true;const t=window.setTimeout(()=>ok&&setRoadsReady(true),3000);void loadFurn(ROADS).finally(()=>{if(ok)setRoadsReady(true);});return()=>{ok=false;window.clearTimeout(t);};},[]);
  const[needsTab,setNeedsTab]=useState<"Needs"|"Career">("Needs");
  const[phoneOpen,setPhoneOpen]=useState(false);
  const[homeSceneOpen,setHomeSceneOpen]=useState(false);
@@ -251,7 +254,7 @@ function Game(){
   {state&&Math.min(Number(state.hunger),Number(state.energy),Number(state.hygiene),Number(state.bladder),Number(state.fun),Number(state.social))<10&&<motion.div initial={{opacity:0}} animate={{opacity:[0,.35,0,.25,0]}} transition={{duration:1.2,repeat:Infinity}} className="pointer-events-none fixed inset-0 z-[150] border-[5px] border-red-500/60 bg-red-500/5"/>}
 
   {/* The single, full-screen 3D world. It switches to its map UI when the Map tab is active. */}
-  <div className={"fixed inset-0 "+(mapOpen?"z-[80]":"z-0")}><WorldMap player={{...player,energy:Number(state?.energy??player.energy??100)}} onPlayerChange={setPlayer} immersive={!mapOpen} embedded focusLocationId={focusId} onNearby={setNearby} {...(activity?{avatarAnimation:animationForActivity(activity.id)}:{})}/></div>
+  <div className={"fixed inset-0 "+(mapOpen?"z-[80]":"z-0")}>{roadsReady&&<WorldMap player={{...player,energy:Number(state?.energy??player.energy??100)}} onPlayerChange={setPlayer} immersive={!mapOpen} embedded focusLocationId={focusId} onNearby={setNearby} {...(activity?{avatarAnimation:animationForActivity(activity.id)}:{})}/>}</div>
 
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>

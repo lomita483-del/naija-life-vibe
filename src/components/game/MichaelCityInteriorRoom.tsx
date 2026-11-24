@@ -1,7 +1,8 @@
 import type { Location } from "@/lib/game";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Suspense, type ReactNode } from "react";
+import { Children, Fragment, Suspense, cloneElement, isValidElement, useEffect, useMemo, type ReactElement, type ReactNode } from "react";
+import { loadFurn, selectFurn, setBuilding, useEditor } from "@/lib/cityEditor";
 import { GlbModel } from "@/components/world/GlbModel";
 import { GLB_INTERIORS } from "@/components/world/glbBlocks";
 import { getMichaelLandmark, type MichaelModel } from "@/components/world/michaelCityLayout";
@@ -286,9 +287,25 @@ export function MichaelCityInteriorRoom({ location, onFloorClick, overview = fal
     {!overview && <mesh position={[0, 5.9, 0]}><boxGeometry args={[25, .2, 18]} /><meshStandardMaterial color="#eef0e8" side={1} /></mesh>}
     {!overview && [-6, 6].map(x => <mesh key={x} position={[x, 5.7, 0]}><boxGeometry args={[3, .1, 1]} /><meshStandardMaterial color="#f6e7b0" emissive="#f3d27a" emissiveIntensity={1.1} /></mesh>)}
     <RoomDressing skin={skin} title={isUnit ? "" : String(location.name ?? "")} overview={overview} />
-    {L.props}
+    <EditableProps title={isUnit ? "" : String(location.name ?? "")} node={L.props} />
     {L.zones.map(z => <Label key={z.text} {...z} />)}
     {L.spots.map(s => <Html key={s.label} position={[s.x, 1.6, s.z]} center distanceFactor={14} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}><div style={{ fontSize: 20, filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))" }}>{s.icon}</div></Html>)}
     <mesh position={[0, .02, 8.65]}><boxGeometry args={[2.4, .05, .35]} /><meshStandardMaterial color="#d6b76e" /></mesh>
   </>;
+}
+
+function flatEls(n: ReactNode, out: ReactElement[] = []): ReactElement[] { Children.forEach(n, c => { if (isValidElement(c)) { if (c.type === Fragment) flatEls((c.props as any).children, out); else out.push(c); } }); return out; }
+/** Admin furniture editing for every hand-built interior: each placed piece (anything with x/z) can be selected, moved and rotated; saved per building. */
+function EditableProps({ title, node }: { title: string; node: ReactNode }) {
+  const ed = useEditor();
+  useEffect(() => { if (!title) return; setBuilding(title); void loadFurn(title); return () => setBuilding(null); }, [title]);
+  const items = useMemo(() => flatEls(node), [node]), ovs = title ? ed.furn[title] : undefined;
+  return <>{items.map((el, i) => {
+    const p = el.props as any, o = ovs?.["b" + i];
+    if (!title || typeof p.x !== "number" || typeof p.z !== "number") return <Fragment key={i}>{el}</Fragment>;
+    const x = o ? o.x : p.x, z = o ? o.z : p.z, rot = (o?.rot ?? 0) * Math.PI / 2, on = ed.admin && ed.furnMode;
+    const pick = (e: ThreeEvent<MouseEvent>) => { if (!on) return; e.stopPropagation(); selectFurn({ building: title, idx: i, x, z, rot: o?.rot ?? 0, w: 1, d: 1 }); };
+    return <group key={i} position={[x, 0, z]} rotation={[0, rot, 0]} onClick={on ? pick : undefined}><group position={[-x, 0, -z]}>{cloneElement(el as ReactElement<any>, { x, z })}</group>
+      {on && ed.sel?.idx === i && ed.sel.building === title && <mesh position={[0, 3.2, 0]}><boxGeometry args={[.5, .5, .5]} /><meshBasicMaterial color="#fbbf24" /></mesh>}</group>;
+  })}</>;
 }
