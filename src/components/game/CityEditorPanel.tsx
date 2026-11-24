@@ -1,51 +1,94 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { playerPos } from "@/components/world/playerPos";
-import { useEditor, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
+import { BRIDGE_PIECES, PART_LABEL, pieceById, pieceEnd } from "@/lib/bridgeCatalog";
+import { useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
 
 const COLORS = ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f", "#d4ad48", "#2e6a4f", "#111111"];
-const lbl = (e: CityEdit) => ({ road: "🛣️ Road", car: "🚗 Car", npc: "🧍 " + (e.data?.name ?? "NPC"), construction: "🏗️ " + (e.data?.name ?? "Construction") } as Record<EditKind, string>)[e.kind];
+const lbl = (e: CityEdit) => ({ road: "🛣️ Road", car: "🚗 Car", npc: "🧍 " + (e.data?.name ?? "NPC"), construction: "🏗️ " + (e.data?.name ?? "Construction"), land: "📍 " + (e.data?.name || "Land"), bridge: "🌉 " + (e.data?.name || "Bridge"), model: "🧱 " + (e.data?.name || PART_LABEL[pieceById(e.data?.piece)?.part ?? ""] || "Piece") + " " + (e.data?.piece ?? "").replace("bridge_00", "B") } as Record<EditKind, string>)[e.kind];
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed");
 
 /** Admin-only City Editor: build roads, spawn cars/NPCs/constructions where you stand, nudge/align/delete them, rearrange interior furniture, hop between cities. */
 export function CityEditorPanel({ cityId }: { cityId: string }) {
   const ed = useEditor(), building = ed.building;
-  const [open, setOpen] = useState(false), [tab, setTab] = useState<"build" | "edit" | "furn" | "travel">("build");
-  const [color, setColor] = useState(COLORS[0]!), [name, setName] = useState(""), [rw, setRw] = useState(8), [cw, setCw] = useState(14), [cd, setCd] = useState(12), [ch, setCh] = useState(8);
+  const [open, setOpen] = useState(false), [tab, setTab] = useState<"build" | "roads" | "edit" | "furn" | "travel">("build");
+  const [color, setColor] = useState(COLORS[0]!), [name, setName] = useState(""), [rw, setRw] = useState(8), [bn, setBn] = useState(1), [pid, setPid] = useState("bridge_001_road_a"), [sl, setSl] = useState(1), [sw, setSw] = useState(1), [sh, setSh] = useState(1), [mir, setMir] = useState(false), [elev, setElev] = useState(0), [cw, setCw] = useState(14), [cd, setCd] = useState(12), [ch, setCh] = useState(8);
   if (!ed.admin) return null;
   const here = () => ({ x: +playerPos.x.toFixed(2), z: +playerPos.z.toFixed(2), yaw: +(playerPos.yaw || 0).toFixed(3) });
   const add = async (kind: EditKind, data: any) => { try { await saveEdit(kind, data, cityId); toast.success("Placed"); } catch (e) { err(e); } };
   const patch = async (e: CityEdit, d: any) => { try { await saveEdit(e.kind, { ...e.data, ...d }, cityId, e.id); } catch (x) { err(x); } };
-  const nudge = (e: CityEdit, dx: number, dz: number) => e.kind === "road" ? patch(e, { pts: (e.data.pts ?? []).map((p: number[]) => [p[0]! + dx, p[1]! + dz]) }) : patch(e, { x: +(Number(e.data.x) + dx).toFixed(2), z: +(Number(e.data.z) + dz).toFixed(2) });
-  const turn = (e: CityEdit, a: number) => e.kind === "road" ? undefined : patch(e, { yaw: +(Number(e.data.yaw || 0) + a).toFixed(3) });
-  const snap = (e: CityEdit) => e.kind === "road" ? patch(e, { pts: (e.data.pts ?? []).map((p: number[]) => [Math.round(p[0]!), Math.round(p[1]!)]) }) : patch(e, { x: Math.round(Number(e.data.x)), z: Math.round(Number(e.data.z)), yaw: +(Math.round(Number(e.data.yaw || 0) / (Math.PI / 2)) * Math.PI / 2).toFixed(3) });
+  const nudge = (e: CityEdit, dx: number, dz: number) => (e.kind === "road" || e.kind === "land" || e.kind === "bridge") ? patch(e, { pts: (e.data.pts ?? []).map((p: number[]) => [p[0]! + dx, p[1]! + dz]) }) : patch(e, { x: +(Number(e.data.x) + dx).toFixed(2), z: +(Number(e.data.z) + dz).toFixed(2) });
+  const turn = (e: CityEdit, a: number) => (e.kind === "road" || e.kind === "land" || e.kind === "bridge") ? undefined : patch(e, { yaw: +(Number(e.data.yaw || 0) + a).toFixed(3) });
+  const snap = (e: CityEdit) => (e.kind === "road" || e.kind === "land" || e.kind === "bridge") ? patch(e, { pts: (e.data.pts ?? []).map((p: number[]) => [Math.round(p[0]!), Math.round(p[1]!)]) }) : patch(e, { x: Math.round(Number(e.data.x)), z: Math.round(Number(e.data.z)), yaw: +(Math.round(Number(e.data.yaw || 0) / (Math.PI / 2)) * Math.PI / 2).toFixed(3) });
+  const join = async (a: CityEdit, b: CityEdit) => {
+    try {
+      const A: number[][] = [...(a.data.pts ?? [])], Bp: number[][] = [...(b.data.pts ?? [])]; if (!A.length || !Bp.length) return;
+      const d = (p: number[], q: number[]) => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!), ae = [A[0]!, A[A.length - 1]!], be = [Bp[0]!, Bp[Bp.length - 1]!];
+      let best = [0, 0, 1e9]; ae.forEach((p, i) => be.forEach((q, j) => { const dd = d(p, q); if (dd < best[2]!) best = [i, j, dd]; }));
+      const left = best[0] === 0 ? A.reverse() : A, right = best[1] === 1 ? Bp.reverse() : Bp;
+      await saveEdit("road", { ...a.data, w: Math.max(Number(a.data.w || 8), Number(b.data.w || 8)), pts: [...left, ...right] }, cityId, a.id); await deleteEdit(b.id, cityId); toast.success("Roads joined");
+    } catch (x) { err(x); }
+  };
+  const lastModel = [...ed.edits].reverse().find(x => x.kind === "model");
+  const piece = pieceById(pid);
+  const place = (at: { x: number; z: number; yaw: number }, over: any = {}) => add("model", { piece: pid, ...at, y: 0, e: elev, sl, sw, sh, mir, ...over });
+  const next = async (e: CityEdit, pieceId = pid) => {
+    const end = pieceEnd({ ...e.data, piece: e.data.piece }); if (!end) return;
+    const q = pieceById(pieceId);
+    await add("model", { piece: pieceId, x: +end.x.toFixed(3), z: +end.z.toFixed(3), yaw: +end.yaw.toFixed(4), e: e.data.e ?? 0, sl: e.data.sl ?? 1, sw: e.data.sw ?? 1, sh: e.data.sh ?? 1, mir: !!q && !!e.data.mir });
+  };
+  const sc = (e: CityEdit, k: "sl" | "sw" | "sh", f: number) => patch(e, { [k]: +Math.max(.2, Math.min(6, Number(e.data[k] ?? 1) * f)).toFixed(3) });
   const B = "rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold active:bg-white/25";
   const s = ed.sel;
   const moveSel = (dx: number, dz: number, dr: number) => { if (!s) return; const rot = (s.rot + dr + 4) % 4, n = { ...s, x: +(s.x + dx).toFixed(2), z: +(s.z + dz).toFixed(2), rot }; selectFurn(n); void setFurn(s.building, "b" + s.idx, { x: n.x, z: n.z, rot }).catch(err); };
   return <>
     <button onClick={() => setOpen(o => !o)} className="fixed bottom-24 left-2 z-[120] rounded-full bg-amber-400 px-3 py-2 text-[11px] font-black text-black shadow-xl">🛠 Editor</button>
     {open && <div className="fixed bottom-36 left-2 z-[120] w-[min(330px,92vw)] max-h-[60vh] overflow-y-auto rounded-2xl border border-amber-300/40 bg-[#10141a]/95 p-3 text-white shadow-2xl">
-      <div className="mb-2 flex gap-1">{(["build", "edit", "furn", "travel"] as const).map(t => <button key={t} onClick={() => setTab(t)} className={"flex-1 rounded-lg px-1 py-1 text-[11px] font-black " + (tab === t ? "bg-amber-400 text-black" : "bg-white/10")}>{{ build: "Build", edit: "Edit", furn: "Furniture", travel: "Travel" }[t]}</button>)}</div>
+      <div className="mb-2 flex gap-1">{(["build", "roads", "edit", "furn", "travel"] as const).map(t => <button key={t} onClick={() => setTab(t)} className={"flex-1 rounded-lg px-1 py-1 text-[11px] font-black " + (tab === t ? "bg-amber-400 text-black" : "bg-white/10")}>{{ build: "Build", roads: "Roads", edit: "Edit", furn: "Furniture", travel: "Travel" }[t]}</button>)}</div>
       {tab === "build" && <div className="space-y-2 text-[11px]">
         <p className="text-white/60">Everything is placed where your character stands, facing the way you face. Walk to the spot first.</p>
-        <div className="font-bold">Road (width {rw} m)</div>
-        <div className="flex items-center gap-1"><input type="range" min={4} max={16} value={rw} onChange={e => setRw(+e.target.value)} className="flex-1" /><span>{ed.draft.length} pts</span></div>
-        <div className="flex gap-1"><button className={B} onClick={() => draftAdd([+playerPos.x.toFixed(2), +playerPos.z.toFixed(2)])}>＋ Add point here</button>
-          <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("road", { pts: ed.draft, w: rw }); draftClear(); }}>✓ Finish</button><button className={B} onClick={draftClear}>✕</button></div>
+        <div className="font-bold">Points ({ed.draft.length}) · used by roads, land and bridges</div>
+        <div className="flex gap-1"><button className={B} onClick={() => draftAdd([+playerPos.x.toFixed(2), +playerPos.z.toFixed(2)])}>＋ Add point here</button><button className={B} onClick={draftClear}>✕ Clear</button>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={ed.curveDraft} onChange={e => setCurveDraft(e.target.checked)} />Curve</label></div>
+        <input value={name} onChange={e => setName(e.target.value)} placeholder="Name (land, bridge, NPC, construction)" className="w-full rounded-lg bg-white/10 px-2 py-1 text-[11px] outline-none" />
+        <div className="flex items-center gap-1">Width {rw} m<input type="range" min={4} max={16} value={rw} onChange={e => setRw(+e.target.value)} className="flex-1" /></div>
+        <div className="flex flex-wrap gap-1">
+          <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("road", { pts: ed.draft, w: rw, curve: ed.curveDraft }); draftClear(); }}>🛣️ Make road</button>
+          <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("land", { pts: ed.draft, curve: ed.curveDraft, color, name: name || "New land" }); draftClear(); }}>📍 Make land{ed.draft.length === 2 ? " (A→B)" : ""}</button>
+          <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("bridge", { pts: [ed.draft[0], ed.draft[ed.draft.length - 1]], w: rw, h: 1.2, name }); draftClear(); }}>🌉 Make bridge</button></div>
+        <p className="text-white/50">2 points = land is a rectangle from A to B. 3+ points = outline; tick Curve to round it.</p>
         <div className="font-bold">Vehicle / NPC / Construction</div>
         <div className="flex flex-wrap gap-1">{COLORS.map(c => <button key={c} onClick={() => setColor(c)} style={{ background: c, outline: color === c ? "2px solid #fbbf24" : "none" }} className="h-5 w-5 rounded-full border border-white/40" />)}</div>
         <div className="flex gap-1"><button className={B} onClick={() => add("car", { ...here(), color })}>🚗 Spawn car</button></div>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="Name (NPC / construction)" className="w-full rounded-lg bg-white/10 px-2 py-1 text-[11px] outline-none" />
         <div className="flex gap-1"><button className={B} onClick={() => add("npc", { ...here(), name: name || "Citizen", gender: Math.random() < .5 ? "male" : "female", shirt: color })}>🧍 Spawn NPC</button></div>
         <div className="grid grid-cols-3 gap-1">{[["W", cw, setCw], ["D", cd, setCd], ["H", ch, setCh]].map(([l, v, f]: any) => <label key={l} className="flex items-center gap-1">{l}<input type="number" value={v} onChange={e => f(+e.target.value)} className="w-full rounded bg-white/10 px-1 py-0.5" /></label>)}</div>
         <button className={B} onClick={() => add("construction", { ...here(), w: cw, d: cd, h: ch, color, name })}>🏗️ Place construction</button>
       </div>}
+      {tab === "roads" && <div className="space-y-2 text-[11px]">
+        <p className="text-white/60">Pick a bridge style and piece, set its size, then place it where you stand. “Next piece” snaps the following piece to the end of the last one, same direction, so they line up.</p>
+        <div className="flex flex-wrap gap-1">{[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => { setBn(n); const f = BRIDGE_PIECES.find(q => q.bridge === n && q.part === "road_a") ?? BRIDGE_PIECES.find(q => q.bridge === n)!; setPid(f.id); }} className={"rounded-lg px-2 py-1 font-black " + (bn === n ? "bg-amber-400 text-black" : "bg-white/10")}>Style {n}</button>)}</div>
+        <select value={pid} onChange={e => setPid(e.target.value)} className="w-full rounded-lg bg-white/10 px-2 py-1">{BRIDGE_PIECES.filter(q => q.bridge === bn).map(q => <option key={q.id} value={q.id}>{PART_LABEL[q.part] ?? q.part}{q.turn ? " · " + q.turn + "°" : ""} · {q.size[0]}×{q.size[2]} m</option>)}</select>
+        {piece?.approx && <p className="text-amber-300/80">This curve's turn angle is estimated; nudge/rotate it if the join is slightly off.</p>}
+        {[["Length", sl, setSl], ["Width", sw, setSw], ["Height", sh, setSh]].map(([l, v, f]: any) => <div key={l} className="flex items-center gap-1"><span className="w-12">{l}</span><input type="range" min={.3} max={4} step={.05} value={v} onChange={e => f(+e.target.value)} className="flex-1" /><span className="w-24 text-right">×{(+v).toFixed(2)}{l === "Width" && piece?.w ? " ≈ " + (piece.w * v).toFixed(1) + " m" : l === "Length" && piece ? " ≈ " + ((piece.len ?? piece.size[0]) * v).toFixed(1) + " m" : ""}</span></div>)}
+        <div className="flex items-center gap-2"><label className="flex items-center gap-1"><input type="checkbox" checked={mir} onChange={e => setMir(e.target.checked)} />Curve right</label><label className="flex items-center gap-1">Raise <input type="number" step={.5} value={elev} onChange={e => setElev(+e.target.value)} className="w-14 rounded bg-white/10 px-1 py-0.5" /> m</label></div>
+        <div className="flex flex-wrap gap-1"><button className={B} onClick={() => place({ x: +playerPos.x.toFixed(2), z: +playerPos.z.toFixed(2), yaw: +((playerPos.yaw || 0) - Math.PI / 2).toFixed(4) })}>📍 Place here</button>
+          <button className={B} disabled={!lastModel} onClick={() => lastModel && void next(lastModel)}>⏭ Next piece (after last)</button></div>
+        <p className="text-white/50">Placed pieces appear in the Edit tab where you can move, rotate, resize, raise, mirror, add the next piece or delete them.</p></div>}
       {tab === "edit" && <div className="space-y-1.5 text-[11px]">{ed.edits.length === 0 && <p className="text-white/60">Nothing placed yet.</p>}
         {ed.edits.map(e => <div key={e.id} className="rounded-xl bg-white/5 p-2"><div className="mb-1 flex items-center justify-between font-bold"><span>{lbl(e)}</span><button className="text-red-300" onClick={() => { if (confirm("Delete this?")) void deleteEdit(e.id, cityId).catch(err); }}>🗑</button></div>
           <div className="flex flex-wrap gap-1"><button className={B} onClick={() => nudge(e, -1, 0)}>◀</button><button className={B} onClick={() => nudge(e, 1, 0)}>▶</button><button className={B} onClick={() => nudge(e, 0, -1)}>▲</button><button className={B} onClick={() => nudge(e, 0, 1)}>▼</button>
-            {e.kind !== "road" && <><button className={B} onClick={() => turn(e, -Math.PI / 12)}>⟲</button><button className={B} onClick={() => turn(e, Math.PI / 12)}>⟳</button></>}
+            {["car", "npc", "construction", "model"].includes(e.kind) && <><button className={B} onClick={() => turn(e, -Math.PI / 12)}>⟲</button><button className={B} onClick={() => turn(e, Math.PI / 12)}>⟳</button></>}
+            {e.kind === "model" && <><button className={B} onClick={() => turn(e, Math.PI / 2)}>90°</button><button className={B} onClick={() => sc(e, "sl", .9)}>L−</button><button className={B} onClick={() => sc(e, "sl", 1.1)}>L＋</button><button className={B} onClick={() => sc(e, "sw", .9)}>W−</button><button className={B} onClick={() => sc(e, "sw", 1.1)}>W＋</button><button className={B} onClick={() => sc(e, "sh", .9)}>H−</button><button className={B} onClick={() => sc(e, "sh", 1.1)}>H＋</button><button className={B} onClick={() => patch(e, { e: +(Number(e.data.e || 0) + .5).toFixed(2) })}>Raise</button><button className={B} onClick={() => patch(e, { e: +(Number(e.data.e || 0) - .5).toFixed(2) })}>Lower</button><button className={B} onClick={() => patch(e, { mir: !e.data.mir })}>Mirror</button><button className={B} onClick={() => void next(e)}>⏭ Next</button></>}
             <button className={B} onClick={() => snap(e)}>Align</button>
-            {e.kind !== "road" && <button className={B} onClick={() => patch(e, { ...here() })}>To me</button>}
+            {(e.kind === "road") && <><button className={B} onClick={() => patch(e, { curve: !e.data.curve })}>{e.data.curve ? "Straighten" : "Curve"}</button>
+              <select className="rounded-lg bg-white/10 px-1 text-[11px]" value="" onChange={ev => { const o = ed.edits.find(x => x.id === ev.target.value); if (o) void join(e, o); }}><option value="">Join with…</option>{ed.edits.filter(x => x.kind === "road" && x.id !== e.id).map(x => <option key={x.id} value={x.id}>{lbl(x)} #{ed.edits.indexOf(x) + 1}</option>)}</select></>}
+            {e.kind === "land" && <><button className={B} onClick={() => patch(e, { curve: !e.data.curve })}>{e.data.curve ? "Straighten" : "Curve"}</button>
+              <button className={B} onClick={() => { const o = landOutline(e.data); const cx = o.reduce((a, p) => a + p[0], 0) / o.length, cz = o.reduce((a, p) => a + p[1], 0) / o.length; playerPos.teleport = [cx, cz]; }}>Find</button>
+              <button className={B} onClick={() => { const o = landOutline(e.data); const cx = o.reduce((a, p) => a + p[0], 0) / o.length, cz = o.reduce((a, p) => a + p[1], 0) / o.length; void add("construction", { x: +cx.toFixed(2), z: +cz.toFixed(2), yaw: 0, w: 14, d: 12, h: 8, color, name: (e.data.name || "Building") + " site" }); }}>Build here</button></>}
+            {(e.kind === "land" || e.kind === "bridge" || e.kind === "construction") && <button className={B} onClick={() => { const n = prompt("Name", e.data.name || ""); if (n !== null) void patch(e, { name: n }); }}>Rename</button>}
+            {e.kind === "bridge" && <><button className={B} onClick={() => patch(e, { h: Number(e.data.h || 1.2) + .5 })}>↑</button><button className={B} onClick={() => patch(e, { h: Math.max(.2, Number(e.data.h || 1.2) - .5) })}>↓</button></>}
+            {["car", "npc", "construction"].includes(e.kind) && <button className={B} onClick={() => patch(e, { ...here() })}>To me</button>}
+            {e.kind === "model" && <button className={B} onClick={() => patch(e, { x: here().x, z: here().z })}>To me</button>}
             {e.kind === "road" && <><button className={B} onClick={() => patch(e, { w: Math.max(3, Number(e.data.w || 8) - 1) })}>−w</button><button className={B} onClick={() => patch(e, { w: Number(e.data.w || 8) + 1 })}>＋w</button></>}</div></div>)}
         <p className="pt-1 text-white/50">The roads built into the map itself cannot be edited yet; only roads placed here.</p></div>}
       {tab === "furn" && <div className="space-y-2 text-[11px]">
