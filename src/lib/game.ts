@@ -64,7 +64,7 @@ export async function getMyPlayer(): Promise<Player | null> {
 export async function getLocations(): Promise<Location[]> {
   const admin = await loadAdmin();
   const q = supabase.from("locations" as any).select("*");
-  const { data, error } = await ((admin ? q.or("enabled.eq.true,city_id.eq.oasis") : q.eq("enabled", true)).order("sort_order") as any);
+  const { data, error } = await ((admin ? q : q.eq("enabled", true)).order("sort_order") as any);
   if (error) throw error;
   const rows = (data ?? []) as Location[];
   layoutLocations(rows); // gives every location its own city block before anything asks where its door is
