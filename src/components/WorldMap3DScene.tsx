@@ -844,6 +844,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
   const dx=g.position.x-px,dz=g.position.z-pz,v=Math.hypot(dx,dz)/Math.max(dt,.001);
   speedRef.current=v;
   if(v>.25)faceAngle(g,Math.atan2(dx,dz),dt);
+  else {const yaw=Number((player as any).world_yaw);if(Number.isFinite(yaw)){const delta=((yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=delta*(1-Math.exp(-8*dt));}}
   const w=v>.25;if(w!==walking)setWalking(w);
  });
  return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} health={Number(player.health??100)} energy={Number(player.energy??100)} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
