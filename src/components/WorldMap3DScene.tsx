@@ -34,6 +34,7 @@ import { UniversityExtras } from "@/components/world/UniversityExtras";
 import { CourtExtras } from "@/components/world/CourtExtras";
 import { StadiumExtras } from "@/components/world/StadiumExtras";
 import { GovProjectsExtras } from "@/components/world/GovProjectsExtras";
+import { XmasTower, XmasFences, XmasStreetSnow, Inst, Bulbs, type It, type P } from "@/components/world/ChristmasExtras";
 import { Snow, ChristmasDecor as MichaelChristmas } from "@/components/world/ChristmasLayer";
 import { snowSky } from "@/lib/dayNight";
 import { signalFor, michaelDeckAt, michaelCanStand, michaelTerrain, michaelSurfaceY, michaelGroundY, michaelRidePlan, michaelWorldPoint, getMichaelLandmark, MICHAEL_ROADS, MC_ROADS, michaelJunctions, michaelRoadClearance, michaelJunctionCorners, michaelEstateHomes, michaelStarterHomes } from "@/components/world/michaelCityLayout";
@@ -573,7 +574,7 @@ function MichaelStreetLights({night,lite}:{night:number;lite:boolean}){
 }
 /** Trees and palms planted along the roadsides (grass only, never inside buildings), instanced. */
 const RBC=michaelWorldPoint(808/15.36,431/10.24);
-function MichaelRoadsideTrees({lite}:{lite:boolean}){
+function MichaelRoadsideTrees({lite,xmas=false,night=0}:{lite:boolean;xmas?:boolean;night?:number}){
  const spots=useMemo(()=>{
   const out:{x:number;z:number;s:number;palm:boolean}[]=[];let n=0;
   MC_ROADS.forEach(r=>{
@@ -606,7 +607,20 @@ function MichaelRoadsideTrees({lite}:{lite:boolean}){
   if(crowns2.current)crowns2.current.instanceMatrix.needsUpdate=true;
   if(trunks.current)trunks.current.instanceMatrix.needsUpdate=true;if(crowns.current)crowns.current.instanceMatrix.needsUpdate=true;
  },[spots]);
+ const xm=useMemo(()=>{
+  const caps:It[]=[],bulbs:P[]=[],bows:It[]=[];
+  if(!xmas)return{caps,bulbs,bows};
+  spots.forEach((t,i)=>{
+   const cy=(t.palm?4.2:3.2)*t.s;
+   caps.push(t.palm?{x:t.x,y:cy+.35*t.s,z:t.z,sx:t.s*1.05,sy:t.s*.42,sz:t.s*1.05}:{x:t.x,y:cy+.5*t.s,z:t.z,sx:t.s*1.0,sy:t.s*.6,sz:t.s*1.0});
+   caps.push({x:t.x+Math.sin(i*2.1)*.35*t.s,y:(t.palm?4.5:4.3)*t.s+.4*t.s,z:t.z+Math.cos(i*1.7)*.35*t.s,sx:t.s*.7,sy:t.s*.32,sz:t.s*.7});
+   if(i%3===0&&!t.palm){const k=lite?8:14;for(let j=0;j<k;j++){const a=j*2.4+i,hy=(2.2+j/k*2.2)*t.s,r=(1.45-(j/k)*.7)*t.s;bulbs.push({x:t.x+Math.cos(a)*r,y:hy,z:t.z+Math.sin(a)*r,c:j+i});}bows.push({x:t.x,y:5.1*t.s,z:t.z,sx:.22*t.s,sy:.22*t.s,sz:.22*t.s});}
+   if(i%3===0&&t.palm){for(let j=0;j<8;j++){const a=j*.785;bulbs.push({x:t.x+Math.cos(a)*.3*t.s,y:(1+j*.35)*t.s,z:t.z+Math.sin(a)*.3*t.s,c:j+i});}}
+  });
+  return{caps,bulbs,bows};
+ },[spots,xmas,lite]);
  return <>
+  {xmas&&<><Inst items={xm.caps} geo="sphere"/><Bulbs pts={xm.bulbs} size={.1} night={night}/><Inst items={xm.bows} geo="sphere" color="#d62839" rough={.5}/></>}
   <instancedMesh frustumCulled={false} ref={trunks} args={[undefined,undefined,spots.length]}><cylinderGeometry args={[.14,.24,3,6]}/><meshStandardMaterial color="#5e4630" roughness={1}/></instancedMesh>
   <instancedMesh frustumCulled={false} ref={crowns} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,1]}/><meshStandardMaterial color="#ffffff" roughness={.95}/></instancedMesh>
   <instancedMesh frustumCulled={false} ref={crowns2} args={[undefined,undefined,spots.length]}><icosahedronGeometry args={[1.5,1]}/><meshStandardMaterial color="#ffffff" roughness={.95}/></instancedMesh>
@@ -856,7 +870,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <StaticWorld lite={lite} cityId={cityId}/>
   {xmas&&<Snow lite={lite}/>}{xmas&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
   <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
-  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite}/><MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>

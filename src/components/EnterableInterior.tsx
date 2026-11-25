@@ -16,6 +16,7 @@ import { PlayerAvatar3D, lookExtras, avatarUrlFor } from "@/components/game/Play
 import { GOV, GOV_SLUG, LIFT, LIFT_X, LIFT_Z, LIFT_CALL_Z, liftRide, govTrack, govFloorY, govRoomAt, govCamBlocked, govBlocked, setGovAccess, type GovAction } from "@/components/game/GovernmentHouse";
 import { GovernmentPanel } from "@/components/game/GovernmentPanel";
 import { rp } from "@/lib/civic";
+import { XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, michaelInteriorStaff, michaelInteriorStart, michaelInteriorBounds } from "@/components/game/MichaelCityInteriorRoom";
 import { InteriorRoom, GymRoom, ClubRoom, StadiumRoom, clampInterior, clampStadium } from "@/components/game/InteriorRoom";
 import { isLiteGraphics } from "@/lib/graphics";
@@ -193,8 +194,13 @@ function WallFader({position}:{position:[number,number]}){
  return null;
 }
 
+function InteriorXmas({kind,location}:{kind:VenueGroupKind|null;location:Location}){
+ const b:[number,number,number]=String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):kind==="club"?[9,-7,7]:[12.2,-8.6,8.9];
+ const w=b[0]*2,d=b[2]-b[1];
+ return <XmasInterior cx={0} cz={(b[1]+b[2])/2} w={w} d={d} h={3.2} night={1} seed={location.slug?.length??1} trees={w*d>150?3:2}/>;
+}
 function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target}:{target:{current:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
- const[walking,setWalking]=useState(false); const mySpeed=useRef(0); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
+ const xm=useXmas();const[walking,setWalking]=useState(false); const mySpeed=useRef(0); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const floorClick=(x:number,z:number)=>{if(onFloorTap())return;const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];};
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
@@ -202,6 +208,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   <Mover own speedRef={mySpeed} x={position[0]} z={position[1]}><PlayerAvatar3D speedRef={mySpeed} url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></Mover>
   {[...guests,...npcs].filter(g=>!GOV.on||(g.l??0)===GOV.level).map(g=><Mover key={g.key} x={g.x} z={g.z} lvl={g.l??0}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={guests.includes(g)?g.name:""} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
+  {xm&&kind!=="football"&&kind!=="gym"&&(!GOV.on||GOV.level===0)&&<InteriorXmas kind={kind} location={location}/>}
   <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
   {kind!=="football"&&<WallFader position={position}/>}
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}

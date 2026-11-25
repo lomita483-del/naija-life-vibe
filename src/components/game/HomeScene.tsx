@@ -12,6 +12,7 @@ import { PlayerAvatar3D, lookExtras, avatarUrlFor } from "@/components/game/Play
 import { FurnitureProp } from "@/components/game/FurnitureProp";
 import { FurnitureShop } from "@/components/game/FurnitureShop";
 import { useCatalog, useOwned, furnitureSell, furnitureSetStored, furnitureBuy, homeStyleGet, homeStyleSet, type Furn } from "@/lib/furniture";
+import { XmasYard, XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, clampItem, clampHome, clampHomeItem, innerWalls as innerWallList, setHomeSize, getHomeSize, placementOf, HOME_DECOR, MOVABLE_LABELS, type InteriorObjectKey, type Placements, type Rearrange } from "@/components/game/InteriorRoom";
 import { isWorkJob } from "@/lib/lagosHustle";
 import { Joystick, type StickValue } from "@/components/game/Joystick";
@@ -185,6 +186,7 @@ function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickVal
 }
 
 function HomeYard({player,position,setPosition,animation,lite}:{player:Player;position:[number,number];setPosition:(p:[number,number])=>void;animation:AvatarMode;lite:boolean}){
+ const xm=useXmas();
  return <group>
   <ambientLight intensity={lite?1.2:1.5}/><directionalLight position={[-10,18,10]} intensity={lite?1.2:2.2} castShadow={!lite}/>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.12,0]} receiveShadow onClick={e=>{e.stopPropagation();setPosition([THREE.MathUtils.clamp(e.point.x,-20,20),THREE.MathUtils.clamp(e.point.z,-16,18)]);}}><planeGeometry args={[44,38]}/><meshStandardMaterial color="#477d43"/></mesh>
@@ -200,15 +202,17 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
   {[-17,17].map(x=><group key={x} position={[x,0,-8]}><mesh position={[0,3,0]}><cylinderGeometry args={[.22,.38,6,8]}/><meshStandardMaterial color="#765238"/></mesh>{Array.from({length:6},(_,i)=><mesh key={i} position={[Math.sin(i*Math.PI/3)*1.6,5.5,Math.cos(i*Math.PI/3)*1.6]} rotation={[0,0,Math.sin(i*Math.PI/3)*.3]}><coneGeometry args={[.35,3.2,5]}/><meshStandardMaterial color="#347a3e"/></mesh>)}</group>)}
   <group position={[-8,0,10]}><mesh position={[0,.65,0]}><boxGeometry args={[3,.18,1.1]}/><meshStandardMaterial color="#79563b"/></mesh></group>
   <group position={[9,0,9]}><mesh position={[0,.65,0]}><cylinderGeometry args={[1.1,1.1,.15,20]}/><meshStandardMaterial color="#5d4632"/></mesh></group>
-  <Walker player={player} position={position} mode={animation}/><RoomCamera mode="Yard" position={position} facing={{current:Math.PI}}/>
+  {xm&&<XmasYard lite={lite}/>}<Walker player={player} position={position} mode={animation}/><RoomCamera mode="Yard" position={position} facing={{current:Math.PI}}/>
  </group>;
 }
 
 function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing,placements,rearrange,onMoveItem}:{wallColor:string|null;tileColor:string|null;elevOf:(pid:string)=>number;onInteract:(pid:string)=>void;goneWalls:string[];extras:{pid:string;item:Furn}[];placements:Placements;rearrange:Rearrange|undefined;onMoveItem:(x:number,z:number)=>void;player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number}}){
+ const xm=useXmas();
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
   <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
   {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
+  {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={3} night={1} seed={2} trees={2}/>}
   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
   <RoomCamera mode={cameraMode} position={position} facing={facing}/>
  </>;

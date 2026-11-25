@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { OPEN_MODELS } from "@/components/world/ChristmasExtras";
 import { MICHAEL_LANDMARKS, MC_ROADS, michaelGroundY, michaelRoadClearance, michaelCanStand } from "@/components/world/michaelCityLayout";
 
-const COLORS = ["#e11d48", "#16a34a", "#facc15", "#38bdf8"];
-const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+export const COLORS = ["#e11d48", "#16a34a", "#facc15", "#38bdf8"];
+export const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /** Falling snow in a box that follows the camera. */
 export function Snow({ lite }: { lite: boolean }) {
@@ -41,6 +42,7 @@ export function ChristmasDecor({ lite, night }: { lite: boolean; night: number }
       for (const side of [-1, 1]) { const x = dx + c * 3.2 * side, z = dz - s * 3.2 * side; if (ok(x, z)) trees.push({ x, z, y: michaelGroundY(x, z), s: 1 + rnd(n++) * .35 }); }
       for (let g = 0; g < 3; g++) { const x = dx + c * (1.6 + g * .5) - s * 1.2, z = dz - s * (1.6 + g * .5) - c * 1.2; if (ok(x, z)) gifts.push({ x, z, y: michaelGroundY(x, z), s: .5 + rnd(n++) * .35, c: Math.floor(rnd(n++) * COLORS.length) }); }
       if (rnd(n++) > .55) { const x = dx - c * 5, z = dz + s * 5; if (ok(x, z)) men.push({ x, z, y: michaelGroundY(x, z), s: 1 }); }
+      if (OPEN_MODELS.has(l.model)) continue;
       // snow on the roof and a string of lights round the roofline
       roofs.push({ x: l.bx, y: l.height, z: l.bz, w: l.bw, d: l.bd });
       const per = lite ? 2.8 : 1.6, hy = Math.max(2.5, l.height) - .1;
@@ -61,7 +63,9 @@ export function ChristmasDecor({ lite, night }: { lite: boolean; night: number }
     });
     // the big one on the roundabout
     const rb = MICHAEL_LANDMARKS.find(l => l.slug === "michael-city-roundabout");
-    return { trees, gifts, men, bulbs, roofs, big: rb ? { x: rb.cx, z: rb.cz, y: michaelGroundY(rb.cx, rb.cz) } : null };
+    const mounds: { x: number; y: number; z: number; rx: number; ry: number; rz: number; a: number }[] = [];
+    roofs.forEach((r, i) => { const k = Math.max(2, Math.min(9, Math.round(r.w * r.d / 45))); for (let j = 0; j < k; j++) { const rx = 1 + rnd(i * 31 + j) * 1.5, rz = 1 + rnd(i * 37 + j + 5) * 1.4; mounds.push({ x: r.x + (rnd(i * 41 + j + 9) - .5) * Math.max(0, r.w - rx * 2.4), y: r.y + .05, z: r.z + (rnd(i * 43 + j + 13) - .5) * Math.max(0, r.d - rz * 2.4), rx, ry: .22 + rnd(i * 47 + j) * .28, rz, a: rnd(i + j) * 3 }); } });
+    return { trees, gifts, men, bulbs, roofs, mounds, big: null as null | { x: number; z: number; y: number } };
   }, [lite]);
 
   const tierRef = useRef<THREE.InstancedMesh>(null), capRef = useRef<THREE.InstancedMesh>(null), trunkRef = useRef<THREE.InstancedMesh>(null), starRef = useRef<THREE.InstancedMesh>(null), giftRef = useRef<THREE.InstancedMesh>(null), roofRef = useRef<THREE.InstancedMesh>(null), baubleRef = useRef<THREE.InstancedMesh>(null);
@@ -81,7 +85,7 @@ export function ChristmasDecor({ lite, night }: { lite: boolean; night: number }
     [tierRef, capRef, trunkRef, starRef, baubleRef].forEach(r => { if (r.current) { r.current.instanceMatrix.needsUpdate = true; if (r.current.instanceColor) r.current.instanceColor.needsUpdate = true; } });
     D.gifts.forEach((g, i) => { put(giftRef.current, i, g.x, g.y + g.s / 2, g.z, g.s, g.s, g.s, rnd(i) * 3); giftRef.current?.setColorAt(i, col.set(COLORS[g.c]!)); });
     if (giftRef.current) { giftRef.current.instanceMatrix.needsUpdate = true; if (giftRef.current.instanceColor) giftRef.current.instanceColor.needsUpdate = true; }
-    D.roofs.forEach((r, i) => put(roofRef.current, i, r.x, r.y + .12, r.z, r.w + .3, .25, r.d + .3));
+    D.mounds.forEach((m, i) => put(roofRef.current, i, m.x, m.y, m.z, m.rx, m.ry, m.rz, m.a));
     if (roofRef.current) roofRef.current.instanceMatrix.needsUpdate = true;
     COLORS.forEach((_, c) => { const list = D.bulbs.filter(b => b.c === c), r = bulbRefs[c]!.current; list.forEach((b, i) => put(r, i, b.x, b.y, b.z, .16)); if (r) { r.count = list.length; r.instanceMatrix.needsUpdate = true; } });
   }, [D]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -94,7 +98,7 @@ export function ChristmasDecor({ lite, night }: { lite: boolean; night: number }
     <instancedMesh ref={starRef} args={[undefined, undefined, cnt(nTree)]}><octahedronGeometry args={[1, 0]} /><meshStandardMaterial color="#fde047" emissive="#facc15" emissiveIntensity={2} ref={(r: any) => { if (r) mats.current[9] = r; }} /></instancedMesh>
     <instancedMesh ref={baubleRef} args={[undefined, undefined, cnt(nTree * 6)]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#ffffff" metalness={.4} roughness={.3} /></instancedMesh>
     <instancedMesh ref={giftRef} args={[undefined, undefined, cnt(D.gifts.length)]}><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial roughness={.5} /></instancedMesh>
-    <instancedMesh ref={roofRef} args={[undefined, undefined, cnt(D.roofs.length)]}><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial color="#f7fafc" roughness={1} /></instancedMesh>
+    <instancedMesh ref={roofRef} args={[undefined, undefined, cnt(D.mounds.length)]}><sphereGeometry args={[1, 8, 5]} /><meshStandardMaterial color="#f7fafc" roughness={1} /></instancedMesh>
     {COLORS.map((c, i) => <instancedMesh key={c} ref={bulbRefs[i]!} args={[undefined, undefined, cnt(D.bulbs.filter(b => b.c === i).length)]}><sphereGeometry args={[1, 6, 4]} /><meshStandardMaterial color={c} emissive={c} emissiveIntensity={1.5} ref={(r: any) => { if (r) mats.current[i] = r; }} /></instancedMesh>)}
     {D.men.map((s, i) => <group key={i} position={[s.x, s.y, s.z]}><mesh position={[0, .55, 0]}><sphereGeometry args={[.6, 10, 8]} /><meshStandardMaterial color="#f7fafc" /></mesh><mesh position={[0, 1.4, 0]}><sphereGeometry args={[.45, 10, 8]} /><meshStandardMaterial color="#f7fafc" /></mesh><mesh position={[0, 2.05, 0]}><sphereGeometry args={[.32, 10, 8]} /><meshStandardMaterial color="#f7fafc" /></mesh><mesh position={[0, 2.05, .3]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[.06, .3, 6]} /><meshStandardMaterial color="#f97316" /></mesh><mesh position={[0, 2.4, 0]}><cylinderGeometry args={[.22, .26, .3, 8]} /><meshStandardMaterial color="#1f2937" /></mesh></group>)}
   </group>;
