@@ -115,12 +115,40 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   useEffect(()=>{onNearby?.(nearby);},[nearby]);
   useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
-  useEffect(()=>{if(!player.location_id)return;let alive=true;const load=()=>void getNearbyPlayers(player.location_id).then(rows=>{if(alive)setNearby(rows);}).catch(()=>{if(alive)setNearby([]);});load();const timer=window.setInterval(load,15000);const channel=supabase.channel("lagos-scene:"+player.location_id,{config:{presence:{key:String(player.id)}}});channel.on("presence",{event:"sync"},()=>{const state=channel.presenceState() as Record<string,any[]>;const keys=Object.keys(state);setNearby(old=>old.map(p=>{const row=state[String(p.user_id)]?.[0];return {...p,online:keys.includes(String(p.user_id))||p.online,...(row?{map_x:Number(row.x??50),map_y:Number(row.y??50),gender:row.gender,skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style,health:Number(row.health??p.health??100),energy:Number(row.energy??p.energy??100)}:{})};}));});scenePresenceRef.current=channel;void channel.subscribe(async status=>{if(status==="SUBSCRIBED")await channel.track({user_id:player.id,location_id:player.location_id,x:player.map_x??50,y:player.map_y??50,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,health:Number(player.health??100),energy:Number(player.energy??100),updated_at:new Date().toISOString()});});return()=>{alive=false;scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};},[player.id,player.location_id]);
-
-  useEffect(()=>{if(!scenePresenceRef.current)return;const activeCity=cityOfLocation(locations.find(l=>l.id===player.location_id));const [mx,my]=activeCity==="michael_city"?michaelMapPoint(travelTarget[0],travelTarget[1]):[50+travelTarget[0]/4.1,50+travelTarget[1]/3.5];void scenePresenceRef.current.track({user_id:player.id,location_id:player.location_id,x:mx,y:my,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,health:Number(player.health??100),energy:Number(player.energy??100),updated_at:new Date().toISOString()});},[travelTarget,player.id,player.location_id,player.skin_tone,player.hair_style,player.hair_color,player.shirt_color,player.outfit_style,player.health,player.energy,locations]);
-
   const current=locations.find((l)=>l.id===player.location_id) ?? null;
   const cityId=cityOfLocation(current);
+
+  // One city-wide presence room: players at different landmarks must still share the same live world.
+  useEffect(()=>{
+    if(!player.location_id)return;
+    let alive=true;
+    const channel=supabase.channel("lagos-scene:"+cityId,{config:{presence:{key:String(player.id)}}});
+    const mergePresence=()=>{
+      const state=channel.presenceState() as Record<string,any[]>;
+      const entries=Object.entries(state).flatMap(([key,rows])=>rows.slice(0,1).map(row=>({key,row}))).filter(({key})=>key!==String(player.id));
+      setNearby(old=>{
+        const byId=new Map(old.map(p=>[String(p.user_id),p]));
+        for(const {key,row} of entries){
+          const id=String(row.user_id??key),prev=byId.get(id);
+          byId.set(id,{...(prev??{user_id:id,username:String(row.username??"player"),display_name:String(row.display_name??row.username??"Player"),avatar:String(row.avatar??""),balance:0,housing_tier:0,title:null,style_rating:0,phone_model:"",vehicle_item_id:null,net_worth:0}),online:true,world_x:Number(row.world_x??0),world_z:Number(row.world_z??0),world_yaw:Number(row.world_yaw??0),world_speed:Number(row.world_speed??0),driving:Boolean(row.driving),vehicle_model:String(row.vehicle_model??""),gender:row.gender,skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style,health:Number(row.health??prev?.health??100),energy:Number(row.energy??prev?.energy??100)});
+        }
+        return [...byId.values()].filter(p=>entries.some(e=>String(e.row.user_id??e.key)===String(p.user_id))||p.online);
+      });
+    };
+    channel.on("presence",{event:"sync"},mergePresence);
+    scenePresenceRef.current=channel;
+    void channel.subscribe(async status=>{
+      if(status==="SUBSCRIBED"){
+        await channel.track({user_id:player.id,location_id:player.location_id,username:player.username,display_name:player.display_name,avatar:player.avatar,world_x:playerPos.x,world_z:playerPos.z,world_yaw:playerPos.yaw,world_speed:0,driving:false,gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,health:Number(player.health??100),energy:Number(player.energy??100),updated_at:new Date().toISOString()});
+      }
+    });
+    const timer=window.setInterval(()=>{
+      if(!alive||channel.state!=="joined")return;
+      void channel.track({user_id:player.id,location_id:player.location_id,username:player.username,display_name:player.display_name,avatar:player.avatar,world_x:playerPos.x,world_z:playerPos.z,world_yaw:playerPos.yaw,world_speed:Number((playerPos as any).speed??0),driving:Boolean((playerPos as any).inCar),gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,health:Number(player.health??100),energy:Number(player.energy??100),updated_at:new Date().toISOString()});
+    },250);
+    return()=>{alive=false;if(scenePresenceRef.current===channel)scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};
+  },[player.id,player.location_id,cityId]);
+
   const cityLocations=useMemo(()=>locations.filter(l=>String(l.city_id??"oasis")===cityId),[locations,cityId]);
   const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[cityLocations]);
   useEffect(()=>{
