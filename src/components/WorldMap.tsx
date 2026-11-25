@@ -8,7 +8,7 @@ import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, Arrow
 import { toast } from "sonner";
 import { createPortal } from "react-dom";
 import { getLocations, getMyPlayer, formatNaira, watchOnlinePlayers, travelWithTransport, type Location, type Player } from "@/lib/game";
-import { getLagosBillboards, travelHustle, getNearbyPlayers, arriveAtPlayerJob, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
+import { getLagosBillboards, travelHustle, getNearbyPlayers, setLagosPresence, arriveAtPlayerJob, type Billboard, type NearbyPlayer } from "@/lib/lagosHustle";
 import { WorldMapFallback } from "@/components/WorldMapFallback";
 import { EnterableInterior } from "@/components/EnterableInterior";
 import { markSpot } from "@/lib/adminTools";
@@ -115,8 +115,18 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   useEffect(()=>{onNearby?.(nearby);},[nearby]);
   useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
-  const current=locations.find((l)=>l.id===player.location_id) ?? null;
+  const current=locations.find((l)=>String(l.id)===String(player.location_id)) ?? null;
   const cityId=cityOfLocation(current);
+
+  // Keep the existing database presence row fresh as well as broadcasting live scene presence.
+  useEffect(()=>{
+    if(!player.location_id)return;
+    let alive=true;
+    const beat=()=>{if(alive)void setLagosPresence(String(player.location_id),true).catch(()=>{});};
+    beat();
+    const timer=window.setInterval(beat,20000);
+    return()=>{alive=false;window.clearInterval(timer);};
+  },[player.id,player.location_id]);
 
   // One city-wide presence room: players at different landmarks must still share the same live world.
   useEffect(()=>{
