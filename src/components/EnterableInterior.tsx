@@ -217,7 +217,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
 }
 
 export function EnterableInterior({player,location,onExit}:{player:Player;location:Location;onExit:()=>void}) {
- const startPos:[number,number]=String(location.city_id??"")==="michael_city"?michaelInteriorStart(location):[0,3];
+ const startPos:[number,number]=getVenueGroupKind(location)==="football"?[0,70]:String(location.city_id??"")==="michael_city"?michaelInteriorStart(location):[0,3];
  const [position,setPosition]=useState<[number,number]>(startPos);
  const [chatOpen,setChatOpen]=useState(false);
  const [uniTab,setUniTab]=useState<UniTab|null>(null);

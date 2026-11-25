@@ -55,7 +55,9 @@ export const clampItem=(x:number,z:number):[number,number]=>[THREE.MathUtils.cla
 export const clampInterior=(x:number,z:number,bounds:{x:number;z:number}=INTERIOR_BOUNDS):[number,number]=>[THREE.MathUtils.clamp(x,-bounds.x,bounds.x),THREE.MathUtils.clamp(z,-bounds.z,bounds.z)];
 /** Walkable area on the stadium pitch: wider than the home interiors. */
 export const STADIUM_BOUNDS={x:28,z:20};
-export const clampStadium=(x:number,z:number):[number,number]=>clampInterior(x,z,STADIUM_BOUNDS);
+/** Walkable zones of the stadium: the bowl (pitch + track), the player tunnel and the entrance hall. */
+const STADIUM_ZONES:[number,number,number,number][]=[[-28,28,-20,20],[-11.6,-6.4,19,53],[-27,27,52,75.4]];
+export const clampStadium=(x:number,z:number):[number,number]=>{let best:[number,number]=[x,z],bd=1e9;for(const[a,b,c,d]of STADIUM_ZONES){const px=Math.max(a,Math.min(b,x)),pz=Math.max(c,Math.min(d,z)),dd=(px-x)**2+(pz-z)**2;if(dd===0)return[x,z];if(dd<bd){bd=dd;best=[px,pz];}}return best;};
 
 /** The stadium bowl you walk onto when entering a stadium location: pitch, goals, stands, floodlights. */
 export function StadiumRoom({onFloorClick}:{onFloorClick?:(x:number,z:number)=>void}){
