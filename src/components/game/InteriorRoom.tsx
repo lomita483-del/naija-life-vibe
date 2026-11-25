@@ -54,7 +54,7 @@ export const placementOf=(pl:Placements|undefined,id:string):Placement=>pl?.[id]
 export const clampItem=(x:number,z:number):[number,number]=>[THREE.MathUtils.clamp(x,-11.6,11.6),THREE.MathUtils.clamp(z,-8.6,8.6)];
 export const clampInterior=(x:number,z:number,bounds:{x:number;z:number}=INTERIOR_BOUNDS):[number,number]=>[THREE.MathUtils.clamp(x,-bounds.x,bounds.x),THREE.MathUtils.clamp(z,-bounds.z,bounds.z)];
 /** Walkable area on the stadium pitch: wider than the home interiors. */
-export const STADIUM_BOUNDS={x:12.5,z:8.5};
+export const STADIUM_BOUNDS={x:28,z:20};
 export const clampStadium=(x:number,z:number):[number,number]=>clampInterior(x,z,STADIUM_BOUNDS);
 
 /** The stadium bowl you walk onto when entering a stadium location: pitch, goals, stands, floodlights. */
