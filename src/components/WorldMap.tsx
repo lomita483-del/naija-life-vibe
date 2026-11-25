@@ -126,14 +126,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     const mergePresence=()=>{
       const state=channel.presenceState() as Record<string,any[]>;
       const entries=Object.entries(state).flatMap(([key,rows])=>rows.slice(0,1).map(row=>({key,row}))).filter(({key})=>key!==String(player.id));
-      setNearby(old=>{
-        const byId=new Map(old.map(p=>[String(p.user_id),p]));
-        for(const {key,row} of entries){
-          const id=String(row.user_id??key),prev=byId.get(id);
-          byId.set(id,{...(prev??{user_id:id,username:String(row.username??"player"),display_name:String(row.display_name??row.username??"Player"),avatar:String(row.avatar??""),balance:0,housing_tier:0,title:null,style_rating:0,phone_model:"",vehicle_item_id:null,net_worth:0}),online:true,world_x:Number(row.world_x??0),world_z:Number(row.world_z??0),world_yaw:Number(row.world_yaw??0),world_speed:Number(row.world_speed??0),driving:Boolean(row.driving),vehicle_model:String(row.vehicle_model??""),gender:row.gender,skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style,health:Number(row.health??prev?.health??100),energy:Number(row.energy??prev?.energy??100)});
-        }
-        return [...byId.values()].filter(p=>entries.some(e=>String(e.row.user_id??e.key)===String(p.user_id))||p.online);
-      });
+      const roster=entries.map(({key,row})=>({user_id:String(row.user_id??key),username:String(row.username??"player"),display_name:String(row.display_name??row.username??"Player"),avatar:String(row.avatar??""),balance:0,housing_tier:0,title:null,style_rating:0,phone_model:"",vehicle_item_id:null,net_worth:0,online:true,world_x:Number(row.world_x??0),world_z:Number(row.world_z??0),world_yaw:Number(row.world_yaw??0),world_speed:Number(row.world_speed??0),driving:Boolean(row.driving),vehicle_model:String(row.vehicle_model??""),gender:row.gender,skin_tone:row.skin_tone,hair_style:row.hair_style,hair_color:row.hair_color,shirt_color:row.shirt_color,outfit_style:row.outfit_style,health:Number(row.health??100),energy:Number(row.energy??100)} as NearbyPlayer));
+      setNearby(roster);
     };
     channel.on("presence",{event:"sync"},mergePresence);
     scenePresenceRef.current=channel;
@@ -145,7 +139,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     const timer=window.setInterval(()=>{
       if(!alive||channel.state!=="joined")return;
       void channel.track({user_id:player.id,location_id:player.location_id,username:player.username,display_name:player.display_name,avatar:player.avatar,world_x:playerPos.x,world_z:playerPos.z,world_yaw:playerPos.yaw,world_speed:Number((playerPos as any).speed??0),driving:Boolean((playerPos as any).inCar),gender:player.gender,skin_tone:player.skin_tone,hair_style:player.hair_style,hair_color:player.hair_color,shirt_color:player.shirt_color,outfit_style:player.outfit_style,health:Number(player.health??100),energy:Number(player.energy??100),updated_at:new Date().toISOString()});
-    },250);
+    },500);
     return()=>{alive=false;if(scenePresenceRef.current===channel)scenePresenceRef.current=null;window.clearInterval(timer);void supabase.removeChannel(channel);};
   },[player.id,player.location_id,cityId]);
 
