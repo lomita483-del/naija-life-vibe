@@ -19,6 +19,7 @@ import { buildWorldGeo } from "@/components/world/geo";
 import { skyNow, type Sky } from "@/lib/dayNight";
 import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
+import { sampleRemote } from "@/lib/liveWorld";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput, camOrbit, camPref, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
@@ -214,12 +215,27 @@ function Flare(){
 // ---------------------------------------------------------------------------
 // Traffic on the graph + hawkers selling between the cars on the jammed roads
 // ---------------------------------------------------------------------------
+
+/** Every client simulates traffic from the same wall clock in fixed steps, restarting every CYCLE seconds, so everybody sees the same cars in the same places. */
+const TRAFFIC_CYCLE=300,TRAFFIC_STEP=1/15;
+function useSharedTraffic(reset:()=>void,step:(dt:number,T:number)=>void){
+ const st=useRef({cyc:-1,t:0});
+ return (maxSteps:number)=>{
+  const now=Date.now()/1000,cyc=Math.floor(now/TRAFFIC_CYCLE),ct=now-cyc*TRAFFIC_CYCLE,S=st.current;
+  if(S.cyc!==cyc){S.cyc=cyc;S.t=0;reset();}
+  let n=0;
+  while(S.t+TRAFFIC_STEP<=ct&&n<maxSteps){S.t+=TRAFFIC_STEP;step(TRAFFIC_STEP,cyc*TRAFFIC_CYCLE+S.t);n++;}
+  if(n>=maxSteps)S.t=Math.max(S.t,ct-TRAFFIC_STEP*2);              // fell too far behind (tab was hidden): jump ahead instead of racing
+  return ct-S.t;                                                    // how far past the last step we are, for smooth extrapolation
+ };
+}
 function Traffic({lite=false}:{lite?:boolean}){
- const sim=useMemo(()=>makeTraffic(lite?16:34),[lite]);
+ const simRef=useRef(makeTraffic(lite?16:34)),[sim,setSim]=useState(simRef.current);
  const refs=useRef<Record<number,THREE.Group|null>>({});
- useFrame(({clock},dt)=>{
-  sim.step(dt,clock.elapsedTime);
-  for(const c of sim.cars){const g=refs.current[c.id];if(!g)continue;const p=sim.pose(c);g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;}
+ const advance=useSharedTraffic(()=>{simRef.current=makeTraffic(lite?16:34);setSim(simRef.current);},(dt,T)=>simRef.current.step(dt,T));
+ useFrame(()=>{
+  advance(1200);
+  for(const c of simRef.current.cars){const g=refs.current[c.id];if(!g)continue;const p=simRef.current.pose(c);g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;}
  });
  const fileOf=(c:Car):CarFile|null=>lite?null:c.kind==="danfo"?"Taxi":c.kind==="suv"?"SUV":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]??null:null;
  return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}>{c.kind==="danfo"?<GlbBoundary fallback={<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.95}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:8}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.9}/>}</group>)}</group>;
@@ -411,13 +427,13 @@ function vehOf(i:number,lite:boolean):TVeh&{name:string}{
 function MichaelTraffic({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
  const N=lite?24:64;
- const cars=useRef(Array.from({length:N},(_,i)=>{
+ const makeCars=()=>Array.from({length:N},(_,i)=>{
   const route=(i*37)%net.routes.length,r=net.routes[route]!;
-  const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
- })).current;
+  const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,n:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
+ });
+ const cars=useRef(makeCars()).current;
  const refs=useRef<Array<THREE.Group|null>>([]);
- useFrame(({clock},dt)=>{
-  dt=Math.min(dt,.05);const T=clock.elapsedTime;
+ const stepAll=(dt:number,T:number)=>{
   cars.forEach((c,i)=>{
    const r=net.routes[c.route]!;
    let target=c.vmax;
@@ -434,13 +450,19 @@ function MichaelTraffic({lite}:{lite:boolean}){
    if(c.d>=r.total){
     // arrive at the junction: pick a connecting road (or turn around at a dead end)
     const options=(net.byNode.get(endNode)??[]).filter(x=>x!==c.route);
-    const nr=options.length?options[Math.floor(Math.random()*options.length)]!:c.route;
+    const nr=options.length?options[Math.floor(rnd(i+":"+(c.n++))*options.length)%options.length]!:c.route;
     const n=net.routes[nr]!;
     c.dir=options.length?(n.a===endNode?1:-1):(c.dir===1?-1:1);
     c.route=nr;c.d=0;
    }
+  });
+ };
+ const advance=useSharedTraffic(()=>{const fresh=makeCars();fresh.forEach((f,i)=>Object.assign(cars[i]!,f));},stepAll);
+ useFrame(()=>{
+  const ahead=advance(600);
+  cars.forEach((c,i)=>{
    const g=refs.current[i];if(!g)return;
-   const rr=net.routes[c.route]!,sp=sampleRoute(rr,Math.min(c.d,rr.total),c.dir);
+   const rr=net.routes[c.route]!,sp=sampleRoute(rr,Math.min(c.d+c.v*ahead,rr.total),c.dir);
    g.position.set(sp.x,michaelSurfaceY(sp.x,sp.z)+.12,sp.z);g.rotation.y=Math.atan2(sp.hx,sp.hz);
   });
  });
@@ -832,22 +854,27 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
  return null;
 }
 function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void;cityId?:string}){
- const ref=useRef<THREE.Group>(null),speedRef=useRef(0);
- const target=useMemo(()=>cityId==="michael_city"?position:walkable(position),[position[0],position[1],cityId]);// eslint-disable-line react-hooks/exhaustive-deps
- const[walking,setWalking]=useState(false);
+ const ref=useRef<THREE.Group>(null),speedRef=useRef(0),last=useRef<[number,number]|null>(null);
+ const[walking,setWalking]=useState(false),[drv,setDrv]=useState(false),[emote,setEmote]=useState("");
+ // Position, heading, walking, emote and vehicle all come from the live broadcast stream (src/lib/liveWorld.ts), interpolated a little in the past.
  useFrame((_,dt)=>{
   const g=ref.current;if(!g)return;
+  const s=sampleRemote(player.user_id);
+  if(!s){g.visible=false;return;}
+  g.visible=true;
   const px=g.position.x,pz=g.position.z;
-  g.position.x=THREE.MathUtils.damp(g.position.x,target[0],5,dt);
-  g.position.z=THREE.MathUtils.damp(g.position.z,target[1],5,dt);
-  g.position.y=PAVE;
+  if(!last.current){g.position.x=s.x;g.position.z=s.z;}
+  else{g.position.x=THREE.MathUtils.damp(g.position.x,s.x,16,dt);g.position.z=THREE.MathUtils.damp(g.position.z,s.z,16,dt);}
+  last.current=[s.x,s.z];
+  g.position.y=cityId==="michael_city"?michaelSurfaceY(g.position.x,g.position.z):PAVE;
   const dx=g.position.x-px,dz=g.position.z-pz,v=Math.hypot(dx,dz)/Math.max(dt,.001);
-  speedRef.current=v;
-  if(v>.25)faceAngle(g,Math.atan2(dx,dz),dt);
-  else {const yaw=Number((player as any).world_yaw);if(Number.isFinite(yaw)){const delta=((yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=delta*(1-Math.exp(-8*dt));}}
-  const w=v>.25;if(w!==walking)setWalking(w);
+  speedRef.current=Math.max(v,s.sp);
+  const delta=((s.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=delta*(1-Math.exp(-12*dt));
+  const w=v>.25||s.sp>.25;if(w!==walking)setWalking(w);
+  if(s.drv!==drv)setDrv(s.drv);
+  if(s.an!==emote)setEmote(s.an);
  });
- return <group ref={ref} position={[target[0],PAVE,target[1]]}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} health={Number(player.health??100)} energy={Number(player.energy??100)} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={walking?"walk":"idle"} speedRef={speedRef} scale={.72}/></group>;
+ return <group ref={ref} position={[position[0],PAVE,position[1]]} visible={false}>{drv&&<CarBox kind="car" color="#c64f37"/>}<group visible={!drv}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} health={Number(player.health??100)} energy={Number(player.energy??100)} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={(walking?"walk":(emote||"idle")) as any} speedRef={speedRef} scale={.72}/></group></group>;
 }
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
