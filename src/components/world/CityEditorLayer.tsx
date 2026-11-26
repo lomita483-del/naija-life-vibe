@@ -1,7 +1,10 @@
-import { Suspense, useEffect, useMemo, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useThree } from "@react-three/fiber";
+import { orbitLock } from "@/components/world/playerPos";
+import { toast } from "sonner";
 import * as THREE from "three";
-import { Html } from "@react-three/drei";
-import { loadEdits, useEditor, edState, curvePts, landOutline } from "@/lib/cityEditor";
+import { Html, Line } from "@react-three/drei";
+import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline } from "@/lib/cityEditor";
 import { bridgeSamples, landY, rebuildSurfaces, SKIRT, type Sample } from "@/lib/editGeo";
 import { useGLTF } from "@react-three/drei";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -26,6 +29,7 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
       if (e.kind === "construction") return <Site key={e.id} d={d} y={surfaceY(Number(d.x), Number(d.z))} />;
       return null;
     })}
+    {ed.edits.filter(e => e.id === ed.pinEdit).map(e => <PinHandles key={e.id} edit={e} cityId={cityId} surfaceY={surfaceY} />)}
     {ed.draft.length > 0 && <>{ed.draft.map((p, i) => <mesh key={i} position={[p[0], surfaceY(p[0], p[1]) + .5, p[1]]}><sphereGeometry args={[.6, 10, 8]} /><meshBasicMaterial color="#fbbf24" /></mesh>)}
       {ed.draft.length > 1 && <AdminRoad pts={ed.curveDraft ? curvePts(ed.draft) : ed.draft} w={6} surfaceY={surfaceY} ghost />}</>}
   </group>;
@@ -134,5 +138,44 @@ function Piece({ d, surfaceY }: { d: any; surfaceY: (x: number, z: number) => nu
   return <group position={[x, surfaceY(x, z) + (Number(d.e) || 0), z]} rotation={[0, Number(d.yaw) || 0, 0]} scale={[Number(d.sl) || 1, Number(d.sh) || 1, (Number(d.sw) || 1) * sg]}>
     <group position={[0, 0, p.pz ?? 0]}><primitive object={scene} /></group>
     {d.name && <Html position={[0, (p.size[1] + 2), 0]} center distanceFactor={40} style={{ pointerEvents: "none" }}><div style={LABEL_STYLE}>🌉 {String(d.name)}</div></Html>}
+  </group>;
+}
+
+/**
+ * The skeleton of a placed road / land / bridge: every control point is a pin the admin can drag along the ground (like pulling a point on a 3D
+ * sketch). Cyan pins halfway along each segment add a new pin when dragged; double-tap a pin to remove it. With "Curve" on, the road bends smoothly
+ * through the pins, so moving one pin reshapes the curve. Released pins are saved for everyone.
+ */
+function PinHandles({ edit, cityId, surfaceY }: { edit: { id: string; kind: any; data: any }; cityId: string; surfaceY: (x: number, z: number) => number }) {
+  const { gl, camera, raycaster } = useThree();
+  const [pts, setPts] = useState<[number, number][]>(() => (edit.data.pts ?? []).map((p: number[]) => [p[0]!, p[1]!] as [number, number]));
+  const live = useRef(pts); live.current = pts;
+  const drag = useRef<number | null>(null);
+  const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+  useEffect(() => { if (drag.current === null) setPts((edit.data.pts ?? []).map((p: number[]) => [p[0]!, p[1]!] as [number, number])); }, [edit]);
+  const save = (p: [number, number][]) => { void saveEdit(edit.kind, { ...edit.data, pts: p.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]) }, cityId, edit.id).catch((e: Error) => toast.error(e.message)); };
+  const ground = (ev: PointerEvent) => {
+    const r = gl.domElement.getBoundingClientRect();
+    raycaster.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+    const v = new THREE.Vector3(); return raycaster.ray.intersectPlane(plane, v) ? v : null;
+  };
+  const begin = (i: number) => {
+    drag.current = i; orbitLock.on = true; plane.constant = -(surfaceY(live.current[i]![0], live.current[i]![1]) + .6);
+    const move = (ev: PointerEvent) => { const h = ground(ev); if (h && drag.current !== null) setPts(old => old.map((q, k) => k === drag.current ? [h.x, h.z] as [number, number] : q)); };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); drag.current = null; window.setTimeout(() => { orbitLock.on = false; }, 50); save(live.current); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  const addAt = (i: number) => { const a = live.current[i]!, b = live.current[i + 1]!; const n = [...live.current.slice(0, i + 1), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as [number, number], ...live.current.slice(i + 1)]; live.current = n; setPts(n); begin(i + 1); };
+  const remove = (i: number) => { if (live.current.length <= 2) { toast.error("A road needs at least 2 pins."); return; } const n = live.current.filter((_, k) => k !== i); setPts(n); save(n); };
+  const skeleton = useMemo(() => pts.map(p => new THREE.Vector3(p[0], surfaceY(p[0], p[1]) + .6, p[1])), [pts, surfaceY]);
+  const preview = edit.data.curve && edit.kind !== "land" ? curvePts(pts) : pts;
+  return <group>
+    {pts.length > 1 && edit.kind === "road" && <AdminRoad pts={preview} w={Number(edit.data.w) || 8} surfaceY={surfaceY} ghost />}
+    {skeleton.length > 1 && <Line points={skeleton} color="#fbbf24" lineWidth={2} depthTest={false} renderOrder={998} />}
+    {pts.slice(0, -1).map((a, i) => { const b = pts[i + 1]!; return <mesh key={"m" + i} position={[(a[0] + b[0]) / 2, surfaceY((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) + .6, (a[1] + b[1]) / 2]} renderOrder={999}
+      onPointerDown={e => { e.stopPropagation(); addAt(i); }}><sphereGeometry args={[.7, 10, 8]} /><meshBasicMaterial color="#22d3ee" depthTest={false} transparent opacity={.85} /></mesh>; })}
+    {pts.map((p, i) => <mesh key={i} position={[p[0], surfaceY(p[0], p[1]) + .6, p[1]]} renderOrder={1000}
+      onPointerDown={e => { e.stopPropagation(); begin(i); }} onDoubleClick={e => { e.stopPropagation(); remove(i); }}>
+      <sphereGeometry args={[1.3, 14, 10]} /><meshBasicMaterial color={i === 0 ? "#34d399" : i === pts.length - 1 ? "#f87171" : "#fbbf24"} depthTest={false} /></mesh>)}
   </group>;
 }

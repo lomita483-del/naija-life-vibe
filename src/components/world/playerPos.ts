@@ -12,6 +12,8 @@ export function resetOrbit(){camOrbit.yaw=0;camOrbit.pitch=0;camOrbit.zoom=1;}
  * Drag with one finger/mouse to orbit the camera around the character, pinch or wheel to zoom.
  * `moved` stays true after a drag so click handlers can ignore the click that follows it.
  */
+/** Set while an admin drags an editor pin so the camera does not orbit at the same time. */
+export const orbitLock={on:false};
 export function attachOrbitDrag(el:HTMLElement,o:{yaw:number;pitch:number;zoom:number;dragging:boolean;moved:boolean},opts:{minPitch?:number;maxPitch?:number;minZoom?:number;maxZoom?:number}={}){
  const pts=new Map<number,{x:number;y:number}>();
  const prevTA=el.style.touchAction;el.style.touchAction="none";   // stops the browser taking over the drag as a page scroll (which cancelled turning on phones)
@@ -19,6 +21,7 @@ export function attachOrbitDrag(el:HTMLElement,o:{yaw:number;pitch:number;zoom:n
  const minP=opts.minPitch??-.25,maxP=opts.maxPitch??.9,minZ=opts.minZoom??.55,maxZ=opts.maxZoom??1.9;
  const down=(e:PointerEvent)=>{try{el.setPointerCapture(e.pointerId);}catch{/* not capturable */}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){startX=e.clientX;startY=e.clientY;o.moved=false;}if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a!.x-b!.x,a!.y-b!.y);}};
  const move=(e:PointerEvent)=>{
+  if(orbitLock.on)return;
   const p=pts.get(e.pointerId);if(!p)return;
   const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a!.x-b!.x,a!.y-b!.y);if(pinch>0)o.zoom=Math.max(minZ,Math.min(maxZ,o.zoom*(pinch/d)));pinch=d;o.moved=true;return;}

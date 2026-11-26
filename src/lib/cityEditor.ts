@@ -7,8 +7,8 @@ export type CityEdit = { id: string; kind: EditKind; data: any };
 export type FurnOv = { x: number; z: number; rot: number };
 export type FurnSel = { building: string; idx: number; x: number; z: number; rot: number; w: number; d: number } | null;
 
-type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; v: number };
-const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, v: 0 };
+type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; pinEdit: string | null; v: number };
+const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, pinEdit: null, v: 0 };
 const subs = new Set<() => void>();
 const emit = () => { S.v++; subs.forEach(f => f()); };
 export const edState = S;
@@ -33,3 +33,5 @@ export function setBuilding(b: string | null) { if (S.building === b) return; S.
 
 export { curvePts, landOutline } from "@/lib/curves";
 export function setCurveDraft(b: boolean) { S.curveDraft = b; emit(); }
+/** Show draggable pins (the road's skeleton) for one placed road / land / bridge, or hide them with null. */
+export function setPinEdit(id: string | null) { S.pinEdit = S.pinEdit === id ? null : id; emit(); }
