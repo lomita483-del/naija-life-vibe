@@ -79,7 +79,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "viewport", content: "width=1280, viewport-fit=cover" },
       { name: "theme-color", content: "#080a08" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "application-name", content: "Oasis City Life" },
@@ -125,8 +125,24 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** The game is desktop-only: phones get the 1280px desktop layout. If the browser is switched to "desktop site" (which ignores the
+ *  viewport tag and reports a plain desktop user agent on a small screen) the layout goes wider still, 1920px, for the densest desktop view. */
+function useDesktopOnly() {
+  useEffect(() => {
+    try {
+      const ua = navigator.userAgent, small = Math.min(screen.width, screen.height) < 1000;
+      const touch = navigator.maxTouchPoints > 0, mobileUa = /Mobi|iPhone|iPod|Android.+Mobile/i.test(ua);
+      const desktopSite = small && touch && !mobileUa;
+      const meta = document.querySelector('meta[name="viewport"]');
+      if (meta) meta.setAttribute("content", "width=" + (desktopSite ? 1920 : 1280) + ", viewport-fit=cover");
+      document.documentElement.dataset.layout = desktopSite ? "ultra-desktop" : "desktop";
+    } catch { /* keep the static viewport tag */ }
+  }, []);
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useDesktopOnly();
 
   return (
     <QueryClientProvider client={queryClient}>

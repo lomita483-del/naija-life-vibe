@@ -20,6 +20,7 @@ import { skyNow, type Sky } from "@/lib/dayNight";
 import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { sampleRemote } from "@/lib/liveWorld";
+import { serverNow } from "@/lib/serverClock";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
 import { playerPos, moveInput, camOrbit, camPref, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
@@ -221,7 +222,7 @@ const TRAFFIC_CYCLE=300,TRAFFIC_STEP=1/15;
 function useSharedTraffic(reset:()=>void,step:(dt:number,T:number)=>void){
  const st=useRef({cyc:-1,t:0});
  return (maxSteps:number)=>{
-  const now=Date.now()/1000,cyc=Math.floor(now/TRAFFIC_CYCLE),ct=now-cyc*TRAFFIC_CYCLE,S=st.current;
+  const now=serverNow()/1000,cyc=Math.floor(now/TRAFFIC_CYCLE),ct=now-cyc*TRAFFIC_CYCLE,S=st.current;
   if(S.cyc!==cyc){S.cyc=cyc;S.t=0;reset();}
   let n=0;
   while(S.t+TRAFFIC_STEP<=ct&&n<maxSteps){S.t+=TRAFFIC_STEP;step(TRAFFIC_STEP,cyc*TRAFFIC_CYCLE+S.t);n++;}

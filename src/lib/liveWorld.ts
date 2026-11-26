@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { syncServerClock } from "@/lib/serverClock";
 
 /**
  * Live multiplayer for one city.
@@ -45,6 +46,8 @@ export type LiveSelf = { id: string; identity: () => LiveIdentity; pose: () => L
 /** Join the live room of a city. Returns a function that leaves it. `onRoster` gets the identities of everyone else. */
 export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: LiveIdentity[]) => void): () => void {
   let alive = true;
+  void syncServerClock();
+  const clockTimer = window.setInterval(() => { void syncServerClock(); }, 300000);
   const channel = supabase.channel("live-world:" + cityId, { config: { broadcast: { self: false, ack: false }, presence: { key: self.id } } });
   let lastIdent = "", lastTrack = 0, joined = false;
 
@@ -94,5 +97,5 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
   // drop peers that stopped sending (closed the app without leaving cleanly)
   const sweep = window.setInterval(() => { const now = performance.now(); let changed = false; peers.forEach((p, id) => { const last = p.samples[p.samples.length - 1]; if (last && now - last.at > STALE_MS && !(channel.presenceState() as any)[id]) { peers.delete(id); changed = true; } }); if (changed) pushRoster(); }, 4000);
 
-  return () => { alive = false; window.clearInterval(timer); window.clearInterval(sweep); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
+  return () => { alive = false; window.clearInterval(timer); window.clearInterval(sweep); window.clearInterval(clockTimer); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
 }

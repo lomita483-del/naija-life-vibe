@@ -145,16 +145,16 @@
 
 
 /* Landscape phones: the interface was laid out for portrait, so every rem-based size (text, buttons, panels, HUD) is scaled down to fit a wide, short screen. */
-@media (orientation: landscape) and (max-height: 640px) {
+@media (orientation: landscape) and (min-width: 100000px) { /* mobile layout disabled */
   html { font-size: clamp(9px, 2.55vh, 13px); }
 }
-@media (orientation: landscape) and (max-height: 640px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 640px) and (min-width: 100000px) { /* mobile layout disabled: desktop layout everywhere */
   html { font-size: clamp(8.5px, 2.35vh, 12px); }
 }
 
 
 /* Landscape RPG HUD: retain the existing controls but arrange them for a wide, short gameplay viewport. */
-@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 760px) and (min-width: 100000px) { /* mobile layout disabled: desktop layout everywhere */
   html { font-size: clamp(9px, 1.55vh, 12px); }
   .game-hud-top { padding: .45rem .7rem !important; gap: .45rem !important; }
   .game-hud-top > div { padding: .4rem .65rem !important; gap: .4rem !important; font-size: .78rem !important; }
@@ -175,7 +175,7 @@
 
 
 /* Compact interior presentation for landscape touch screens. */
-@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 760px) and (min-width: 100000px) { /* mobile layout disabled: desktop layout everywhere */
   .interior-topbar { min-height: 2.4rem; }
   .interior-topbar button { font-size: .58rem !important; padding: .3rem .45rem !important; }
   .interior-group-panel { left: .5rem !important; top: 2.8rem !important; width: min(42vw, 250px) !important; max-height: 42vh; overflow-y: auto; }
@@ -196,7 +196,7 @@
   .game-activity-bar { max-width: 34vw; }
 }
 
-@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 760px) and (min-width: 100000px) { /* mobile layout disabled: desktop layout everywhere */
   .game-world-joystick { left: .6rem !important; bottom: calc(.55rem + env(safe-area-inset-bottom)) !important; }
   .game-world-joystick > div > div { width: 88px !important; height: 88px !important; }
   .game-world-joystick > div > div > div:last-child { width: 36px !important; height: 36px !important; }
@@ -206,7 +206,7 @@
   .game-minimap { width: 68px !important; height: 68px !important; }
 }
 
-@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 760px) and (min-width: 100000px) { /* mobile layout disabled: desktop layout everywhere */
   .interior-action-panel { left: .5rem !important; right: auto !important; bottom: .5rem !important; width: min(52vw, 520px) !important; max-height: 78vh !important; border-radius: 1rem !important; padding: .65rem !important; border: 1px solid rgba(212,175,55,.25) !important; }
   .interior-action-panel input, .interior-action-panel textarea, .interior-action-panel select { padding: .35rem .5rem !important; font-size: .65rem !important; }
   .interior-action-panel button { padding: .3rem .5rem !important; font-size: .62rem !important; }
@@ -218,7 +218,7 @@
 
 
 /* Compact home and public-interior overlays for landscape RPG play. */
-@media (orientation: landscape) and (max-height: 760px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 760px) and (min-width: 100000px) { /* mobile layout disabled: desktop layout everywhere */
   .home-interior-header { padding: .25rem .55rem !important; min-height: 2rem; }
   .home-interior-header button { padding: .25rem .45rem !important; font-size: .65rem !important; }
   .home-interior-header b { font-size: .78rem !important; }

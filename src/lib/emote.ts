@@ -8,6 +8,7 @@ let current: string | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 export const playEmote = (key: string) => { current = key; emit(); };
+export const getEmote = (): string | null => current;
 export const stopEmote = () => { if (current !== null) { current = null; emit(); } };
 export const useEmote = (): string | null => useSyncExternalStore(
   f => { subs.add(f); return () => { subs.delete(f); }; },
