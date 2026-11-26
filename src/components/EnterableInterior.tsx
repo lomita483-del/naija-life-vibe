@@ -18,6 +18,7 @@ import { GovernmentPanel } from "@/components/game/GovernmentPanel";
 import { rp } from "@/lib/civic";
 import { StadiumBowl, SEAT, seatSpot, type SeatKind } from "@/components/game/StadiumBowl";
 import { StadiumPanel } from "@/components/game/StadiumPanel";
+import { VenueTicketGate } from "@/components/game/VenueTicketGate";
 import { XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, michaelInteriorStaff, michaelInteriorStart, michaelInteriorBounds } from "@/components/game/MichaelCityInteriorRoom";
 import { InteriorRoom, GymRoom, ClubRoom, StadiumRoom, clampInterior, clampStadium } from "@/components/game/InteriorRoom";
@@ -343,6 +344,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
   {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {isMichael&&<div className="absolute left-3 top-[4.4rem] z-30"><VenueServices slug={location.slug} label="⭐ Things to do" className="rounded-full bg-amber-400 px-4 py-2 text-xs font-black text-black shadow-xl"/></div>}
+  {["michael-movie-theater","michael-nightlife-venue","michael-club-party","michael-uni-auditorium"].includes(location.slug)&&<VenueTicketGate slug={location.slug} title={location.name} onExit={onExit}/>}
   {location.slug==="michael-stadium"&&<StadiumPanel onExit={onExit} sitAt={sitAt} standUp={standUp}/>}
   {location.slug==="michael-car-dealership"&&<DealershipPanel/>}
   {isBoutique&&<button onClick={()=>setShopOpen(true)} className="absolute bottom-24 left-3 z-20 rounded-full bg-gradient-to-r from-pink-500 to-violet-600 px-4 py-2.5 text-xs font-black text-white shadow-lg">👗 Browse clothes</button>}
