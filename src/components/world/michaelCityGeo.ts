@@ -207,6 +207,36 @@ function roads() {
         }
       }
     }
+    // Estate + Residential Area streets: worn asphalt, gutters, speed bumps, manholes, utility poles, street-name plates
+    if (r.kind === "street" && s1 - s0 > 14) {
+      const m = sample(pts, cum, len / 2), inEstate = m.x < -300 && m.x > -490 && m.z > -70 && m.z < 80, inRes = m.x > -140 && m.x < -50 && m.z > 155 && m.z < 215;
+      if (inEstate || inRes) {
+        const seg2 = sliceP(pts, cum, s0 + 1, s1 - 1), yw = flat(seg2.length, elev + .004), worn = shade(C.road, .8), dark = hex("#2c2e31");
+        for (const lane of [-half / 2, half / 2]) for (const o of [-.8, .8]) strip(offsetPts(seg2, lane + o - .32), offsetPts(seg2, lane + o + .32), yw, yw, worn);   // tyre tracks
+        for (const sgn of [-1, 1]) strip(offsetPts(seg2, sgn * (half - .32) - .17), offsetPts(seg2, sgn * (half - .32) + .17), yw, yw, dark);                    // gutter drain line
+        for (let sd = s0 + 9; sd < s1 - 6; sd += 11 + Math.floor(rnd("pt" + gi + sd) * 8)) {                                                                    // patched potholes / repairs
+          const a = sample(pts, cum, sd), off = (rnd("po" + gi + sd) - .5) * (half * 1.2), w2 = .7 + rnd("pw" + gi + sd) * 1.1, yaw = Math.atan2(a.tx, a.tz);
+          slab(a.x - a.tz * off, a.z + a.tx * off, w2, w2 * (.8 + rnd("pl" + gi + sd) * .8), yaw, elev + .008, rnd("pc" + gi + sd) < .5 ? "#2f3134" : "#4a4c4f");
+        }
+        const stripes = ["#f2c230", "#1b1b1b"];
+        for (let sd = s0 + 24; sd < s1 - 16; sd += 52) {                                                                                                          // speed bumps
+          const a = sample(pts, cum, sd), yaw = Math.atan2(a.tx, a.tz), n = 8, bw = (half * 2 - .8) / n;
+          if (!clearOfRoads(a.x, a.z, -half + .5, gi)) continue;
+          for (let i = 0; i < n; i++) { const o = -half + .4 + bw * (i + .5); box(a.x - a.tz * o, elev, a.z + a.tx * o, bw, .09, 1.3, yaw, hex(stripes[i % 2]!)); }
+        }
+        for (let sd = s0 + 14; sd < s1 - 8; sd += 38) { const a = sample(pts, cum, sd), o = (rnd("mh" + gi + sd) - .5) * 2.2; disc(a.x - a.tz * o, elev + .012, a.z + a.tx * o, .42, 10, hex("#3b3d40")); disc(a.x - a.tz * o, elev + .014, a.z + a.tx * o, .3, 8, hex("#26282a")); }
+        for (let sd = s0 + 16, k = 0; sd < s1 - 10; sd += 30, k++) {                                                                                              // wooden/concrete utility poles with a cross-arm
+          const a = sample(pts, cum, sd), side = k % 2 ? 1 : -1, off = half + 3.2, x = a.x - a.tz * side * off, z = a.z + a.tx * side * off;
+          if (!onLand(x, z) || !clearOfRoads(x, z, 1, gi) || !freeOfBuildings(x, z, 1.2)) continue;
+          cyl(x, 0, z, .12, .09, 7.4, 6, hex("#6b5a46"), false); box(x, 6.7, z, 1.9, .1, .1, Math.atan2(a.tx, a.tz), hex("#4d4034")); box(x, 6.2, z, 1.4, .08, .08, Math.atan2(a.tx, a.tz), hex("#4d4034"));
+        }
+        for (const end of [0, 1]) {                                                                                                                               // street-name plate at each end
+          const a = sample(pts, cum, end ? len - 8 : 8), side = end ? 1 : -1, x = a.x - a.tz * side * (half + 1.6), z = a.z + a.tx * side * (half + 1.6);
+          if (!onLand(x, z) || !freeOfBuildings(x, z, .6)) continue;
+          cyl(x, 0, z, .04, .04, 2.4, 6, hex("#9aa0a6"), false); box(x, 2.15, z, 1.0, .32, .05, Math.atan2(a.tx, a.tz), hex("#1d5fb4"), hex("#ffffff"));
+        }
+      }
+    }
   });
   // junction pads + crosswalks + signals
   const done = new Set<string>();
