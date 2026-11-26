@@ -18,6 +18,8 @@ import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
+import { VILLAGE_LANDMARKS } from "@/components/world/villageLandmarks";
+export { VILLAGE_LANDMARKS };
 import { editorCanStand, editorSurfaceAt } from "@/lib/editGeo";
 export type MichaelDistrict =
   | "Airport District" | "Stadium District" | "University District"
@@ -25,7 +27,7 @@ export type MichaelDistrict =
   | "Nightlife District" | "Residential District" | "Commercial District"
   | "Healthcare District" | "Security District" | "Market District"
   | "Entertainment District" | "Transport District" | "Port District"
-  | "Beachfront District" | "Harbour District";
+  | "Beachfront District" | "Harbour District" | "Village District";
 
 export type MichaelModel =
   | "airport" | "stadium" | "seaport" | "beach" | "island" | "roundabout" | "estates" | "residential" | "park"
@@ -204,7 +206,7 @@ export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS, 
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
-export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, -90, 240), clamp(50 + z / MZ, -90, 190)]; }
+export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, -90, 240), clamp(50 + z / MZ, -200, 190)]; }
 /** World size of the whole map. */
 export const MICHAEL_WORLD = { w: MC.W * MC.S, d: MC.H * MC.S * MC.ZS };
 
@@ -345,7 +347,7 @@ export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DO
   return { slug: uniSlug(p.id), name: p.name, district: "University District", x: 50 + wx / MX, y: 50 + wz / MZ, icon: p.icon, kind: "landmark", model: "campus_part", footprint: [10 / MX, 10 / MZ], height: 10,
     cx: wx, cz: wz, slotW: 10, slotD: 10, side: "E", yaw: Math.PI / 2, bx: wx, bz: wz, bw: 10, bd: 10, door: [wx, wz] } as MichaelLandmark;
 });
-export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug) ?? MICHAEL_UNI_PARTS.find(l => l.slug === slug); }
+export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug) ?? MICHAEL_UNI_PARTS.find(l => l.slug === slug) ?? VILLAGE_LANDMARKS.find(l => l.slug === slug); }
 /** Local->world helper for a landmark frame: local +z is the door direction. */
 export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {
   const s = Math.sin(l.yaw), c = Math.cos(l.yaw);

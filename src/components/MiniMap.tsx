@@ -5,7 +5,7 @@ import type { Location } from "@/lib/game";
 import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
 import { playerPos } from "@/components/world/playerPos";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
-import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, michaelWorldPoint, michaelTerrain } from "@/components/world/michaelCityLayout";
+import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, VILLAGE_LANDMARKS, michaelWorldPoint, michaelTerrain } from "@/components/world/michaelCityLayout";
 import { islandHeight } from "@/components/world/islands";
 import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
 import { createTopDown } from "@/components/world/michaelTopDown";
@@ -19,7 +19,7 @@ function ensureTopDown(onReady:()=>void){
  topDownBusy=true;
  window.setTimeout(()=>{
   try{
-   const chunks=buildMichaelCityGeo(),T=createTopDown(MX0,MZ0,MX1,MZ1,1.75);let i=0;
+   const chunks=buildMichaelCityGeo(),T=createTopDown(MX0,MZ0,MX1,MZ1,1.5);let i=0;
    const step=()=>{
     const t0=performance.now();
     while(i<chunks.length&&performance.now()-t0<12){T.addChunk(chunks[i++]!);}
@@ -34,19 +34,19 @@ function ensureTopDown(onReady:()=>void){
 }
 let michaelTerrainCanvas:HTMLCanvasElement|null=null;
 /** Whole Michael City map incl. the two islands: x -240..620, z -270..480. */
-const MX0=-585,MX1=720,MZ0=-290,MZ1=480;
+const MX0=-585,MX1=720,MZ0=-1260,MZ1=480;
 function michaelTerrainImage(){
  if(michaelTerrainCanvas)return michaelTerrainCanvas;
  if(typeof document==="undefined")return null;
- const k=2,c=document.createElement("canvas");c.width=(MX1-MX0)*k;c.height=(MZ1-MZ0)*k;const g=c.getContext("2d");if(!g)return null;
+ const k=1.5,c=document.createElement("canvas");c.width=(MX1-MX0)*k;c.height=(MZ1-MZ0)*k;const g=c.getContext("2d");if(!g)return null;
  g.fillStyle="#9fcbe3";g.fillRect(0,0,c.width,c.height);
  const col=["","#83b96f","#ead6a1","#9d9b92"];
  // city: sample the terrain classes (the grid itself is smaller than the map now)
  for(let z=MZ0;z<MZ1;z+=2)for(let x=MX0;x<MX1;x+=2){
   const t=michaelTerrain(x+1,z+1);if(!t)continue;
   let f=col[t]??"";
-  if(x>240||z>262){const h=islandHeight(x+1,z+1)??0;f=t===2?"#ead6a1":h>46?"#f1f4f6":h>30?"#a39b90":h>16?"#7d8a63":h>5?"#5e9a52":"#83b96f";}
-  g.fillStyle=f;g.fillRect((x-MX0)*k,(z-MZ0)*k,2*k,2*k);
+  if((x>240||z>262)&&z>-290){const h=islandHeight(x+1,z+1)??0;f=t===2?"#ead6a1":h>46?"#f1f4f6":h>30?"#a39b90":h>16?"#7d8a63":h>5?"#5e9a52":"#83b96f";}
+  g.fillStyle=f;g.fillRect((x-MX0)*k,(z-MZ0)*k,2*k+.5,2*k+.5);
  }
  michaelTerrainCanvas=c;return c;
 }
@@ -105,7 +105,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
     if(!real){for(const h of michaelEstateHomes()){g.fillStyle="rgba(190,140,110,.55)";g.fillRect(X(h.x0),Z(h.z0),(h.x1-h.x0)*S,(h.z1-h.z0)*S);g.fillStyle="#b5694f";g.fillRect(X(h.x-4),Z(h.z-4),8*S,8*S);}
     for(const h of michaelStarterHomes()){g.fillStyle="#4f9d86";g.fillRect(X(h.x-h.w/2),Z(h.z-h.w/2),h.w*S,h.w*S);}}
     g.font=`${Math.round(9*dpr)}px system-ui,sans-serif`;g.textAlign="center";
-    for(const lm of MICHAEL_LANDMARKS){
+    for(const lm of [...MICHAEL_LANDMARKS,...VILLAGE_LANDMARKS]){
       if(!real){g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(lm.cx),Z(lm.cz),Math.max(5*dpr,Math.min(lm.slotW,lm.slotD)*.45*S),0,Math.PI*2);g.fill();}
       if(v.scale>.75){g.lineWidth=3*dpr;g.strokeStyle="rgba(255,255,255,.85)";g.fillStyle="#12302a";const lab=(x:number,y:number)=>{g.strokeText(lm.name,x,y);g.fillText(lm.name,x,y);};if(heading){g.save();g.translate(X(lm.cx),Z(lm.cz));g.rotate(-rot);lab(0,3*dpr);g.restore();}else lab(X(lm.cx),Z(lm.cz)+3*dpr);}
     }
