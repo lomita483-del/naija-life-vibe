@@ -295,8 +295,12 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  useEffect(()=>{const c=supabase.channel("interior-chat:"+location.id);chatChannelRef.current=c;c.on("broadcast",{event:"message"},({payload})=>setChat(old=>[...old,{name:String(payload.name||"Player"),text:String(payload.text||"")}].slice(-30)));c.subscribe();return()=>{chatChannelRef.current=null;void supabase.removeChannel(c)}},[location.id]);
  // Positions go out as broadcast (~9/s, cheap); the heavier presence record is refreshed only on animation / name changes and every few seconds.
  const lastTrack=useRef(0),lastPos=useRef(0);
- useEffect(()=>{const wait=Math.max(0,110-(Date.now()-lastPos.current));const t=window.setTimeout(()=>{lastPos.current=Date.now();if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:0,a:avatarAnimation}});},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
- },[position,avatarAnimation]);
+ const emoteNow=useEmote();const sendAnim=emoteNow??avatarAnimation;const sendAnimRef=useRef(sendAnim);sendAnimRef.current=sendAnim;
+ // heartbeat so people who walk in later (or missed a packet) still get the position and pose of anyone standing still
+ useEffect(()=>{const t=window.setInterval(()=>{if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:0,a:sendAnimRef.current}});},2000);return()=>window.clearInterval(t);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[player.id]);
+ useEffect(()=>{const wait=Math.max(0,110-(Date.now()-lastPos.current));const t=window.setTimeout(()=>{lastPos.current=Date.now();if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:0,a:sendAnim}});},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[position,sendAnim]);
  useEffect(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());// eslint-disable-next-line react-hooks/exhaustive-deps
  },[avatarAnimation,player.display_name,player.username,player.hair_style,player.skin_tone,JSON.stringify(player.worn??{})]);
  useEffect(()=>{const t=window.setInterval(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());},4000);return()=>window.clearInterval(t);// eslint-disable-next-line react-hooks/exhaustive-deps
