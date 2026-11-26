@@ -182,3 +182,15 @@ end $$;
 create or replace function public.server_time() returns double precision language sql stable security definer set search_path='' as $$ select extract(epoch from clock_timestamp())::double precision $$;
 revoke all on function public.server_time() from public;
 grant execute on function public.server_time() to anon, authenticated;
+
+-- Once a match has kicked off (bets are closed) the goal timeline may be shown ahead of time so the NPC players can build up to each goal.
+create or replace function public.stadium_match_plan(_match uuid) returns json language plpgsql stable security definer set search_path='' as $$
+declare m public.stadium_matches;
+begin
+  perform public._rp_me();
+  select * into m from public.stadium_matches where id = _match;
+  if m.id is null or now() < m.kickoff then return null; end if;
+  return json_build_object('id', m.id, 'goals', m.goals, 'seed', m.seed, 'duration', m.duration_s, 'kickoff', extract(epoch from m.kickoff));
+end $$;
+revoke all on function public.stadium_match_plan(uuid) from public, anon;
+grant execute on function public.stadium_match_plan(uuid) to authenticated;

@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { serverNow } from "@/lib/serverClock";
 import { naira, useRp } from "@/lib/civic";
 import { Btn, Card, H, Inp, PlayerPick, Tabs } from "@/components/game/CivicUi";
 import { StatusStrip } from "@/components/game/CivicApps";
 import { GovAdminPanel } from "@/components/game/GovAdminPanel";
 
 const ago = (d: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)); return m < 60 ? m + "m ago" : Math.round(m / 60) + "h ago"; };
-const left = (d: string) => { const s = Math.max(0, Math.round((new Date(d).getTime() - Date.now()) / 1000)); return Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s"; };
+const left = (d: string) => { const s = Math.max(0, Math.round((new Date(d).getTime() - serverNow()) / 1000)); return Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s"; };
 
 /* ------------------------------------------------------------- GOVERNMENT */
 export function GovernmentApp({ startTab = "gov" }: { startTab?: string }) {
@@ -190,15 +191,20 @@ export function Matches() {
   const [stake, setStake] = useState("5000");
   if (!o) return <p className="p-6 text-center text-xs text-black/50">Loading…</p>;
   return <>
-    <Card className="text-xs">Prize pool in play: <b>{naira(o.pool)}</b>. {o.at_stadium ? "You are at the stadium — cheer for your team!" : "Go to Michael Stadium to cheer in person."}</Card>
+    <Card className="text-xs">Prize pool in play: <b>{naira(o.pool)}</b>. Matches are played live by NPC teams every 10 minutes. Buy a ticket, walk into the stadium and watch from the stands; bets close at kick-off and pay out at full time.</Card>
     <Inp inputMode="numeric" placeholder="Stake ₦" value={stake} onChange={e => setStake(e.target.value.replace(/\D/g, ""))} />
-    {(o.matches ?? []).map((m: any) => { const open = m.status === "open";
+    {(o.matches ?? []).map((m: any) => { const upcoming = m.state === "upcoming", live = m.state === "live", done = m.state === "done";
+      const shown = Math.min(90, Math.floor((m.elapsed ?? 0) / (m.duration || 360) * 90));
       return <Card key={m.id}>
-        <div className="flex items-center justify-between text-sm"><b>{m.home}</b><b className="text-lg">{open ? "vs" : m.hg + " - " + m.ag}</b><b>{m.away}</b></div>
-        <p className="text-center text-[10px] font-bold uppercase text-black/40">{open ? "Kick-off in " + left(m.kickoff) : "Full time"} · 📣 {m.cheer_home} / {m.cheer_away}</p>
-        {open && !m.my_bet && <div className="mt-2 grid grid-cols-3 gap-2">{[["home", m.oh], ["draw", m.od], ["away", m.oa]].map(([p, od]) => <Btn key={p as string} tone="blue" disabled={busy || Number(stake) < 1000} onClick={() => void act("stadium_bet", { _match: m.id, _pick: p, _stake: Number(stake) }, "Bet placed")}><span className="block text-[9px] uppercase opacity-70">{p as string}</span>×{od}</Btn>)}</div>}
+        <div className="flex items-center justify-between text-sm"><b>{m.home}</b><b className="text-lg">{upcoming ? "vs" : m.hg + " - " + m.ag}</b><b>{m.away}</b></div>
+        <p className="text-center text-[10px] font-bold uppercase text-black/40">{upcoming ? "Kick-off in " + left(new Date(m.kickoff * 1000).toISOString()) : live ? "🔴 LIVE · " + shown + "'" : "Full time"} · 📣 {m.cheer_home} / {m.cheer_away}</p>
+        {(m.goals ?? []).length > 0 && <p className="mt-1 text-center text-[10px] text-black/60">⚽ {(m.goals as any[]).map(g => Math.max(1, Math.round(g.t / (m.duration || 360) * 90)) + "' " + (g.team === "home" ? m.home : m.away)).join(" · ")}</p>}
+        {upcoming && !m.my_bet && <div className="mt-2 grid grid-cols-3 gap-2">{[["home", m.oh], ["draw", m.od], ["away", m.oa]].map(([p, od]) => <Btn key={p as string} tone="blue" disabled={busy || Number(stake) < 1000} onClick={() => void act("stadium_bet", { _match: m.id, _pick: p, _stake: Number(stake) }, "Bet placed")}><span className="block text-[9px] uppercase opacity-70">{p as string}</span>×{od}</Btn>)}</div>}
         {m.my_bet && <p className="mt-2 rounded-lg bg-black/5 p-2 text-center text-xs font-bold">Your bet: {m.my_bet.pick} · {naira(m.my_bet.stake)}{m.my_bet.payout != null ? (m.my_bet.payout > 0 ? " → won " + naira(m.my_bet.payout) : " → lost") : " (pending)"}</p>}
-        {open && o.at_stadium && <div className="mt-2 grid grid-cols-2 gap-2"><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "home" }, "📣 " + m.home)}>Cheer {m.home}</Btn><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "away" }, "📣 " + m.away)}>Cheer {m.away}</Btn></div>}
+        {!done && (m.ticket
+          ? <p className="mt-2 rounded-lg bg-emerald-50 p-2 text-center text-xs font-bold">🎟️ You have a {m.ticket} ticket — go to Michael Stadium to watch{o.at_stadium ? " (you are here!)" : ""}.</p>
+          : <div className="mt-2 grid grid-cols-2 gap-2"><Btn tone="green" disabled={busy} onClick={() => void act("stadium_buy_ticket", { _match: m.id, _tier: "general" }, "Ticket bought")}>🎟️ Ticket {naira(m.ticket_price)}</Btn><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_buy_ticket", { _match: m.id, _tier: "vip" }, "VIP ticket bought")}>⭐ VIP {naira(m.ticket_price * 4)}</Btn></div>)}
+        {!done && m.ticket && o.at_stadium && <div className="mt-2 grid grid-cols-2 gap-2"><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "home" }, "📣 " + m.home)}>Cheer {m.home}</Btn><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "away" }, "📣 " + m.away)}>Cheer {m.away}</Btn></div>}
       </Card>; })}</>;
 }
 function Casino({ here }: { here?: string }) {

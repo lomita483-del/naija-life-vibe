@@ -3,7 +3,7 @@ import { BoutiqueShop } from "@/components/game/Wardrobe";
 import { myAvatarUrl, npcAvatarUrl, npcHair } from "@/lib/characters";
 import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEmote, stopEmote } from "@/lib/emote";
+import { useEmote, stopEmote, playEmote } from "@/lib/emote";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -16,7 +16,8 @@ import { PlayerAvatar3D, lookExtras, avatarUrlFor } from "@/components/game/Play
 import { GOV, GOV_SLUG, LIFT, LIFT_X, LIFT_Z, LIFT_CALL_Z, liftRide, govTrack, govFloorY, govRoomAt, govCamBlocked, govBlocked, setGovAccess, type GovAction } from "@/components/game/GovernmentHouse";
 import { GovernmentPanel } from "@/components/game/GovernmentPanel";
 import { rp } from "@/lib/civic";
-import { StadiumBowl } from "@/components/game/StadiumBowl";
+import { StadiumBowl, SEAT, seatSpot, type SeatKind } from "@/components/game/StadiumBowl";
+import { StadiumPanel } from "@/components/game/StadiumPanel";
 import { XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, michaelInteriorStaff, michaelInteriorStart, michaelInteriorBounds } from "@/components/game/MichaelCityInteriorRoom";
 import { InteriorRoom, GymRoom, ClubRoom, StadiumRoom, clampInterior, clampStadium } from "@/components/game/InteriorRoom";
@@ -64,7 +65,7 @@ const OWN={x:0,z:0,on:false};
 function Mover({x,z,children,own,speedRef,lvl}:{x:number;z:number;children:ReactNode;own?:boolean;speedRef?:{current:number};lvl?:number}){
  const ref=useRef<THREE.Group>(null);const prev=useRef<[number,number]|null>(null);
  useFrame((_,dt)=>{const g=ref.current;if(!g)return;dt=Math.min(dt,.05);const live=!!own&&OWN.on,tx=live?OWN.x:x,tz=live?OWN.z:z,rate=live?30:7;const dx=tx-g.position.x,dz=tz-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,tx,rate,dt);g.position.z=THREE.MathUtils.damp(g.position.z,tz,rate,dt);
-  if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const floorLevel=own?GOV.level:(lvl??0);const ty=govFloorY(g.position.x,g.position.z,floorLevel);g.position.y=ty;}if(own)GOV.y=g.position.y;}
+  if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const floorLevel=own?GOV.level:(lvl??0);const ty=govFloorY(g.position.x,g.position.z,floorLevel);g.position.y=ty;}if(own)GOV.y=g.position.y;}else if(own){g.position.y=THREE.MathUtils.damp(g.position.y,SEAT.on?SEAT.y:0,8,dt);}
   if(own){if(speedRef){const pv=prev.current;speedRef.current=pv&&dt>0?Math.min(6,Math.hypot(g.position.x-pv[0],g.position.z-pv[1])/dt):0;prev.current=[g.position.x,g.position.z];}if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
   if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
@@ -89,8 +90,8 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
   // pull in instantly when a wall is behind, ease back out smoothly so orbiting never snaps or stalls
   const sm=smooth.current;if(shrink<sm.t)sm.t=shrink;else sm.t+=(shrink-sm.t)*(1-Math.exp(-6*dt));
   cx=tgt.current.x+(cx-tgt.current.x)*sm.t;cz=tgt.current.z+(cz-tgt.current.z)*sm.t;
-  camera.position.set(cx,GOV.on?Math.min(h,3.9)+GOV.y:kind==="football"?h:Math.min(h,5.4),cz);
-  camera.lookAt(tgt.current.x+Math.sin(heading)*1.6,1.35+(GOV.on?GOV.y:0),tgt.current.z+Math.cos(heading)*1.6);
+  camera.position.set(cx,GOV.on?Math.min(h,3.9)+GOV.y:kind==="football"?h+SEAT.y:Math.min(h,5.4),cz);
+  camera.lookAt(tgt.current.x+Math.sin(heading)*1.6,1.35+(GOV.on?GOV.y:SEAT.y),tgt.current.z+Math.cos(heading)*1.6);
   const cam=camera as THREE.PerspectiveCamera;if(Math.abs(cam.fov-58)>.1){cam.fov=58;cam.updateProjectionMatrix();}
  });
  return null;
@@ -107,7 +108,7 @@ function FollowOverview({position,kind}:{position:[number,number];kind:VenueGrou
   const liveX=OWN.on?OWN.x:position[0],liveZ=OWN.on?OWN.z:position[1];
   const nx=tgt.current[0]+(liveX-tgt.current[0])*k,nz=tgt.current[1]+(liveZ-tgt.current[1])*k;
   const dx=nx-tgt.current[0],dz=nz-tgt.current[1];tgt.current=[nx,nz];
-  camera.position.x+=dx;camera.position.z+=dz;const gy=GOV.on?GOV.y:0;camera.position.y+=gy-c.target.y;c.target.set(nx,gy,nz);c.update();
+  camera.position.x+=dx;camera.position.z+=dz;const gy=GOV.on?GOV.y:SEAT.y;camera.position.y+=gy-c.target.y;c.target.set(nx,gy,nz);c.update();
  });
  return <OrbitControls ref={ctl} enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[position[0],0,position[1]]}/>;
 }
@@ -130,6 +131,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
   const mag=Math.min(1,Math.hypot(jx,jy));
   const moving=mag>.08;
   if(moving)target.current=null;
+  if(moving&&SEAT.on){SEAT.on=false;SEAT.y=0;}
   // tapped a spot: walk there at normal speed instead of jumping
   let auto=false,tdx=0,tdz=0,tdist=0;
   if(!moving&&target.current){tdx=target.current[0]-cur.current[0];tdz=target.current[1]-cur.current[1];tdist=Math.hypot(tdx,tdz);if(tdist<.12)target.current=null;else auto=true;}
@@ -202,7 +204,7 @@ function InteriorXmas({kind,location}:{kind:VenueGroupKind|null;location:Locatio
 }
 function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target}:{target:{current:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean}) {
  const xm=useXmas();const[walking,setWalking]=useState(false); const mySpeed=useRef(0); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
- const floorClick=(x:number,z:number)=>{if(onFloorTap())return;const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];};
+ const floorClick=(x:number,z:number)=>{if(onFloorTap())return;if(SEAT.on){SEAT.on=false;SEAT.y=0;}const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];};
  return <>
   <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumBowl onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom overview={view==="overview"} onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom level={GOV.on?GOV.level:0} overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
@@ -327,6 +329,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const posMap=useRef<Record<string,[number,number]>>({});
  {const m:Record<string,[number,number]>={};guests.forEach(g=>{m[g.key]=[g.x,g.z];});m[player.id]=position;posMap.current=m;}
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);
+ const sitAt=(k:SeatKind)=>{const sp=seatSpot(k);OWN.on=false;walkTarget.current=null;SEAT.on=true;SEAT.y=sp.y;IFACE.yaw=sp.yaw;IFACE.t=performance.now();camOrbit.yaw=sp.yaw-Math.PI;camOrbit.zoom=.5;setPosition([sp.x,sp.z]);playEmote("UAL_Sitting_Idle_Loop");};
+ const standUp=()=>{SEAT.on=false;SEAT.y=0;stopEmote();setPosition([0,17]);};
  const moveBy=(dx:number,dz:number)=>setPosition(([x,z])=>clampForVenue(groupKind,x+dx,z+dz,[x,z]));
  const startGroup=async()=>{if(!groupKind||groupBusy||mySession)return;setGroupBusy(true);try{await startVenueGroupSession(location.id,groupKind);toast.success("Group activity opened. Players inside this venue can join.");await refreshGroupSessions();}catch(error){toast.error(error instanceof Error?error.message:"Could not start the group activity.");}finally{setGroupBusy(false);}};
  const joinGroup=async(id:string)=>{if(groupBusy)return;setGroupBusy(true);try{await joinVenueGroupSession(id);toast.success("You joined the group activity.");await refreshGroupSessions();}catch(error){toast.error(error instanceof Error?error.message:"Could not join this group activity.");}finally{setGroupBusy(false);}};
@@ -339,6 +343,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
   {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {isMichael&&<div className="absolute left-3 top-[4.4rem] z-30"><VenueServices slug={location.slug} label="⭐ Things to do" className="rounded-full bg-amber-400 px-4 py-2 text-xs font-black text-black shadow-xl"/></div>}
+  {location.slug==="michael-stadium"&&<StadiumPanel onExit={onExit} sitAt={sitAt} standUp={standUp}/>}
   {location.slug==="michael-car-dealership"&&<DealershipPanel/>}
   {isBoutique&&<button onClick={()=>setShopOpen(true)} className="absolute bottom-24 left-3 z-20 rounded-full bg-gradient-to-r from-pink-500 to-violet-600 px-4 py-2.5 text-xs font-black text-white shadow-lg">👗 Browse clothes</button>}
   {shopOpen&&<BoutiqueShop player={player} balance={Number(player.balance??0)} onClose={()=>setShopOpen(false)} onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}

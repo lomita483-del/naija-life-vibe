@@ -2,13 +2,25 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Inst, type It } from "@/components/world/ChristmasExtras";
-import { getStadiumMatch, matchClock } from "@/lib/stadiumMatch";
+import { getStadiumMatch, matchClock, nextCountdown } from "@/lib/stadiumMatch";
+import { useStadiumFeed, matchWindow, playersAt, sinceGoal, PITCH } from "@/lib/stadium";
+import { serverNow } from "@/lib/serverClock";
 import { isLiteGraphics } from "@/lib/graphics";
 
 /** Pitch, track and stands dimensions (metres). Pitch is 44 x 28, scaled from a full-size 105 x 68 layout. */
 export const TUN = { x: -9, w: 6, h: 3.4 };
 export const BOWL = { PX: 22, PZ: 14, INX: 24, INZ: 16, INR: 6, LANES: 4, LANE_W: 1.1, FIRST: 3.4, ROW: .9, RISE: .5, ROWS: 8, GAP: 2 };
 const TRACK_OX = BOWL.INX + BOWL.LANES * BOWL.LANE_W, TRACK_OZ = BOWL.INZ + BOWL.LANES * BOWL.LANE_W, TRACK_R = BOWL.INR + BOWL.LANES * BOWL.LANE_W;
+
+/** Set while the player sits in the stands (read by the interior's mover and camera to lift the character and the view). */
+export const SEAT = { on: false, y: 0 };
+export type SeatKind = "main" | "west" | "east" | "vip";
+/** Where each seating block puts the player: middle tier, a few rows up, facing the pitch centre. */
+export function seatSpot(kind: SeatKind): { x: number; y: number; z: number; yaw: number } {
+  const rowsPer = isLiteGraphics() ? 5 : BOWL.ROWS, k = (rowsPer + BOWL.GAP) + 3, o = BOWL.FIRST + k * BOWL.ROW, y = .35 + k * BOWL.RISE + .1;
+  const [x, z] = kind === "main" ? [14, -(TRACK_OZ + o)] : kind === "vip" ? [3, TRACK_OZ + o] : kind === "west" ? [-(TRACK_OX + o), 3] : [TRACK_OX + o, 3];
+  return { x, y, z, yaw: Math.atan2(-x, -z) };
+}
 
 function rrShape(hx: number, hz: number, R: number, p: THREE.Path | THREE.Shape = new THREE.Shape()) {
   p.moveTo(-hx + R, -hz); p.lineTo(hx - R, -hz); p.absarc(hx - R, -hz + R, R, -Math.PI / 2, 0, false);
@@ -63,15 +75,21 @@ function Scoreboard({ x, z, ry }: { x: number; z: number; ry: number }) {
   const last = useRef("");
   useEffect(() => () => tex.dispose(), [tex]);
   useFrame(() => {
-    const m = getStadiumMatch(), clock = matchClock(m), key = [m.home, m.away, m.homeScore, m.awayScore, m.status, clock, m.tournament].join("|");
+    const m = getStadiumMatch(), clock = matchClock(m), cd = nextCountdown(m), key = [m.home, m.away, m.homeScore, m.awayScore, m.status, clock, m.tournament, m.nextHome, m.nextAway, m.status === "live" ? "" : cd].join("|");
     if (key === last.current) return; last.current = key;
     const g = cv.getContext("2d")!, W = cv.width, H = cv.height;
     g.fillStyle = "#06101f"; g.fillRect(0, 0, W, H); g.fillStyle = "#0e2a57"; g.fillRect(0, 0, W, 64); g.fillRect(0, H - 56, W, 56);
     g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#9fc4f0"; g.font = "700 34px system-ui,sans-serif"; g.fillText(m.tournament.toUpperCase(), W / 2, 32);
+    if (m.status === "idle") {
+      g.fillStyle = "#ffffff"; g.font = "800 46px system-ui,sans-serif"; g.fillText(m.nextAt ? "NEXT MATCH" : "NO MATCH SCHEDULED", W / 2, 120);
+      if (m.nextAt) { g.font = "800 62px system-ui,sans-serif"; g.fillText(m.nextHome.toUpperCase().slice(0, 16) + "  v  " + m.nextAway.toUpperCase().slice(0, 16), W / 2, 205); g.fillStyle = "#7dffb0"; g.font = "800 80px ui-monospace,monospace"; g.fillText("KICK-OFF IN " + cd, W / 2, 300); }
+      g.fillStyle = "#ffffff"; g.font = "700 32px system-ui,sans-serif"; g.fillText("TICKETS: PHONE > BETS & STADIUM", W / 2, H - 28);
+    } else {
     g.fillStyle = "#ffffff"; g.font = "800 52px system-ui,sans-serif"; g.fillText(m.home.toUpperCase().slice(0, 14), 230, 150); g.fillText(m.away.toUpperCase().slice(0, 14), W - 230, 150);
     g.fillStyle = "#ffd75e"; g.font = "900 150px system-ui,sans-serif"; g.fillText(`${m.homeScore} - ${m.awayScore}`, W / 2, 190);
-    g.fillStyle = "#7dffb0"; g.font = "800 60px ui-monospace,monospace"; g.fillText(m.status === "idle" ? "--:--" : clock, W / 2, 300);
-    g.fillStyle = "#ffffff"; g.font = "700 32px system-ui,sans-serif"; g.fillText(m.status === "live" ? "LIVE" : m.status === "half" ? "HALF TIME" : m.status === "ft" ? "FULL TIME" : "NO MATCH IN PROGRESS", W / 2, H - 28);
+    g.fillStyle = "#7dffb0"; g.font = "800 60px ui-monospace,monospace"; g.fillText(clock, W / 2, 300);
+    g.fillStyle = "#ffffff"; g.font = "700 32px system-ui,sans-serif"; g.fillText(m.status === "live" ? "LIVE" : m.status === "half" ? "HALF TIME" : "FULL TIME", W / 2, H - 28);
+    }
     tex.needsUpdate = true;
   });
   return <group position={[x, 12.2, z]} rotation={[.12, ry, 0]}>
@@ -97,6 +115,7 @@ function Goal({ sx }: { sx: number }) {
 /** Walk-in football stadium: striped pitch with full markings, athletics track, three instanced seating tiers, roof, scoreboards and floodlights. */
 export function StadiumBowl({ onFloorClick }: { onFloorClick?: (x: number, z: number) => void }) {
   const lite = isLiteGraphics();
+  useStadiumFeed();
   const tex = useMemo(pitchTexture, []);
   useEffect(() => () => tex.dispose(), [tex]);
   const D = useMemo(() => {
@@ -151,6 +170,8 @@ export function StadiumBowl({ onFloorClick }: { onFloorClick?: (x: number, z: nu
     {geos.lines.map((g, i) => <mesh key={i} geometry={g} position={[0, .004, 0]}><meshBasicMaterial color="#f4f4ee" /></mesh>)}
     <mesh position={[12, .006, TRACK_OZ - BOWL.LANES * BOWL.LANE_W / 2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[.5, BOWL.LANES * BOWL.LANE_W]} /><meshBasicMaterial color="#ffffff" /></mesh>
     <Goal sx={-1} /><Goal sx={1} />
+    <MatchPlayers />
+    <Crowd seats={D.seats} />
     {/* corner flags */}
     {([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b], i) => <group key={i} position={[a * BOWL.PX, 0, b * BOWL.PZ]}><mesh position={[0, .75, 0]}><cylinderGeometry args={[.02, .02, 1.5, 5]} /><meshStandardMaterial color="#f4f4f0" /></mesh><mesh position={[.14 * -a, 1.4, 0]}><planeGeometry args={[.3, .2]} /><meshStandardMaterial color="#e11d48" side={THREE.DoubleSide} /></mesh></group>)}
     {/* player tunnel and dugouts */}
@@ -244,4 +265,89 @@ export function StadiumConcourse({ onFloorClick }: { onFloorClick?: (x: number, 
     {Array.from({ length: 6 }, (_, i) => <Box key={i} x={-24 + i * 9.6} y={0} z={z0 + .6} w={.7} h={H} d={.7} c="#e6ebef" />)}
     <Sign text="EXIT" w={2} h={.6} x={0} y={4.7} z={z1 - .4} bg="#8a1c1c" ry={Math.PI} />
   </group>;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The match: 22 NPC players, a referee and the ball, plus the NPC crowd. Everything is computed from the shared match clock.
+// ---------------------------------------------------------------------------------------------------
+const hueOf = (name: string) => { let h = 7; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360; return h; };
+
+function MatchPlayers() {
+  const { plan } = useStadiumFeed();
+  const pos = useMemo(() => new Float32Array(46), []), prev = useMemo(() => new Float32Array(46), []);
+  const refs = useRef<{ body: THREE.InstancedMesh | null; head: THREE.InstancedMesh | null; legs: THREE.InstancedMesh | null; ball: THREE.Mesh | null }>({ body: null, head: null, legs: null, ball: null });
+  const root = useRef<THREE.Group>(null);
+  const tmp = useMemo(() => ({ o: new THREE.Object3D(), l: new THREE.Object3D(), c: new THREE.Color(), heading: new Float32Array(23), phase: new Float32Array(23), key: "" }), []);
+  useFrame((_, dt) => {
+    const r = refs.current; if (!r.body || !r.head || !r.legs) return;
+    const t = serverNow() / 1000, w = matchWindow(t);
+    if (root.current) root.current.visible = !!w;
+    if (!w) return;
+    const p = plan?.id === w.id ? plan : null, goals = p ? p.goals : w.goals, seed = p ? p.seed : w.seed, el = t - w.kickoff;
+    prev.set(pos); const b = playersAt(goals, seed, Math.min(el, w.duration + 3), pos);
+    if (tmp.key !== w.id) {
+      tmp.key = w.id; const hh = hueOf(w.home), ha = (hueOf(w.home) + 150 + hueOf(w.away) % 60) % 360;
+      for (let i = 0; i < 23; i++) { const gk = i === 0 || i === 11; tmp.c.setHSL((i === 22 ? 0 : (i < 11 ? hh : ha) / 360), i === 22 ? 0 : gk ? 0 : .72, i === 22 ? .08 : gk ? .5 : .46); if (gk && i !== 22) tmp.c.set("#f2c230"); r.body.setColorAt(i, tmp.c); }
+      if (r.body.instanceColor) r.body.instanceColor.needsUpdate = true;
+    }
+    const k = Math.max(dt, .001);
+    for (let i = 0; i < 23; i++) {
+      const x = pos[i * 2]!, z = pos[i * 2 + 1]!, vx = (x - prev[i * 2]!) / k, vz = (z - prev[i * 2 + 1]!) / k, sp = Math.min(6, Math.hypot(vx, vz));
+      if (sp > .3) tmp.heading[i] = Math.atan2(vx, vz); else if (el < 0) tmp.heading[i] = i < 11 ? Math.PI / 2 : -Math.PI / 2; else tmp.heading[i] = Math.atan2(b.bx - x, b.bz - z);
+      tmp.phase[i] = tmp.phase[i]! + sp * k * 2.6;
+      const bob = Math.abs(Math.sin(tmp.phase[i]!)) * .05 * Math.min(1, sp);
+      tmp.o.position.set(x, bob, z); tmp.o.rotation.set(0, tmp.heading[i]!, 0); tmp.o.updateMatrix();
+      const m = tmp.o.matrix; const body = new THREE.Matrix4().compose(new THREE.Vector3(x, .98 + bob, z), tmp.o.quaternion, new THREE.Vector3(1, 1, 1));
+      r.body.setMatrixAt(i, body); r.head.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, 1.62 + bob, z), tmp.o.quaternion, new THREE.Vector3(1, 1, 1)));
+      void m;
+      for (let s = 0; s < 2; s++) {
+        const sw = Math.sin(tmp.phase[i]! + s * Math.PI) * .7 * Math.min(1, sp / 2);
+        tmp.l.position.set(x, .72 + bob, z); tmp.l.rotation.set(0, tmp.heading[i]!, 0); tmp.l.rotateX(sw); tmp.l.translateX((s ? 1 : -1) * .11); tmp.l.translateY(-.36); tmp.l.updateMatrix();
+        r.legs.setMatrixAt(i * 2 + s, tmp.l.matrix);
+      }
+    }
+    r.body.instanceMatrix.needsUpdate = true; r.head.instanceMatrix.needsUpdate = true; r.legs.instanceMatrix.needsUpdate = true;
+    if (r.ball) { r.ball.position.set(b.bx, .13 + (b.goalNear ? Math.abs(Math.sin(t * 6)) * .15 : Math.abs(Math.sin(t * 3.1)) * .1), b.bz); r.ball.rotation.x += dt * 5; }
+  });
+  const skin = useMemo(() => new THREE.Color("#8a5a3c"), []);
+  return <group ref={root} visible={false}>
+    <instancedMesh ref={el => { refs.current.body = el; }} args={[undefined as any, undefined as any, 23]} frustumCulled={false}><capsuleGeometry args={[.2, .5, 4, 8]} /><meshStandardMaterial roughness={.8} /></instancedMesh>
+    <instancedMesh ref={el => { refs.current.head = el; }} args={[undefined as any, undefined as any, 23]} frustumCulled={false}><sphereGeometry args={[.15, 10, 8]} /><meshStandardMaterial color={skin} roughness={.8} /></instancedMesh>
+    <instancedMesh ref={el => { refs.current.legs = el; }} args={[undefined as any, undefined as any, 46]} frustumCulled={false}><boxGeometry args={[.12, .72, .14]} /><meshStandardMaterial color="#f4f4f0" roughness={.9} /></instancedMesh>
+    <mesh ref={el => { refs.current.ball = el; }} castShadow><sphereGeometry args={[.13, 12, 10]} /><meshStandardMaterial color="#ffffff" roughness={.5} /></mesh>
+  </group>;
+}
+
+/** NPC spectators: fill part of the seats while a match is on, jump up and cheer after every goal. */
+function Crowd({ seats }: { seats: It[] }) {
+  const { plan } = useStadiumFeed();
+  const bodies = useRef<THREE.InstancedMesh>(null), heads = useRef<THREE.InstancedMesh>(null);
+  const S = useMemo(() => {
+    const out: { x: number; y: number; z: number; ry: number; h: number; ph: number; c: number }[] = [];
+    seats.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453; const f = h - Math.floor(h); if (f < .42) out.push({ x: s.x, y: s.y, z: s.z, ry: s.ry, h: f, ph: (f * 97) % 6.28, c: Math.floor(f * 1000) % 7 }); });
+    return out;
+  }, [seats]);
+  const st = useMemo(() => ({ key: "", on: 0, o: new THREE.Object3D(), c: new THREE.Color(), tint: ["#d62828", "#1d4f9f", "#f2c230", "#ffffff", "#2a9d8f", "#222222", "#e76f51"] }), []);
+  useFrame(() => {
+    const b = bodies.current, h = heads.current; if (!b || !h) return;
+    const t = serverNow() / 1000, w = matchWindow(t), on = w ? 1 : 0;
+    const p = w && plan?.id === w.id ? plan : null, since = w && p ? sinceGoal(p.goals, t - w.kickoff) : 1e9, cheering = since < 6;
+    if (st.key !== String(on) || cheering || st.on === 2) {
+      st.key = String(on); st.on = cheering ? 2 : 1;
+      const n = on ? S.length : 0; b.count = n; h.count = n;
+      for (let i = 0; i < n; i++) {
+        const s = S[i]!, up = cheering ? Math.abs(Math.sin(t * 7 + s.ph)) * .35 * (1 - since / 6) : 0;
+        st.o.position.set(s.x, s.y + .55 + up, s.z); st.o.rotation.set(0, s.ry, 0); st.o.updateMatrix(); b.setMatrixAt(i, st.o.matrix);
+        st.o.position.set(s.x, s.y + .98 + up, s.z); st.o.updateMatrix(); h.setMatrixAt(i, st.o.matrix);
+        if (st.key !== "set") { st.c.set(st.tint[s.c]!); b.setColorAt(i, st.c); }
+      }
+      if (b.instanceColor) b.instanceColor.needsUpdate = true;
+      b.instanceMatrix.needsUpdate = true; h.instanceMatrix.needsUpdate = true;
+    }
+  });
+  const max = Math.max(1, S.length);
+  return <>
+    <instancedMesh ref={bodies} args={[undefined as any, undefined as any, max]} frustumCulled={false}><boxGeometry args={[.38, .5, .3]} /><meshStandardMaterial roughness={.9} /></instancedMesh>
+    <instancedMesh ref={heads} args={[undefined as any, undefined as any, max]} frustumCulled={false}><sphereGeometry args={[.12, 8, 6]} /><meshStandardMaterial color="#7a4e34" roughness={.9} /></instancedMesh>
+  </>;
 }
