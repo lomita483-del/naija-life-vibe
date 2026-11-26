@@ -10,6 +10,7 @@ import {
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
 import { governmentHouse } from "./governmentGeo";
 import { universityCampus } from "./universityGeo";
+import { buildVillage } from "./villageGeo";
 import { courtCompound } from "./courtGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
@@ -134,6 +135,7 @@ function roads() {
   const trimOf = (p: Vec) => (degree.get(key(p)) ?? 0) >= 3 ? (nodeW.get(key(p)) ?? 6) / 2 + 3 : 0;
   rg.forEach((g, gi) => {
     const { r, pts, len, cum } = g;
+    if (r.id.startsWith("vil-road")) return;   // Michael City Village roads are dusty red-earth tracks drawn by villageGeo
     const half = r.w / 2, elev = r.kind === "bridge" ? .5 : r.kind === "pier" ? .3 : ROAD;
     const y = flat(pts.length, elev);
     const L = offsetPts(pts, -half), R = offsetPts(pts, half);
@@ -244,7 +246,7 @@ function roads() {
     const k = key(p);
     if (done.has(k)) continue; done.add(k);
     const deg = degree.get(k) ?? 0, w = nodeW.get(k) ?? 6;
-    if (g.r.kind === "bridge" || g.r.kind === "pier") continue;
+    if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road")) continue;
     if (deg >= 3) disc(p[0], ROAD + .003, p[1], w / 2 + .15, 16, C.road);
     else if (deg === 2) disc(p[0], ROAD + .002, p[1], w / 2, 10, C.road);
     void end;
@@ -252,7 +254,7 @@ function roads() {
   // zebra crossings on legs of larger junctions
   const legSeen = new Set<string>();
   for (const g of rg) {
-    if (g.r.kind === "bridge" || g.r.kind === "pier" || g.len < 26) continue;
+    if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road") || g.len < 26) continue;
     for (const end of [0, 1]) {
       const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
       if ((degree.get(k) ?? 0) < 3 || g.r.w < 6.4) continue;
@@ -1245,6 +1247,7 @@ export function buildMichaelCityGeo(): MichaelChunk[] {
   for (const l of MICHAEL_LANDMARKS) building(l);
   buildIslands();
   for (const c of COMPOUNDS) walledCompound(c);
+  buildVillage();
   fillers();
   TREE_RULES.rb = null; TREE_RULES.keep = 1; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
   cache = collectChunks();

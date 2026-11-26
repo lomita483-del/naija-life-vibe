@@ -13,6 +13,7 @@ import { UNI_SOLIDS, UNI_DOORS, uniGroundY } from "./universityGeo";
 import { COURT_SOLIDS, COURT_DOORS } from "./courtGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
+import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids } from "./village";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
@@ -137,7 +138,7 @@ const HH_NODES: [number, number][] = [
   [214, -172],
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
-export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES];
+export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES, ...VIL_NODES];
 const N0 = MC_NODES_REF.length;
 const IN0 = N0 + HH_NODES.length;
 const [CUG, CUI, CGG, CGI] = [N0 + 14, N0 + 15, N0 + 16, N0 + 17];
@@ -195,8 +196,11 @@ const ISL_ROADS: McRoad[] = ([
   [197, IN0 + 2, "bridge", 9, ISLAND_BRIDGES.volcano.pts],
   [IN0 + 2, IN0 + 3, "street", 8, ISLAND_LAND_ROADS.volcano],
 ] as RawRoad[]).map((r, i) => ({ id: "isl-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
+// Michael City Village: the long bridge from the northern coast node (1) and the dusty village road network
+const VN0 = IN0 + ISL_NODES.length;
+const VIL_MC_ROADS: McRoad[] = VIL_ROADS.map((r, i) => ({ id: r[2] === "bridge" ? "vil-bridge" : "vil-road-" + i, a: r[0] < 0 ? 1 : VN0 + r[0], b: VN0 + r[1], kind: r[2], w: r[3], pts: r[4] }));
 const MC_ROADS_BASE: McRoad[] = MC_ROADS_RAW.flatMap((r, i) => OLD_REMOVED.has(i) ? [] : [OLD_REWIRED[i] ? { ...r, ...OLD_REWIRED[i] } as McRoad : r]);
-export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS].map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
+export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS, ...VIL_MC_ROADS].map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
@@ -248,7 +252,7 @@ export function michaelGrid(): Uint8Array {
 export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
-  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z);
+  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z) || villageTerrain(x, z);
   return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
@@ -522,6 +526,7 @@ export function michaelSolids(): [number, number, number, number][] {
   for (const h of michaelEstateHomes()) out.push([h.x, h.z, 4.3, 4.3]);
   for (const w of estateWalls()) out.push(w);
   for (const w of compoundWalls()) out.push(w);
+  for (const v of villageSolids()) out.push(v);
   for (const b of michaelBlockBuildings()) { const s = Math.abs(Math.sin(b.yaw)), c = Math.abs(Math.cos(b.yaw)); out.push([b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2]); }
   return out;
 }
@@ -824,7 +829,7 @@ export function michaelRidePlan(from: [number, number], to: [number, number], mo
 export function michaelJunctions(): { node: number; x: number; z: number }[] {
   const { adj, nodes } = roadGraph();
   const out: { node: number; x: number; z: number }[] = [];
-  nodes.forEach((n, i) => { if (n[0] < -300 && n[1] > 90) return; /* university campus: no signals */ if ((adj.get(i)?.length ?? 0) >= 3) out.push({ node: i, x: n[0], z: n[1] }); });
+  nodes.forEach((n, i) => { if (n[0] < -300 && n[1] > 90) return; /* university campus: no signals */ if (n[1] < -560) return; /* village: no traffic lights */ if ((adj.get(i)?.length ?? 0) >= 3) out.push({ node: i, x: n[0], z: n[1] }); });
   return out;
 }
 
