@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { X } from "lucide-react";
-import { unitBuyBuilding, unitDues, unitMarket, unitPayDues, unitRent, type Due, type Market } from "@/lib/units";
+import { unitBuyInterior, unitDues, unitMarket, unitPayDues, unitRent, type Due, type Market } from "@/lib/units";
 
 export type Office = "reception" | "buy" | "rent_estate" | "rent_res" | "dues";
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
@@ -48,14 +48,14 @@ function Market({ office, busy, run }: { office: Office; busy: string; run: Run 
   const buying = office === "buy";
   return <div className="mt-3 space-y-2">
     {buying && <div className="grid grid-cols-2 gap-2">{(["estate", "residential"] as const).map(a => <button key={a} onClick={() => setArea(a)} className={"rounded-lg py-2 text-xs font-black " + (area === a ? "bg-amber-300 text-black" : "bg-white/10")}>{a === "estate" ? "Estate" : "Residential"}</button>)}</div>}
-    {m && <p className="text-[11px] text-white/60">{buying ? `Whole building: ${naira(m.buy_price)} (only while all 5 interiors are empty).` : `Rent per interior: ${naira(m.rent_price)} for 30 days.`}</p>}
+    {m && <p className="text-[11px] text-white/60">{buying ? `Buy one interior: ${naira(Math.round(m.buy_price / 5))}. You can rent or buy only one interior in total.` : `Rent per interior: ${naira(m.rent_price)} for 30 days.`}</p>}
     {!m && !err && <p className="text-xs text-white/60">Loading…</p>}
     {err && <p className="rounded-lg bg-red-400/10 p-2 text-xs text-red-200">{err}</p>}
     {m?.buildings.map(b => <div key={b.code} className="rounded-xl border border-white/10 bg-white/5 p-3">
       <div className="flex items-center justify-between"><div className="text-sm font-black">{label(b.code)}</div><div className="text-[11px] text-white/60">{b.vacant}/5 empty</div></div>
-      {buying
-        ? <button disabled={!!busy || b.vacant < 5} onClick={() => run("b" + b.code, () => unitBuyBuilding(b.code), refresh)} className="mt-2 w-full rounded-lg bg-amber-300 px-2 py-2 text-[11px] font-black text-[#1d1a0e] disabled:opacity-40">{b.vacant < 5 ? "Occupied" : "Buy · " + naira(m.buy_price)}</button>
-        : <div className="mt-2 grid grid-cols-5 gap-1.5">{b.slots.map(s => <button key={s.slot} disabled={!!busy || !s.vacant} onClick={() => run("r" + b.code + s.slot, () => unitRent(b.code, s.slot), refresh)} className="rounded-lg bg-sky-400/25 py-2 text-[11px] font-black text-sky-100 disabled:bg-white/5 disabled:text-white/30">{s.vacant ? "Rent " + s.slot : "#" + s.slot + " ✕"}</button>)}</div>}
+      <div className="mt-2 grid grid-cols-5 gap-1.5">{b.slots.map(s => buying
+        ? <button key={s.slot} disabled={!!busy || !s.vacant} onClick={() => run("y" + b.code + s.slot, () => unitBuyInterior(b.code, s.slot), refresh)} className="rounded-lg bg-amber-300/90 py-2 text-[11px] font-black text-[#1d1a0e] disabled:bg-white/5 disabled:text-white/30">{s.vacant ? "Buy " + s.slot : "#" + s.slot + " ✕"}</button>
+        : <button key={s.slot} disabled={!!busy || !s.vacant} onClick={() => run("r" + b.code + s.slot, () => unitRent(b.code, s.slot), refresh)} className="rounded-lg bg-sky-400/25 py-2 text-[11px] font-black text-sky-100 disabled:bg-white/5 disabled:text-white/30">{s.vacant ? "Rent " + s.slot : "#" + s.slot + " ✕"}</button>)}</div>
     </div>)}
   </div>;
 }

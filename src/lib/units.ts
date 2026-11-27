@@ -23,7 +23,7 @@ export const unitRespondKnock = (id: string, accept: boolean) => call<void>("uni
 export const unitInvite = (code: string, slot: number, username: string) => call<{ message: string }>("unit_invite", { _code: code, _slot: slot, _username: username });
 export const unitMarket = (area: "estate" | "residential") => call<Market>("unit_market", { _area: area });
 export const unitRent = (code: string, slot: number) => call<{ message: string }>("unit_rent_interior", { _code: code, _slot: slot });
-export const unitBuyBuilding = (code: string) => call<{ message: string }>("unit_buy_building", { _code: code });
+export const unitBuyInterior = (code: string, slot: number) => call<{ message: string }>("unit_buy_interior", { _code: code, _slot: slot });
 export const unitDues = () => call<Due[]>("unit_dues");
 export const unitPayDues = (code: string, slot: number) => call<{ message: string }>("unit_pay_dues", { _code: code, _slot: slot });
 

@@ -5878,6 +5878,7 @@ export type Database = {
         Returns: Json
       }
       unit_buy_building: { Args: { _code: string }; Returns: Json }
+      unit_buy_interior: { Args: { _code: string; _slot: number }; Returns: Json }
       unit_dues: { Args: never; Returns: Json }
       unit_enter: { Args: { _code: string; _slot: number }; Returns: Json }
       unit_invite: {
