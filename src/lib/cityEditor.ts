@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { HIDDEN_EDGES } from "@/components/world/roadHide";
 import { applyRoadFixes } from "@/components/world/michaelCityLayout";
 import { rp } from "@/lib/civic";
 
@@ -7,8 +8,9 @@ export type CityEdit = { id: string; kind: EditKind; data: any };
 export type FurnOv = { x: number; z: number; rot: number };
 export type FurnSel = { building: string; idx: number; x: number; z: number; rot: number; w: number; d: number } | null;
 
-type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; pinEdit: string | null; v: number };
-const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, pinEdit: null, v: 0 };
+export type Picked = { kind: "edge"; id: string } | { kind: "mc"; i: number } | null;
+type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; pinEdit: string | null; roadPick: boolean; picked: Picked; hidden: Set<string>; v: number };
+const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, pinEdit: null, roadPick: false, picked: null, hidden: new Set(), v: 0 };
 const subs = new Set<() => void>();
 const emit = () => { S.v++; subs.forEach(f => f()); };
 export const edState = S;
@@ -20,7 +22,7 @@ export async function saveEdit(kind: EditKind, data: any, city: string, id: stri
 export async function deleteEdit(id: string, city: string) { await rp("city_edit_delete", { _id: id }); await loadEdits(city); }
 export const ROADS = "__roads__";
 export async function loadFurn(building: string) {
-  try { const r = await rp<{ key: string; x: number; z: number; rot: number }[]>("city_furn_list", { _building: building }); const m: Record<string, FurnOv> = {}; for (const o of r ?? []) m[o.key] = { x: Number(o.x), z: Number(o.z), rot: Number(o.rot) }; S.furn[building] = m; if (building === ROADS) applyRoadFixes(m); emit(); } catch { /* ignore */ }
+  try { const r = await rp<{ key: string; x: number; z: number; rot: number }[]>("city_furn_list", { _building: building }); const m: Record<string, FurnOv> = {}; for (const o of r ?? []) m[o.key] = { x: Number(o.x), z: Number(o.z), rot: Number(o.rot) }; S.furn[building] = m; if (building === ROADS) applyRoadFixes(m); if (building === HIDE) syncHidden(); emit(); } catch { /* ignore */ }
 }
 export async function setFurn(building: string, key: string, o: FurnOv) { (S.furn[building] ??= {})[key] = o; if (building === ROADS) applyRoadFixes(S.furn[building]!); emit(); await rp("city_furn_set", { _building: building, _key: key, _x: o.x, _z: o.z, _rot: o.rot }); }
 export async function resetFurn(building: string, key: string | null) { if (key) delete S.furn[building]?.[key]; else S.furn[building] = {}; if (building === ROADS) applyRoadFixes(S.furn[building] ?? {}); emit(); await rp("city_furn_reset", { _building: building, _key: key }); }
@@ -35,3 +37,10 @@ export { curvePts, landOutline } from "@/lib/curves";
 export function setCurveDraft(b: boolean) { S.curveDraft = b; emit(); }
 /** Show draggable pins (the road's skeleton) for one placed road / land / bridge, or hide them with null. */
 export function setPinEdit(id: string | null) { S.pinEdit = S.pinEdit === id ? null : id; emit(); }
+export function setRoadPick(on: boolean) { S.roadPick = on; if (!on) S.picked = null; emit(); }
+export function setPicked(p: Picked) { S.picked = p; emit(); }
+/** Built-in Oasis roads an admin has converted to editable roads (hidden after a reload). */
+export const HIDE = "__oasis_hide__";
+export function isHidden(id: string) { return S.hidden.has(id); }
+export function syncHidden() { S.hidden = new Set(Object.entries(S.furn[HIDE] ?? {}).filter(([, v]) => v.rot > 0).map(([k]) => k.replace(/^e/, ""))); HIDDEN_EDGES.clear(); S.hidden.forEach(i => HIDDEN_EDGES.add(i)); emit(); }
+export async function hideEdge(id: string, on: boolean) { (S.furn[HIDE] ??= {})["e" + id] = { x: 0, z: 0, rot: on ? 1 : 0 }; syncHidden(); await rp("city_furn_set", { _building: HIDE, _key: "e" + id, _x: 0, _z: 0, _rot: on ? 1 : 0 }); }

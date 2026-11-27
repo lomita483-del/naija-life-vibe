@@ -900,6 +900,8 @@ export function applyRoadFixes(fix: Record<string, { x: number; z: number; rot: 
   });
   roadIndex = null; wIndex = null; deckIndex = null;
 }
+/** Centre line of built-in road i, for highlighting. */
+export function michaelRoadPts(i: number): [number, number][] | null { const r = MC_ROADS[i]; return r ? r.pts.map(q => [q[0], q[1]] as [number, number]) : null; }
 /** The built-in road closest to a point (piers excluded), for the admin editor. */
 export function nearestBuiltinRoad(x: number, z: number): { i: number; w: number; kind: string; d: number } | null {
   let best: { i: number; w: number; kind: string; d: number } | null = null;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { EDGES, NODES, edgeY, type Edge, type RNode } from "@/components/world/worldData";
+import { HIDDEN_EDGES } from "@/components/world/roadHide";
 import { polyAt } from "@/components/world/geom";
 
 export const ROAD_TILES_URL = "/models/roads/road_bits.glb";
@@ -22,7 +23,7 @@ function tileMatrix(x: number, y: number, z: number, yaw: number, k: number, sy 
 /** Walks every road and returns where each tile type goes. */
 export function planRoadTiles() {
   const out: Record<Kind, Piece[]> = { road_straight: [], road_straight_crossing: [], road_junction: [], road_tsplit: [] };
-  const flat = (e: Edge) => e.kind !== "bridge" && e.kind !== "flyover" && e.kind !== "dirt";
+  const flat = (e: Edge) => !HIDDEN_EDGES.has(e.id) && e.kind !== "bridge" && e.kind !== "flyover" && e.kind !== "dirt";
   for (const e of EDGES) {
     if (!flat(e)) continue;
     const k = (e.width + 0.3) / 2;        // tile is 2 m wide

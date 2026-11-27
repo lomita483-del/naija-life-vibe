@@ -7,6 +7,7 @@ import {
  type Edge, type Landmark, type RNode,
 } from "./worldData";
 
+import { HIDDEN_EDGES } from "@/components/world/roadHide";
 export const PAVE=.14, ROAD_Y=.04, FLOOR_H=2.4, CHUNK=64;
 export const hex=(h:string):[number,number,number]=>{const n=parseInt(h.slice(1),16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];};
 export type RGB=[number,number,number];
@@ -141,6 +142,7 @@ function terrain(){
 // ---- roads ----------------------------------------------------------------------------------
 function roads(){
  for(const e of EDGES){
+  if(HIDDEN_EDGES.has(e.id))continue;
   const half=e.width/2,top=e.kind==="flyover"||e.kind==="bridge";
   const y=e.pts.map((_,i)=>edgeY(e,e.poly.cum[i]!)+ROAD_Y);
   const L=offsetPts(e.pts,-half),R=offsetPts(e.pts,half);
@@ -603,7 +605,7 @@ function crossings(){
  for(const n of Object.values(NODES) as RNode[]){
   if(n.kind==="ring"||n.edges.length<3)continue;
   for(const id of n.edges){
-   const e=EDGES.find(q=>q.id===id)!;if(e.kind==="flyover"||e.kind==="bridge"||e.kind==="dirt")continue;
+   const e=EDGES.find(q=>q.id===id)!;if(e.kind==="flyover"||e.kind==="bridge"||e.kind==="dirt"||HIDDEN_EDGES.has(e.id))continue;
    const atA=e.a===n.id,s=atA?e.trimA-1.4:e.poly.len-e.trimB+1.4,a=polyAt(e.poly,clamp(s,1,e.poly.len-1));
    const ang=Math.atan2(a.tx,a.tz);
    for(let k=-3;k<=3;k++){const R=rot(ang),[ox,oz]=R(k*e.width/7.4*.9,0);box(a.x+ox,ROAD_Y+.004,a.z+oz,.5,.015,1.7,ang,C.white);}

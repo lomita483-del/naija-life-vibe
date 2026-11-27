@@ -4,7 +4,9 @@ import { playerPos } from "@/components/world/playerPos";
 import { LAND_KINDS } from "@/components/world/CityEditorLayer";
 import { BRIDGE_PIECES, PART_LABEL, pieceById, pieceEnd } from "@/lib/bridgeCatalog";
 import { nearestBuiltinRoad } from "@/components/world/michaelCityLayout";
-import { ROADS, setPinEdit, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
+import { EDGES } from "@/components/world/worldData";
+import { smoothPts, straightenPts, alignAngles, resamplePts, simplifyPts, snapGrid, shiftSideways, splitAt, type P } from "@/lib/roadTools";
+import { ROADS, setPinEdit, setRoadPick, setPicked, hideEdge, isHidden, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
 
 const COLORS = ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f", "#d4ad48", "#2e6a4f", "#111111"];
 const lbl = (e: CityEdit) => ({ road: "🛣️ Road", car: "🚗 Car", npc: "🧍 " + (e.data?.name ?? "NPC"), construction: "🏗️ " + (e.data?.name ?? "Construction"), land: "📍 " + (e.data?.name || "Land"), bridge: "🌉 " + (e.data?.name || "Bridge"), model: "🧱 " + (e.data?.name || PART_LABEL[pieceById(e.data?.piece)?.part ?? ""] || "Piece") + " " + (e.data?.piece ?? "").replace("bridge_00", "B") } as Record<EditKind, string>)[e.kind];
@@ -69,6 +71,7 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
         <button className={B} onClick={() => add("construction", { ...here(), w: cw, d: cd, h: ch, color, name })}>🏗️ Place construction</button>
       </div>}
       {tab === "roads" && <div className="space-y-2 text-[11px]">
+        <RoadToolbox B={B} cityId={cityId} err={err} patch={patch} />
         <p className="text-white/60">Pick a bridge style and piece, set its size, then place it where you stand. “Next piece” snaps the following piece to the end of the last one, same direction, so they line up.</p>
         <div className="flex flex-wrap gap-1">{[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => { setBn(n); const f = BRIDGE_PIECES.find(q => q.bridge === n && q.part === "road_a") ?? BRIDGE_PIECES.find(q => q.bridge === n)!; setPid(f.id); }} className={"rounded-lg px-2 py-1 font-black " + (bn === n ? "bg-amber-400 text-black" : "bg-white/10")}>Style {n}</button>)}</div>
         <div className="grid max-h-44 grid-cols-3 gap-1 overflow-y-auto">{BRIDGE_PIECES.filter(q => q.bridge === bn).map(q => <button key={q.id} onClick={() => setPid(q.id)} className={"overflow-hidden rounded-lg border text-left " + (pid === q.id ? "border-amber-400 bg-amber-400/15" : "border-white/10 bg-white/5")}><img src={"/models/bridges/previews/" + q.id + ".jpg"} alt="" loading="lazy" className="aspect-square w-full object-cover" /><div className="px-1 py-0.5 text-[10px] font-black leading-tight">{PART_LABEL[q.part] ?? q.part}{q.turn ? " · " + q.turn + "°" : ""}<div className="font-normal text-white/50">{q.size[0]}×{q.size[2]} m</div></div></button>)}</div>
@@ -123,4 +126,55 @@ function BuiltinRoad({ B, err }: { B: string; err: (e: unknown) => void }) {
         <button className={B} onClick={() => set({ ...f, x: f.x - 1 })}>◀</button><button className={B} onClick={() => set({ ...f, x: f.x + 1 })}>▶</button><button className={B} onClick={() => set({ ...f, z: f.z - 1 })}>▲</button><button className={B} onClick={() => set({ ...f, z: f.z + 1 })}>▼</button>
         <button className={B} onClick={() => set({ x: 0, z: 0, rot: 0 })}>Reset</button><button className={B} onClick={() => location.reload()}>Reload to see</button></div></>}
     <p className="text-white/50">Moving or widening a built-in road changes where cars and people can go. To make new land beside built-in land, use Make land; it joins the ground and can be walked on.</p></div>;
+}
+
+/** Tap a road on the map, then shape it: convert built-in roads to pins, smooth, straighten, align, re-space, shift, split, widen. */
+function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err: (e: unknown) => void; patch: (e: CityEdit, d: any) => Promise<void> }) {
+  const ed = useEditor(), [step, setStep] = useState(10), [amt, setAmt] = useState(1), [shift, setShift] = useState(1);
+  const road = ed.edits.find(e => e.kind === "road" && e.id === ed.pinEdit) ?? null;
+  const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === ed.picked!.id) ?? null : null;
+  const pts = (road?.data.pts ?? []) as P[];
+  const set = (n: P[], extra: any = {}) => road && void patch(road, { pts: n.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]), ...extra });
+  const take = async () => {
+    if (!edge) return;
+    try {
+      const src = edge.pts.map(q => [q[0], q[1]] as P);
+      await saveEdit("road", { pts: resamplePts(src, 14).map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]), w: edge.width, curve: true, from: edge.id }, cityId);
+      await hideEdge(edge.id, true); setPicked(null); toast.success("Road converted. Drag its pins; reload to hide the original.");
+    } catch (e) { err(e); }
+  };
+  const split = async (i: number) => {
+    if (!road) return; const [a, b] = splitAt(pts, i);
+    try { await saveEdit("road", { ...road.data, pts: a }, cityId, road.id); await saveEdit("road", { ...road.data, pts: b }, cityId); toast.success("Split in two"); } catch (e) { err(e); }
+  };
+  return <div className="rounded-xl bg-amber-400/10 p-2 space-y-1.5">
+    <div className="font-bold">🛣️ Shape a road</div>
+    <button className={B + (ed.roadPick ? " !bg-amber-400 !text-black" : "")} onClick={() => setRoadPick(!ed.roadPick)}>{ed.roadPick ? "👆 Tap a road on the map…" : "👆 Tap a road to select"}</button>
+    {edge && <div className="space-y-1"><div>Built-in road {edge.name || edge.id} · {edge.kind} · {edge.width.toFixed(1)} m · {Math.round(edge.poly.len)} m long{isHidden(edge.id) ? " · converted" : ""}</div>
+      <button className={B} onClick={() => void take()}>✏️ Make editable (pins)</button></div>}
+    {road && <div className="space-y-1">
+      <div>Editing road · {pts.length} pins · {Number(road.data.w || 8).toFixed(1)} m wide{road.data.from ? " · from " + road.data.from : ""}. Drag the yellow pins, cyan pins add one, double-tap a pin to delete.</div>
+      <div className="flex flex-wrap gap-1">
+        <button className={B} onClick={() => set(smoothPts(pts))}>Smooth</button>
+        <button className={B} onClick={() => set(straightenPts(pts, amt))}>Straighten</button>
+        <button className={B} onClick={() => set(alignAngles(pts))}>Align 45°</button>
+        <button className={B} onClick={() => set(simplifyPts(pts))}>Fewer pins</button>
+        <button className={B} onClick={() => set(resamplePts(pts, step))}>Even pins</button>
+        <button className={B} onClick={() => set(snapGrid(pts, 1))}>Snap 1 m</button>
+        <button className={B} onClick={() => set([...pts].reverse())}>Reverse</button>
+        <button className={B} onClick={() => set(shiftSideways(pts, -shift))}>⟵ Shift</button>
+        <button className={B} onClick={() => set(shiftSideways(pts, shift))}>Shift ⟶</button>
+        <button className={B} onClick={() => patch(road, { curve: !road.data.curve })}>{road.data.curve ? "Straight segments" : "Curve"}</button>
+        <button className={B} onClick={() => patch(road, { w: Math.max(3, Number(road.data.w || 8) - 0.5) })}>− width</button>
+        <button className={B} onClick={() => patch(road, { w: Number(road.data.w || 8) + 0.5 })}>＋ width</button>
+        {pts.length > 3 && <button className={B} onClick={() => void split(Math.floor(pts.length / 2))}>Split middle</button>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-white/70">
+        <label>Straighten {Math.round(amt * 100)}%<input type="range" min={0.1} max={1} step={0.1} value={amt} onChange={e => setAmt(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
+        <label>Pin gap {step} m<input type="range" min={4} max={40} step={2} value={step} onChange={e => setStep(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
+        <label>Shift {shift} m<input type="range" min={0.5} max={10} step={0.5} value={shift} onChange={e => setShift(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
+      </div></div>}
+    {ed.picked?.kind === "mc" && <div>Built-in Michael City road #{ed.picked.i} selected. Use “Built-in roads” below to move or widen it.</div>}
+    {!edge && !road && !ed.picked && <p className="text-white/50">Turn on tap mode, then tap any road: built-in Oasis roads convert into editable pins; your own roads open their pins and tools.</p>}
+  </div>;
 }

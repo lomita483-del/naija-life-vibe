@@ -4,7 +4,11 @@ import { orbitLock } from "@/components/world/playerPos";
 import { toast } from "sonner";
 import * as THREE from "three";
 import { Html, Line } from "@react-three/drei";
-import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline } from "@/lib/cityEditor";
+import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit } from "@/lib/cityEditor";
+import { EDGES } from "@/components/world/worldData";
+import { HIDDEN_EDGES } from "@/components/world/roadHide";
+import { nearestBuiltinRoad, michaelRoadPts } from "@/components/world/michaelCityLayout";
+import { nearestOnLine } from "@/lib/roadTools";
 import { bridgeSamples, landY, rebuildSurfaces, SKIRT, type Sample } from "@/lib/editGeo";
 import { useGLTF } from "@react-three/drei";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -30,6 +34,7 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
       return null;
     })}
     {ed.edits.filter(e => e.id === ed.pinEdit).map(e => <PinHandles key={e.id} edit={e} cityId={cityId} surfaceY={surfaceY} />)}
+    {ed.admin && ed.roadPick && <RoadPicker cityId={cityId} surfaceY={surfaceY} />}
     {ed.draft.length > 0 && <>{ed.draft.map((p, i) => <mesh key={i} position={[p[0], surfaceY(p[0], p[1]) + .5, p[1]]}><sphereGeometry args={[.6, 10, 8]} /><meshBasicMaterial color="#fbbf24" /></mesh>)}
       {ed.draft.length > 1 && <AdminRoad pts={ed.curveDraft ? curvePts(ed.draft) : ed.draft} w={6} surfaceY={surfaceY} ghost />}</>}
   </group>;
@@ -177,5 +182,31 @@ function PinHandles({ edit, cityId, surfaceY }: { edit: { id: string; kind: any;
     {pts.map((p, i) => <mesh key={i} position={[p[0], surfaceY(p[0], p[1]) + .6, p[1]]} renderOrder={1000}
       onPointerDown={e => { e.stopPropagation(); begin(i); }} onDoubleClick={e => { e.stopPropagation(); remove(i); }}>
       <sphereGeometry args={[1.3, 14, 10]} /><meshBasicMaterial color={i === 0 ? "#34d399" : i === pts.length - 1 ? "#f87171" : "#fbbf24"} depthTest={false} /></mesh>)}
+  </group>;
+}
+
+/** Tap-to-select: while "Tap a road" is on, a tap on the ground picks the nearest road (admin-made, built-in Oasis, or built-in Michael City). */
+function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number, z: number) => number }) {
+  const ed = useEditor();
+  const pick = (x: number, z: number) => {
+    let best: { d: number; run: () => void } | null = null;
+    for (const e of edState.edits) if (e.kind === "road" && (e.data.pts?.length ?? 0) > 1) {
+      const n = nearestOnLine(e.data.curve ? curvePts(e.data.pts) : e.data.pts, x, z), d = n.d - (Number(e.data.w) || 8) / 2;
+      if (!best || d < best.d) best = { d, run: () => { setPicked(null); if (edState.pinEdit !== e.id) setPinEdit(e.id); toast.success("Road selected: drag its pins"); } };
+    }
+    if (cityId !== "michael_city") for (const e of EDGES) {
+      if (HIDDEN_EDGES.has(e.id) || e.kind === "bridge" || e.kind === "flyover") continue;
+      const d = nearestOnLine(e.pts, x, z).d - e.width / 2;
+      if (!best || d < best.d) best = { d, run: () => { setPinEdit(null); setPicked({ kind: "edge", id: e.id }); } };
+    } else { const h = nearestBuiltinRoad(x, z); if (h && (!best || h.d < best.d)) best = { d: h.d, run: () => { setPinEdit(null); setPicked({ kind: "mc", i: h.i }); } }; }
+    if (best && best.d < 12) best.run(); else toast.message("No road near that spot");
+  };
+  const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === ed.picked!.id) : null;
+  const mc = ed.picked?.kind === "mc" ? michaelRoadPts(ed.picked.i) : null;
+  const line = edge ? edge.pts : mc;
+  return <group>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .3, 0]} onClick={e => { e.stopPropagation(); pick(e.point.x, e.point.z); }} renderOrder={5}>
+      <planeGeometry args={[6000, 6000]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+    {line && line.length > 1 && <Line points={line.map(p => new THREE.Vector3(p[0], surfaceY(p[0], p[1]) + .9, p[1]))} color="#22d3ee" lineWidth={4} depthTest={false} renderOrder={997} />}
   </group>;
 }
