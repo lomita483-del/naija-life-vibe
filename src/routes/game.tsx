@@ -259,7 +259,7 @@ function Game(){
 
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<ViewToggle/>}
+  {!homeSceneOpen&&!panelOpen&&<ViewToggle/>}
   <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
   {!mapOpen&&!homeSceneOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
@@ -296,5 +296,6 @@ function Game(){
 function ViewToggle(){
  const[first,setFirst]=useState(()=>{try{return loadSettings().view==="first";}catch{return false;}});
  useEffect(()=>{const f=()=>{try{setFirst(loadSettings().view==="first");}catch{/* ignore */}};window.addEventListener("phone-settings-changed",f);return()=>window.removeEventListener("phone-settings-changed",f);},[]);
- return <button onClick={()=>{const n={...loadSettings(),view:first?"third" as const:"first" as const};saveSettings(n);setFirst(!first);}} className="fixed bottom-28 right-3 z-[60] rounded-full bg-black/55 px-3 py-2 text-[11px] font-black text-white backdrop-blur">{first?"👤 3rd person":"👁 1st person"}</button>;
+ useEffect(()=>{const k=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;if(e.key.toLowerCase()!=="v"||e.ctrlKey||e.metaKey||e.altKey||t?.closest("input,textarea,select,[contenteditable]"))return;try{const n={...loadSettings(),view:loadSettings().view==="first"?"third" as const:"first" as const};saveSettings(n);setFirst(n.view==="first");}catch{/* ignore */}};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[]);
+ return <button onClick={()=>{const n={...loadSettings(),view:first?"third" as const:"first" as const};saveSettings(n);setFirst(!first);}} title="Switch camera (also press V)" className="fixed right-3 top-24 z-[90] rounded-full border border-white/25 bg-black/70 px-3.5 py-2 text-xs font-black text-white shadow-lg backdrop-blur hover:bg-black/85">{first?"👤 Third person":"👁 First person"}</button>;
 }
