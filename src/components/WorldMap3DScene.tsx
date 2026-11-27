@@ -777,6 +777,8 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    if(s.person.walking!==walking)setWalking(s.person.walking);
    const inCar=s.car.visible&&!s.person.visible;
    playerPos.inCar=inCar;playerPos.x=inCar?s.car.x:s.person.x;playerPos.z=inCar?s.car.z:s.person.z;playerPos.yaw=inCar?s.car.yaw:s.person.yaw;playerPos.y=inCar?s.car.y:0;
+   // keep the walking state in step with the ride, so the frame after arrival never shows (or reports) the pre-ride spot
+   me.x=playerPos.x;me.z=playerPos.z;me.y=0;me.v=0;me.yaw=playerPos.yaw;lastIdle.current=[me.x,me.z];
    return;
   }
   planRef.current=null;c.visible=false;

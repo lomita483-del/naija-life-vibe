@@ -198,9 +198,11 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   // Persist the real on-foot arrival as soon as the player walks up to a building.
   // This is independent of ride booking, so the phone, map and multiplayer presence share the same current place.
   const lastPhysicalLocation=useRef<string|null>(null);
+  const rideEndedAt=useRef(0),wasMoving=useRef(false);
+  useEffect(()=>{if(wasMoving.current&&!moving)rideEndedAt.current=Date.now();wasMoving.current=moving;},[moving]);
   useEffect(()=>{
     const id=nearDoor;
-    if(!id||id===String(player.location_id??"")||id===lastPhysicalLocation.current||moving||driving||interiorOpen)return;
+    if(!id||id===String(player.location_id??"")||id===lastPhysicalLocation.current||moving||driving||interiorOpen||Date.now()-rideEndedAt.current<4000)return;
     lastPhysicalLocation.current=id;
     let alive=true;
     void travelWithTransport(id,"walk").then(async()=>{

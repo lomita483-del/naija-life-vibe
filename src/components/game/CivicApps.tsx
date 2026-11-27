@@ -165,7 +165,7 @@ export function CityServicesApp() {
       {tab === "id" && <>
         <Card className="bg-gradient-to-br from-emerald-700 to-emerald-900 text-white"><div className="text-[10px] font-bold uppercase tracking-widest text-white/60">Federal Republic · Michael City</div><div className="mt-1 text-lg font-black">NATIONAL ID</div><div className="mt-2 font-mono text-sm tracking-widest">{s.national_id}</div>
           <div className="mt-2 text-[10px] text-white/70">Licences: {(s.licenses ?? []).join(", ") || "none"}</div></Card>
-        <p className="px-1 text-[10px] text-black/45">Visit the License Center in town to buy licences.</p>
+        <p className="px-1 text-[10px] text-black/45">Visit Government House to buy licences.</p>
         {[["driver", "Driver's licence", 25000, "Legal street racing & driving"], ["business", "Business permit", 75000, "Required to run a company"], ["hawker", "Hawker permit", 5000, "Sell on the road legally"], ["voter_card", "Voter's card", 0, "Free — required to vote"]].map(([k, n, p, d]) =>
           <Card key={k as string}><div className="flex items-center justify-between"><div><b className="text-sm">{n}</b><p className="text-[11px] text-black/55">{d}</p></div>{lic(k as string) ? <span className="text-xs font-black text-emerald-600">✓ Owned</span> : <Btn disabled={busy} onClick={() => void act("license_buy", { _kind: k }, n + " issued")}>{(p as number) ? naira(p as number) : "Free"}</Btn>}</div></Card>)}</>}
       {tab === "jobs" && <>
