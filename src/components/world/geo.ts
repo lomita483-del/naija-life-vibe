@@ -511,23 +511,58 @@ function skipTree(x:number,z:number,seed:string){
 }
 export function palm(x:number,z:number,s:number,seed:string){
  if(skipTree(x,z,seed))return;
- const lean=(rnd(seed+"l")-.5)*1.2,h=5.5*s;
- cyl(x,0,z,.22*s,.14*s,h,5,hex("#7b5f42"),false);
- const tx=x+lean*.5,tz=z,g=chunkAt(x,z);
- for(let i=0;i<7;i++){const a=i/7*Math.PI*2,ex=tx+Math.cos(a)*3.1*s,ez=tz+Math.sin(a)*3.1*s,m:[number,number,number]=[tx+Math.cos(a)*1.6*s,h+.5*s,tz+Math.sin(a)*1.6*s];
-  const px=-Math.sin(a)*.55*s,pz=Math.cos(a)*.55*s,col=hex(i%2?"#3f8a45":"#357a3c");
-  g.tri([tx,h,tz],[m[0]+px,m[1],m[2]+pz],[ex,h-.9*s,ez],col);g.tri([tx,h,tz],[ex,h-.9*s,ez],[m[0]-px,m[1],m[2]-pz],shade(col,.85));
-  g.tri([tx,h,tz],[ex,h-.9*s,ez],[m[0]+px,m[1],m[2]+pz],shade(col,.9));g.tri([tx,h,tz],[m[0]-px,m[1],m[2]-pz],[ex,h-.9*s,ez],shade(col,.8));
+ const lean=(rnd(seed+"l")-.5)*1.5,lz=(rnd(seed+"m")-.5)*1.1,h=5.8*s;
+ // curved trunk in three tapering sections that follow the lean, with a darker ring at each joint
+ const bark=hex("#7b5f42");let px=x,pz=z;
+ for(let k=0;k<3;k++){
+  const u0=k/3,u1=(k+1)/3,x0=x+lean*u0*u0*1.2,x1=x+lean*u1*u1*1.2,z0=z+lz*u0*u0*1.2,z1=z+lz*u1*u1*1.2,r0=(.24-k*.035)*s,r1=(.24-(k+1)*.035)*s,g=chunkAt(x,z);
+  for(let i=0;i<5;i++){const a0=i/5*Math.PI*2,a1=(i+1)/5*Math.PI*2,c=i%2?bark:shade(bark,.9);
+   g.quad([x0+Math.cos(a0)*r0,u0*h,z0+Math.sin(a0)*r0],[x1+Math.cos(a0)*r1,u1*h,z1+Math.sin(a0)*r1],[x1+Math.cos(a1)*r1,u1*h,z1+Math.sin(a1)*r1],[x0+Math.cos(a1)*r0,u0*h,z0+Math.sin(a1)*r0],c);}
+  px=x1;pz=z1;
  }
+ const tx=px,tz=pz,g=chunkAt(x,z),n=8;
+ // drooping fronds with a lighter midrib
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rnd(seed+"a"+i)*.3,len=(3.0+rnd(seed+"f"+i)*.8)*s,ex=tx+Math.cos(a)*len,ez=tz+Math.sin(a)*len,ey=h-1.5*s-rnd(seed+"y"+i)*.5*s;
+  const m:[number,number,number]=[tx+Math.cos(a)*len*.5,h+.55*s,tz+Math.sin(a)*len*.5],px2=-Math.sin(a)*.62*s,pz2=Math.cos(a)*.62*s,col=hex(i%3===0?"#4a9a4c":i%3===1?"#3f8a45":"#357a3c");
+  g.tri([tx,h,tz],[m[0]+px2,m[1],m[2]+pz2],[ex,ey,ez],col);g.tri([tx,h,tz],[ex,ey,ez],[m[0]-px2,m[1],m[2]-pz2],shade(col,.85));
+  g.tri([tx,h,tz],[ex,ey,ez],[m[0]+px2,m[1],m[2]+pz2],shade(col,.9));g.tri([tx,h,tz],[m[0]-px2,m[1],m[2]-pz2],[ex,ey,ez],shade(col,.8));
+ }
+ // coconut cluster under the crown
+ if(rnd(seed+"c")<.7){const cc=hex("#6b4a22");for(let i=0;i<3;i++){const a=i*2.1,cx=tx+Math.cos(a)*.22*s,cz=tz+Math.sin(a)*.22*s;g.tri([cx-.14*s,h-.25*s,cz],[cx+.14*s,h-.25*s,cz],[cx,h-.55*s,cz+.05*s],cc);g.tri([cx,h-.25*s,cz-.14*s],[cx,h-.25*s,cz+.14*s],[cx+.05*s,h-.55*s,cz],shade(cc,.85));}}
+}
+const LEAF=["#3f7e44","#4c8a4a","#36723e","#5a9a4e","#2f6a3a","#66a04f","#3a7a4a"];
+/** One irregular leafy lobe: a faceted dome whose rim radius varies, lit lighter on top and darker underneath. */
+function lobe(g:Geo,cx:number,cy:number,cz:number,r:number,up:number,down:number,col:RGB,seed:string,sides=6){
+ const ring:number[][]=[];
+ for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2+rnd(seed+"a")*1.3,rr=r*(.82+rnd(seed+"r"+i)*.36);ring.push([cx+Math.cos(a)*rr,cy+(rnd(seed+"h"+i)-.5)*r*.25,cz+Math.sin(a)*rr]);}
+ const top=[cx+(rnd(seed+"tx")-.5)*r*.3,cy+up,cz+(rnd(seed+"tz")-.5)*r*.3],bot=[cx,cy-down,cz];
+ for(let i=0;i<sides;i++){const a=ring[i]!,b=ring[(i+1)%sides]!,k=.88+.14*Math.cos(i/sides*Math.PI*2-.8);
+  g.tri(a,b,top,shade(col,k*1.04));g.tri(b,a,bot,shade(col,.66+.06*Math.cos(i)));}
 }
 export function tree(x:number,z:number,s:number,seed:string){
  if(skipTree(x,z,seed))return;
- cyl(x,0,z,.18*s,.26*s,1.9*s,5,hex("#6f5339"),false);
- const g=chunkAt(x,z),cols=[hex("#3f7e44"),hex("#4c8a4a"),hex("#36723e")];
- for(let k=0;k<2;k++){const r=(1.7-k*.5)*s,y=1.7*s+k*1.4*s,col=pick(cols,Math.floor(rnd(seed+k)*9));
-  for(let i=0;i<7;i++){const a0=i/7*Math.PI*2,a1=(i+1)/7*Math.PI*2;
-   g.tri([x+Math.cos(a0)*r,y,z+Math.sin(a0)*r],[x+Math.cos(a1)*r,y,z+Math.sin(a1)*r],[x,y+r*1.5,z],shade(col,.85+.15*Math.cos(a0)));
-   g.tri([x+Math.cos(a1)*r,y,z+Math.sin(a1)*r],[x+Math.cos(a0)*r,y,z+Math.sin(a0)*r],[x,y-.6*s,z],shade(col,.7));}}
+ const g=chunkAt(x,z),v=rnd(seed+"v"),col=hex(LEAF[Math.floor(rnd(seed+"c")*LEAF.length)]!),bark=hex(rnd(seed+"b")<.5?"#6f5339":"#5f4630");
+ if(v<.55){            // broadleaf: trunk, a fork and three overlapping lobes
+  cyl(x,0,z,.15*s,.27*s,2.2*s,6,bark,false);
+  const fx=(rnd(seed+"fx")-.5)*.9*s,fz=(rnd(seed+"fz")-.5)*.9*s;
+  lobe(g,x,3.1*s,z,1.85*s,1.25*s,1.0*s,col,seed+"L0");
+  lobe(g,x+fx,2.45*s,z+fz,1.45*s,1.0*s,.8*s,shade(col,.92),seed+"L1");
+  lobe(g,x-fx*.8,3.7*s,z-fz*.8,1.2*s,.95*s,.7*s,shade(col,1.08),seed+"L2");
+ }else if(v<.75){      // mango / umbrella: wide flat crown on a bare, forked trunk
+  cyl(x,0,z,.2*s,.32*s,2.5*s,6,bark,false);
+  lobe(g,x,3.3*s,z,2.7*s,.9*s,.7*s,col,seed+"U0",7);
+  lobe(g,x+1.1*s,3.0*s,z-.6*s,1.5*s,.8*s,.6*s,shade(col,.93),seed+"U1");
+ }else if(v<.92){      // tall oval (neem / ornamental)
+  cyl(x,0,z,.13*s,.22*s,2.6*s,6,bark,false);
+  lobe(g,x,3.4*s,z,1.15*s,1.5*s,1.0*s,col,seed+"T0");
+  lobe(g,x,4.9*s,z,.95*s,1.4*s,.9*s,shade(col,1.07),seed+"T1");
+ }else{                // conifer-like
+  cyl(x,0,z,.14*s,.22*s,1.6*s,5,bark,false);
+  for(let k=0;k<3;k++){const r=(1.6-k*.45)*s,y=1.5*s+k*1.35*s,c2=shade(col,.82+k*.07);
+   for(let i=0;i<7;i++){const a0=i/7*Math.PI*2,a1=(i+1)/7*Math.PI*2;
+    g.tri([x+Math.cos(a0)*r,y,z+Math.sin(a0)*r],[x+Math.cos(a1)*r,y,z+Math.sin(a1)*r],[x,y+r*1.5,z],shade(c2,.85+.15*Math.cos(a0)));
+    g.tri([x+Math.cos(a1)*r,y,z+Math.sin(a1)*r],[x+Math.cos(a0)*r,y,z+Math.sin(a0)*r],[x,y-.5*s,z],shade(c2,.68));}}
+ }
 }
 function trees(){
  let made=0;

@@ -8,7 +8,7 @@ export const COLORS = ["#e11d48", "#16a34a", "#facc15", "#38bdf8"];
 export const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /** Falling snow in a box that follows the camera. */
-export function Snow({ lite }: { lite: boolean }) {
+export function Snow({ lite, density = 1 }: { lite: boolean; density?: number }) {
   const N = lite ? 700 : 2200, { camera } = useThree();
   const ref = useRef<THREE.Points>(null);
   const [pos, seed] = useMemo(() => { const p = new Float32Array(N * 3), s = new Float32Array(N * 2); for (let i = 0; i < N; i++) { p[i * 3] = (rnd(i) - .5) * 90; p[i * 3 + 1] = rnd(i + 999) * 45; p[i * 3 + 2] = (rnd(i + 5000) - .5) * 90; s[i * 2] = .8 + rnd(i + 17) * 1.4; s[i * 2 + 1] = rnd(i + 33) * 6.28; } return [p, s] as const; }, [N]);
@@ -25,6 +25,7 @@ export function Snow({ lite }: { lite: boolean }) {
       if (a.getX(i) > 45) a.setX(i, -45); if (a.getX(i) < -45) a.setX(i, 45); if (a.getZ(i) > 45) a.setZ(i, -45);
     }
     a.needsUpdate = true;
+    geo.setDrawRange(0, Math.max(60, Math.floor(N * Math.max(0, Math.min(1, density)))));
   });
   return <points ref={ref} geometry={geo} frustumCulled={false}><pointsMaterial map={tex} size={.45} sizeAttenuation transparent depthWrite={false} opacity={.9} color="#ffffff" /></points>;
 }

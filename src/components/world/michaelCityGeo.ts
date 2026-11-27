@@ -57,6 +57,21 @@ const onLand = (x: number, z: number) => michaelTerrain(x, z) === 1;
 // ---------------------------------------------------------------------------------------------------
 // terrain: grass/sand cells merged into runs, coast walls, harbour decks
 // ---------------------------------------------------------------------------------------------------
+/** Smooth value noise (0..1) on a lattice of `sc` metres, for natural patchiness of grass and sand. */
+function vnoise(x: number, z: number, sc: number, key: string) {
+  const gx = x / sc, gz = z / sc, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz), h = (a: number, b: number) => rnd(key + a + "," + b);
+  return (h(ix, iz) * (1 - u) + h(ix + 1, iz) * u) * (1 - v) + (h(ix, iz + 1) * (1 - u) + h(ix + 1, iz + 1) * u) * v;
+}
+const mixHex = (a: string, b: string, t: number) => { const x = hex(a), y = hex(b); return [0, 1, 2].map(i => x[i]! + (y[i]! - x[i]!) * Math.max(0, Math.min(1, t))) as [number, number, number]; };
+function grassAt(x: number, z: number): [number, number, number] {
+  const big = vnoise(x, z, 70, "gb"), mid = vnoise(x, z, 24, "gm"), fine = vnoise(x, z, 7, "gf");
+  let c = mixHex("#4f9a45", "#6fa84e", big);                              // lush to light green
+  c = mixHex("#" + c.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join(""), "#9aa855", Math.max(0, big - .62) * 2.2);   // sun-dried patches
+  c = mixHex("#" + c.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join(""), "#3d7f3c", Math.max(0, mid - .6) * 1.8);    // shaded, damp patches
+  const k = .94 + fine * .12;
+  return [c[0] * k, c[1] * k, c[2] * k];
+}
 function terrain() {
   const grid = michaelGrid(), { cols, rows, cell } = MC_GRID;
   const cw = cell * MC.S, ch = cell * MC.S * MC.ZS;
@@ -67,17 +82,28 @@ function terrain() {
     while (c < cols) {
       const v = at(r, c);
       if (v === 0) { c++; continue; }
-      let e = c; while (e + 1 < cols && at(r, e + 1) === v && Math.floor((e + 1) / 6) === Math.floor(c / 6)) e++;
-      const xa = x0 + c * cw, xb = x0 + (e + 1) * cw, za = z0 + r * ch, zb = z0 + (r + 1) * ch;
-      const patch = rnd("g" + Math.floor(c / 5) + "," + Math.floor(r / 4));
-      const col = v === 1 ? (patch < .33 ? "#69a24c" : patch < .66 ? "#5f9a46" : "#72a851") : v === 2 ? (patch < .5 ? "#e2cf9e" : "#dcc795") : "#9d9b92";
+      let e = c; const maxRun = v === 1 ? 2 : 6; while (e + 1 < cols && at(r, e + 1) === v && e + 1 - c < maxRun) e++;
+      const xa = x0 + c * cw, xb = x0 + (e + 1) * cw, za = z0 + r * ch, zb = z0 + (r + 1) * ch, mx = (xa + xb) / 2, mz = (za + zb) / 2;
+      let col: [number, number, number];
+      if (v === 1) col = grassAt(mx, mz);
+      else if (v === 2) {
+        // dry sand, darker and damper towards the water
+        const wet = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dr, dc]) => at(r + dr!, c + dc!) === 0) ? 1 : [[-2, 0], [2, 0], [0, -2], [0, 2]].some(([dr, dc]) => at(r + dr!, c + dc!) === 0) ? .5 : 0;
+        const dry = mixHex("#e6d4a2", "#d9c48c", vnoise(mx, mz, 11, "sd"));
+        col = [dry[0] * (1 - .16 * wet), dry[1] * (1 - .17 * wet), dry[2] * (1 - .2 * wet)];
+      } else col = hex(vnoise(mx, mz, 13, "pv") < .5 ? "#9d9b92" : "#a5a39a");
       const y = v === 1 ? GROUND : v === 2 ? SAND : .26;
-      chunkAt((xa + xb) / 2, (za + zb) / 2).quad([xa, y, za], [xa, y, zb], [xb, y, zb], [xb, y, za], hex(col));
-      // coast skirts so the island has thickness above the sea
-      const sk = (nr: number, nc: number, p: number[], q: number[]) => {
-        if (at(nr, nc) === 0) chunkAt(p[0]!, p[2]!).quad(p, [p[0]!, -1, p[2]!], [q[0]!, -1, q[2]!], q.map((n, i) => i === 1 ? y : n), hex(v === 3 ? "#6d6b66" : "#bfa979"));
-      };
-      void sk;
+      chunkAt(mx, mz).quad([xa, y, za], [xa, y, zb], [xb, y, zb], [xb, y, za], col);
+      // surf: a thin foam line along every sand edge that meets the sea
+      if (v === 2) for (let k = c; k <= e; k++) {
+        const ka = x0 + k * cw, kb = ka + cw, fy = SAND + .02, fw = 1.3, foam = hex("#f4f6f0"), wetc = hex("#c7b585");
+        if (at(r - 1, k) === 0) { chunkAt(ka, za).quad([ka, fy, za], [ka, fy, za + fw], [kb, fy, za + fw], [kb, fy, za], foam); chunkAt(ka, za).quad([ka, fy - .008, za + fw], [ka, fy - .008, za + fw + 2.2], [kb, fy - .008, za + fw + 2.2], [kb, fy - .008, za + fw], wetc); }
+        if (at(r + 1, k) === 0) { chunkAt(ka, zb).quad([ka, fy, zb - fw], [ka, fy, zb], [kb, fy, zb], [kb, fy, zb - fw], foam); chunkAt(ka, zb).quad([ka, fy - .008, zb - fw - 2.2], [ka, fy - .008, zb - fw], [kb, fy - .008, zb - fw], [kb, fy - .008, zb - fw - 2.2], wetc); }
+      }
+      if (v === 2) {
+        if (at(r, c - 1) === 0) { const fw = 1.3, fy = SAND + .02; chunkAt(xa, za).quad([xa, fy, za], [xa, fy, zb], [xa + fw, fy, zb], [xa + fw, fy, za], hex("#f4f6f0")); }
+        if (at(r, e + 1) === 0) { const fw = 1.3, fy = SAND + .02; chunkAt(xb, za).quad([xb - fw, fy, za], [xb - fw, fy, zb], [xb, fy, zb], [xb, fy, za], hex("#f4f6f0")); }
+      }
       c = e + 1;
     }
   }
@@ -125,12 +151,22 @@ function sliceP(pts: Vec[], cum: number[], s0: number, s1: number): Vec[] {
 }
 const flat = (n: number, y: number) => Array.from({ length: n }, () => y);
 
+/** True when (x,z) is clear of every leg of a junction (and of any other road). */
+function clearOfRoadsAround(x: number, z: number, legs: { dx: number; dz: number; w: number }[], n: Vec, extra: number) {
+  for (const l of legs) { const ax = (x - n[0]) * l.dx + (z - n[1]) * l.dz, pr = Math.abs((x - n[0]) * -l.dz + (z - n[1]) * l.dx); if (ax > -1 && pr < l.w / 2 + extra) return false; }
+  return clearOfRoads(x, z, extra);
+}
 function roads() {
   const rg = prep();
   const degree = new Map<string, number>(), nodeW = new Map<string, number>();
   const key = (p: Vec) => Math.round(p[0] / 3) + "," + Math.round(p[1] / 3);
   for (const g of rg) for (const p of [g.pts[0]!, g.pts[g.pts.length - 1]!]) {
     degree.set(key(p), (degree.get(key(p)) ?? 0) + 1); nodeW.set(key(p), Math.max(nodeW.get(key(p)) ?? 0, g.r.w));
+  }
+  const legsAt = new Map<string, { dx: number; dz: number; w: number }[]>();
+  for (const g of rg) for (const end of [0, 1]) {
+    const n = g.pts.length, a = end ? g.pts[n - 1]! : g.pts[0]!, b = end ? g.pts[n - 2]! : g.pts[1]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    (legsAt.get(key(a)) ?? legsAt.set(key(a), []).get(key(a))!).push({ dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, w: g.r.w });
   }
   const trimOf = (p: Vec) => (degree.get(key(p)) ?? 0) >= 3 ? (nodeW.get(key(p)) ?? 6) / 2 + 3 : 0;
   rg.forEach((g, gi) => {
@@ -172,6 +208,29 @@ function roads() {
           strip(sgn < 0 ? outer : inner, sgn < 0 ? inner : outer, yy, yy, C.pave);
           wall(inner, flat(seg.length, ROAD), yy, C.kerb, -sgn as 1 | -1);
         }
+      }
+    }
+    // weathered asphalt: patches of slightly different tone along every road, so it never reads as one flat colour
+    if (r.kind !== "pier" && r.kind !== "bridge" && s1 - s0 > 8) {
+      const tone = C.road;
+      for (let sp = s0 + 2, k = 0; sp < s1 - 4; sp += 13 + Math.floor(rnd("tp" + gi + sp) * 14), k++) {
+        const e2 = Math.min(s1 - 1, sp + 6 + rnd("tl" + gi + sp) * 8), d = sliceP(pts, cum, sp, e2); if (d.length < 2) continue;
+        const yt = flat(d.length, elev + .003), o0 = (rnd("to" + gi + sp) - .5) * half * .5, wd = half * (.6 + rnd("tw" + gi + sp) * .5);
+        strip(offsetPts(d, o0 - wd / 2), offsetPts(d, o0 + wd / 2), yt, yt, shade(tone, rnd("tc" + gi + sp) < .5 ? .93 + rnd("tq" + gi + sp) * .05 : 1.03 + rnd("tq" + gi + sp) * .06));
+      }
+    }
+    // everyday wear on all other main roads: darker wheel tracks, gutter lines, repair patches, manholes
+    if ((r.kind === "street" || r.kind === "arterial" || r.kind === "highway") && s1 - s0 > 14) {
+      const m0 = sample(pts, cum, len / 2), special = (m0.x < -300 && m0.x > -490 && m0.z > -70 && m0.z < 80) || (m0.x > -140 && m0.x < -50 && m0.z > 155 && m0.z < 215);
+      if (!special) {
+        const seg3 = sliceP(pts, cum, s0 + 1, s1 - 1), yw = flat(seg3.length, elev + .005), worn = shade(C.road, .9);
+        const lanes = r.kind === "highway" ? [-half * .75, -half * .25, half * .25, half * .75] : [-half / 2, half / 2];
+        for (const lane of lanes) strip(offsetPts(seg3, lane - 1.1), offsetPts(seg3, lane + 1.1), yw, yw, worn);
+        for (let sd = s0 + 12; sd < s1 - 8; sd += 26 + Math.floor(rnd("wp" + gi + sd) * 26)) {
+          const a = sample(pts, cum, sd), off = (rnd("wo" + gi + sd) - .5) * (half * 1.3), w2 = .6 + rnd("ww" + gi + sd) * 1.2, yaw = Math.atan2(a.tx, a.tz);
+          slab(a.x - a.tz * off, a.z + a.tx * off, w2, w2 * (.7 + rnd("wl" + gi + sd) * 1.1), yaw, elev + .009, rnd("wc" + gi + sd) < .5 ? "#2f3134" : "#4a4c4f");
+        }
+        for (let sd = s0 + 20; sd < s1 - 10; sd += 44) { const a = sample(pts, cum, sd), o = (rnd("wm" + gi + sd) - .5) * half; disc(a.x - a.tz * o, elev + .013, a.z + a.tx * o, .42, 10, hex("#3b3d40")); disc(a.x - a.tz * o, elev + .015, a.z + a.tx * o, .3, 8, hex("#4a4d50")); }
       }
     }
     // lane markings
@@ -267,6 +326,38 @@ function roads() {
         const lx = (i - (n - 1) / 2) * .95;
         const Q = (ax: number, az: number): number[] => [a.x + ax * cs + az * sn, ROAD + .015, a.z - ax * sn + az * cs];
         g2.quad(Q(lx - .28, -.7), Q(lx - .28, .7), Q(lx + .28, .7), Q(lx + .28, -.7), C.white);
+      }
+    }
+  }
+  // stop lines on every approach to a larger junction, and rounded kerb returns (corner pavements) around the pad
+  { const seen = new Set<string>();
+    for (const g of rg) {
+      if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road") || g.len < 26 || g.r.w < 6.4) continue;
+      for (const end of [0, 1]) {
+        const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
+        if ((degree.get(k) ?? 0) < 3) continue;
+        const half2 = g.r.w / 2, s = end ? g.len - trimOf(p) - 2.9 : trimOf(p) + 2.9, a = sample(g.pts, g.cum, s);
+        const sgn = end ? 1 : -1;                                   // direction of the traffic that arrives at the junction
+        const dx = a.tx * sgn, dz = a.tz * sgn, rx = -dz, rz = dx;  // right-hand lane of that traffic
+        const cx = a.x + rx * half2 / 2, cz = a.z + rz * half2 / 2, wl = half2 / 2 - .35, g3 = chunkAt(cx, cz), yy = ROAD + .016;
+        const Q = (ax: number, az: number): number[] => [cx + rx * ax + dx * az, yy, cz + rz * ax + dz * az];
+        if (!seen.has(k + "|" + Math.round(a.x) + "," + Math.round(a.z))) { seen.add(k + "|" + Math.round(a.x) + "," + Math.round(a.z)); g3.quad(Q(-wl, -.17), Q(-wl, .17), Q(wl, .17), Q(wl, -.17), C.white); }
+      }
+    }
+    const SWc = 2.2, donek = new Set<string>();
+    for (const [k, legs] of legsAt) {
+      if (legs.length < 3 || donek.has(k)) continue; donek.add(k);
+      const first = rg.find(g => [g.pts[0]!, g.pts[g.pts.length - 1]!].some(p => key(p) === k));
+      if (!first || first.r.kind === "bridge" || first.r.kind === "pier" || first.r.id.startsWith("vil-road")) continue;
+      const P0 = [first.pts[0]!, first.pts[first.pts.length - 1]!].find(p => key(p) === k)!, wmax = Math.max(...legs.map(l => l.w));
+      const R0 = wmax / 2 + .15, R1 = R0 + SWc, N = 32;
+      for (let i = 0; i < N; i++) {
+        const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, pts4 = [[R0, a0], [R1, a0], [R1, a1], [R0, a1]].map(([R, an]) => [P0[0] + Math.cos(an!) * R!, P0[1] + Math.sin(an!) * R!] as Vec);
+        if (!pts4.every(q => onLand(q[0], q[1]) && clearOfRoadsAround(q[0], q[1], legs, P0, .35))) continue;
+        const g4 = chunkAt(P0[0] + Math.cos((a0 + a1) / 2) * R0, P0[1] + Math.sin((a0 + a1) / 2) * R0);
+        g4.quad([pts4[0]![0], PAVE, pts4[0]![1]], [pts4[3]![0], PAVE, pts4[3]![1]], [pts4[2]![0], PAVE, pts4[2]![1]], [pts4[1]![0], PAVE, pts4[1]![1]], C.pave);
+        // kerb face towards the road
+        g4.quad([pts4[0]![0], ROAD, pts4[0]![1]], [pts4[3]![0], ROAD, pts4[3]![1]], [pts4[3]![0], PAVE, pts4[3]![1]], [pts4[0]![0], PAVE, pts4[0]![1]], C.kerb);
       }
     }
   }
