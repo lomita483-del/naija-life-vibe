@@ -75,16 +75,16 @@ const ZERO_Y=()=>0;
 function carMaterials(color:string){
  let set=carMaterialCache.get(color);
  if(!set){
-  const body=new THREE.MeshStandardMaterial({color,roughness:.42,metalness:.3});
+  const body=new THREE.MeshPhysicalMaterial({color,roughness:.28,metalness:.55,clearcoat:1,clearcoatRoughness:.12});
   set={
    body,
-   shade:new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.62),roughness:.5,metalness:.3}),
-   Black:new THREE.MeshStandardMaterial({color:"#121416",roughness:.8}),
-   Grey:new THREE.MeshStandardMaterial({color:"#6b7176",roughness:.55,metalness:.35}),
+   shade:new THREE.MeshPhysicalMaterial({color:new THREE.Color(color).multiplyScalar(.6),roughness:.4,metalness:.45,clearcoat:.6}),
+   Black:new THREE.MeshStandardMaterial({color:"#0c0d0f",roughness:.9}),
+   Grey:new THREE.MeshStandardMaterial({color:"#8a9096",roughness:.3,metalness:.85}),
    "Material.007":new THREE.MeshStandardMaterial({color:"#c9ccd0",roughness:.6}),
-   Windows:new THREE.MeshStandardMaterial({color:"#1d2c35",roughness:.12,metalness:.5}),
-   Headlights:new THREE.MeshStandardMaterial({color:"#fff1c2",emissive:"#ffd98a",emissiveIntensity:.55}),
-   TailLights:new THREE.MeshStandardMaterial({color:"#b3201a",emissive:"#8a1410",emissiveIntensity:.5}),
+   Windows:new THREE.MeshPhysicalMaterial({color:"#16232b",roughness:.05,metalness:.7,clearcoat:1,clearcoatRoughness:.05}),
+   Headlights:new THREE.MeshStandardMaterial({color:"#fff7dc",emissive:"#ffe3a0",emissiveIntensity:.9}),
+   TailLights:new THREE.MeshStandardMaterial({color:"#d0261d",emissive:"#a8140d",emissiveIntensity:.8}),
   };
   carMaterialCache.set(color,set);
  }
@@ -123,10 +123,10 @@ function faceAngle(g:THREE.Object3D,target:number,dt:number,rate=10){
  g.rotation.y+=diff*(1-Math.exp(-rate*dt));
 }
 const RIDE_LOOK:Record<string,{file:CarFile;color:string;scale:number}>={
- danfo:{file:"Taxi",color:"#f2c431",scale:.95},
- uber:{file:"Taxi",color:"#f2c431",scale:.95},
- indrive:{file:"SportsCar2",color:"#2e9e5b",scale:.9},
- suv:{file:"SUV",color:"#3b4a5a",scale:.95},
+ danfo:{file:"Taxi",color:"#f7c21b",scale:.95},
+ uber:{file:"Taxi",color:"#e9b923",scale:.95},
+ indrive:{file:"SportsCar2",color:"#1fae63",scale:.9},
+ suv:{file:"SUV",color:"#243247",scale:.95},
 };
 
 function RoofBoard({item,x,z,y}:{item:Billboard;x:number;z:number;y:number}){
@@ -441,7 +441,7 @@ function MichaelTraffic({lite}:{lite:boolean}){
  const villageRoutes=useMemo(()=>net.routes.map((r,i)=>(r.id??"").startsWith("vil-")?i:-1).filter(i=>i>=0),[net]);
  const makeCars=()=>Array.from({length:N},(_,i)=>{
   const route=i>=N0&&villageRoutes.length?villageRoutes[(i-N0)*5%villageRoutes.length]!:(i*37)%net.routes.length,r=net.routes[route]!;
-  const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,n:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i),scan:0,pass:-1};
+  const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,n:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#c8281e","#f1f3f4","#1d4f8f","#e6b422","#1f8a5b","#16191c","#8a5a3c","#7b1f3a","#5f6b75","#e8651a","#2b7f9e","#b9bfc4"],i*5+(i>>2)),scan:0,pass:-1};
  });
  const cars=useRef(makeCars()).current;
  const refs=useRef<Array<THREE.Group|null>>([]);
@@ -813,12 +813,12 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
-   const bst=playerPos.boost,sp=mag>.12?(moveInput.run?3.6:1.45)*Math.min(1,.45+mag*.7)*bst.speed*(bst.fly?1.8:1):0;
-   if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-13*dt));}
+   const bst=playerPos.boost,sp=mag>.12?(moveInput.run?5.4:2.3)*Math.min(1,.5+mag*.6)*bst.speed*(bst.fly?1.8:1):0;
+   if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-(Math.abs(d)>2.2?22:16)*dt));}
    // smooth acceleration / braking instead of an instant start and stop
-   const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?8:11)*dt));me2.sp=ns<.04?0:ns;
+   const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?10:14)*dt));me2.sp=ns<.04?0:ns;
    if(me2.sp>0){
-    const step=me2.sp*(swimRef.current?.55:1)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
+    const align=Math.max(.25,Math.cos(Math.min(1.4,Math.abs(((playerPos.camYaw-Math.atan2(jx,jy)-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI))));const step=me2.sp*align*(swimRef.current?.55:1)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
     // the sea is swimmable: any open water inside the world bounds (Michael City only)
     const can=(x:number,z:number)=>stand(x,z,.5)||(cityId==="michael_city"&&x>-600&&x<640&&z>-290&&z<500&&michaelTerrain(x,z)===0);
     if(bst.fly){me.x+=dx;me.z+=dz;}
@@ -840,7 +840,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   }else{
    // Overview remains a playable camera: the left joystick moves the character on the ground.
    const ox=moveInput.turn,oz=moveInput.fwd,mag=Math.min(1,Math.hypot(ox,oz));
-   const speed=(moveInput.run?3.6:1.45)*mag*(playerPos.boost?.speed??1);
+   const speed=(moveInput.run?5.4:2.3)*mag*(playerPos.boost?.speed??1);
    if(mag>.08){
     const dx=ox/Math.max(.001,mag)*speed*dt,dz=-oz/Math.max(.001,mag)*speed*dt;
     const nx=me.x+dx,nz=me.z+dz;
