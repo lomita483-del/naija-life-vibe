@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { HIDDEN_EDGES } from "@/components/world/roadHide";
-import { applyRoadFixes } from "@/components/world/michaelCityLayout";
+import { applyRoadFixes, applyRoadPins } from "@/components/world/michaelCityLayout";
 import { rp } from "@/lib/civic";
 
 export type EditKind = "road" | "car" | "npc" | "construction" | "land" | "bridge" | "model";
@@ -9,8 +9,8 @@ export type FurnOv = { x: number; z: number; rot: number };
 export type FurnSel = { building: string; idx: number; x: number; z: number; rot: number; w: number; d: number } | null;
 
 export type Picked = { kind: "edge"; id: string } | { kind: "mc"; i: number } | null;
-type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; pinEdit: string | null; roadPick: boolean; picked: Picked; hidden: Set<string>; v: number };
-const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, pinEdit: null, roadPick: false, picked: null, hidden: new Set(), v: 0 };
+type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; pinEdit: string | null; mcEdit: number | null; roadPick: boolean; picked: Picked; hidden: Set<string>; v: number };
+const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, pinEdit: null, mcEdit: null, roadPick: false, picked: null, hidden: new Set(), v: 0 };
 const subs = new Set<() => void>();
 const emit = () => { S.v++; subs.forEach(f => f()); };
 export const edState = S;
@@ -22,7 +22,7 @@ export async function saveEdit(kind: EditKind, data: any, city: string, id: stri
 export async function deleteEdit(id: string, city: string) { await rp("city_edit_delete", { _id: id }); await loadEdits(city); }
 export const ROADS = "__roads__";
 export async function loadFurn(building: string) {
-  try { const r = await rp<{ key: string; x: number; z: number; rot: number }[]>("city_furn_list", { _building: building }); const m: Record<string, FurnOv> = {}; for (const o of r ?? []) m[o.key] = { x: Number(o.x), z: Number(o.z), rot: Number(o.rot) }; S.furn[building] = m; if (building === ROADS) applyRoadFixes(m); if (building === HIDE) syncHidden(); emit(); } catch { /* ignore */ }
+  try { const r = await rp<{ key: string; x: number; z: number; rot: number }[]>("city_furn_list", { _building: building }); const m: Record<string, FurnOv> = {}; for (const o of r ?? []) m[o.key] = { x: Number(o.x), z: Number(o.z), rot: Number(o.rot) }; S.furn[building] = m; if (building === ROADS) applyRoadFixes(m); if (building === HIDE) syncHidden(); if (building === MC_PINS) applyRoadPins(m); emit(); } catch { /* ignore */ }
 }
 export async function setFurn(building: string, key: string, o: FurnOv) { (S.furn[building] ??= {})[key] = o; if (building === ROADS) applyRoadFixes(S.furn[building]!); emit(); await rp("city_furn_set", { _building: building, _key: key, _x: o.x, _z: o.z, _rot: o.rot }); }
 export async function resetFurn(building: string, key: string | null) { if (key) delete S.furn[building]?.[key]; else S.furn[building] = {}; if (building === ROADS) applyRoadFixes(S.furn[building] ?? {}); emit(); await rp("city_furn_reset", { _building: building, _key: key }); }
@@ -44,3 +44,14 @@ export const HIDE = "__oasis_hide__";
 export function isHidden(id: string) { return S.hidden.has(id); }
 export function syncHidden() { S.hidden = new Set(Object.entries(S.furn[HIDE] ?? {}).filter(([, v]) => v.rot > 0).map(([k]) => k.replace(/^e/, ""))); HIDDEN_EDGES.clear(); S.hidden.forEach(i => HIDDEN_EDGES.add(i)); emit(); }
 export async function hideEdge(id: string, on: boolean) { (S.furn[HIDE] ??= {})["e" + id] = { x: 0, z: 0, rot: on ? 1 : 0 }; syncHidden(); await rp("city_furn_set", { _building: HIDE, _key: "e" + id, _x: 0, _z: 0, _rot: on ? 1 : 0 }); }
+/** Built-in Michael City roads edited with pins (the road keeps its junction links, traffic and collision). */
+export const MC_PINS = "__mc_pins__";
+export function setMcEdit(i: number | null) { S.mcEdit = i; if (i !== null) S.pinEdit = null; emit(); }
+export async function setMcRoadPts(i: number, pts: [number, number][]) {
+  const m = (S.furn[MC_PINS] ??= {}), old = Number(m["n" + i]?.rot ?? 0), w: Promise<unknown>[] = [];
+  const put = (key: string, o: FurnOv) => { m[key] = o; w.push(rp("city_furn_set", { _building: MC_PINS, _key: key, _x: o.x, _z: o.z, _rot: o.rot })); };
+  pts.forEach((p, k) => { const o = m["p" + i + "." + k]; const x = +p[0].toFixed(2), z = +p[1].toFixed(2); if (!o || o.x !== x || o.z !== z) put("p" + i + "." + k, { x, z, rot: 0 }); });
+  if (old !== pts.length) put("n" + i, { x: 0, z: 0, rot: pts.length });
+  applyRoadPins(m); emit(); await Promise.all(w);
+}
+export async function resetMcRoad(i: number) { const m = (S.furn[MC_PINS] ??= {}); m["n" + i] = { x: 0, z: 0, rot: 0 }; applyRoadPins(m); emit(); await rp("city_furn_set", { _building: MC_PINS, _key: "n" + i, _x: 0, _z: 0, _rot: 0 }); }

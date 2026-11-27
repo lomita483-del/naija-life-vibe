@@ -890,16 +890,26 @@ export function michaelJunctionCorners(jx: number, jz: number, dirs: number[]): 
 
 // ---- admin overrides of the built-in roads (moved / widened); applied at load, so a reload shows them ----
 const ROAD_ORIG = new Map<number, { pts: McRoad["pts"]; w: number }>();
-export function applyRoadFixes(fix: Record<string, { x: number; z: number; rot: number }>) {
+let FIX: Record<string, { x: number; z: number; rot: number }> = {};
+let PINS: Record<string, { x: number; z: number; rot: number }> = {};
+/** Rebuild every built-in road from its original points, then the admin's pin edits, then shift / width fixes. */
+function recomputeRoads() {
   MC_ROADS.forEach((r, i) => {
     let o = ROAD_ORIG.get(i); if (!o) { o = { pts: r.pts, w: r.w }; ROAD_ORIG.set(i, o); }
-    const f = fix["r" + i];
-    if (!f) { r.pts = o.pts; r.w = o.w; return; }
-    r.pts = o.pts.map(q => { const c = [...q] as typeof q; c[0] = q[0] + f.x; c[1] = q[1] + f.z; return c; });
+    const n = Number(PINS["n" + i]?.rot ?? 0);
+    let base = o.pts;
+    if (n >= 2) { const q: McRoad["pts"] = []; for (let k = 0; k < n; k++) { const p = PINS["p" + i + "." + k]; if (!p) { q.length = 0; break; } const c = [p.x, p.z] as unknown as McRoad["pts"][number]; q.push(c); } if (q.length === n) base = q; }
+    const f = FIX["r" + i];
+    if (!f) { r.pts = base; r.w = o.w; return; }
+    r.pts = base.map(q => { const c = [...q] as typeof q; c[0] = q[0] + f.x; c[1] = q[1] + f.z; return c; });
     r.w = Math.max(2, o.w + f.rot);
   });
   roadIndex = null; wIndex = null; deckIndex = null;
 }
+export function applyRoadFixes(fix: Record<string, { x: number; z: number; rot: number }>) { FIX = fix; recomputeRoads(); }
+/** Admin pin edits of built-in roads: keys n<i> (pin count in rot) and p<i>.<k> (absolute x,z). */
+export function applyRoadPins(pins: Record<string, { x: number; z: number; rot: number }>) { PINS = pins; recomputeRoads(); }
+export function michaelRoadWidth(i: number): number { return MC_ROADS[i]?.w ?? 8; }
 /** Centre line of built-in road i, for highlighting. */
 export function michaelRoadPts(i: number): [number, number][] | null { const r = MC_ROADS[i]; return r ? r.pts.map(q => [q[0], q[1]] as [number, number]) : null; }
 /** The built-in road closest to a point (piers excluded), for the admin editor. */

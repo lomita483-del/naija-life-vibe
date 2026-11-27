@@ -3,10 +3,10 @@ import { toast } from "sonner";
 import { playerPos } from "@/components/world/playerPos";
 import { LAND_KINDS } from "@/components/world/CityEditorLayer";
 import { BRIDGE_PIECES, PART_LABEL, pieceById, pieceEnd } from "@/lib/bridgeCatalog";
-import { nearestBuiltinRoad } from "@/components/world/michaelCityLayout";
+import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth } from "@/components/world/michaelCityLayout";
 import { EDGES } from "@/components/world/worldData";
 import { smoothPts, straightenPts, alignAngles, resamplePts, simplifyPts, snapGrid, shiftSideways, splitAt, type P } from "@/lib/roadTools";
-import { ROADS, setPinEdit, setRoadPick, setPicked, hideEdge, isHidden, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
+import { ROADS, setPinEdit, setRoadPick, setPicked, hideEdge, isHidden, setMcEdit, setMcRoadPts, resetMcRoad, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
 
 const COLORS = ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f", "#d4ad48", "#2e6a4f", "#111111"];
 const lbl = (e: CityEdit) => ({ road: "🛣️ Road", car: "🚗 Car", npc: "🧍 " + (e.data?.name ?? "NPC"), construction: "🏗️ " + (e.data?.name ?? "Construction"), land: "📍 " + (e.data?.name || "Land"), bridge: "🌉 " + (e.data?.name || "Bridge"), model: "🧱 " + (e.data?.name || PART_LABEL[pieceById(e.data?.piece)?.part ?? ""] || "Piece") + " " + (e.data?.piece ?? "").replace("bridge_00", "B") } as Record<EditKind, string>)[e.kind];
@@ -133,8 +133,9 @@ function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err
   const ed = useEditor(), [step, setStep] = useState(10), [amt, setAmt] = useState(1), [shift, setShift] = useState(1);
   const road = ed.edits.find(e => e.kind === "road" && e.id === ed.pinEdit) ?? null;
   const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === ed.picked!.id) ?? null : null;
-  const pts = (road?.data.pts ?? []) as P[];
-  const set = (n: P[], extra: any = {}) => road && void patch(road, { pts: n.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]), ...extra });
+  const mc = ed.mcEdit;
+  const pts = (mc !== null ? michaelRoadPts(mc) ?? [] : road?.data.pts ?? []) as P[];
+  const set = (n: P[], extra: any = {}) => { if (mc !== null) void setMcRoadPts(mc, n).catch(err); else if (road) void patch(road, { pts: n.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]), ...extra }); };
   const take = async () => {
     if (!edge) return;
     try {
@@ -152,8 +153,8 @@ function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err
     <button className={B + (ed.roadPick ? " !bg-amber-400 !text-black" : "")} onClick={() => setRoadPick(!ed.roadPick)}>{ed.roadPick ? "👆 Tap a road on the map…" : "👆 Tap a road to select"}</button>
     {edge && <div className="space-y-1"><div>Built-in road {edge.name || edge.id} · {edge.kind} · {edge.width.toFixed(1)} m · {Math.round(edge.poly.len)} m long{isHidden(edge.id) ? " · converted" : ""}</div>
       <button className={B} onClick={() => void take()}>✏️ Make editable (pins)</button></div>}
-    {road && <div className="space-y-1">
-      <div>Editing road · {pts.length} pins · {Number(road.data.w || 8).toFixed(1)} m wide{road.data.from ? " · from " + road.data.from : ""}. Drag the yellow pins, cyan pins add one, double-tap a pin to delete.</div>
+    {(road || mc !== null) && <div className="space-y-1">
+      <div>{mc !== null ? `Built-in Michael City road #${mc} · ${pts.length} pins · ${michaelRoadWidth(mc).toFixed(1)} m wide. Its junction links, traffic and collision follow the pins; the painted surface redraws after a reload. ` : "Editing road"} · {pts.length} pins {road ? `· ${Number(road.data.w || 8).toFixed(1)} m wide${road.data.from ? " · from " + road.data.from : ""}. ` : ""}Drag the yellow pins, cyan pins add one, double-tap a pin to delete.</div>
       <div className="flex flex-wrap gap-1">
         <button className={B} onClick={() => set(smoothPts(pts))}>Smooth</button>
         <button className={B} onClick={() => set(straightenPts(pts, amt))}>Straighten</button>
@@ -164,17 +165,18 @@ function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err
         <button className={B} onClick={() => set([...pts].reverse())}>Reverse</button>
         <button className={B} onClick={() => set(shiftSideways(pts, -shift))}>⟵ Shift</button>
         <button className={B} onClick={() => set(shiftSideways(pts, shift))}>Shift ⟶</button>
-        <button className={B} onClick={() => patch(road, { curve: !road.data.curve })}>{road.data.curve ? "Straight segments" : "Curve"}</button>
+        {road && <><button className={B} onClick={() => patch(road, { curve: !road.data.curve })}>{road.data.curve ? "Straight segments" : "Curve"}</button>
         <button className={B} onClick={() => patch(road, { w: Math.max(3, Number(road.data.w || 8) - 0.5) })}>− width</button>
-        <button className={B} onClick={() => patch(road, { w: Number(road.data.w || 8) + 0.5 })}>＋ width</button>
-        {pts.length > 3 && <button className={B} onClick={() => void split(Math.floor(pts.length / 2))}>Split middle</button>}
+        <button className={B} onClick={() => patch(road, { w: Number(road.data.w || 8) + 0.5 })}>＋ width</button></>}
+        {mc !== null && <><button className={B} onClick={() => void resetMcRoad(mc).catch(err)}>↺ Reset road</button><button className={B} onClick={() => setMcEdit(null)}>Done</button></>}
+        {road && pts.length > 3 && <button className={B} onClick={() => void split(Math.floor(pts.length / 2))}>Split middle</button>}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-white/70">
         <label>Straighten {Math.round(amt * 100)}%<input type="range" min={0.1} max={1} step={0.1} value={amt} onChange={e => setAmt(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
         <label>Pin gap {step} m<input type="range" min={4} max={40} step={2} value={step} onChange={e => setStep(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
         <label>Shift {shift} m<input type="range" min={0.5} max={10} step={0.5} value={shift} onChange={e => setShift(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
       </div></div>}
-    {ed.picked?.kind === "mc" && <div>Built-in Michael City road #{ed.picked.i} selected. Use “Built-in roads” below to move or widen it.</div>}
-    {!edge && !road && !ed.picked && <p className="text-white/50">Turn on tap mode, then tap any road: built-in Oasis roads convert into editable pins; your own roads open their pins and tools.</p>}
+    {ed.picked?.kind === "mc" && mc === null && <div className="space-y-1"><div>Built-in Michael City road #{ed.picked.i} · {michaelRoadWidth(ed.picked.i).toFixed(1)} m wide.</div><button className={B} onClick={() => setMcEdit((ed.picked as { i: number }).i)}>✏️ Edit with pins</button></div>}
+    {!edge && !road && mc === null && !ed.picked && <p className="text-white/50">Turn on tap mode, then tap any road: built-in Oasis roads convert into editable pins; your own roads open their pins and tools.</p>}
   </div>;
 }

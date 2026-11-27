@@ -4,10 +4,10 @@ import { orbitLock } from "@/components/world/playerPos";
 import { toast } from "sonner";
 import * as THREE from "three";
 import { Html, Line } from "@react-three/drei";
-import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit } from "@/lib/cityEditor";
+import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit, setMcRoadPts } from "@/lib/cityEditor";
 import { EDGES } from "@/components/world/worldData";
 import { HIDDEN_EDGES } from "@/components/world/roadHide";
-import { nearestBuiltinRoad, michaelRoadPts } from "@/components/world/michaelCityLayout";
+import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth as MC_W } from "@/components/world/michaelCityLayout";
 import { nearestOnLine } from "@/lib/roadTools";
 import { bridgeSamples, landY, rebuildSurfaces, SKIRT, type Sample } from "@/lib/editGeo";
 import { useGLTF } from "@react-three/drei";
@@ -34,6 +34,7 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
       return null;
     })}
     {ed.edits.filter(e => e.id === ed.pinEdit).map(e => <PinHandles key={e.id} edit={e} cityId={cityId} surfaceY={surfaceY} />)}
+    {ed.admin && ed.mcEdit !== null && <McPins i={ed.mcEdit} v={ed.v} cityId={cityId} surfaceY={surfaceY} />}
     {ed.admin && ed.roadPick && <RoadPicker cityId={cityId} surfaceY={surfaceY} />}
     {ed.draft.length > 0 && <>{ed.draft.map((p, i) => <mesh key={i} position={[p[0], surfaceY(p[0], p[1]) + .5, p[1]]}><sphereGeometry args={[.6, 10, 8]} /><meshBasicMaterial color="#fbbf24" /></mesh>)}
       {ed.draft.length > 1 && <AdminRoad pts={ed.curveDraft ? curvePts(ed.draft) : ed.draft} w={6} surfaceY={surfaceY} ghost />}</>}
@@ -151,14 +152,14 @@ function Piece({ d, surfaceY }: { d: any; surfaceY: (x: number, z: number) => nu
  * sketch). Cyan pins halfway along each segment add a new pin when dragged; double-tap a pin to remove it. With "Curve" on, the road bends smoothly
  * through the pins, so moving one pin reshapes the curve. Released pins are saved for everyone.
  */
-function PinHandles({ edit, cityId, surfaceY }: { edit: { id: string; kind: any; data: any }; cityId: string; surfaceY: (x: number, z: number) => number }) {
+function PinHandles({ edit, cityId, surfaceY, onSave }: { edit: { id: string; kind: any; data: any }; cityId: string; surfaceY: (x: number, z: number) => number; onSave?: (p: [number, number][]) => void }) {
   const { gl, camera, raycaster } = useThree();
   const [pts, setPts] = useState<[number, number][]>(() => (edit.data.pts ?? []).map((p: number[]) => [p[0]!, p[1]!] as [number, number]));
   const live = useRef(pts); live.current = pts;
   const drag = useRef<number | null>(null);
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
   useEffect(() => { if (drag.current === null) setPts((edit.data.pts ?? []).map((p: number[]) => [p[0]!, p[1]!] as [number, number])); }, [edit]);
-  const save = (p: [number, number][]) => { void saveEdit(edit.kind, { ...edit.data, pts: p.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]) }, cityId, edit.id).catch((e: Error) => toast.error(e.message)); };
+  const save = (p: [number, number][]) => { if (onSave) { onSave(p); return; } void saveEdit(edit.kind, { ...edit.data, pts: p.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]) }, cityId, edit.id).catch((e: Error) => toast.error(e.message)); };
   const ground = (ev: PointerEvent) => {
     const r = gl.domElement.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
@@ -209,4 +210,10 @@ function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number
       <planeGeometry args={[6000, 6000]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
     {line && line.length > 1 && <Line points={line.map(p => new THREE.Vector3(p[0], surfaceY(p[0], p[1]) + .9, p[1]))} color="#22d3ee" lineWidth={4} depthTest={false} renderOrder={997} />}
   </group>;
+}
+
+/** Pins on a built-in Michael City road. Edits the road's own points, so junction links, traffic and collision follow. */
+function McPins({ i, v, cityId, surfaceY }: { i: number; v: number; cityId: string; surfaceY: (x: number, z: number) => number }) {
+  const edit = useMemo(() => ({ id: "mc" + i, kind: "road", data: { pts: michaelRoadPts(i) ?? [], w: MC_W(i), curve: false } }), [i, v]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <PinHandles key={"mc" + i} edit={edit} cityId={cityId} surfaceY={surfaceY} onSave={p => void setMcRoadPts(i, p).catch((e: Error) => toast.error(e.message))} />;
 }

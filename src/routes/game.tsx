@@ -5,7 +5,7 @@ import { useHereLabel } from "@/lib/herePlace";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { loadFurn, ROADS, HIDE } from "@/lib/cityEditor";
+import { loadFurn, ROADS, HIDE, MC_PINS } from "@/lib/cityEditor";
 import { loadSettings, saveSettings } from "@/lib/phoneApps";
 import { BriefcaseBusiness, Home } from "lucide-react";
 import { workLock } from "@/lib/workLock";
@@ -45,7 +45,7 @@ function Game(){
  const[tab,setTab]=useState("world");
  const[needsOpen,setNeedsOpen]=useState(false);
  const[roadsReady,setRoadsReady]=useState(false);
- useEffect(()=>{let ok=true;const t=window.setTimeout(()=>ok&&setRoadsReady(true),3000);void Promise.all([loadFurn(ROADS),loadFurn(HIDE)]).finally(()=>{if(ok)setRoadsReady(true);});return()=>{ok=false;window.clearTimeout(t);};},[]);
+ useEffect(()=>{let ok=true;const t=window.setTimeout(()=>ok&&setRoadsReady(true),3000);void Promise.all([loadFurn(ROADS),loadFurn(HIDE),loadFurn(MC_PINS)]).finally(()=>{if(ok)setRoadsReady(true);});return()=>{ok=false;window.clearTimeout(t);};},[]);
  const[needsTab,setNeedsTab]=useState<"Needs"|"Career">("Needs");
  const[phoneOpen,setPhoneOpen]=useState(false);
  const[homeSceneOpen,setHomeSceneOpen]=useState(false);
