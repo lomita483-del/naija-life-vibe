@@ -80,3 +80,46 @@ export function nearestOnLine(p: ArrayLike<readonly number[]>, x: number, z: num
   }
   return best;
 }
+
+/** Bend the whole road into one circular arc between its first and last pin. `sag` = how far the middle bulges (m); positive bulges to the right of travel. */
+export function arcPts(p: P[], sag: number, spacing = 10): P[] {
+  if (p.length < 2) return p;
+  const a = p[0]!, b = p[p.length - 1]!, c = d(a, b);
+  if (c < 1) return p;
+  if (Math.abs(sag) < 0.3) return resamplePts([a, b], spacing);
+  const tx = (b[0] - a[0]) / c, tz = (b[1] - a[1]) / c, nx = -tz, nz = tx, m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const s = Math.max(-c * 0.49, Math.min(c * 0.49, sag)), r = (c * c / 4 + s * s) / (2 * Math.abs(s)), sg = Math.sign(s);
+  const bulge: P = [m[0] + nx * s, m[1] + nz * s], ctr: P = [bulge[0] - nx * sg * r, bulge[1] - nz * sg * r];
+  const th = (q: P) => Math.atan2(q[1] - ctr[1], q[0] - ctr[0]), TAU = Math.PI * 2, nrm = (x: number) => ((x % TAU) + TAU) % TAU;
+  const ta = th(a), d1 = nrm(th(bulge) - ta), d2 = nrm(th(b) - ta), sweep = d1 < d2 ? d2 : d2 - TAU;
+  const n = Math.max(4, Math.ceil(Math.abs(sweep) * r / Math.max(2, spacing))), o: P[] = [];
+  for (let i = 0; i <= n; i++) { const t = ta + sweep * i / n; o.push([ctr[0] + Math.cos(t) * r, ctr[1] + Math.sin(t) * r]); }
+  o[0] = a; o[n] = b; return o;
+}
+/** Replace each sharp corner with a smooth arc of radius R (m). Pins at the ends are untouched. */
+export function filletPts(p: P[], R: number): P[] {
+  if (p.length < 3 || R < 1) return p;
+  const o: P[] = [p[0]!];
+  for (let i = 1; i < p.length - 1; i++) {
+    const A = p[i - 1]!, V = p[i]!, B = p[i + 1]!, l1 = d(A, V), l2 = d(B, V);
+    if (l1 < 1 || l2 < 1) { o.push(V); continue; }
+    const u1: P = [(A[0] - V[0]) / l1, (A[1] - V[1]) / l1], u2: P = [(B[0] - V[0]) / l2, (B[1] - V[1]) / l2];
+    const cos = Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])), phi = Math.acos(cos);
+    if (phi > Math.PI - 0.05 || phi < 0.05) { o.push(V); continue; }
+    const tn = Math.tan(phi / 2), t = Math.min(R / tn, 0.5 * Math.min(l1, l2)), r = t * tn;
+    const T1: P = [V[0] + u1[0] * t, V[1] + u1[1] * t], T2: P = [V[0] + u2[0] * t, V[1] + u2[1] * t];
+    const bx = u1[0] + u2[0], bz = u1[1] + u2[1], bl = Math.hypot(bx, bz) || 1, k = r / Math.sin(phi / 2);
+    const C: P = [V[0] + bx / bl * k, V[1] + bz / bl * k];
+    const a1 = Math.atan2(T1[1] - C[1], T1[0] - C[0]); let dl = Math.atan2(T2[1] - C[1], T2[0] - C[0]) - a1;
+    while (dl > Math.PI) dl -= Math.PI * 2; while (dl < -Math.PI) dl += Math.PI * 2;
+    const n = Math.max(3, Math.ceil(Math.abs(dl) / (Math.PI / 14)));
+    for (let j = 0; j <= n; j++) { const q = a1 + dl * j / n; o.push([C[0] + Math.cos(q) * r, C[1] + Math.sin(q) * r]); }
+  }
+  o.push(p[p.length - 1]!); return o;
+}
+/** Insert a pin at the closest point of the line to (x,z). */
+export function insertPinAt(p: P[], x: number, z: number): P[] {
+  const n = nearestOnLine(p, x, z), a = p[n.seg]!, b = p[n.seg + 1]!, dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz || 1;
+  const t = Math.max(0.05, Math.min(0.95, ((x - a[0]) * dx + (z - a[1]) * dz) / L));
+  return [...p.slice(0, n.seg + 1), [a[0] + dx * t, a[1] + dz * t] as P, ...p.slice(n.seg + 1)];
+}

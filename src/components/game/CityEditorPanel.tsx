@@ -5,7 +5,7 @@ import { LAND_KINDS } from "@/components/world/CityEditorLayer";
 import { BRIDGE_PIECES, PART_LABEL, pieceById, pieceEnd } from "@/lib/bridgeCatalog";
 import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth } from "@/components/world/michaelCityLayout";
 import { EDGES } from "@/components/world/worldData";
-import { smoothPts, straightenPts, alignAngles, resamplePts, simplifyPts, snapGrid, shiftSideways, splitAt, type P } from "@/lib/roadTools";
+import { arcPts, filletPts, smoothPts, straightenPts, alignAngles, resamplePts, simplifyPts, snapGrid, shiftSideways, splitAt, type P } from "@/lib/roadTools";
 import { ROADS, setPinEdit, setRoadPick, setPicked, hideEdge, isHidden, setMcEdit, setMcRoadPts, resetMcRoad, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
 
 const COLORS = ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f", "#d4ad48", "#2e6a4f", "#111111"];
@@ -46,8 +46,8 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
   const s = ed.sel;
   const moveSel = (dx: number, dz: number, dr: number) => { if (!s) return; const rot = (s.rot + dr + 4) % 4, n = { ...s, x: +(s.x + dx).toFixed(2), z: +(s.z + dz).toFixed(2), rot }; selectFurn(n); void setFurn(s.building, "b" + s.idx, { x: n.x, z: n.z, rot }).catch(err); };
   return <>
-    <button onClick={() => setOpen(o => !o)} className="fixed bottom-24 left-2 z-[120] rounded-full bg-amber-400 px-3 py-2 text-[11px] font-black text-black shadow-xl">🛠 Editor</button>
-    {open && <div className="fixed bottom-36 left-2 z-[120] w-[min(330px,92vw)] max-h-[60vh] overflow-y-auto rounded-2xl border border-amber-300/40 bg-[#10141a]/95 p-3 text-white shadow-2xl">
+    <button onClick={() => setOpen(o => !o)} className="fixed bottom-24 left-2 z-[120] rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-black text-black shadow-xl">🛠 Editor</button>
+    {open && <div className="fixed left-2 top-14 z-[120] w-[min(300px,40vw)] max-h-[calc(100vh-11rem)] overflow-y-auto rounded-2xl border border-amber-300/40 bg-[#10141a]/95 p-3 text-white shadow-2xl">
       <div className="mb-2 flex gap-1">{(["build", "roads", "edit", "furn", "travel"] as const).map(t => <button key={t} onClick={() => setTab(t)} className={"flex-1 rounded-lg px-1 py-1 text-[11px] font-black " + (tab === t ? "bg-amber-400 text-black" : "bg-white/10")}>{{ build: "Build", roads: "Roads", edit: "Edit", furn: "Furniture", travel: "Travel" }[t]}</button>)}</div>
       {tab === "build" && <div className="space-y-2 text-[11px]">
         <p className="text-white/60">Everything is placed where your character stands, facing the way you face. Walk to the spot first.</p>
@@ -130,7 +130,7 @@ function BuiltinRoad({ B, err }: { B: string; err: (e: unknown) => void }) {
 
 /** Tap a road on the map, then shape it: convert built-in roads to pins, smooth, straighten, align, re-space, shift, split, widen. */
 function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err: (e: unknown) => void; patch: (e: CityEdit, d: any) => Promise<void> }) {
-  const ed = useEditor(), [step, setStep] = useState(10), [amt, setAmt] = useState(1), [shift, setShift] = useState(1);
+  const ed = useEditor(), [step, setStep] = useState(10), [amt, setAmt] = useState(1), [shift, setShift] = useState(1), [sag, setSag] = useState(20), [rad, setRad] = useState(15);
   const road = ed.edits.find(e => e.kind === "road" && e.id === ed.pinEdit) ?? null;
   const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === ed.picked!.id) ?? null : null;
   const mc = ed.mcEdit;
@@ -170,6 +170,19 @@ function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err
         <button className={B} onClick={() => patch(road, { w: Number(road.data.w || 8) + 0.5 })}>＋ width</button></>}
         {mc !== null && <><button className={B} onClick={() => void resetMcRoad(mc).catch(err)}>↺ Reset road</button><button className={B} onClick={() => setMcEdit(null)}>Done</button></>}
         {road && pts.length > 3 && <button className={B} onClick={() => void split(Math.floor(pts.length / 2))}>Split middle</button>}
+      </div>
+      <div className="rounded-lg bg-white/5 p-1.5 space-y-1">
+        <div className="font-bold">⌒ Arc tools</div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <label className="text-white/70">Bulge {sag} m<input type="range" min={-120} max={120} step={1} value={sag} onChange={e => setSag(+e.target.value)} className="ml-1 w-24 align-middle" /></label>
+          <button className={B} onClick={() => set(arcPts(pts, sag, step))}>Arc whole road</button>
+          <button className={B} onClick={() => set(arcPts(pts, -sag, step))}>Arc other way</button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <label className="text-white/70">Corner radius {rad} m<input type="range" min={3} max={80} step={1} value={rad} onChange={e => setRad(+e.target.value)} className="ml-1 w-24 align-middle" /></label>
+          <button className={B} onClick={() => set(filletPts(pts, rad))}>Round all corners</button>
+        </div>
+        <p className="text-white/45">Arc bends the road through its two end pins. Round corners turns each sharp bend into a smooth curve of that radius. Tap the road line to add a pin anywhere.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-white/70">
         <label>Straighten {Math.round(amt * 100)}%<input type="range" min={0.1} max={1} step={0.1} value={amt} onChange={e => setAmt(+e.target.value)} className="ml-1 w-20 align-middle" /></label>

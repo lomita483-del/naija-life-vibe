@@ -14,7 +14,7 @@ export function AnimWheel() {
   });
   return <>
     <button onClick={() => setOpen(o => !o)} aria-label="Animations"
-      className="fixed right-3 top-[46%] z-[178] grid h-12 w-12 place-items-center rounded-full border border-amber-300/40 bg-[#1b2a22]/95 text-[11px] font-black text-amber-200 shadow-xl backdrop-blur active:scale-95">Anim</button>
+      className="fixed right-3 top-[46%] z-[178] grid h-9 w-9 place-items-center rounded-full border border-amber-300/40 bg-[#1b2a22]/95 text-[11px] font-black text-amber-200 shadow-xl backdrop-blur active:scale-95">Anim</button>
     {open && <div className="fixed right-2 top-1/2 z-[179] h-[300px] w-[300px] -translate-y-1/2 select-none rounded-full border border-amber-300/25 bg-[#0b120f]/80 shadow-2xl backdrop-blur-md">
       {ring(outer, 122, 0)}{ring(inner, 70, .26)}
       <button onClick={() => { stopEmote(); }} className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-red-500/85 text-[10px] font-black text-white shadow-lg active:scale-95">Stop</button>

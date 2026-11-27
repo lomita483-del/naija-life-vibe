@@ -35,15 +35,15 @@ function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className
 function Joystick(){
   const base=useRef<HTMLDivElement>(null);
   const[knob,setKnob]=useState<[number,number]>([0,0]);
-  const R=44;
+  const R=34;
   const set=(e:RPointerEvent)=>{const r=base.current!.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}setKnob([dx,dy]);moveInput.fwd=Math.abs(dy)<8?0:-dy/R;moveInput.turn=Math.abs(dx)<8?0:dx/R;};
   const end=()=>{setKnob([0,0]);moveInput.fwd=0;moveInput.turn=0;};
   useEffect(()=>{const up=()=>end();window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);window.addEventListener('blur',up);return()=>{window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);window.removeEventListener('blur',up);end();};},[]);// eslint-disable-line react-hooks/exhaustive-deps
-  return <div ref={base} className="pointer-events-auto relative h-[116px] w-[116px] touch-none select-none rounded-full border-2 border-white/70 bg-black/25 shadow-xl backdrop-blur"
+  return <div ref={base} className="pointer-events-auto relative h-[92px] w-[92px] touch-none select-none rounded-full border-2 border-white/70 bg-black/25 shadow-xl backdrop-blur"
     onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);set(e);}} onPointerMove={e=>{if(e.buttons||e.pressure>0)set(e);}} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onPointerLeave={e=>{if(!e.buttons)end();}}>
     <span className="absolute left-1/2 top-1.5 -translate-x-1/2 text-[10px] font-black text-white/80">▲</span><span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] font-black text-white/80">▼</span>
     <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-black text-white/80">◀</span><span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-black text-white/80">▶</span>
-    <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border-2 border-white bg-white/90 shadow-lg" style={{transform:`translate(calc(-50% + ${knob[0]}px), calc(-50% + ${knob[1]}px))`}}/>
+    <div className="absolute left-1/2 top-1/2 h-9 w-9 rounded-full border-2 border-white bg-white/90 shadow-lg" style={{transform:`translate(calc(-50% + ${knob[0]}px), calc(-50% + ${knob[1]}px))`}}/>
   </div>;
 }
 
@@ -365,20 +365,20 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
     {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       {mode==="ground"?<>
-        <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-12 w-12 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={22}/>:<Footprints size={22}/>}</button>
-        <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-12 items-center gap-1.5 rounded-full border border-white bg-white/95 px-4 text-xs font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={18}/>Get out</>:<><CarFront size={18}/>Drive</>}</button>
+        <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-9 w-9 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={17}/>:<Footprints size={17}/>}</button>
+        <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-9 items-center gap-1 rounded-full border border-white bg-white/95 px-3 text-[11px] font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={15}/>Get out</>:<><CarFront size={15}/>Drive</>}</button>
       </>:<>
-        <button type="button" onClick={reset} className="grid h-12 w-12 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={22} /></button>
+        <button type="button" onClick={reset} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={17} /></button>
         <div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl">
-          <button type="button" onClick={()=>zoom(1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Plus size={21} /></button>
+          <button type="button" onClick={()=>zoom(1)} className="grid h-9 w-9 place-items-center text-[#1d3935]"><Plus size={16} /></button>
           <div className="mx-3 border-t border-black/10" />
-          <button type="button" onClick={()=>zoom(-1)} className="grid h-12 w-12 place-items-center text-[#1d3935]"><Minus size={21} /></button>
+          <button type="button" onClick={()=>zoom(-1)} className="grid h-9 w-9 place-items-center text-[#1d3935]"><Minus size={16} /></button>
         </div>
       </>}
     </div>}
 
-    {!immersive && <button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[116px]":"top-[126px]")} style={{right:"calc(.75rem + 84px + 8px)"}}>
-      {mode==="ground"?<Eye size={22}/>:<Footprints size={22}/>}
+    {!immersive && <button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[14px]":"top-[24px]")} style={{right:"calc(.75rem + 156px + 8px)"}}>
+      {mode==="ground"?<Eye size={17}/>:<Footprints size={17}/>}
     </button>}
 
     {!immersive && <MiniMap {...(embedded===undefined?{}:{embedded})} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode==="walk"||rideMode==="car"?"uber":rideMode} onRideMode={setRideMode}

@@ -4,11 +4,11 @@ import { orbitLock } from "@/components/world/playerPos";
 import { toast } from "sonner";
 import * as THREE from "three";
 import { Html, Line } from "@react-three/drei";
-import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit, setMcRoadPts } from "@/lib/cityEditor";
+import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit, setMcRoadPts, setMcEdit } from "@/lib/cityEditor";
 import { EDGES } from "@/components/world/worldData";
 import { HIDDEN_EDGES } from "@/components/world/roadHide";
 import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth as MC_W } from "@/components/world/michaelCityLayout";
-import { nearestOnLine } from "@/lib/roadTools";
+import { nearestOnLine, insertPinAt, resamplePts, type P } from "@/lib/roadTools";
 import { bridgeSamples, landY, rebuildSurfaces, SKIRT, type Sample } from "@/lib/editGeo";
 import { useGLTF } from "@react-three/drei";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -190,6 +190,15 @@ function PinHandles({ edit, cityId, surfaceY, onSave }: { edit: { id: string; ki
 function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number, z: number) => number }) {
   const ed = useEditor();
   const pick = (x: number, z: number) => {
+    // a tap right on the road being edited adds a pin there, so any stretch can be reached
+    if (edState.mcEdit !== null) {
+      const cur = (michaelRoadPts(edState.mcEdit) ?? []) as P[];
+      if (cur.length > 1 && nearestOnLine(cur, x, z).d < 6) { void setMcRoadPts(edState.mcEdit, insertPinAt(cur, x, z)).catch((e: Error) => toast.error(e.message)); return; }
+    }
+    const ped = edState.edits.find(e => e.id === edState.pinEdit && e.kind === "road");
+    if (ped && (ped.data.pts?.length ?? 0) > 1 && !ped.data.curve && nearestOnLine(ped.data.pts, x, z).d < 6) {
+      void saveEdit("road", { ...ped.data, pts: insertPinAt(ped.data.pts, x, z).map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]) }, cityId, ped.id).catch((e: Error) => toast.error(e.message)); return;
+    }
     let best: { d: number; run: () => void } | null = null;
     for (const e of edState.edits) if (e.kind === "road" && (e.data.pts?.length ?? 0) > 1) {
       const n = nearestOnLine(e.data.curve ? curvePts(e.data.pts) : e.data.pts, x, z), d = n.d - (Number(e.data.w) || 8) / 2;
@@ -199,14 +208,14 @@ function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number
       if (HIDDEN_EDGES.has(e.id) || e.kind === "bridge" || e.kind === "flyover") continue;
       const d = nearestOnLine(e.pts, x, z).d - e.width / 2;
       if (!best || d < best.d) best = { d, run: () => { setPinEdit(null); setPicked({ kind: "edge", id: e.id }); } };
-    } else { const h = nearestBuiltinRoad(x, z); if (h && (!best || h.d < best.d)) best = { d: h.d, run: () => { setPinEdit(null); setPicked({ kind: "mc", i: h.i }); } }; }
+    } else { const h = nearestBuiltinRoad(x, z); if (h && (!best || h.d < best.d)) best = { d: h.d, run: () => { setPinEdit(null); setPicked({ kind: "mc", i: h.i }); const pts = (michaelRoadPts(h.i) ?? []) as P[]; let mx = 0; for (let k = 1; k < pts.length; k++) mx = Math.max(mx, Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1])); if (pts.length > 1 && mx > 16) void setMcRoadPts(h.i, resamplePts(pts, 12)).catch(() => undefined); setMcEdit(h.i); toast.success("Road selected: drag the pins, tap the line to add one"); } }; }
     if (best && best.d < 12) best.run(); else toast.message("No road near that spot");
   };
   const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === ed.picked!.id) : null;
   const mc = ed.picked?.kind === "mc" ? michaelRoadPts(ed.picked.i) : null;
   const line = edge ? edge.pts : mc;
   return <group>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .3, 0]} onClick={e => { e.stopPropagation(); pick(e.point.x, e.point.z); }} renderOrder={5}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .05, 0]} onClick={e => { e.stopPropagation(); pick(e.point.x, e.point.z); }} renderOrder={5}>
       <planeGeometry args={[6000, 6000]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
     {line && line.length > 1 && <Line points={line.map(p => new THREE.Vector3(p[0], surfaceY(p[0], p[1]) + .9, p[1]))} color="#22d3ee" lineWidth={4} depthTest={false} renderOrder={997} />}
   </group>;

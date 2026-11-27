@@ -155,7 +155,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
     if(open)return;
     const c=small.current;if(!c)return;
     c.width=Math.round(c.clientWidth*Math.min(2,window.devicePixelRatio||1));c.height=c.width;
-    const tick=()=>{const L=live.current;draw(c,{cx:playerPos.x,cz:playerPos.z,scale:1.15},L.pins,L.currentId,L.selectedId,true,true,cityId);};
+    const tick=()=>{const L=live.current;draw(c,{cx:playerPos.x,cz:playerPos.z,scale:1.5},L.pins,L.currentId,L.selectedId,true,true,cityId);};
     tick();const id=window.setInterval(tick,110);return()=>window.clearInterval(id);
   },[open,cityId]);
 
@@ -195,24 +195,25 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
 
   return <>
     <button type="button" aria-label="Open map" onClick={()=>setOpen(true)}
-      className={"game-minimap absolute right-3 z-40 overflow-hidden rounded-xl border border-white/80 bg-[#9fcbe3] shadow-xl "+"top-[calc(.45rem+env(safe-area-inset-top))]"} style={{width:64,height:64}}>
+      className={"game-minimap absolute right-3 z-40 overflow-hidden rounded-xl border border-white/80 bg-[#9fcbe3] shadow-xl "+"top-[calc(.45rem+env(safe-area-inset-top))]"} style={{width:156,height:156}}>
       <canvas ref={small} className="block h-full w-full"/>
       <span className="absolute bottom-1 left-1 rounded-full bg-black/55 px-2 py-0.5 text-[9px] font-black text-white">MAP · tap</span>
     </button>
 
     {open&&<div className="fixed inset-0 z-[140] flex flex-col bg-[#10231e] text-white">
-      <div className="flex items-center gap-2 px-4 pb-2 pt-[calc(.75rem+env(safe-area-inset-top))]">
-        <MapPin size={18} className="text-emerald-400"/><h2 className="flex-1 text-base font-black">{cityId==="michael_city"?"MICHAEL CITY map":"OASIS CITY map"} · pick a destination</h2>
+      <div className="flex items-center gap-2 px-4 pb-1.5 pt-[calc(.4rem+env(safe-area-inset-top))]">
+        <MapPin size={16} className="text-emerald-400"/><h2 className="flex-1 text-sm font-black">{cityId==="michael_city"?"MICHAEL CITY map":"OASIS CITY map"} · pick a destination</h2>
         <button type="button" aria-label="Close map" onClick={()=>setOpen(false)} className="rounded-full bg-white/10 p-2"><X size={18}/></button>
       </div>
-      <div className="relative min-h-0 flex-1 touch-none">
+      <div className="flex min-h-0 flex-1 flex-row">
+      <div className="relative min-h-0 min-w-0 flex-1 touch-none">
         <canvas ref={big} className="block h-full w-full"
           onPointerDown={e=>{(e.target as HTMLElement).setPointerCapture(e.pointerId);drag.current={x:e.clientX,z:e.clientY,cx:viewRef.current.cx,cz:viewRef.current.cz,moved:false};}}
           onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dz=e.clientY-d.z;if(Math.abs(dx)+Math.abs(dz)>5)d.moved=true;if(d.moved)setView(v=>({...v,cx:d.cx-dx/v.scale,cz:d.cz-dz/v.scale}));}}
           onPointerUp={e=>{const d=drag.current;drag.current=null;if(!d||d.moved)return;const[x,z]=toWorld(e);let best:Location|null=null,bd=(16/viewRef.current.scale)**2;for(const{l,p}of live.current.pins){const dd=(p[0]-x)**2+(p[1]-z)**2;if(dd<bd){bd=dd;best=l;}}if(best){onSelect(best);setTapSpot(null);}else if(isAdm)setTapSpot([x,z]);}}/>
-        <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-full bg-white/95 text-[#1d3935] shadow-xl">
-          <button type="button" aria-label="Zoom in" onClick={()=>zoomBy(1.3)} className="h-10 w-10 text-xl font-black">+</button>
-          <button type="button" aria-label="Zoom out" onClick={()=>zoomBy(1/1.3)} className="h-10 w-10 border-t border-black/10 text-xl font-black">−</button>
+        <div className="absolute bottom-4 right-3 flex flex-col overflow-hidden rounded-full bg-white/95 text-[#1d3935] shadow-xl">
+          <button type="button" aria-label="Zoom in" onClick={()=>zoomBy(1.3)} className="h-9 w-9 text-lg font-black">+</button>
+          <button type="button" aria-label="Zoom out" onClick={()=>zoomBy(1/1.3)} className="h-9 w-9 border-t border-black/10 text-lg font-black">−</button>
         </div>
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-xl bg-black/50 px-3 py-2 text-[10px] font-bold">
           <span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#2b7de9]"/>You / current spot</span>
@@ -220,7 +221,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
         </div>
       </div>
 
-      <div className="max-h-[52vh] min-h-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-[#162b29]">
+      <aside className="h-full w-[min(360px,36vw)] shrink-0 touch-pan-y overflow-y-auto overscroll-contain border-l border-black/10 bg-white px-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3 text-[#162b29]">
         {selected?<>
           <div className="mb-2 flex items-start gap-2">
             <div className="min-w-0 flex-1"><h3 className="truncate text-base font-black">{selected.name}</h3><p className="line-clamp-1 text-xs text-[#1d3935]/60">{selected.description||"Tap Book to ride there."}</p></div>
@@ -240,10 +241,42 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
         </>:<p className="mb-2 text-xs font-bold text-[#1d3935]/60">Tap a dot on the map, or pick a place below.</p>}
         {isAdm&&tapSpot&&<button type="button" onClick={()=>{teleportTo(tapSpot[0],tapSpot[1]);setOpen(false);setTapSpot(null);}} className="mb-2 w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-black">🛡️ Admin: teleport to the spot you tapped</button>}
         <label className="mb-2 flex items-center gap-2 rounded-xl bg-[#edf3f1] px-3 py-2"><Search size={15} className="text-[#1d3935]/50"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search places" className="w-full bg-transparent text-sm outline-none"/></label>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5">
           {shown.map(l=><button key={String(l.id)} type="button" onClick={()=>{onSelect(l);const p=locationPoint(l);setView(v=>({...v,cx:p[0],cz:p[1]}));}} className={"truncate rounded-lg border px-2.5 py-2 text-left text-xs font-bold "+(String(l.id)===selectedId?"border-[#e2574c] bg-[#fdecea]":"border-[#1d3935]/10 bg-white")}>{String(l.id)===currentId?"📍 ":""}{l.name}</button>)}
         </div>
+      </aside>
       </div>
     </div>}
   </>;
+}
+
+/** The same painted map as the full-screen one, for the phone: drag to pan, +/- to zoom, tap a pin to choose it. */
+export function PhoneRealMap({locations,currentId,selectedId,onSelect,cityId,className}:{locations:Location[];currentId:string|null;selectedId:string|null;onSelect:(l:Location)=>void;cityId:string;className?:string}){
+  const ref=useRef<HTMLCanvasElement>(null);
+  const pins=useMemo(()=>locations.map(l=>({l,p:locationPoint(l) as [number,number]})),[locations]);
+  const[,bump]=useState(0);
+  useEffect(()=>{if(cityId==="michael_city")ensureTopDown(()=>bump(n=>n+1));},[cityId]);
+  const[view,setView]=useState<View>({cx:0,cz:0,scale:.5});
+  const vr=useRef(view);vr.current=view;
+  useEffect(()=>{
+    const c=ref.current;if(!c)return;
+    const fit=()=>{const dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(c.clientHeight*dpr);};
+    fit();
+    const sc=cityId==="michael_city"?Math.min(c.clientWidth/(MX1-MX0+24),c.clientHeight/(MZ1-MZ0+24)):Math.min(c.clientWidth/(WORLD.rx*2+30),c.clientHeight/(WORLD.rz*2+30));
+    setView({cx:cityId==="michael_city"?(MX0+MX1)/2:0,cz:cityId==="michael_city"?(MZ0+MZ1)/2:0,scale:Math.max(.2,sc)});
+  },[cityId]);
+  useEffect(()=>{const c=ref.current;if(c)draw(c,view,pins,currentId,selectedId,true,false,cityId);},[view,pins,currentId,selectedId,cityId]);
+  useEffect(()=>{const id=window.setInterval(()=>{const c=ref.current;if(c)draw(c,vr.current,pins,currentId,selectedId,true,false,cityId);},500);return()=>window.clearInterval(id);},[pins,currentId,selectedId,cityId]);
+  const drag=useRef<{x:number;z:number;cx:number;cz:number;moved:boolean}|null>(null);
+  const zoom=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.15,v.scale*f))}));
+  return <div className={"relative touch-none overflow-hidden rounded-xl bg-[#9fcbe3] "+(className??"h-64")}>
+    <canvas ref={ref} className="block h-full w-full"
+      onPointerDown={e=>{(e.target as HTMLElement).setPointerCapture(e.pointerId);drag.current={x:e.clientX,z:e.clientY,cx:vr.current.cx,cz:vr.current.cz,moved:false};}}
+      onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dz=e.clientY-d.z;if(Math.abs(dx)+Math.abs(dz)>5)d.moved=true;if(d.moved)setView(v=>({...v,cx:d.cx-dx/v.scale,cz:d.cz-dz/v.scale}));}}
+      onPointerUp={e=>{const d=drag.current;drag.current=null;if(!d||d.moved)return;const c=ref.current!,r=c.getBoundingClientRect(),v=vr.current,x=(e.clientX-r.left-r.width/2)/v.scale+v.cx,z=(e.clientY-r.top-r.height/2)/v.scale+v.cz;let best:Location|null=null,bd=(18/v.scale)**2;for(const{l,p}of pins){const dd=(p[0]-x)**2+(p[1]-z)**2;if(dd<bd){bd=dd;best=l;}}if(best)onSelect(best);}}/>
+    <div className="absolute bottom-2 right-2 flex flex-col overflow-hidden rounded-full bg-white/95 text-[#1d3935] shadow">
+      <button type="button" aria-label="Zoom in" onClick={()=>zoom(1.3)} className="h-8 w-8 text-lg font-black">+</button>
+      <button type="button" aria-label="Zoom out" onClick={()=>zoom(1/1.3)} className="h-8 w-8 border-t border-black/10 text-lg font-black">−</button>
+    </div>
+  </div>;
 }
