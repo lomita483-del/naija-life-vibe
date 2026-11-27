@@ -6,6 +6,8 @@ import { VIL, VIL_BRIDGE, VIL_ROADS, VIL_COMPOUNDS, VIL_SHOPS, VIL_PLACES, REFIN
 
 /** Signs drawn as floating labels by the scene (text cannot be baked into vertex colours). */
 export type VillageSign = { x: number; y: number; z: number; text: string; tone: "green" | "dark" | "blue" | "red"; big?: boolean };
+/** true: bungalows, family houses, storey houses and farmhouses are the imported GLB houses instead of box buildings */
+export const VILLAGE_GLB_HOUSES = true;
 export const VILLAGE_SIGNS: VillageSign[] = [];
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -170,12 +172,15 @@ function compound(c: Compound, i: number) {
   const wall = hex(["#e8d7b4", "#d9c39a", "#f0e6cf", "#cfae85", "#c9d6c0", "#e6c9a8"][Math.floor(rnd(seed + "c") * 6)]!);
   const roof = hex(["#9c4a3a", "#7d3b30", "#3f7d5a", "#3b6ea5", "#a9a9a0", "#b5523b", "#6b6f73"][Math.floor(rnd(seed + "r") * 7)]!);
   const [bx, bz] = P(0, -2);
+  // the family homes themselves are the imported house models (VillageHouses in MichaelExtras): only the yard is built here
+  if (!VILLAGE_GLB_HOUSES) {
   box(bx, 0, bz, bw, bh, bd, c.yaw, wall, shade(wall, .9));
   box(bx, 0, bz, bw + .5, .35, bd + .5, c.yaw, shade(wall, .78));                      // foundation plinth
   gable(bx, bh, bz, bw, bd, kind === "storey" ? 1.9 : 2.3, c.yaw + Math.PI / 2 * 0, roof, .55);
   windows(bx, bz, 0, bw, bd, kind === "storey" ? 2 : 1, c.yaw, seed + "wn", true, false);
   const [vx, vz] = P(0, -2 + bd / 2 + 1.5); box(vx, 2.7, vz, bw - 1, .14, 3, c.yaw, shade(roof, 1.05));
   for (const sx of [-1, 1]) { const [px, pz] = P(sx * (bw / 2 - .6), -2 + bd / 2 + 2.7); cyl(px, 0, pz, .12, .12, 2.7, 6, hex("#e8e2d0"), false); }
+  }
   if (kind === "farmhouse") {
     const [shx, shz] = P(-8, 6); box(shx, 0, shz, 6, 2.8, 4, c.yaw, hex("#8a7a64")); gable(shx, 2.8, shz, 6, 4, 1.1, c.yaw, hex("#a9a9a0"), .4);
     const [tx, tz] = P(8, 5); water(tx, tz);

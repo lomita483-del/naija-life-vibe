@@ -2,6 +2,7 @@ import { cityOfLocation } from "@/lib/city";
 import { CityEditorLayer } from "@/components/world/CityEditorLayer";
 import { myAvatarUrl, npcAvatarUrl } from "@/lib/characters";
 import { Html, OrbitControls } from "@react-three/drei";
+import { VIL_BRIDGE } from "@/components/world/village";
 import { VillageCrowd } from "@/components/world/VillageCrowd";
 import { VillageSigns } from "@/components/world/VillageSigns";
 import { useEmote, stopEmote } from "@/lib/emote";
@@ -30,7 +31,7 @@ import { loadSettings } from "@/lib/phoneApps";
 import { buildMichaelCityGeo, michaelLotCars } from "@/components/world/michaelCityGeo";
 import { useActiveCar } from "@/lib/garage";
 import { GlbModel } from "@/components/world/GlbModel";
-import { MichaelBillboards, VolcanoFx, IslandWeather, IslandTents, MichaelTowerLights, MichaelMarketCrowd, MichaelGlbBuildings } from "@/components/world/MichaelExtras";
+import { MichaelBillboards, VolcanoFx, IslandWeather, IslandTents, MichaelTowerLights, MichaelMarketCrowd, MichaelGlbBuildings, VillageHouses } from "@/components/world/MichaelExtras";
 import { MichaelNameSigns } from "@/components/world/MichaelNameSigns";
 import { AmbulanceResponse } from "@/components/world/AmbulanceResponse";
 import { GovernmentExtras } from "@/components/world/GovernmentExtras";
@@ -373,7 +374,7 @@ function LandmarkSigns(){
 // Michael City traffic: cars drive on the right along the real road network, turn onto connecting
 // roads at junctions, keep a safe distance and stop at red lights. 4-way signals run a 28 s cycle.
 // ---------------------------------------------------------------------------------------------
-type TRoute={pts:[number,number][];len:number[];total:number;a:number;b:number;w:number};
+type TRoute={pts:[number,number][];len:number[];total:number;a:number;b:number;w:number;id?:string};
 function useMichaelRoadNet(){
  return useMemo(()=>{
   const routes:TRoute[]=[];
@@ -381,7 +382,7 @@ function useMichaelRoadNet(){
    if(r.kind==="pier")return;
    const len=[0];for(let i=1;i<r.pts.length;i++)len.push(len[i-1]!+Math.hypot(r.pts[i]![0]-r.pts[i-1]![0],r.pts[i]![1]-r.pts[i-1]![1]));
    if(len[len.length-1]!<18)return;
-   routes.push({pts:r.pts,len,total:len[len.length-1]!,a:r.a,b:r.b,w:r.w});
+   routes.push({pts:r.pts,len,total:len[len.length-1]!,a:r.a,b:r.b,w:r.w,id:r.id});
   });
   const byNode=new Map<number,number[]>();
   routes.forEach((r,i)=>{for(const n of [r.a,r.b]){(byNode.get(n)??byNode.set(n,[]).get(n)!).push(i);}});
@@ -427,16 +428,25 @@ function vehOf(i:number,lite:boolean):TVeh&{name:string}{
  const file:CarFile|undefined=name==="taxi"?"Taxi":name==="suv"?"SUV":CAR_MODELS[i%CAR_MODELS.length];
  return{name,kind:"obj",...(file?{file}:{}),len:4.4,speed:1};
 }
+/** Scan gates: cars stop in front of the gate, are scanned for 6 s under the gantry light, then drive on. */
+export const SCAN_GATES=[{id:0,name:"Border",x:VIL_BRIDGE.x,z:VIL_BRIDGE.checkpointZ},{id:1,name:"University",x:-296,z:205},{id:2,name:"Government House",x:-134.7,z:326}];
+export const SCAN_SECONDS=6;
+/** gate id -> a car is being scanned right now (written by the traffic simulation, read by the gantry lights) */
+export const gateBusy:boolean[]=[false,false,false];
 function MichaelTraffic({lite}:{lite:boolean}){
  const net=useMichaelRoadNet();
- const N=lite?24:64;
+ const N0=lite?20:48,EXTRA=lite?6:15,N=N0+EXTRA;                       // the last EXTRA cars live on the bridge and village roads
+ const villageRoutes=useMemo(()=>net.routes.map((r,i)=>(r.id??"").startsWith("vil-")?i:-1).filter(i=>i>=0),[net]);
  const makeCars=()=>Array.from({length:N},(_,i)=>{
-  const route=(i*37)%net.routes.length,r=net.routes[route]!;
-  const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,n:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i)};
+  const route=i>=N0&&villageRoutes.length?villageRoutes[(i-N0)*5%villageRoutes.length]!:(i*37)%net.routes.length,r=net.routes[route]!;
+  const vh=vehOf(i,lite);return{route,dir:(i%2?1:-1) as 1|-1,d:(i*53.3)%r.total,v:0,n:0,len:vh.len,vmax:(6.5+(i%5)*1.1)*vh.speed,color:pick(["#d94b3d","#e1e4e4","#274f70","#d4ad48","#4d805b","#202428","#8a5a3c"],i),scan:0,pass:-1};
  });
  const cars=useRef(makeCars()).current;
  const refs=useRef<Array<THREE.Group|null>>([]);
+ const[near,setNear]=useState<Set<number>>(()=>new Set());
+ const nearRef=useRef(near),acc=useRef(0);
  const stepAll=(dt:number,T:number)=>{
+  gateBusy[0]=gateBusy[1]=gateBusy[2]=false;
   cars.forEach((c,i)=>{
    const r=net.routes[c.route]!;
    let target=c.vmax;
@@ -445,6 +455,16 @@ function MichaelTraffic({lite}:{lite:boolean}){
     const sm=sampleRoute(r,Math.max(0,r.total-3),c.dir);
     const ns=Math.abs(sm.hz)>Math.abs(sm.hx),L=signalFor(ns,T+j*5.3);
     if(L==="r"||(L==="y"&&gap>6))target=Math.min(target,Math.max(0,(gap-3.2)*1.3));
+   }
+   // scan gates: stop in front of the gate, wait for the scan, then pass
+   const gp=sampleRoute(r,Math.min(c.d,r.total),c.dir);
+   for(const G of SCAN_GATES){
+    const dx=G.x-gp.x,dz=G.z-gp.z,dist=Math.hypot(dx,dz);
+    if(dist>32){if(c.pass===G.id)c.pass=-1;continue;}
+    if(c.pass===G.id||dist>24||dist<.5)continue;
+    if((dx*gp.hx+dz*gp.hz)/dist<.5)continue;                       // not driving towards this gate
+    target=Math.min(target,Math.max(0,(dist-5.5)*1.2));
+    if(dist<7.5&&c.v<.5){gateBusy[G.id]=true;c.scan+=dt;if(c.scan>=SCAN_SECONDS){c.pass=G.id;c.scan=0;}}
    }
    // keep a safe distance from the car in front (same road, same direction)
    for(let k=0;k<cars.length;k++){if(k===i)continue;const o=cars[k]!;if(o.route!==c.route||o.dir!==c.dir||o.d<=c.d)continue;const g=o.d-c.d;const need=c.len/2+o.len/2+2.4;if(g<need+6)target=Math.min(target,Math.max(0,(g-need)*1.4));}
@@ -456,24 +476,57 @@ function MichaelTraffic({lite}:{lite:boolean}){
     const nr=options.length?options[Math.floor(rnd(i+":"+(c.n++))*options.length)%options.length]!:c.route;
     const n=net.routes[nr]!;
     c.dir=options.length?(n.a===endNode?1:-1):(c.dir===1?-1:1);
-    c.route=nr;c.d=0;
+    c.route=nr;c.d=0;c.scan=0;
    }
   });
  };
  const advance=useSharedTraffic(()=>{const fresh=makeCars();fresh.forEach((f,i)=>Object.assign(cars[i]!,f));},stepAll);
- useFrame(()=>{
-  const ahead=advance(600);
+ useFrame((_,dt)=>{
+  const ahead=advance(600),px=playerPos.x,pz=playerPos.z;
   cars.forEach((c,i)=>{
    const g=refs.current[i];if(!g)return;
    const rr=net.routes[c.route]!,sp=sampleRoute(rr,Math.min(c.d+c.v*ahead,rr.total),c.dir);
    g.position.set(sp.x,michaelSurfaceY(sp.x,sp.z)+.12,sp.z);g.rotation.y=Math.atan2(sp.hx,sp.hz);
   });
+  // only cars within ~230 m are mounted (each is a full model): the rest still drive, unseen
+  acc.current+=dt;
+  if(acc.current>.6){acc.current=0;const ns=new Set<number>();cars.forEach((c,i)=>{const g=refs.current[i];if(g&&Math.hypot(g.position.x-px,g.position.z-pz)<230)ns.add(i);});
+   const o=nearRef.current;let same=ns.size===o.size;if(same)for(const k of ns)if(!o.has(k)){same=false;break;}
+   if(!same){nearRef.current=ns;setNear(ns);}}
  });
  return <>{cars.map((car,i)=>{
   const v=vehOf(i,lite);
-  return <group key={i} ref={el=>{refs.current[i]=el;}}>{v.kind==="glb"?
+  return <group key={i} ref={el=>{refs.current[i]=el;}}>{!near.has(i)?null:v.kind==="glb"?
    <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/>{v.name==="moto"&&<Rider x={0} y={.5} z={-.15} shirt={pick(["#d94b3d","#274f70","#d4ad48","#4d805b"],i)} helmet/>}{v.name==="jeep"&&<Rider x={.38} y={.55} z={.25} shirt={pick(["#e1e4e4","#274f70","#8a5a3c"],i)}/>}</></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={v.name==="taxi"?"#f2c431":car.color} scale={v.name==="taxi"?.95:.9}/>}</group>;})}</>;
+}
+/** Scanner gantries over the border, University and Government House gates. Red while a car is being scanned, green otherwise. */
+function ScanGantries({lite}:{lite:boolean}){
+ const defs=useMemo(()=>[{...SCAN_GATES[0]!,span:20,along:"z" as const},{...SCAN_GATES[1]!,span:11,along:"x" as const},{...SCAN_GATES[2]!,span:11,along:"z" as const}],[]);
+ const bars=useRef<Array<THREE.MeshBasicMaterial|null>>([]),beams=useRef<Array<THREE.Mesh|null>>([]),lamps=useRef<Array<THREE.MeshBasicMaterial|null>>([]);
+ const[near,setNear]=useState(true),acc=useRef(0);
+ useFrame(({clock},dt)=>{
+  acc.current+=dt;if(acc.current>1){acc.current=0;const n=defs.some(g=>Math.hypot(g.x-playerPos.x,g.z-playerPos.z)<260);if(n!==near)setNear(n);}
+  const t=clock.elapsedTime;
+  defs.forEach((g,i)=>{
+   const busy=gateBusy[g.id],m=bars.current[i],b=beams.current[i],l=lamps.current[i];
+   const blink=busy?(Math.floor(t*3)%2?1:.35):1;
+   if(m)m.color.set(busy?"#ff2d2d":"#2bff7a").multiplyScalar(blink);
+   if(l)l.color.set(busy?"#ff2d2d":"#2bff7a").multiplyScalar(blink);
+   if(b){b.visible=busy;const w=g.span/2-1;if(g.along==="z")b.position.x=Math.sin(t*4)*w;else b.position.z=Math.sin(t*4)*w;}
+  });
+ });
+ if(!near)return null;
+ return <>{defs.map((g,i)=>{
+  const z=g.along==="z",h=6.2;
+  return <group key={g.id} position={[g.x,0,g.z]} rotation={[0,z?0:Math.PI/2,0]}>
+   {[-1,1].map(s=><mesh key={s} position={[s*g.span/2,h/2,0]}><boxGeometry args={[.5,h,.5]}/><meshStandardMaterial color="#3b4048"/></mesh>)}
+   <mesh position={[0,h,0]}><boxGeometry args={[g.span+.8,.7,.8]}/><meshStandardMaterial color="#2b3037"/></mesh>
+   <mesh position={[0,h-.42,0]}><boxGeometry args={[g.span-.6,.14,.3]}/><meshBasicMaterial ref={el=>{bars.current[i]=el;}} color="#2bff7a"/></mesh>
+   {[-1,1].map(s=><mesh key={"l"+s} position={[s*(g.span/2-1.2),h+.65,0]}><sphereGeometry args={[.32,10,8]}/><meshBasicMaterial ref={el=>{if(s===1)lamps.current[i]=el;}} color="#2bff7a"/></mesh>)}
+   <mesh ref={el=>{beams.current[i]=el;}} position={[0,h/2-.3,0]} visible={false}><boxGeometry args={[.18,h-.9,.9]}/><meshBasicMaterial color="#ff6a5a" transparent opacity={.55}/></mesh>
+   <Html position={[0,h+1.5,0]} center distanceFactor={22} style={{pointerEvents:"none"}}><div style={{font:"800 13px system-ui",color:"#fff",background:"rgba(10,18,15,.8)",padding:"2px 9px",borderRadius:8,whiteSpace:"nowrap"}}>{g.name==="Border"?"MICHAEL CITY VILLAGE BORDER":g.name.toUpperCase()+" GATE"} · SCAN</div></Html>
+  </group>;})}</>;
 }
 /** Cars parked on the driveways of the Estates and the Residential Area, using the same imported vehicles as the traffic. */
 const LOT_CAR_IDX=[1,3,5,8,9,11,13,16,17,19,20,22],PARK_IDX=[1,2,3,4,5,8,12,13,16,17],PARK_COLORS=["#d9d9d4","#2f4f7a","#c0392b","#555a5f","#d4ad48","#2e6a4f","#e8e2d2","#7a2e3a"];
@@ -901,7 +954,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <StaticWorld lite={lite} cityId={cityId}/>
   {xmas&&<Snow lite={lite}/>}{xmas&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
   <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
-  {cityId==="michael_city"?<><VillageSigns/><VillageCrowd lite={lite}/><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><VillageSigns/><VillageCrowd lite={lite}/><VillageHouses lite={lite}/><ScanGantries lite={lite}/><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
   <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>

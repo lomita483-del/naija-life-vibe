@@ -27,7 +27,7 @@ export function NeedsStrip({state,onOpen}:{state:HustleState|null;onOpen:()=>voi
 
 /** Bottom sheet for the current location. */
 export function LocationSheet({locationName,mood,spots,onSpot,players,youName,onOpenPeople,onSelectPlayer,msg,setMsg,onSend,onGoHome,onGoTo}:{locationName:string;mood:string;spots:Location[];onSpot:(l:Location)=>void;players:NearbyPlayer[];youName:string;onOpenPeople:()=>void;onSelectPlayer:(p:NearbyPlayer)=>void;msg:string;setMsg:(v:string)=>void;onSend:()=>void;onGoHome:()=>void;onGoTo:()=>void}){
-  return <div className="game-location-sheet fixed bottom-[calc(84px+env(safe-area-inset-bottom))] left-3 right-3 z-[90] mx-auto max-w-2xl rounded-[1.7rem] border border-white/15 bg-[#08130f]/90 p-3 shadow-2xl backdrop-blur-2xl">
+  return <div className="game-location-sheet fixed bottom-[calc(64px+env(safe-area-inset-bottom))] left-3 right-3 z-[90] mx-auto max-w-2xl rounded-[1.7rem] border border-white/15 bg-[#08130f]/90 p-3 shadow-2xl backdrop-blur-2xl">
   <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><p className="text-[8px] font-black uppercase tracking-[.2em] text-emerald-300">You are at</p><h2 className="truncate text-lg font-black">{locationName}</h2><p className="truncate text-[10px] text-white/45">{mood}</p></div><button onClick={onOpenPeople} className="rounded-xl bg-white/10 px-3 py-2 text-[10px] font-bold">👥 {players.length} here</button></div>
   <div className="mt-2 grid grid-cols-2 gap-2"><button onClick={onGoHome} className="rounded-xl bg-emerald-400 px-3 py-2 text-[11px] font-black text-black">🏠 Ride home</button><button onClick={onGoTo} className="rounded-xl bg-white/10 px-3 py-2 text-[11px] font-black">📍 Go to…</button></div>
   {spots.length>0&&<><p className="mt-2 text-[8px] font-black uppercase tracking-[.2em] text-white/40">Spots nearby · tap to see them on the map</p><div className="mt-1 flex touch-pan-x gap-1.5 overflow-x-auto overscroll-x-contain">{spots.map(s=><button key={String(s.id)} onClick={()=>onSpot(s)} className="shrink-0 rounded-full border border-white/10 bg-white/[.06] px-3 py-1.5 text-[9px] font-bold">{s.name}</button>)}</div></>}
@@ -39,8 +39,8 @@ export function LocationSheet({locationName,mood,spots,onSpot,players,youName,on
 /** Bottom navigation: Home, Buy, Map and the phone button. */
 export function BottomNav({tab,onHome,onBuy,onMap,onPhone}:{tab:string;onHome:()=>void;onBuy:()=>void;onMap:()=>void;onPhone:()=>void}){
  const items:[string,string,typeof Home,()=>void][]=[["dashboard","Ride home",Home,onHome],["market","Buy",ShoppingBag,onBuy],["map","Map",Map,onMap],["phone","Phone",Smartphone,onPhone]];
- return <nav className="game-bottom-nav fixed bottom-0 left-0 right-0 z-[95] border-t border-white/10 bg-[#070d0a]/95 px-3 pb-[calc(.6rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl"><div className="mx-auto grid max-w-md grid-cols-4 gap-2">
-  {items.map(([id,label,Icon,onClick])=><button key={id} onClick={onClick} className={"flex flex-col items-center gap-1 rounded-xl py-2 text-[9px] font-black "+(tab===id?"bg-emerald-400/15 text-emerald-200":"text-white/45")}><Icon size={18}/>{label}</button>)}
+ return <nav className="game-bottom-nav pointer-events-none fixed bottom-[calc(.5rem+env(safe-area-inset-bottom))] left-1/2 z-[95] -translate-x-1/2"><div className="pointer-events-auto grid grid-cols-4 gap-1 rounded-full border border-white/10 bg-[#070d0a]/80 px-1.5 py-1 shadow-xl backdrop-blur-xl">
+  {items.map(([id,label,Icon,onClick])=><button key={id} onClick={onClick} className={"flex w-14 flex-col items-center gap-0.5 rounded-full py-1 text-[8px] font-black "+(tab===id?"bg-emerald-400/15 text-emerald-200":"text-white/45")}><Icon size={15}/>{label}</button>)}
  </div></nav>;
 }
 

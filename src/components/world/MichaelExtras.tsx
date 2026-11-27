@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { npcAvatarUrl } from "@/lib/characters";
 import { playerPos } from "./playerPos";
+import { VIL_COMPOUNDS } from "./village";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
 import { ISLANDS, LAVA_R, islandHeight, islandD, islandWalkable, islandSlope, flatness } from "./islands";
 import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
@@ -167,7 +168,7 @@ const ESTATE_PAINT = [
   { _defaultMat: "#ead3bd", roof: "#8a3f2e", border: "#f2ede2", door: "#2f4a3a" },
   { _defaultMat: "#f2efe6", roof: "#58606a", border: "#d9d4c6", door: "#5b3a24" },
 ];
-function Placed({ url, x, z, yaw, fit, label, fallback, paint }: { paint?: Record<string, string>; url: string; x: number; z: number; yaw: number; fit: { x?: number; y?: number; z?: number }; label: string; fallback: ReactNode }) {
+export function Placed({ url, x, z, yaw, fit, label, fallback, paint }: { paint?: Record<string, string>; url: string; x: number; z: number; yaw: number; fit: { x?: number; y?: number; z?: number }; label: string; fallback: ReactNode }) {
   return <group position={[x, 0.05, z]} rotation={[0, yaw, 0]}>
     <BuildingBoundary label={label} fallback={fallback}><Suspense fallback={fallback}><GlbModel url={url} fit={fit} flip {...(paint ? { paint } : {})} /></Suspense></BuildingBoundary>
   </group>;
@@ -183,6 +184,24 @@ export function MichaelGlbBuildings() {
     {estate.map((h, i) => <Placed key={"e" + i} paint={ESTATE_PAINT[(i * 7 + (i >> 2)) % ESTATE_PAINT.length]!} url={GLB_BUILDINGS.two} x={h.x} z={h.z} yaw={h.yaw} fit={{ x: h.w }} label="estate house"
       fallback={<PlaceholderHouse w={h.w} h={6} roof="#a5523a" wall="#efe8d8" />} />)}
   </group>;
+}
+
+/** The village family homes: the same imported house models as the city, mounted while the player is within ~300 m. */
+export function VillageHouses({ lite }: { lite: boolean }) {
+  const homes = useMemo(() => VIL_COMPOUNDS.map((c, i) => ({ c, i })).filter(o => o.c.kind !== "mud"), []);
+  const [on, setOn] = useState<number[]>([]);
+  useEffect(() => {
+    const tick = () => {
+      const d = homes.map(o => ({ i: o.i, d: Math.hypot(playerPos.x - o.c.x, playerPos.z - o.c.z) })).filter(o => o.d < (lite ? 200 : 300)).sort((a, b) => a.d - b.d).slice(0, lite ? 8 : 16).map(o => o.i).sort((a, b) => a - b);
+      setOn(p => (p.join() === d.join() ? p : d));
+    };
+    tick(); const id = window.setInterval(tick, 900); return () => window.clearInterval(id);
+  }, [homes, lite]);
+  return <group>{on.map(i => {
+    const c = VIL_COMPOUNDS[i]!, url = c.kind === "storey" ? GLB_BUILDINGS.two : c.kind === "bungalow" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB;
+    const s = Math.sin(c.yaw), co = Math.cos(c.yaw), lz = -2, w = c.kind === "storey" ? 12 : c.kind === "family" ? 13 : 11;
+    return <Placed key={i} url={url} x={c.x + lz * s} z={c.z + lz * co} yaw={c.yaw} fit={{ x: w }} label="village house" {...(c.kind === "storey" ? { paint: ESTATE_PAINT[(i * 5 + (i >> 1)) % ESTATE_PAINT.length]! } : {})} fallback={<PlaceholderHouse w={w} h={c.kind === "storey" ? 6.6 : 3.7} roof="#a5523a" wall="#e8d7b4" />} />;
+  })}</group>;
 }
 
 // ---------------------------------------------------------------------------------------------------
