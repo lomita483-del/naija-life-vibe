@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { serverNow } from "@/lib/serverClock";
 import * as THREE from "three";
 import { PlayerAvatar3D } from "@/components/game/PlayerAvatar3D";
 import { characterUrl, npcAvatarUrl } from "@/lib/characters";
@@ -47,9 +48,9 @@ function Hawker({ x, z, rot, w, anim = "talk", k }: { x: number; z: number; rot:
 /** Walks a polyline back and forth, shifted sideways by `off`. */
 function PathWalker({ pts, off, speed, phase, w, anim = "walk", shout }: { pts: Vec[]; off: number; speed: number; phase: number; w: Who; anim?: string; shout?: number }) {
   const g = useRef<THREE.Group>(null), sp = useRef(1.2), poly = useMemo(() => makePoly(pts), [pts]);
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const o = g.current; if (!o || poly.len < 2) return;
-    const u = (clock.elapsedTime * speed + phase * poly.len * 2) % (poly.len * 2), fwd = u < poly.len, s = fwd ? u : poly.len * 2 - u, p = polyAt(poly, s), d = fwd ? 1 : -1;
+    const u = ((serverNow() / 1000) * speed + phase * poly.len * 2) % (poly.len * 2), fwd = u < poly.len, s = fwd ? u : poly.len * 2 - u, p = polyAt(poly, s), d = fwd ? 1 : -1;
     // the right-hand side of the direction of travel, so people on the way back use the other pavement
     o.position.set(p.x + -p.tz * d * off * (fwd ? 1 : 1), .14, p.z + p.tx * d * off);
     o.rotation.y = Math.atan2(p.tx * d, p.tz * d);
@@ -60,8 +61,8 @@ function PathWalker({ pts, off, speed, phase, w, anim = "walk", shout }: { pts: 
 /** Children running around in a ring. */
 function Kid({ cx, cz, r, phase, w, speed = 1.4 }: { cx: number; cz: number; r: number; phase: number; w: Who; speed?: number }) {
   const g = useRef<THREE.Group>(null), sp = useRef(3);
-  useFrame(({ clock }) => {
-    const o = g.current; if (!o) return; const a = clock.elapsedTime * speed / r + phase * 6.28;
+  useFrame(() => {
+    const o = g.current; if (!o) return; const a = (serverNow() / 1000) * speed / r + phase * 6.28;
     o.position.set(cx + Math.cos(a) * r, .14, cz + Math.sin(a) * r); o.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
   });
   return <group ref={g}><Av w={{ ...w, role: "kid" }} anim="run" sp={sp} /></group>;

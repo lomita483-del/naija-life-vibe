@@ -1038,6 +1038,13 @@ function blockBuildings() {
     const sg = W(0, b.d / 2 + .08); box(sg[0], 3.3, sg[1], b.w * .6, .8, .16, b.yaw, hex(awn[b.style]!));  // signboard
     const pv = W(0, b.d / 2 + 2.6); box(pv[0], .1, pv[1], b.w + 1.4, .14, 4.6, b.yaw, hex("#d8d2c1"));  // pavement
     for (let i = 0; i < 2; i++) { const q = W((i ? 1 : -1) * b.w * .3, b.d / 2 + .3); if (floors > 1) box(q[0], 4.8, q[1], 1, .8, .6, b.yaw, hex("#e6e6e0")); }  // AC units
+    // detail pass: corner pilasters, cornice, floor bands, door with frame, roof tank and stair head
+    const trim = shadeHex(wc, .62);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = W(sx * (b.w / 2 - .12), sz * (b.d / 2 - .12)); box(q[0], 0, q[1], .42, b.h + .2, .42, b.yaw, hex(trim)); }
+    const co = W(0, b.d / 2 + .12); box(co[0], b.h - .5, co[1], b.w + .2, .3, .3, b.yaw, hex(trim));
+    for (let f = 1; f < Math.min(floors, 5); f++) { const q = W(0, b.d / 2 + .05); box(q[0], f * 2.7 - .08, q[1], b.w * .98, .16, .12, b.yaw, hex(trim)); }
+    const dr = W(b.w * .28, b.d / 2 + .1); box(dr[0], 0, dr[1], 1.3, 2.4, .22, b.yaw, hex("#4a3a2c")); box(dr[0], 2.4, dr[1], 1.6, .2, .3, b.yaw, hex(trim));
+    if (b.w > 7 && rnd("rt" + key) < .8) { const q = W(-b.w * .22, -b.d * .2); cyl(q[0], b.h + .4, q[1], .85, .85, 1.5, 8, hex("#8a9097"), false); const st = W(b.w * .24, -b.d * .22); box(st[0], b.h + .4, st[1], 1.6, 1.8, 1.6, b.yaw, hex(shadeHex(wc, .85))); }
     if (rnd("bt" + key) < .6) { const q = W(b.w / 2 + 1.4, b.d / 2 + 1.8); tree(q[0], q[1], .8, key); }
     if (rnd("bc" + key) < .35) { const q = W(-b.w / 2 + 1.6, b.d / 2 + 3.6); parkedCar(q[0], q[1], b.yaw + Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#e0a82f"][b.style % 4]!); }
   }
