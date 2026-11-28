@@ -68,7 +68,7 @@ const MC_SLOTS: Record<string, McSlot> = {
   // Stadium car park: the pocket south of the stadium road, clear of the roundabout arc (about 6 m of grass on every side)
   "michael-central-carpark": { parcel: 19, cx: 38, cz: -91, w: 40, d: 18, side: "N" },
   // Hospital: moved off the roundabout onto the squared-off block on the old stadium lawn (north-east); its old parcel (22) now gets ordinary city buildings
-  "michael-hospital": { parcel: -1, cx: 150, cz: -172.5, w: 44, d: 54, side: "S" },
+  "michael-hospital": { parcel: -1, cx: 150, cz: -172.5, w: 58, d: 60, side: "S" },
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
@@ -212,6 +212,8 @@ const OLD_REWIRED: Record<number, Partial<McRoad>> = {
   27: { a: 19, b: 28, pts: [[SQ_X1, -176], [SQ_X1, -166]] },
   38: { a: 38, b: 28, pts: [[SQ_X1, -158], [SQ_X1, -166]] },
   40: { a: 40, b: 38, pts: [...SQ_ARC.se(.5, 1), [SQ_X1, -158]] },
+  46: { a: 40, b: 46, pts: [SQ_ARC.se(.5, .5)[0]!, [196, -137], [202.5, -129.5], [204, -120]] },   // links the loop's south-east corner to the road network on the right
+  58: { a: 59, b: 34, pts: [[122, -105], [121, -116], [118, -127], SQ_ARC.sw(.5, .5)[0]!] },   // joins the south road to the loop's south-west corner
   43: { a: 34, b: 40, pts: [...SQ_ARC.sw(.5, 0), ...SQ_ARC.se(0, .5)] },
   18: { a: 10, b: 20, pts: [...SQ_ARC.nw(.5, 1), [SQ_X0, NR_Z]] },
   33: { a: 20, b: 34, pts: [[SQ_X0, NR_Z], ...SQ_ARC.sw(1, .5)] },
@@ -232,7 +234,8 @@ const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", 
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
 const RB_ROADS = new Set([84, 85, 86, 94, 99, 100, 102, 105, 111, 112, 115, 116]);   // indices in the list before retiring
 /** Inner dead-end stubs of the roundabout (they ran into the lawn). Admin pin / fix keys keep the ORIGINAL index (see roadKey). */
-const RETIRED = new Set([15, 18, 42, 104, 108, 210]);   // 18 and 42: dead-end stubs at the hospital loop's west corners (they made signal junctions with a leg that leads nowhere)
+const RETIRED = new Set([15, 18, 42, 48, 49, 104, 108, 210]);   // 48 + 49: the diagonal road and the triangle arc south-east of the hospital loop (removed at the owner's request)
+   // 18 and 42: dead-end stubs at the hospital loop's west corners (they made signal junctions with a leg that leads nowhere)
    // 15 and 210: the loop's old inner diagonal and spur, now inside the hospital lawn
 const RETIRED_SORTED = [...RETIRED].sort((a, b) => a - b);
 /** Stable storage key of road i: the index it had before retired roads were dropped. */
@@ -692,8 +695,8 @@ function roadGraph() {
   return graph;
 }
 function nearestNode(p: [number, number]) {
-  const { nodes } = roadGraph(); let best = 0, bd = 1e9;
-  nodes.forEach((n, i) => { const d = Math.hypot(n[0] - p[0], n[1] - p[1]); if (d < bd) { bd = d; best = i; } });
+  const { nodes, adj } = roadGraph(); let best = 0, bd = 1e9;
+  nodes.forEach((n, i) => { if (!adj.has(i)) return; /* nodes with no road (left over from retired roads) cannot start a route */ const d = Math.hypot(n[0] - p[0], n[1] - p[1]); if (d < bd) { bd = d; best = i; } });
   return best;
 }
 /** Drivable polyline (world points) from one world point to another, along the roads. */

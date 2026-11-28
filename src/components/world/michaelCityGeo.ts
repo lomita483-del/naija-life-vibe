@@ -621,6 +621,7 @@ function building(l: MichaelLandmark) {
       for (let k = 0; k < 6; k++) f.box(-14.2 + k * 1.8, zf + 10.2, .1, .05, 4.6, "#f1efe6", PAVE + .008);
       for (const [k, c] of [[0, "#d9dddf"], [1, "#274f70"], [3, "#8e3b3b"], [4, "#e1e4e4"]] as [number, string][]) f.car(-13.3 + k * 1.8, zf + 10.2, k % 2 ? Math.PI : 0, c);
       f.slab(-5.2, zf + 6, 2.4, 8, "#dcc9a8", PAVE + .006);
+      { const pz0 = zf + 10, pz1 = gz + 6.6; f.slab(-5.2, (pz0 + pz1) / 2, 2.4, pz1 - pz0, "#dcc9a8", PAVE + .006); f.slab(0, gz + 3.3, 9.2, 6.6, "#46494c", PAVE + .003); f.slab(5.2, gz + 3.3, 2.4, 6.6, "#dcc9a8", PAVE + .006); }   // entrance walk path + drive apron out to the road
       // perimeter fence: brick plinth, iron bars, cream pillars every 4 m, gates at the front (main + ambulance), guard booth, kerb stripes
       const fw = f.sw / 2 - .35, fcol = "#1b2024", fy = gz - .5, bk = -f.sd / 2 + .4, CREAM = "#efe6cf";
       const run = (x0: number, z0: number, x1: number, z1: number) => {

@@ -12,14 +12,20 @@ export const rightOf=(tx:number,tz:number):Vec=>[-tz,tx];
 
 /** Uniform Catmull-Rom through the control points, `per` samples between each pair. */
 export function catmull(ctrl:Vec[],per=8):Vec[]{
+ // centripetal Catmull-Rom: unlike the uniform one it never loops or overshoots when control points are unevenly spaced
  if(ctrl.length<3)return ctrl.map(p=>[p[0],p[1]] as Vec);
  const p=[ctrl[0]!,...ctrl,ctrl[ctrl.length-1]!];
  const out:Vec[]=[];
+ const kn=(a:Vec,b:Vec)=>Math.max(1e-3,Math.pow(Math.hypot(b[0]-a[0],b[1]-a[1]),.5));
  for(let i=1;i<p.length-2;i++){
+  const P0=p[i-1]!,P1=p[i]!,P2=p[i+1]!,P3=p[i+2]!;
+  const t0=0,t1=t0+kn(P0,P1),t2=t1+kn(P1,P2),t3=t2+kn(P2,P3);
   for(let k=0;k<per;k++){
-   const t=k/per,t2=t*t,t3=t2*t;
-   const f=(a:number,b:number,c:number,d:number)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
-   out.push([f(p[i-1]![0],p[i]![0],p[i+1]![0],p[i+2]![0]),f(p[i-1]![1],p[i]![1],p[i+1]![1],p[i+2]![1])]);
+   const t=t1+(t2-t1)*k/per;
+   const m=(A:Vec,B:Vec,ta:number,tb:number):Vec=>{const u=(t-ta)/(tb-ta);return [A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u];};
+   const A1=m(P0,P1,t0,t1),A2=m(P1,P2,t1,t2),A3=m(P2,P3,t2,t3);
+   const B1=m(A1,A2,t0,t2),B2=m(A2,A3,t1,t3);
+   out.push(m(B1,B2,t1,t2));
   }
  }
  out.push([ctrl[ctrl.length-1]![0],ctrl[ctrl.length-1]![1]]);
