@@ -3,7 +3,7 @@
 import type { UniSign } from "./universityGeo";
 
 /** Outer wall semi-axes, plot slot size and the pitch. */
-export const STAD = { RX: 34, RZ: 22, SLOT_W: 80, SLOT_D: 56, PITCH_X: 36, PITCH_Z: 20, TRACK: 3 };
+export const STAD = { RX: 34, RZ: 22, SLOT_W: 92, SLOT_D: 72, PITCH_X: 36, PITCH_Z: 20, TRACK: 3 };
 
 const sign = (text: string, sub: string | undefined, x: number, y: number, z: number, w: number, h: number, ry: number, bg = "#14265a", fg = "#ffffff"): UniSign => ({ text, sub, x, y, z, w, h, ry, bg, fg });
 export const STADIUM_SIGNS: UniSign[] = [

@@ -64,7 +64,9 @@ const MC_SLOTS: Record<string, McSlot> = {
   ...ISLAND_SLOTS,
   ...COMPOUND_SLOTS,
   // Michael City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
-  "michael-stadium": { parcel: -1, cx: 54, cz: -136, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
+  "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
+  // Stadium car park: the pocket south of the stadium road, clear of the roundabout arc (about 6 m of grass on every side)
+  "michael-central-carpark": { parcel: 19, cx: 38, cz: -91, w: 40, d: 18, side: "N" },
   // Hospital: moved off the roundabout onto the squared-off block on the old stadium lawn (north-east); its old parcel (22) now gets ordinary city buildings
   "michael-hospital": { parcel: -1, cx: 150, cz: -172.5, w: 44, d: 54, side: "S" },
   // Harbour Heights: reclaimed land south-west of the seaport
@@ -191,6 +193,7 @@ const HH_ROADS: McRoad[] = ([
 /* 37, 41, 49, 53: the small north-south street at x~66 that cut the lawn the new Stadium stands on; 16: the inner access loop of the old stadium site. */
 const OLD_REMOVED = new Set([16, 37, 41, 49, 53, 101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
 /** Hospital lawn loop: x 110..190, z -212..-133, corners rounded with radius SQ_R. */
+const NR_Z = -184;   // stadium road (north side of the stadium plot)
 const SQ_X0 = 110, SQ_X1 = 190, SQ_Z0 = -212, SQ_Z1 = -133, SQ_R = 16;
 function sqArc(vx: number, vz: number, sx: number, sz: number) {
   // points on the rounded corner from t=a (end of the horizontal edge, t=0) to t=b (end of the vertical edge, t=1)
@@ -210,11 +213,20 @@ const OLD_REWIRED: Record<number, Partial<McRoad>> = {
   38: { a: 38, b: 28, pts: [[SQ_X1, -158], [SQ_X1, -166]] },
   40: { a: 40, b: 38, pts: [...SQ_ARC.se(.5, 1), [SQ_X1, -158]] },
   43: { a: 34, b: 40, pts: [...SQ_ARC.sw(.5, 0), ...SQ_ARC.se(0, .5)] },
-  18: { a: 10, b: 20, pts: [...SQ_ARC.nw(.5, 1), [SQ_X0, -170]] },
-  33: { a: 20, b: 34, pts: [[SQ_X0, -170], ...SQ_ARC.sw(1, .5)] },
+  18: { a: 10, b: 20, pts: [...SQ_ARC.nw(.5, 1), [SQ_X0, NR_Z]] },
+  33: { a: 20, b: 34, pts: [[SQ_X0, NR_Z], ...SQ_ARC.sw(1, .5)] },
+  // Stadium road moved 14 m north so the Stadium has a real yard on every side (its ends stay on the same junctions)
+  26: { a: 32, b: 23, pts: [[65.1, NR_Z + 2], [64.5, -196.2]] },
+  29: { pts: [[3.2, NR_Z + 1.3], [10.8, NR_Z + 3.3]] },
+  30: { pts: [[3.2, NR_Z + 1.3], [-14, NR_Z + 2.5], [-30, -176], [-51.3, -169.9]] },
+  31: { pts: [[65.1, NR_Z + 2], [10.8, NR_Z + 3.3]] },
+  32: { pts: [[71.8, NR_Z + .7], [SQ_X0, NR_Z]] },
+  35: { pts: [[71.8, NR_Z + .7], [65.1, NR_Z + 2]] },
+  36: { pts: [[3.2, NR_Z + 1.3], [3.1, -139.7]] },
+  39: { pts: [[10.7, -139.7], [10.8, NR_Z + 3.3]] },
 };
 /** Junctions of that loop moved onto the square (roads ending on them follow). */
-const SQ_MOVES: [number, [number, number]][] = [[12, [150, SQ_Z0]], [15, SQ_ARC.ne(.5, .5)[0]!], [19, [SQ_X1, -176]], [28, [SQ_X1, -166]], [38, [SQ_X1, -158]], [40, SQ_ARC.se(.5, .5)[0]!], [34, SQ_ARC.sw(.5, .5)[0]!], [10, SQ_ARC.nw(.5, .5)[0]!], [20, [SQ_X0, -170]]];
+const SQ_MOVES: [number, [number, number]][] = [[12, [150, SQ_Z0]], [15, SQ_ARC.ne(.5, .5)[0]!], [19, [SQ_X1, -176]], [28, [SQ_X1, -166]], [38, [SQ_X1, -158]], [40, SQ_ARC.se(.5, .5)[0]!], [34, SQ_ARC.sw(.5, .5)[0]!], [10, SQ_ARC.nw(.5, .5)[0]!], [20, [SQ_X0, NR_Z]], [30, [3.2, NR_Z + 1.3]], [31, [10.8, NR_Z + 3.3]], [32, [65.1, NR_Z + 2]], [33, [71.8, NR_Z + .7]]];
 const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", "mc-road-43", "mc-road-18", "mc-road-33"]);
 /** Roundabout ring: junction nodes sit on the ring ellipse, and every ring piece is the same width. */
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
@@ -359,7 +371,7 @@ const META: Record<string, Meta> = {
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
   "michael-estate-visitors-n": M("Estate Visitor Parking (North)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
   "michael-estate-visitors-s": M("Estate Visitor Parking (South)", "Residential District", "car", "recreation", "carpark", 2, 36, 20),
-  "michael-central-carpark": M("Central Car Park", "Entertainment District", "car", "recreation", "carpark", 2, 40, 22),
+  "michael-central-carpark": M("Stadium Car Park", "Stadium District", "car", "recreation", "carpark", 2, 40, 18),
   "michael-mountain-carpark": M("Summit Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
   "michael-volcano-carpark": M("Ember Island Car Park", "Beachfront District", "car", "recreation", "carpark", 2, 40, 22),
   "michael-gym": M("Gym & Fitness Centre", "Beachfront District", "dumbbell", "landmark", "gym", 8, 30, 15),
@@ -392,7 +404,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-stadium": [54 + STADIUM_DOOR[0], -136 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {
@@ -503,7 +515,7 @@ export function michaelBlockBuildings(): MichaelBlockBuilding[] {
     }
     out.push(...mine);
   }
-  blockCache = out.filter(b => !(b.x > -210 && b.x < -100 && b.z > -48 && b.z < 48));
+  blockCache = out.filter(b => !(b.x > -210 && b.x < -100 && b.z > -48 && b.z < 48) && !(b.x > -5 && b.x < 115 && b.z > NR_Z - 12 && b.z < NR_Z + 12));   // last: the moved stadium road
   return blockCache;
 }
 
