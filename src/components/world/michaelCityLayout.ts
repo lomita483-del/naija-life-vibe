@@ -232,7 +232,8 @@ const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", 
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
 const RB_ROADS = new Set([84, 85, 86, 94, 99, 100, 102, 105, 111, 112, 115, 116]);   // indices in the list before retiring
 /** Inner dead-end stubs of the roundabout (they ran into the lawn). Admin pin / fix keys keep the ORIGINAL index (see roadKey). */
-const RETIRED = new Set([15, 104, 108, 210]);   // 15 and 210: the loop's old inner diagonal and spur, now inside the hospital lawn
+const RETIRED = new Set([15, 18, 42, 104, 108, 210]);   // 18 and 42: dead-end stubs at the hospital loop's west corners (they made signal junctions with a leg that leads nowhere)
+   // 15 and 210: the loop's old inner diagonal and spur, now inside the hospital lawn
 const RETIRED_SORTED = [...RETIRED].sort((a, b) => a - b);
 /** Stable storage key of road i: the index it had before retired roads were dropped. */
 export const roadKey = (i: number) => { let k = i; for (const r of RETIRED_SORTED) if (r <= k) k++; return k; };
@@ -892,11 +893,13 @@ export function michaelRidePlan(from: [number, number], to: [number, number], mo
   return { total, at };
 }
 
+/** Mid-points of the hospital loop's rounded corners (no signals, kerb pads or zebra crossings there). */
+export const HOSPITAL_CORNERS: [number, number][] = [[114.7, -207.3], [114.7, -137.7], [185.3, -137.7], [185.3, -207.3]];
 /** Road junctions (3+ roads meet) in world metres, for traffic signals. */
 export function michaelJunctions(): { node: number; x: number; z: number }[] {
   const { adj, nodes } = roadGraph();
   const out: { node: number; x: number; z: number }[] = [];
-  nodes.forEach((n, i) => { if (n[0] < -300 && n[1] > 90) return; /* university campus: no signals */ if (n[1] < -560) return; /* village: no traffic lights */ if ((adj.get(i)?.length ?? 0) >= 3) out.push({ node: i, x: n[0], z: n[1] }); });
+  nodes.forEach((n, i) => { if (n[0] < -300 && n[1] > 90) return; /* university campus: no signals */ if (n[1] < -560) return; /* village: no traffic lights */ if (HOSPITAL_CORNERS.some(c => Math.hypot(c[0] - n[0], c[1] - n[1]) < 2)) return; /* rounded corners of the hospital loop: no signals */ if ((adj.get(i)?.length ?? 0) >= 3) out.push({ node: i, x: n[0], z: n[1] }); });
   return out;
 }
 

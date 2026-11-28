@@ -310,13 +310,14 @@ function roads() {
     else if (deg === 2) disc(p[0], ROAD + .002, p[1], w / 2, 10, C.road);
     void end;
   }
+  const onLoopCorner = (x: number, z: number) => [[114.7, -207.3], [114.7, -137.7], [185.3, -137.7], [185.3, -207.3]].some(c => Math.hypot(c[0]! - x, c[1]! - z) < 2);
   // zebra crossings on legs of larger junctions
   const legSeen = new Set<string>();
   for (const g of rg) {
     if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road") || g.len < 26) continue;
     for (const end of [0, 1]) {
       const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
-      if ((degree.get(k) ?? 0) < 3 || g.r.w < 6.4) continue;
+      if ((degree.get(k) ?? 0) < 3 || g.r.w < 6.4 || onLoopCorner(p[0], p[1])) continue;
       const lk = k + "|" + Math.round(g.pts[end ? g.pts.length - 2 : 1]![0]) + "," + Math.round(g.pts[end ? g.pts.length - 2 : 1]![1]);
       if (legSeen.has(lk)) continue; legSeen.add(lk);
       const s = end ? g.len - trimOf(p) - 1.4 : trimOf(p) + 1.4, a = sample(g.pts, g.cum, s);
@@ -335,7 +336,7 @@ function roads() {
       if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road") || g.len < 26 || g.r.w < 6.4) continue;
       for (const end of [0, 1]) {
         const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
-        if ((degree.get(k) ?? 0) < 3) continue;
+        if ((degree.get(k) ?? 0) < 3 || onLoopCorner(p[0], p[1])) continue;
         const half2 = g.r.w / 2, s = end ? g.len - trimOf(p) - 2.9 : trimOf(p) + 2.9, a = sample(g.pts, g.cum, s);
         const sgn = end ? 1 : -1;                                   // direction of the traffic that arrives at the junction
         const dx = a.tx * sgn, dz = a.tz * sgn, rx = -dz, rz = dx;  // right-hand lane of that traffic
@@ -349,7 +350,9 @@ function roads() {
       if (legs.length < 3 || donek.has(k)) continue; donek.add(k);
       const first = rg.find(g => [g.pts[0]!, g.pts[g.pts.length - 1]!].some(p => key(p) === k));
       if (!first || first.r.kind === "bridge" || first.r.kind === "pier" || first.r.id.startsWith("vil-road")) continue;
-      const P0 = [first.pts[0]!, first.pts[first.pts.length - 1]!].find(p => key(p) === k)!, wmax = Math.max(...legs.map(l => l.w));
+      const P0 = [first.pts[0]!, first.pts[first.pts.length - 1]!].find(p => key(p) === k)!;
+      if (onLoopCorner(P0[0], P0[1])) continue;
+      const wmax = Math.max(...legs.map(l => l.w));
       const R0 = wmax / 2 + .15, R1 = R0 + SWc, N = 32;
       for (let i = 0; i < N; i++) {
         const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, pts4 = [[R0, a0], [R1, a0], [R1, a1], [R0, a1]].map(([R, an]) => [P0[0] + Math.cos(an!) * R!, P0[1] + Math.sin(an!) * R!] as Vec);
