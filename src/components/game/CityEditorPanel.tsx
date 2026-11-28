@@ -6,7 +6,7 @@ import { BRIDGE_PIECES, PART_LABEL, pieceById, pieceEnd } from "@/lib/bridgeCata
 import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth, roadKey } from "@/components/world/michaelCityLayout";
 import { EDGES } from "@/components/world/worldData";
 import { arcPts, filletPts, smoothPts, straightenPts, alignAngles, resamplePts, simplifyPts, snapGrid, shiftSideways, splitAt, type P } from "@/lib/roadTools";
-import { ROADS, setPinEdit, setRoadPick, setPicked, hideEdge, isHidden, setMcEdit, setMcRoadPts, resetMcRoad, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
+import { ROADS, setPinEdit, setRoadPick, setPicked, hideEdge, isHidden, setMcEdit, setMcRoadPts, resetMcRoad, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, setSelPiece, snapPiece, hideUnder, type CityEdit, type EditKind } from "@/lib/cityEditor";
 
 const COLORS = ["#d9d9d4", "#2f4f7a", "#c0392b", "#555a5f", "#d4ad48", "#2e6a4f", "#111111"];
 const lbl = (e: CityEdit) => ({ road: "🛣️ Road", car: "🚗 Car", npc: "🧍 " + (e.data?.name ?? "NPC"), construction: "🏗️ " + (e.data?.name ?? "Construction"), land: "📍 " + (e.data?.name || "Land"), bridge: "🌉 " + (e.data?.name || "Bridge"), model: "🧱 " + (e.data?.name || PART_LABEL[pieceById(e.data?.piece)?.part ?? ""] || "Piece") + " " + (e.data?.piece ?? "").replace("bridge_00", "B") } as Record<EditKind, string>)[e.kind];
@@ -57,7 +57,7 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
         <input value={name} onChange={e => setName(e.target.value)} placeholder="Name (land, bridge, NPC, construction)" className="w-full rounded-lg bg-white/10 px-2 py-1 text-[11px] outline-none" />
         <div className="flex items-center gap-1">Width {rw} m<input type="range" min={4} max={16} value={rw} onChange={e => setRw(+e.target.value)} className="flex-1" /></div>
         <div className="flex flex-wrap gap-1">
-          <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("road", { pts: ed.draft, w: rw, curve: ed.curveDraft }); draftClear(); }}>🛣️ Make road</button>
+          <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("road", { pts: ed.draft, w: rw, curve: ed.curveDraft }); if (cityId !== "michael_city") void hideUnder(ed.curveDraft ? curvePts(ed.draft) : ed.draft, rw).then(n => n && toast.message(n + " old road piece(s) under the new road removed; reload to see")).catch(() => undefined); draftClear(); }}>🛣️ Make road</button>
           <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("land", { pts: ed.draft, curve: ed.curveDraft, surface: surf, name: name || "New land" }); draftClear(); }}>📍 Make land{ed.draft.length === 2 ? " (A→B)" : ""}</button>
           <button className={B} disabled={ed.draft.length < 2} onClick={async () => { await add("bridge", { pts: ed.draft, curve: ed.curveDraft && ed.draft.length >= 3, w: rw, h: bh, name }); draftClear(); }}>🌉 Make bridge</button></div>
         <p className="text-white/50">2 points = land is a rectangle from A to B. 3+ points = outline; tick Curve to round it.</p>
@@ -71,6 +71,16 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
         <button className={B} onClick={() => add("construction", { ...here(), w: cw, d: cd, h: ch, color, name })}>🏗️ Place construction</button>
       </div>}
       {tab === "roads" && <div className="space-y-2 text-[11px]">
+        {ed.selPiece && (() => { const e = ed.edits.find(x => x.id === ed.selPiece && x.kind === "model"); if (!e) return null; const jn = snapPiece(e.id, { ...e.data, x: Number(e.data.x), z: Number(e.data.z) }, ed.edits);
+          return <div className="rounded-xl bg-cyan-400/10 p-2 space-y-1.5"><div className="font-bold">🧱 Selected piece: {lbl(e)}</div>
+            <p className="text-white/60">Drag the blue dot to move it (it clicks onto the end of a nearby piece), the orange dot to turn it.</p>
+            <div className="flex flex-wrap gap-1"><button className={B} onClick={() => nudge(e, -.5, 0)}>◀</button><button className={B} onClick={() => nudge(e, .5, 0)}>▶</button><button className={B} onClick={() => nudge(e, 0, -.5)}>▲</button><button className={B} onClick={() => nudge(e, 0, .5)}>▼</button>
+              <button className={B} onClick={() => turn(e, -Math.PI / 36)}>⟲ 5°</button><button className={B} onClick={() => turn(e, Math.PI / 36)}>⟳ 5°</button><button className={B} onClick={() => turn(e, Math.PI / 2)}>90°</button>
+              <button className={B} onClick={() => snap(e)}>Align grid</button>
+              <button className={B} disabled={!jn} onClick={() => jn && void patch(e, { x: +jn.x.toFixed(3), z: +jn.z.toFixed(3), yaw: +jn.yaw.toFixed(4) })}>🔗 Join nearest piece</button>
+              <button className={B} onClick={() => void next(e)}>⏭ Next piece</button>
+              <button className={B} onClick={() => patch(e, { x: here().x, z: here().z })}>To me</button>
+              <button className={B} onClick={() => setSelPiece(null)}>Done</button></div></div>; })()}
         <RoadToolbox B={B} cityId={cityId} err={err} patch={patch} />
         <p className="text-white/60">Pick a bridge style and piece, set its size, then place it where you stand. “Next piece” snaps the following piece to the end of the last one, same direction, so they line up.</p>
         <div className="flex flex-wrap gap-1">{[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => { setBn(n); const f = BRIDGE_PIECES.find(q => q.bridge === n && q.part === "road_a") ?? BRIDGE_PIECES.find(q => q.bridge === n)!; setPid(f.id); }} className={"rounded-lg px-2 py-1 font-black " + (bn === n ? "bg-amber-400 text-black" : "bg-white/10")}>Style {n}</button>)}</div>
@@ -87,6 +97,7 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
             {["car", "npc", "construction", "model"].includes(e.kind) && <><button className={B} onClick={() => turn(e, -Math.PI / 12)}>⟲</button><button className={B} onClick={() => turn(e, Math.PI / 12)}>⟳</button></>}
             {e.kind === "model" && <><button className={B} onClick={() => turn(e, Math.PI / 2)}>90°</button><button className={B} onClick={() => sc(e, "sl", .9)}>L−</button><button className={B} onClick={() => sc(e, "sl", 1.1)}>L＋</button><button className={B} onClick={() => sc(e, "sw", .9)}>W−</button><button className={B} onClick={() => sc(e, "sw", 1.1)}>W＋</button><button className={B} onClick={() => sc(e, "sh", .9)}>H−</button><button className={B} onClick={() => sc(e, "sh", 1.1)}>H＋</button><button className={B} onClick={() => patch(e, { e: +(Number(e.data.e || 0) + .5).toFixed(2) })}>Raise</button><button className={B} onClick={() => patch(e, { e: +(Number(e.data.e || 0) - .5).toFixed(2) })}>Lower</button><button className={B} onClick={() => patch(e, { mir: !e.data.mir })}>Mirror</button><button className={B} onClick={() => void next(e)}>⏭ Next</button></>}
             <button className={B} onClick={() => snap(e)}>Align</button>
+            {e.kind === "model" && <button className={B + (ed.selPiece === e.id ? " !bg-amber-400 !text-black" : "")} onClick={() => { setSelPiece(ed.selPiece === e.id ? null : e.id); setTab("roads"); }}>📌 Handles</button>}
             {(e.kind === "road" || e.kind === "land" || e.kind === "bridge") && <button className={B + (ed.pinEdit === e.id ? " !bg-amber-400 !text-black" : "")} onClick={() => setPinEdit(e.id)}>📌 Pins</button>}
             {(e.kind === "road") && <><button className={B} onClick={() => patch(e, { curve: !e.data.curve })}>{e.data.curve ? "Straighten" : "Curve"}</button>
               <select className="rounded-lg bg-white/10 px-1 text-[11px]" value="" onChange={ev => { const o = ed.edits.find(x => x.id === ev.target.value); if (o) void join(e, o); }}><option value="">Join with…</option>{ed.edits.filter(x => x.kind === "road" && x.id !== e.id).map(x => <option key={x.id} value={x.id}>{lbl(x)} #{ed.edits.indexOf(x) + 1}</option>)}</select></>}
@@ -150,7 +161,7 @@ function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err
   };
   return <div className="rounded-xl bg-amber-400/10 p-2 space-y-1.5">
     <div className="font-bold">🛣️ Shape a road</div>
-    <button className={B + (ed.roadPick ? " !bg-amber-400 !text-black" : "")} onClick={() => setRoadPick(!ed.roadPick)}>{ed.roadPick ? "👆 Tap a road on the map…" : "👆 Tap a road to select"}</button>
+    <button className={B + (ed.roadPick ? " !bg-amber-400 !text-black" : "")} onClick={() => setRoadPick(!ed.roadPick)}>{ed.roadPick ? "👆 Tap a road or kit piece…" : "👆 Tap a road / kit piece to select"}</button>
     {edge && <div className="space-y-1"><div>Built-in road {edge.name || edge.id} · {edge.kind} · {edge.width.toFixed(1)} m · {Math.round(edge.poly.len)} m long{isHidden(edge.id) ? " · converted" : ""}</div>
       <button className={B} onClick={() => void take()}>✏️ Make editable (pins)</button></div>}
     {(road || mc !== null) && <div className="space-y-1">

@@ -4,7 +4,8 @@ import { orbitLock } from "@/components/world/playerPos";
 import { toast } from "sonner";
 import * as THREE from "three";
 import { Html, Line } from "@react-three/drei";
-import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit, setMcRoadPts, setMcEdit } from "@/lib/cityEditor";
+import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit, setMcRoadPts, setMcEdit, setSelPiece, snapPiece, hideUnder } from "@/lib/cityEditor";
+import { pieceEnd } from "@/lib/bridgeCatalog";
 import { EDGES } from "@/components/world/worldData";
 import { HIDDEN_EDGES } from "@/components/world/roadHide";
 import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth as MC_W } from "@/components/world/michaelCityLayout";
@@ -34,6 +35,7 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
       return null;
     })}
     {ed.edits.filter(e => e.id === ed.pinEdit).map(e => <PinHandles key={e.id} edit={e} cityId={cityId} surfaceY={surfaceY} />)}
+    {ed.admin && ed.selPiece && ed.edits.filter(e => e.id === ed.selPiece && e.kind === "model").map(e => <PieceHandles key={e.id} edit={e} cityId={cityId} surfaceY={surfaceY} />)}
     {ed.admin && ed.mcEdit !== null && <McPins i={ed.mcEdit} v={ed.v} cityId={cityId} surfaceY={surfaceY} />}
     {ed.admin && ed.roadPick && <RoadPicker cityId={cityId} surfaceY={surfaceY} />}
     {ed.draft.length > 0 && <>{ed.draft.map((p, i) => <mesh key={i} position={[p[0], surfaceY(p[0], p[1]) + .5, p[1]]}><sphereGeometry args={[.6, 10, 8]} /><meshBasicMaterial color="#fbbf24" /></mesh>)}
@@ -42,7 +44,7 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
 }
 
 function AdminRoad({ pts, w, surfaceY, ghost }: { pts: [number, number][]; w: number; surfaceY: (x: number, z: number) => number; ghost?: boolean }) {
-  const geo = useMemo(() => {
+  const geos = useMemo(() => {
     const P = pts.filter(p => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]));
     if (P.length < 2) return null;
     const pos: number[] = [], idx: number[] = [];
@@ -54,10 +56,29 @@ function AdminRoad({ pts, w, surfaceY, ghost }: { pts: [number, number][]; w: nu
       pos.push(p[0] + nx, surfaceY(p[0] + nx, p[1] + nz) + .09, p[1] + nz, p[0] - nx, surfaceY(p[0] - nx, p[1] - nz) + .09, p[1] - nz);
       if (i > 0) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
     });
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-  }, [pts, w, surfaceY]);
-  if (!geo) return null;
-  return <mesh geometry={geo} receiveShadow><meshStandardMaterial color={ghost ? "#fbbf24" : "#3a3d42"} roughness={.95} transparent={!!ghost} opacity={ghost ? .5 : 1} side={THREE.DoubleSide} /></mesh>;
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    // dashed centre line (3 m dash, 4.5 m gap) like the built-in roads
+    let dash: THREE.BufferGeometry | null = null;
+    if (!ghost && w >= 5) {
+      const D: { x: number; z: number; tx: number; tz: number; s: number }[] = []; let acc = 0;
+      for (let i = 1; i < P.length; i++) { const a = P[i - 1]!, b = P[i]!, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.max(1, Math.ceil(L / 1.5)); for (let k = i === 1 ? 0 : 1; k <= n; k++) D.push({ x: a[0] + (b[0] - a[0]) * k / n, z: a[1] + (b[1] - a[1]) * k / n, tx: (b[0] - a[0]) / L, tz: (b[1] - a[1]) / L, s: acc + L * k / n }); acc += L; }
+      const dp: number[] = [], di: number[] = [], hw = .13, period = 7.5, len = 3;
+      for (let i = 1; i < D.length; i++) {
+        const p0 = D[i - 1]!, p1 = D[i]!, m = (p0.s + p1.s) / 2 + 2; if (m % period > len || p1.s < 2 || p1.s > acc - 2) continue;
+        const k = dp.length / 3;
+        for (const q of [p0, p1]) { const y = surfaceY(q.x, q.z) + .12; dp.push(q.x - q.tz * hw, y, q.z + q.tx * hw, q.x + q.tz * hw, y, q.z - q.tx * hw); }
+        di.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+      if (dp.length) { dash = new THREE.BufferGeometry(); dash.setAttribute("position", new THREE.Float32BufferAttribute(dp, 3)); dash.setIndex(di); dash.computeVertexNormals(); }
+    }
+    return { g, dash };
+  }, [pts, w, surfaceY, ghost]);
+  useEffect(() => () => { geos?.g.dispose(); geos?.dash?.dispose(); }, [geos]);
+  if (!geos) return null;
+  return <group>
+    <mesh geometry={geos.g} receiveShadow><meshStandardMaterial color={ghost ? "#fbbf24" : "#3a3d42"} roughness={.95} transparent={!!ghost} opacity={ghost ? .5 : 1} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} /></mesh>
+    {geos.dash && <mesh geometry={geos.dash}><meshStandardMaterial color="#f4f1e6" roughness={.9} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} /></mesh>}
+  </group>;
 }
 
 function Site({ d, y }: { d: any; y: number }) {
@@ -159,7 +180,7 @@ function PinHandles({ edit, cityId, surfaceY, onSave }: { edit: { id: string; ki
   const drag = useRef<number | null>(null);
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
   useEffect(() => { if (drag.current === null) setPts((edit.data.pts ?? []).map((p: number[]) => [p[0]!, p[1]!] as [number, number])); }, [edit]);
-  const save = (p: [number, number][]) => { if (onSave) { onSave(p); return; } void saveEdit(edit.kind, { ...edit.data, pts: p.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]) }, cityId, edit.id).catch((e: Error) => toast.error(e.message)); };
+  const save = (p: [number, number][]) => { if (onSave) { onSave(p); return; } if (edit.kind === "road" && cityId !== "michael_city") void hideUnder(edit.data.curve ? curvePts(p) : p, Number(edit.data.w) || 8).then(n => { if (n) toast.message(n + " old road piece(s) under it removed; reload to see"); }).catch(() => undefined); void saveEdit(edit.kind, { ...edit.data, pts: p.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]) }, cityId, edit.id).catch((e: Error) => toast.error(e.message)); };
   const ground = (ev: PointerEvent) => {
     const r = gl.domElement.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
@@ -167,8 +188,9 @@ function PinHandles({ edit, cityId, surfaceY, onSave }: { edit: { id: string; ki
   };
   const begin = (i: number) => {
     drag.current = i; orbitLock.on = true; plane.constant = -(surfaceY(live.current[i]![0], live.current[i]![1]) + .6);
-    const move = (ev: PointerEvent) => { const h = ground(ev); if (h && drag.current !== null) setPts(old => old.map((q, k) => k === drag.current ? [h.x, h.z] as [number, number] : q)); };
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); drag.current = null; window.setTimeout(() => { orbitLock.on = false; }, 50); save(live.current); };
+    let raf = 0, last: PointerEvent | null = null;
+    const move = (ev: PointerEvent) => { last = ev; if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const h = last && ground(last); if (h && drag.current !== null) setPts(old => old.map((q, k) => k === drag.current ? [h.x, h.z] as [number, number] : q)); }); };
+    const up = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; const h = last && ground(last); if (h && drag.current !== null) live.current = live.current.map((q, k) => k === drag.current ? [h.x, h.z] as [number, number] : q); } window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); drag.current = null; window.setTimeout(() => { orbitLock.on = false; }, 50); save(live.current); };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   };
   const addAt = (i: number) => { const a = live.current[i]!, b = live.current[i + 1]!; const n = [...live.current.slice(0, i + 1), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as [number, number], ...live.current.slice(i + 1)]; live.current = n; setPts(n); begin(i + 1); };
@@ -200,6 +222,11 @@ function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number
       void saveEdit("road", { ...ped.data, pts: insertPinAt(ped.data.pts, x, z).map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]) }, cityId, ped.id).catch((e: Error) => toast.error(e.message)); return;
     }
     let best: { d: number; run: () => void } | null = null;
+    for (const e of edState.edits) if (e.kind === "model") {
+      const en = pieceEnd({ ...e.data, piece: e.data.piece }); if (!en) continue;
+      const d = nearestOnLine([[Number(e.data.x), Number(e.data.z)], [en.x, en.z]], x, z).d - Math.max(3, 4 * (Number(e.data.sw) || 1));
+      if (!best || d < best.d) best = { d, run: () => { setPicked(null); setMcEdit(null); setSelPiece(e.id); toast.success("Piece selected: drag the blue dot to move it, the orange dot to turn it; it snaps to other pieces"); } };
+    }
     for (const e of edState.edits) if (e.kind === "road" && (e.data.pts?.length ?? 0) > 1) {
       const n = nearestOnLine(e.data.curve ? curvePts(e.data.pts) : e.data.pts, x, z), d = n.d - (Number(e.data.w) || 8) / 2;
       if (!best || d < best.d) best = { d, run: () => { setPicked(null); if (edState.pinEdit !== e.id) setPinEdit(e.id); toast.success("Road selected: drag its pins"); } };
@@ -225,4 +252,42 @@ function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number
 function McPins({ i, v, cityId, surfaceY }: { i: number; v: number; cityId: string; surfaceY: (x: number, z: number) => number }) {
   const edit = useMemo(() => ({ id: "mc" + i, kind: "road", data: { pts: michaelRoadPts(i) ?? [], w: MC_W(i), curve: false } }), [i, v]); // eslint-disable-line react-hooks/exhaustive-deps
   return <PinHandles key={"mc" + i} edit={edit} cityId={cityId} surfaceY={surfaceY} onSave={p => void setMcRoadPts(i, p).catch((e: Error) => toast.error(e.message))} />;
+}
+
+/** Handles on a selected kit piece: blue dot moves it (snapping to the end of a neighbouring piece), orange dot turns it. Saved when released. */
+function PieceHandles({ edit, cityId, surfaceY }: { edit: { id: string; kind: any; data: any }; cityId: string; surfaceY: (x: number, z: number) => number }) {
+  const { gl, camera, raycaster } = useThree();
+  const [st, setSt] = useState({ x: Number(edit.data.x), z: Number(edit.data.z), yaw: Number(edit.data.yaw) || 0 });
+  const live = useRef(st); live.current = st;
+  const busy = useRef(false);
+  useEffect(() => { if (!busy.current) setSt({ x: Number(edit.data.x), z: Number(edit.data.z), yaw: Number(edit.data.yaw) || 0 }); }, [edit]);
+  const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+  const ground = (ev: PointerEvent) => { const r = gl.domElement.getBoundingClientRect(); raycaster.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera); const v = new THREE.Vector3(); return raycaster.ray.intersectPlane(plane, v) ? v : null; };
+  const begin = (mode: "move" | "turn") => {
+    busy.current = true; orbitLock.on = true; plane.constant = -(surfaceY(live.current.x, live.current.z) + .8);
+    let raf = 0, last: PointerEvent | null = null;
+    const apply = () => {
+      const h = last && ground(last); if (!h) return;
+      if (mode === "move") { const sn = snapPiece(edit.id, { ...edit.data, x: h.x, z: h.z, yaw: live.current.yaw }, edState.edits); setSt(o => sn ? { x: sn.x, z: sn.z, yaw: sn.yaw } : { ...o, x: h.x, z: h.z }); }
+      else setSt(o => ({ ...o, yaw: Math.atan2(-(h.z - o.z), h.x - o.x) }));
+    };
+    const move = (ev: PointerEvent) => { last = ev; if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(); }); };
+    const up = () => {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; } apply();
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+      window.setTimeout(() => { orbitLock.on = false; busy.current = false; }, 50);
+      const v = live.current, d = { ...edit.data, x: +v.x.toFixed(2), z: +v.z.toFixed(2), yaw: +v.yaw.toFixed(4) };
+      void saveEdit("model", d, cityId, edit.id).catch((e: Error) => toast.error(e.message));
+      if (cityId !== "michael_city") { const en = pieceEnd(d); if (en) void hideUnder([[d.x, d.z], [en.x, en.z]], 6 * (Number(d.sw) || 1)).catch(() => undefined); }
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  const en = pieceEnd({ ...edit.data, x: st.x, z: st.z, yaw: st.yaw });
+  const y0 = surfaceY(st.x, st.z) + .8, fx = st.x + Math.cos(st.yaw) * 7, fz = st.z - Math.sin(st.yaw) * 7;
+  return <group>
+    <Line points={[new THREE.Vector3(st.x, y0, st.z), new THREE.Vector3(en ? en.x : fx, y0, en ? en.z : fz)]} color="#22d3ee" lineWidth={3} depthTest={false} renderOrder={998} />
+    <mesh position={[st.x, y0, st.z]} renderOrder={1000} onPointerDown={e => { e.stopPropagation(); begin("move"); }}><sphereGeometry args={[1.5, 14, 10]} /><meshBasicMaterial color="#22d3ee" depthTest={false} /></mesh>
+    <mesh position={[fx, y0, fz]} renderOrder={1000} onPointerDown={e => { e.stopPropagation(); begin("turn"); }}><sphereGeometry args={[1.2, 14, 10]} /><meshBasicMaterial color="#fb923c" depthTest={false} /></mesh>
+    {en && <mesh position={[en.x, y0, en.z]} renderOrder={1000}><sphereGeometry args={[.9, 12, 8]} /><meshBasicMaterial color="#f87171" depthTest={false} /></mesh>}
+  </group>;
 }
