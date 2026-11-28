@@ -895,7 +895,7 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
   const c=controlsRef.current,cam=camera as THREE.PerspectiveCamera,r=st.current;
   if(mode==="ground"){
    if(c)c.enabled=false;
-   const car=playerPos.inCar,z=camOrbit.zoom*camPref.dist;let back=(car?8.2:3.3)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:1.95)*z+Math.sin(camOrbit.pitch)*(car?7:3.6)*z;const lookH=car?1.1:1.62;
+   const car=playerPos.inCar,z=camOrbit.zoom*(car?camPref.dist:Math.max(1,camPref.dist));let back=(car?7.4:2.9)*z*Math.cos(camOrbit.pitch*.6),h=(car?3:1.5)*z+Math.sin(camOrbit.pitch)*(car?7:3.2)*z;const lookH=car?1.1:1.5;   // GTA-style: close over-the-shoulder, level horizon, character about 60% of the screen height
    const eagle=!car&&playerPos.boost.fly&&playerPos.eagle>0;if(eagle){/* free look: drag up/down tilts between top-down and horizon, drag sideways spins, pinch/wheel zooms */const el=Math.max(.08,Math.min(1.45,1.0-camOrbit.pitch*1.25)),dist=playerPos.eagle*1.1*camOrbit.zoom;h=dist*Math.sin(el);back=dist*Math.cos(el);}
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
    const fp=camPref.first&&!car&&!eagle;playerPos.fp=fp;
@@ -905,14 +905,15 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
     if(!camOrbit.dragging&&Math.abs(moveInput.fwd)>.1)camOrbit.yaw*=Math.exp(-1.8*dt);}
    // on foot the camera stays where you put it (drag to look around), so the stick never fights the camera
    const ay=r.yaw+camOrbit.yaw;playerPos.camYaw=ay;
-   const y=playerPos.y??0;let tx=playerPos.x-Math.sin(ay)*back,tz=playerPos.z-Math.cos(ay)*back,hh=h;
+   const y=playerPos.y??0;const sh=car?0:.62*Math.min(1.4,z);   // shoulder offset: character sits a little right of centre
+   let tx=playerPos.x-Math.sin(ay)*back+Math.cos(ay)*sh,tz=playerPos.z-Math.cos(ay)*back-Math.sin(ay)*sh,hh=h;
    // never let walls or buildings sit between the camera and the character: pull the camera in
    if(!car&&!eagle&&playerPos.stand){let tt=1;while(tt>.28&&!playerPos.stand(playerPos.x+(tx-playerPos.x)*tt,playerPos.z+(tz-playerPos.z)*tt,.2))tt-=.08;if(tt<1){tx=playerPos.x+(tx-playerPos.x)*tt;tz=playerPos.z+(tz-playerPos.z)*tt;hh=h+(1-tt)*2.2;}}
    const k=r.prev!=="ground"?1:1-Math.exp(-14*dt);
    camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+hh-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
    const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
-   if(eagle)camera.lookAt(playerPos.x,y+1,playerPos.z);else camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6);
-   const fov=car?62:58;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
+   if(eagle)camera.lookAt(playerPos.x,y+1,playerPos.z);else camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6+Math.cos(ay)*sh,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6-Math.sin(ay)*sh);
+   const fov=car?60:52;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
    if(c)c.target.set(playerPos.x,0,playerPos.z);
   }else{
    if(r.prev==="ground"){

@@ -1,6 +1,6 @@
 import { cityOfLocation } from "@/lib/city";
 import { VenueServices } from "@/components/game/VenueServices";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode, type PointerEvent as RPointerEvent } from "react";
@@ -102,7 +102,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv"|"walk"|"car">("danfo");
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
-  const [lite]=useState(()=>isLiteGraphics());
+  const [lite,setLite]=useState(()=>isLiteGraphics());
   // Ground view = third-person behind the character (default); sky view = the old top-down map camera.
   const [viewMode,setViewMode]=useState<"ground"|"sky">("ground");
   const [driving,setDriving]=useState(false);
@@ -331,6 +331,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"landscape-game-shell fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
+      {!lite&&<FpsGuard onSlow={()=>{setLite(true);try{const m=JSON.parse(window.localStorage.getItem("phoneSettings")||"{}").graphics;if(!m||m==="auto")window.localStorage.setItem("graphicsQuality","lite");}catch{/* ignore */}}}/>}
       <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"oasis"));setNav(String(location.name),q[0],q[1],String(location.city_id??"oasis"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
@@ -471,3 +472,15 @@ export function WorldMap(props:WorldMapProps){
 }
 
 export type { Location };
+
+/** Watches the real frame rate. After a warm-up, if the game averages under ~48 fps for a few seconds it drops to Lite graphics (no shadows, 1x pixel ratio, fewer cars/people) so it stays smooth. */
+function FpsGuard({onSlow}:{onSlow:()=>void}){
+ const st=useRef({t:0,n:0,bad:0,warm:0,fired:false});
+ useFrame((_,dt)=>{
+  const s=st.current;if(s.fired||dt>.5)return;                    // ignore long stalls (tab switch / loading)
+  s.warm+=dt;if(s.warm<8)return;
+  s.t+=dt;s.n++;
+  if(s.t>=2){const fps=s.n/s.t;s.t=0;s.n=0;s.bad=fps<48?s.bad+1:Math.max(0,s.bad-1);if(s.bad>=3){s.fired=true;onSlow();}}
+ });
+ return null;
+}

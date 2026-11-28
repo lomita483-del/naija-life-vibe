@@ -266,7 +266,7 @@ export const LANDMARKS:Landmark[]=[
  // standalone compounds, each facing the nearest road with its gate on the pavement side
  ...([
   ["campus","campus","Oasis University",-51,-63,26,-34,-47],
-  ["park","park","Oasis Central Park",90,-65,18,103,-56],
+  ["park","park","Oasis Central Park",90,-65,12,100,-58],
   ["hospital","hospital","Oasis General Hospital",117,-20,16,123,-7],
   ["police","police","Oasis Police Station",151,18,15,139,12],
   ["club","club","The Clubhouse",3,-71,12,-8,-69],

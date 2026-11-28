@@ -5,7 +5,7 @@
   "description": "A persistent Nigerian city-life simulation. Sign in, shape your character and explore Oasis City.",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#080a08",
   "theme_color": "#080a08",
