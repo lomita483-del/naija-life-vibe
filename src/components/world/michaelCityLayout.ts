@@ -66,7 +66,7 @@ const MC_SLOTS: Record<string, McSlot> = {
   // Michael City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 54, cz: -136, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
   // Hospital: moved off the roundabout onto the squared-off block on the old stadium lawn (north-east); its old parcel (22) now gets ordinary city buildings
-  "michael-hospital": { parcel: -1, cx: 150, cz: -170, w: 46, d: 58, side: "S" },
+  "michael-hospital": { parcel: -1, cx: 150, cz: -172.5, w: 44, d: 54, side: "S" },
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
@@ -190,20 +190,32 @@ const HH_ROADS: McRoad[] = ([
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
 /* 37, 41, 49, 53: the small north-south street at x~66 that cut the lawn the new Stadium stands on; 16: the inner access loop of the old stadium site. */
 const OLD_REMOVED = new Set([16, 37, 41, 49, 53, 101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
+/** Hospital lawn loop: x 110..190, z -212..-133, corners rounded with radius SQ_R. */
+const SQ_X0 = 110, SQ_X1 = 190, SQ_Z0 = -212, SQ_Z1 = -133, SQ_R = 16;
+function sqArc(vx: number, vz: number, sx: number, sz: number) {
+  // points on the rounded corner from t=a (end of the horizontal edge, t=0) to t=b (end of the vertical edge, t=1)
+  return (a: number, b: number): [number, number][] => {
+    const n = Math.max(1, Math.round(Math.abs(b - a) * 10)), out: [number, number][] = [];
+    for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n, th = (1 - t) * Math.PI / 2; out.push([vx + sx * SQ_R - sx * SQ_R * Math.cos(th), vz + sz * SQ_R - sz * SQ_R * Math.sin(th)]); }
+    return out;
+  };
+}
+const SQ_ARC = { nw: sqArc(SQ_X0, SQ_Z0, 1, 1), ne: sqArc(SQ_X1, SQ_Z0, -1, 1), se: sqArc(SQ_X1, SQ_Z1, -1, -1), sw: sqArc(SQ_X0, SQ_Z1, 1, -1) };
 const OLD_REWIRED: Record<number, Partial<McRoad>> = {
-  // North-east lawn loop (hospital site): the old curving loop squared off. Corners 10 (110,-207), 15 (190,-207), 40 (190,-133), 34 (110,-133).
-  11: { a: 10, b: 12, pts: [[110, -207], [150, -207]] },
-  14: { a: 12, b: 15, pts: [[150, -207], [190, -207]] },
-  17: { a: 19, b: 15, pts: [[190, -176], [190, -207]] },
-  27: { a: 19, b: 28, pts: [[190, -176], [190, -166]] },
-  38: { a: 38, b: 28, pts: [[190, -158], [190, -166]] },
-  40: { a: 40, b: 38, pts: [[190, -133], [190, -158]] },
-  43: { a: 34, b: 40, pts: [[110, -133], [190, -133]] },
-  18: { a: 10, b: 20, pts: [[110, -207], [110, -170]] },
-  33: { a: 20, b: 34, pts: [[110, -170], [110, -133]] },
+  // North-east lawn loop (hospital site): the old curving loop squared off with rounded corners (radius SQ_R). Corner junctions sit at the middle of each rounded corner.
+  11: { a: 10, b: 12, pts: [...SQ_ARC.nw(.5, 0), [150, SQ_Z0]] },
+  14: { a: 12, b: 15, pts: [[150, SQ_Z0], ...SQ_ARC.ne(0, .5)] },
+  17: { a: 19, b: 15, pts: [[SQ_X1, -176], ...SQ_ARC.ne(1, .5)] },
+  27: { a: 19, b: 28, pts: [[SQ_X1, -176], [SQ_X1, -166]] },
+  38: { a: 38, b: 28, pts: [[SQ_X1, -158], [SQ_X1, -166]] },
+  40: { a: 40, b: 38, pts: [...SQ_ARC.se(.5, 1), [SQ_X1, -158]] },
+  43: { a: 34, b: 40, pts: [...SQ_ARC.sw(.5, 0), ...SQ_ARC.se(0, .5)] },
+  18: { a: 10, b: 20, pts: [...SQ_ARC.nw(.5, 1), [SQ_X0, -170]] },
+  33: { a: 20, b: 34, pts: [[SQ_X0, -170], ...SQ_ARC.sw(1, .5)] },
 };
 /** Junctions of that loop moved onto the square (roads ending on them follow). */
-const SQ_MOVES: [number, [number, number]][] = [[12, [150, -207]], [15, [190, -207]], [19, [190, -176]], [28, [190, -166]], [38, [190, -158]], [40, [190, -133]], [34, [110, -133]], [20, [110, -170]]];
+const SQ_MOVES: [number, [number, number]][] = [[12, [150, SQ_Z0]], [15, SQ_ARC.ne(.5, .5)[0]!], [19, [SQ_X1, -176]], [28, [SQ_X1, -166]], [38, [SQ_X1, -158]], [40, SQ_ARC.se(.5, .5)[0]!], [34, SQ_ARC.sw(.5, .5)[0]!], [10, SQ_ARC.nw(.5, .5)[0]!], [20, [SQ_X0, -170]]];
+const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", "mc-road-43", "mc-road-18", "mc-road-33"]);
 /** Roundabout ring: junction nodes sit on the ring ellipse, and every ring piece is the same width. */
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
 const RB_ROADS = new Set([84, 85, 86, 94, 99, 100, 102, 105, 111, 112, 115, 116]);   // indices in the list before retiring
@@ -242,7 +254,7 @@ export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS, 
   if (sb && near1(pts[pts.length - 1]!, RB_OLD.get(r.b)!)) pts[pts.length - 1] = sb;
   r = { ...r, pts };
   if (RB_ROADS.has(i)) r = { ...r, kind: "arterial", w: 9 };
-  return [{ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }];
+  return [{ ...r, pts: SQ_IDS.has(r.id) ? r.pts : ringArc(r.pts) ?? smoothPts(r.pts) }];
 });
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
