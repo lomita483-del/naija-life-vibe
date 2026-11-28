@@ -3,6 +3,7 @@ import { CityEditorLayer } from "@/components/world/CityEditorLayer";
 import { myAvatarUrl, npcAvatarUrl } from "@/lib/characters";
 import { Html, OrbitControls, Line } from "@react-three/drei";
 import { useNav, fmtDist } from "@/lib/nav";
+import { shotReq } from "@/lib/shot";
 import { applyWeather, weatherAt, type Weather } from "@/lib/weather";
 import { RainFx, StormFlash } from "@/components/world/WeatherFx";
 import { VIL_BRIDGE } from "@/components/world/village";
@@ -894,7 +895,7 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
   const c=controlsRef.current,cam=camera as THREE.PerspectiveCamera,r=st.current;
   if(mode==="ground"){
    if(c)c.enabled=false;
-   const car=playerPos.inCar,z=camOrbit.zoom*camPref.dist;let back=(car?8.2:4.1)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:2.2)*z+Math.sin(camOrbit.pitch)*(car?7:4.2)*z;const lookH=car?1.1:1.55;
+   const car=playerPos.inCar,z=camOrbit.zoom*camPref.dist;let back=(car?8.2:3.3)*z*Math.cos(camOrbit.pitch*.6),h=(car?3.5:1.95)*z+Math.sin(camOrbit.pitch)*(car?7:3.6)*z;const lookH=car?1.1:1.62;
    const eagle=!car&&playerPos.boost.fly&&playerPos.eagle>0;if(eagle){/* free look: drag up/down tilts between top-down and horizon, drag sideways spins, pinch/wheel zooms */const el=Math.max(.08,Math.min(1.45,1.0-camOrbit.pitch*1.25)),dist=playerPos.eagle*1.1*camOrbit.zoom;h=dist*Math.sin(el);back=dist*Math.cos(el);}
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
    const fp=camPref.first&&!car&&!eagle;playerPos.fp=fp;
@@ -925,6 +926,15 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
    last.current={x:playerPos.x,z:playerPos.z};
   }
   r.prev=mode;
+ });
+ return null;
+}
+/** Photo camera: renders one frame when the HUD button asks and saves it as a PNG. */
+function ShotTaker(){
+ const{gl,scene,camera}=useThree();
+ useFrame(()=>{
+  if(!shotReq.on)return;shotReq.on=false;
+  try{gl.render(scene,camera);gl.domElement.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="city-"+new Date().toISOString().replace(/[:.]/g,"-")+".png";a.click();window.setTimeout(()=>URL.revokeObjectURL(a.href),4000);},"image/png");}catch{/* photo is optional */}
  });
  return null;
 }
@@ -1008,7 +1018,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
-  <NavLayer cityId={cityId}/>
+  <NavLayer cityId={cityId}/><ShotTaker/>
   {nearby.filter(p=>p.user_id!==(player as any).user_id&&p.user_id!==player.id&&(p as any).id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
    const hasWorld=Number.isFinite(Number(p.world_x))&&Number.isFinite(Number(p.world_z));

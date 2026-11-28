@@ -431,7 +431,7 @@ function NavHud(){
   const nav=useNav();
   useEffect(()=>{const t=window.setInterval(tickNav,500);return()=>window.clearInterval(t);},[]);
   if(!nav)return null;
-  return <div className="pointer-events-auto absolute z-40 flex items-center gap-2 rounded-xl border border-amber-300/60 bg-[#10141a]/88 px-2.5 py-1.5 text-white shadow-xl backdrop-blur" style={{right:"calc(.75rem)",top:"calc(.45rem + 156px + .4rem + env(safe-area-inset-top))",maxWidth:240}}>
+  return <div className="pointer-events-auto absolute z-40 flex items-center gap-2 rounded-xl border border-amber-300/60 bg-[#10141a]/88 px-2.5 py-1.5 text-white shadow-xl backdrop-blur" style={{right:"calc(.75rem)",top:"calc(.45rem + 156px + .75rem + env(safe-area-inset-top))",maxWidth:240}}>
     <svg width="18" height="18" viewBox="0 0 38 38" className="shrink-0"><path d="M19 2 L36 19 L19 36 L2 19 Z" fill="#ffd21f" stroke="#1b1500" strokeWidth="2"/></svg>
     <div className="min-w-0 leading-tight"><div className="truncate text-[10px] font-bold text-amber-200">{nav.name}</div><div className="text-sm font-black tabular-nums">{fmtDist(nav.dist)} <span className="text-[10px] font-semibold text-white/60">left</span></div></div>
     <button type="button" aria-label="Stop navigation" onClick={clearNav} className="ml-1 grid h-6 w-6 place-items-center rounded-full bg-white/15 text-xs font-black">✕</button>

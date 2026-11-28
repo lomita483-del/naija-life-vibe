@@ -17,6 +17,7 @@ import { WorldMap } from "@/components/WorldMap";
 import { locationPoint } from "@/components/WorldMap3DScene";
 import { Bar, Action, ding } from "@/components/game/GamePrimitives";
 import { AnimWheel } from "@/components/game/AnimWheel";
+import { VitalsBar, CameraButtons, InfoStrip } from "@/components/game/CityHud";
 import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
 import { KnockNotifier } from "@/components/game/KnockNotifier";
@@ -259,7 +260,8 @@ function Game(){
 
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>
-  {!homeSceneOpen&&!panelOpen&&<ViewToggle/>}
+  {!homeSceneOpen&&!panelOpen&&<ViewKey/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<><VitalsBar health={Number(state?.health??player.health??100)} energy={Number(state?.energy??player.energy??100)}/><CameraButtons/><InfoStrip id={String(player.id).replace(/\D/g,"").slice(0,5)||String(player.id).slice(0,5)} city={cityOfLocation(locations.find(l=>String(l.id)===String(player.location_id)))==="michael_city"?"Michael City RP":"Oasis City"} clock={gameClock} {...(Number(state?.energy??100)<20?{warning:"Low energy"}:Number(state?.hunger??100)<20?{warning:"Hungry"}:{})}/></>}
   <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
   {!mapOpen&&!homeSceneOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
@@ -293,9 +295,9 @@ function Game(){
 }
 
 /** Quick switch between third-person and first-person camera (also in Phone → Settings → Camera). */
-function ViewToggle(){
+function ViewKey(){
  const[first,setFirst]=useState(()=>{try{return loadSettings().view==="first";}catch{return false;}});
  useEffect(()=>{const f=()=>{try{setFirst(loadSettings().view==="first");}catch{/* ignore */}};window.addEventListener("phone-settings-changed",f);return()=>window.removeEventListener("phone-settings-changed",f);},[]);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;if(e.key.toLowerCase()!=="v"||e.ctrlKey||e.metaKey||e.altKey||t?.closest("input,textarea,select,[contenteditable]"))return;try{const n={...loadSettings(),view:loadSettings().view==="first"?"third" as const:"first" as const};saveSettings(n);setFirst(n.view==="first");}catch{/* ignore */}};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[]);
- return <button onClick={()=>{const n={...loadSettings(),view:first?"third" as const:"first" as const};saveSettings(n);setFirst(!first);}} title="Switch camera (also press V)" className="fixed right-3 top-[184px] z-[90] rounded-full border border-white/25 bg-black/70 px-2.5 py-1 text-[10px] font-black text-white shadow-lg backdrop-blur hover:bg-black/85">{first?"👤 Third person":"👁 First person"}</button>;
+ void first;return null;
 }
