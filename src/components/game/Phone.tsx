@@ -16,6 +16,7 @@ import { GovernmentApp, PoliticsApp, SocialApp, BetsApp } from "@/components/gam
 import { rp } from "@/lib/civic";
 import { AdminWallet } from "@/components/game/AdminWallet";
 import { MobileBank } from "@/components/game/MobileBank";
+import { setNav } from "@/lib/nav";
 import { fetchMarks, markSpot, teleportTo, useGameAdmin, type MapMark } from "@/lib/adminTools";
 import { playerPos } from "@/components/world/playerPos";
 import type { Location } from "@/lib/game";
@@ -73,7 +74,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const isAdm=useGameAdmin();
   const [isOfficial,setIsOfficial]=useState(false);
   useEffect(()=>{let live=true;void rp<any>("gov_overview").then(g=>{if(live)setIsOfficial(((g?.my_offices??[]) as string[]).length>0);}).catch(()=>{});return()=>{live=false;};},[]);
-  const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}};
+  const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"oasis"));setNav(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}};
   const[locked,setLocked]=useState(true);
   const[app,setApp]=useState<AppId|null>(null);
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);

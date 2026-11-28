@@ -4,6 +4,7 @@ import { Bus, CarFront, MapPin, Navigation, Search, X } from "lucide-react";
 import type { Location } from "@/lib/game";
 import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
 import { playerPos } from "@/components/world/playerPos";
+import { getNav } from "@/lib/nav";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, VILLAGE_LANDMARKS, michaelWorldPoint, michaelTerrain } from "@/components/world/michaelCityLayout";
 import { islandHeight } from "@/components/world/islands";
@@ -119,6 +120,12 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
     const id=String(l.id),sel=id===selectedId,cur=id===currentId;
     g.fillStyle=sel?"#e2574c":cur?"#2b7de9":"#1d3935";g.strokeStyle="#fff";g.lineWidth=2*dpr;
     g.beginPath();g.arc(X(p[0]),Z(p[1]),(sel?6.5:4)*dpr,0,7);g.fill();g.stroke();
+  }
+  const nv=getNav();
+  if(nv&&(nv.city===cityId||(cityId!=="michael_city"&&nv.city!=="michael_city"))&&nv.route.length>1){
+    for(const pass of [0,1]){g.strokeStyle=pass===0?"rgba(40,30,0,.85)":"#ffd21f";g.lineWidth=(pass===0?5.2:3.2)*dpr;g.beginPath();nv.route.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();}
+    const dx=X(nv.x),dz=Z(nv.z),r=8*dpr;
+    g.fillStyle="#ffd21f";g.strokeStyle="#1b1500";g.lineWidth=2*dpr;g.beginPath();g.moveTo(dx,dz-r);g.lineTo(dx+r,dz);g.lineTo(dx,dz+r);g.lineTo(dx-r,dz);g.closePath();g.fill();g.stroke();
   }
   g.restore();
   if(showPlayer){

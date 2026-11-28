@@ -16,7 +16,13 @@ export type LiveIdentity = {
   gender?: string; skin_tone?: string; hair_style?: string; hair_color?: string; shirt_color?: string; outfit_style?: string;
   health: number; energy: number;
 };
-export type LivePose = { x: number; z: number; yaw: number; sp: number; drv: boolean; vm: string; an: string };
+export type LivePose = { x: number; z: number; yaw: number; sp: number; drv: boolean; vm: string; an: string; rd?: string };
+/** Ride sharing: a driver invites a player on foot; the player accepts and sits in the car until they get out. */
+export type RideMsg = { type: "invite" | "accept" | "decline" | "leave"; from: string; to: string; name?: string };
+const rideSubs = new Set<(m: RideMsg) => void>();
+let rideSend: ((m: RideMsg) => void) | null = null;
+export function sendRide(m: RideMsg) { rideSend?.(m); }
+export function onRide(fn: (m: RideMsg) => void) { rideSubs.add(fn); return () => { rideSubs.delete(fn); }; }
 type Sample = LivePose & { at: number };
 type Peer = { ident: LiveIdentity; samples: Sample[] };
 
@@ -25,7 +31,7 @@ const peers = new Map<string, Peer>();
 /** Latest interpolated state of every remote player, by user id. Read every frame by the 3D scene. */
 export function sampleRemote(id: string, fallback?: { x: number; z: number; yaw: number }): (LivePose & { live: boolean }) | null {
   const p = peers.get(id), now = performance.now() - DELAY_MS;
-  if (!p || !p.samples.length) return fallback ? { x: fallback.x, z: fallback.z, yaw: fallback.yaw, sp: 0, drv: false, vm: "", an: "", live: false } : null;
+  if (!p || !p.samples.length) return fallback ? { x: fallback.x, z: fallback.z, yaw: fallback.yaw, sp: 0, drv: false, vm: "", an: "", rd: "", live: false } : null;
   const s = p.samples;
   let a = s[0]!, b = s[s.length - 1]!;
   if (now >= b.at) { // newer than every sample: extrapolate a little along the last velocity, never for long
@@ -38,7 +44,7 @@ export function sampleRemote(id: string, fallback?: { x: number; z: number; yaw:
   if (a === b) return { ...a, live: true };
   const k = (now - a.at) / Math.max(1, b.at - a.at);
   let dy = ((b.yaw - a.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: a.yaw + dy * k, sp: a.sp + (b.sp - a.sp) * k, drv: b.drv, vm: b.vm, an: b.an, live: true };
+  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: a.yaw + dy * k, sp: a.sp + (b.sp - a.sp) * k, drv: b.drv, vm: b.vm, an: b.an, rd: b.rd ?? "", live: true };
 }
 
 export type LiveSelf = { id: string; identity: () => LiveIdentity; pose: () => LivePose };
@@ -69,9 +75,12 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
     const id = String(payload?.id ?? ""); if (!id || id === self.id) return;
     const peer = peers.get(id); if (!peer) return;                  // identity arrives through presence first
     const at = performance.now(), s = peer.samples;
-    s.push({ x: +payload.x, z: +payload.z, yaw: +payload.yaw || 0, sp: +payload.sp || 0, drv: !!payload.drv, vm: String(payload.vm ?? ""), an: String(payload.an ?? ""), at });
+    s.push({ x: +payload.x, z: +payload.z, yaw: +payload.yaw || 0, sp: +payload.sp || 0, drv: !!payload.drv, vm: String(payload.vm ?? ""), an: String(payload.an ?? ""), rd: String(payload.rd ?? ""), at });
     while (s.length > 8) s.shift();
   });
+
+  channel.on("broadcast", { event: "ride" }, ({ payload }: { payload: any }) => { if (payload && String(payload.to) === self.id) rideSubs.forEach(f => f(payload as RideMsg)); });
+  rideSend = m => { void channel.send({ type: "broadcast", event: "ride", payload: m }); };
 
   const track = async (force = false) => {
     if (!alive || !joined) return;
@@ -92,10 +101,10 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
     const moving = key !== lastPose;
     if (moving ? now - lastSent < SEND_MOVING_MS - 10 : now - lastSent < SEND_IDLE_MS) return;
     lastPose = key; lastSent = now;
-    void channel.send({ type: "broadcast", event: "pos", payload: { id: self.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3), sp: +p.sp.toFixed(2), drv: p.drv, vm: p.vm, an: p.an } });
+    void channel.send({ type: "broadcast", event: "pos", payload: { id: self.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3), sp: +p.sp.toFixed(2), drv: p.drv, vm: p.vm, an: p.an, rd: p.rd ?? "" } });
   }, 60);
   // drop peers that stopped sending (closed the app without leaving cleanly)
   const sweep = window.setInterval(() => { const now = performance.now(); let changed = false; peers.forEach((p, id) => { const last = p.samples[p.samples.length - 1]; if (last && now - last.at > STALE_MS && !(channel.presenceState() as any)[id]) { peers.delete(id); changed = true; } }); if (changed) pushRoster(); }, 4000);
 
-  return () => { alive = false; window.clearInterval(timer); window.clearInterval(sweep); window.clearInterval(clockTimer); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
+  return () => { rideSend = null; alive = false; window.clearInterval(timer); window.clearInterval(sweep); window.clearInterval(clockTimer); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
 }

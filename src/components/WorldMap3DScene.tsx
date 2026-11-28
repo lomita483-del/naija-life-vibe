@@ -1,7 +1,8 @@
 import { cityOfLocation } from "@/lib/city";
 import { CityEditorLayer } from "@/components/world/CityEditorLayer";
 import { myAvatarUrl, npcAvatarUrl } from "@/lib/characters";
-import { Html, OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls, Line } from "@react-three/drei";
+import { useNav, fmtDist } from "@/lib/nav";
 import { applyWeather, weatherAt, type Weather } from "@/lib/weather";
 import { RainFx, StormFlash } from "@/components/world/WeatherFx";
 import { VIL_BRIDGE } from "@/components/world/village";
@@ -783,6 +784,19 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    return;
   }
   planRef.current=null;c.visible=false;
+  // riding in another player's car: sit beside the driver and follow the car until you get out (or the driver leaves it)
+  if(playerPos.rideWith){
+   const s=sampleRemote(playerPos.rideWith);
+   if(!s||!s.drv){playerPos.rideWith=null;}
+   else{
+    const sx=s.x+Math.cos(s.yaw)*.55,sz=s.z-Math.sin(s.yaw)*.55;
+    me.x=sx;me.z=sz;me.yaw=s.yaw;me.v=0;
+    p.visible=true;oc.visible=false;pc.visible=false;p.position.set(sx,(cityId==="michael_city"?michaelSurfaceY(sx,sz):PAVE)-.18,sz);p.rotation.y=s.yaw;speedRef.current=0;
+    if(walking)setWalking(false);
+    playerPos.x=sx;playerPos.z=sz;playerPos.yaw=s.yaw;playerPos.y=0;playerPos.inCar=false;lastIdle.current=[sx,sz];
+    return;
+   }
+  }
   // get in / out of your own car
   if(driving!==prevDriving.current){
    if(driving){me.v=0;const pk=parked.current;if(pk&&Math.hypot(pk.x-me.x,pk.z-me.z)<80){me.x=pk.x;me.z=pk.z;me.y=pk.y;me.yaw=pk.yaw;}parked.current=null;}
@@ -914,6 +928,30 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
  });
  return null;
 }
+/** The marked place: a yellow route line on the road, a light beam and a diamond with the distance left (like a GPS waypoint). */
+function NavLayer({cityId}:{cityId:string}){
+ const nav=useNav();
+ const gy=(x:number,z:number)=>cityId==="michael_city"?michaelSurfaceY(x,z):PAVE;
+ const pts=useMemo(()=>{
+  if(!nav||nav.route.length<2)return null;
+  const out:THREE.Vector3[]=[];let prev:[number,number]|null=null;
+  for(const q of nav.route){if(prev&&Math.hypot(q[0]-prev[0],q[1]-prev[1])<2)continue;out.push(new THREE.Vector3(q[0],gy(q[0],q[1])+.45,q[1]));prev=q;}
+  return out.length>1?out:null;
+ },[nav?.route,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+ if(!nav)return null;
+ const y=gy(nav.x,nav.z);
+ return <group>
+  {pts&&<Line points={pts} color="#ffd21f" lineWidth={5} transparent opacity={.92} depthWrite={false} renderOrder={20}/>}
+  <mesh position={[nav.x,y+22,nav.z]}><cylinderGeometry args={[.5,.5,44,8,1,true]}/><meshBasicMaterial color="#ffd21f" transparent opacity={.28} depthWrite={false} side={THREE.DoubleSide}/></mesh>
+  <Html position={[nav.x,y+4.5,nav.z]} center zIndexRange={[20,0]} style={{pointerEvents:"none"}}>
+   <div style={{display:"flex",flexDirection:"column",alignItems:"center",filter:"drop-shadow(0 1px 3px rgba(0,0,0,.8))"}}>
+    <svg width="38" height="38" viewBox="0 0 38 38"><path d="M19 2 L36 19 L19 36 L2 19 Z" fill="#ffd21f" stroke="#1b1500" strokeWidth="2"/><circle cx="19" cy="19" r="5" fill="#1b1500"/></svg>
+    <b style={{font:"800 13px system-ui,sans-serif",color:"#fff",textShadow:"0 0 4px #000,0 0 2px #000",letterSpacing:".02em"}}>{fmtDist(nav.dist)}</b>
+    <span style={{font:"700 10px system-ui,sans-serif",color:"#ffe98a",textShadow:"0 0 3px #000",maxWidth:140,textAlign:"center",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{nav.name}</span>
+   </div>
+  </Html>
+ </group>;
+}
 function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void;cityId?:string}){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0),last=useRef<[number,number]|null>(null);
  const[walking,setWalking]=useState(false),[drv,setDrv]=useState(false),[emote,setEmote]=useState("");
@@ -927,7 +965,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
   if(!last.current){g.position.x=s.x;g.position.z=s.z;}
   else{g.position.x=THREE.MathUtils.damp(g.position.x,s.x,16,dt);g.position.z=THREE.MathUtils.damp(g.position.z,s.z,16,dt);}
   last.current=[s.x,s.z];
-  g.position.y=cityId==="michael_city"?michaelSurfaceY(g.position.x,g.position.z):PAVE;
+  g.position.y=(cityId==="michael_city"?michaelSurfaceY(g.position.x,g.position.z):PAVE)-(s.rd?.18:0);
   const dx=g.position.x-px,dz=g.position.z-pz,v=Math.hypot(dx,dz)/Math.max(dt,.001);
   speedRef.current=Math.max(v,s.sp);
   const delta=((s.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=delta*(1-Math.exp(-12*dt));
@@ -970,6 +1008,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>
   <CameraRig mode={viewMode} controlsRef={controlsRef}/>
+  <NavLayer cityId={cityId}/>
   {nearby.filter(p=>p.user_id!==(player as any).user_id&&p.user_id!==player.id&&(p as any).id!==player.id).map((p,i)=>{
    const[x,z]=start,angle=i*2.399,radius=1.3+Math.floor(i/8)*.8;
    const hasWorld=Number.isFinite(Number(p.world_x))&&Number.isFinite(Number(p.world_z));

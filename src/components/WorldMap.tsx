@@ -21,7 +21,8 @@ import { MiniMap } from "@/components/MiniMap";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { nearestDoor } from "@/components/world/worldData";
 import { publishHere, placeLabel } from "@/lib/herePlace";
-import { joinLiveWorld, type LiveSelf, type LiveIdentity } from "@/lib/liveWorld";
+import { joinLiveWorld, sampleRemote, sendRide, onRide, type LiveSelf, type LiveIdentity } from "@/lib/liveWorld";
+import { setNav, clearNav, tickNav, useNav, fmtDist } from "@/lib/nav";
 import { getEmote } from "@/lib/emote";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
@@ -136,7 +137,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     const self:LiveSelf={
       id:String(player.id),
       identity:()=>{const q=selfRef.current.player;return{user_id:String(q.id),location_id:String(q.location_id??""),username:q.username,display_name:q.display_name,avatar:q.avatar,gender:q.gender,skin_tone:q.skin_tone,hair_style:q.hair_style,hair_color:q.hair_color,shirt_color:q.shirt_color,outfit_style:q.outfit_style,health:Math.round(Number(q.health??100)),energy:Math.round(Number(q.energy??100))} as LiveIdentity;},
-      pose:()=>({x:playerPos.x,z:playerPos.z,yaw:playerPos.yaw,sp:Number((playerPos as any).speed??0),drv:Boolean(playerPos.inCar),vm:String((playerPos as any).vehicleModel??""),an:String(getEmote()??selfRef.current.anim??"")}),
+      pose:()=>({x:playerPos.x,z:playerPos.z,yaw:playerPos.yaw,sp:Number((playerPos as any).speed??0),drv:Boolean(playerPos.inCar),vm:String((playerPos as any).vehicleModel??""),an:String(getEmote()??selfRef.current.anim??""),rd:playerPos.rideWith??""}),
     };
     return joinLiveWorld(cityId,self,roster=>setNearby(roster.map(r=>({...r,balance:0,housing_tier:0,title:null,style_rating:0,phone_model:"",vehicle_item_id:null,net_worth:0,online:true} as unknown as NearbyPlayer))));
   },[player.id,cityId]);
@@ -330,7 +331,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"landscape-game-shell fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
-      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"oasis"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
+      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"oasis"));setNav(String(location.name),q[0],q[1],String(location.city_id??"oasis"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
@@ -381,8 +382,10 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       {mode==="ground"?<Eye size={17}/>:<Footprints size={17}/>}
     </button>}
 
+    {!immersive && <NavHud/>}
+    {!immersive && mode==="ground" && <RidePanel me={String(player.id)} name={String((player as any).display_name||player.username||"A player")} driving={driving} nearby={nearby}/>}
     {!immersive && <MiniMap {...(embedded===undefined?{}:{embedded})} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode==="walk"||rideMode==="car"?"uber":rideMode} onRideMode={setRideMode}
-      onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
+      onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);try{setNav(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
 
     {!immersive && mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
       return <button type="button" onClick={()=>{if(isEnterableLocation(l))void enterHere(l);else setSelected(l);}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
@@ -420,6 +423,44 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {inviteOpen&&interiorOpen&&createPortal(<div className="fixed right-3 top-32 z-[210] flex w-60 gap-2 rounded-2xl bg-black/85 p-2"><input value={inviteName} onChange={e=>setInviteName(e.target.value)} placeholder="@username" className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-2 text-xs text-white outline-none"/><button type="button" onClick={()=>{const m=/^unit-(.+)-(\d)$/.exec(String((interiorLocation as any).slug));if(!m)return;void unitInvite(m[1]!,Number(m[2]),inviteName.trim()).then(r=>{toast.success(r.message);setInviteName("");setInviteOpen(false);}).catch(e=>toast.error((e as Error).message));}} className="rounded-lg bg-amber-300 px-3 text-xs font-black text-black">Send</button></div>,document.body)}
     {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>{if(workLock.on){toast.info("You are on shift. Finish or end your shift before leaving work.");return;}setInteriorOpen(false);}} />}
     {profile && <div className="absolute inset-0 z-[80] grid place-items-center bg-black/55 p-4" onClick={()=>setProfile(null)}><section onClick={e=>e.stopPropagation()} className="w-full max-w-xs rounded-3xl border border-white/15 bg-[#10231e] p-5 text-white shadow-2xl"><button onClick={()=>setProfile(null)} className="float-right rounded-full bg-white/10 px-2 py-1 text-xs">✕</button><div className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-emerald-300/15 text-2xl">👤</div><h3 className="text-lg font-black">{profile.display_name||profile.username}</h3><p className="text-xs text-white/50">@{profile.username}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Housing tier</span><b className="mt-1 block">{profile.housing_tier??1}</b></div><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Status</span><b className="mt-1 block">{profile.online?"Online":"Offline"}</b></div><div className="col-span-2 rounded-xl bg-white/5 p-3"><span className="text-white/40">Title</span><b className="mt-1 block">{profile.title||"Lagos resident"}</b></div></div></section></div>}
+  </div>;
+}
+
+/** Distance left to the marked place (route drawn on the maps and in the world). */
+function NavHud(){
+  const nav=useNav();
+  useEffect(()=>{const t=window.setInterval(tickNav,500);return()=>window.clearInterval(t);},[]);
+  if(!nav)return null;
+  return <div className="pointer-events-auto absolute z-40 flex items-center gap-2 rounded-xl border border-amber-300/60 bg-[#10141a]/88 px-2.5 py-1.5 text-white shadow-xl backdrop-blur" style={{right:"calc(.75rem)",top:"calc(.45rem + 156px + .4rem + env(safe-area-inset-top))",maxWidth:240}}>
+    <svg width="18" height="18" viewBox="0 0 38 38" className="shrink-0"><path d="M19 2 L36 19 L19 36 L2 19 Z" fill="#ffd21f" stroke="#1b1500" strokeWidth="2"/></svg>
+    <div className="min-w-0 leading-tight"><div className="truncate text-[10px] font-bold text-amber-200">{nav.name}</div><div className="text-sm font-black tabular-nums">{fmtDist(nav.dist)} <span className="text-[10px] font-semibold text-white/60">left</span></div></div>
+    <button type="button" aria-label="Stop navigation" onClick={clearNav} className="ml-1 grid h-6 w-6 place-items-center rounded-full bg-white/15 text-xs font-black">✕</button>
+  </div>;
+}
+
+/** Ride sharing: a driver invites players standing nearby; an invited player taps Join and sits in the car until they get out. */
+function RidePanel({me,name,driving,nearby}:{me:string;name:string;driving:boolean;nearby:NearbyPlayer[]}){
+  const[,bump]=useState(0),[inv,setInv]=useState<{from:string;name:string;at:number}|null>(null),[riders,setRiders]=useState<Record<string,string>>({}),[sent,setSent]=useState<Record<string,number>>({});
+  useEffect(()=>onRide(m=>{
+    if(m.type==="invite")setInv({from:m.from,name:m.name??"A player",at:Date.now()});
+    if(m.type==="accept"){setRiders(r=>({...r,[m.from]:m.name??"Passenger"}));toast.success((m.name??"A player")+" got in your car");}
+    if(m.type==="leave"){setRiders(r=>{const n={...r};delete n[m.from];return n;});}
+    if(m.type==="decline")toast.info((m.name??"A player")+" declined the ride");
+  }),[]);
+  useEffect(()=>{const t=window.setInterval(()=>bump(n=>n+1),600);return()=>window.clearInterval(t);},[]);
+  useEffect(()=>{if(!driving)setRiders({});},[driving]);
+  const riding=playerPos.rideWith,driverName=riding?String((nearby.find(p=>String(p.user_id)===riding) as any)?.display_name??"the driver"):"";
+  const near=driving?nearby.filter(p=>{const id=String(p.user_id);if(id===me)return false;const s=sampleRemote(id);return !!s&&s.live&&!s.drv&&!s.rd&&Math.hypot(s.x-playerPos.x,s.z-playerPos.z)<10;}):[];
+  const aboard=Object.entries(riders).filter(([id])=>{const s=sampleRemote(id);return s&&s.rd===me;});
+  const inviteOk=inv&&Date.now()-inv.at<30000&&!driving&&!riding;
+  const join=()=>{if(!inv)return;const s=sampleRemote(inv.from);if(!s||!s.drv||Math.hypot(s.x-playerPos.x,s.z-playerPos.z)>40){toast.error("That car has moved on");setInv(null);return;}moveInput.fwd=0;moveInput.turn=0;playerPos.rideWith=inv.from;sendRide({type:"accept",from:me,to:inv.from,name});setInv(null);};
+  const out=()=>{const d=playerPos.rideWith;playerPos.rideWith=null;if(d)sendRide({type:"leave",from:me,to:d,name});bump(n=>n+1);};
+  if(!near.length&&!aboard.length&&!inviteOk&&!riding)return null;
+  return <div className="pointer-events-auto absolute left-3 z-50 w-[min(260px,36vw)] space-y-1.5 rounded-2xl border border-white/20 bg-[#10141a]/92 p-2.5 text-white shadow-2xl backdrop-blur" style={{bottom:"9.5rem"}}>
+    {riding&&<div className="flex items-center gap-2 text-xs font-bold"><span className="flex-1">🚗 Riding with {driverName}</span><button type="button" onClick={out} className="rounded-lg bg-white/15 px-2.5 py-1 font-black">Get out</button></div>}
+    {inviteOk&&<div className="space-y-1 text-xs"><div className="font-bold">🚗 {inv!.name} invites you for a ride</div><div className="flex gap-1.5"><button type="button" onClick={join} className="flex-1 rounded-lg bg-emerald-500 px-2 py-1 font-black text-black">Join</button><button type="button" onClick={()=>{sendRide({type:"decline",from:me,to:inv!.from,name});setInv(null);}} className="flex-1 rounded-lg bg-white/15 px-2 py-1 font-black">No thanks</button></div></div>}
+    {aboard.length>0&&<div className="text-[11px] font-bold text-emerald-300">Passengers: {aboard.map(([,n])=>n).join(", ")}</div>}
+    {near.map(p=>{const id=String(p.user_id),wait=(sent[id]??0)>Date.now()-15000;return <div key={id} className="flex items-center gap-2 text-xs"><span className="flex-1 truncate font-bold">{String((p as any).display_name||p.username)}</span><button type="button" disabled={wait} onClick={()=>{sendRide({type:"invite",from:me,to:id,name});setSent(o=>({...o,[id]:Date.now()}));toast.message("Ride invite sent");}} className="rounded-lg bg-amber-400 px-2 py-1 font-black text-black disabled:opacity-50">{wait?"Sent":"Invite"}</button></div>;})}
   </div>;
 }
 
