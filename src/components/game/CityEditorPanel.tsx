@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { playerPos } from "@/components/world/playerPos";
 import { LAND_KINDS } from "@/components/world/CityEditorLayer";
 import { BRIDGE_PIECES, PART_LABEL, pieceById, pieceEnd } from "@/lib/bridgeCatalog";
-import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth } from "@/components/world/michaelCityLayout";
+import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth, roadKey } from "@/components/world/michaelCityLayout";
 import { EDGES } from "@/components/world/worldData";
 import { arcPts, filletPts, smoothPts, straightenPts, alignAngles, resamplePts, simplifyPts, snapGrid, shiftSideways, splitAt, type P } from "@/lib/roadTools";
 import { ROADS, setPinEdit, setRoadPick, setPicked, hideEdge, isHidden, setMcEdit, setMcRoadPts, resetMcRoad, useEditor, setCurveDraft, curvePts, landOutline, saveEdit, deleteEdit, draftAdd, draftClear, setFurnMode, selectFurn, setFurn, resetFurn, gotoCity, type CityEdit, type EditKind } from "@/lib/cityEditor";
@@ -116,8 +116,8 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
 /** Move / widen the closest built-in road of Michael City. Saved for everyone; the map redraws on reload. */
 function BuiltinRoad({ B, err }: { B: string; err: (e: unknown) => void }) {
   const ed = useEditor(), [hit, setHit] = useState<ReturnType<typeof nearestBuiltinRoad>>(null);
-  const f = hit ? ed.furn[ROADS]?.["r" + hit.i] ?? { x: 0, z: 0, rot: 0 } : null;
-  const set = (o: { x: number; z: number; rot: number }) => hit && void setFurn(ROADS, "r" + hit.i, o).catch(err);
+  const f = hit ? ed.furn[ROADS]?.["r" + roadKey(hit.i)] ?? { x: 0, z: 0, rot: 0 } : null;
+  const set = (o: { x: number; z: number; rot: number }) => hit && void setFurn(ROADS, "r" + roadKey(hit.i), o).catch(err);
   return <div className="space-y-1 border-t border-white/10 pt-2 text-[11px]">
     <div className="font-bold">Built-in roads</div>
     <button className={B} onClick={() => setHit(nearestBuiltinRoad(playerPos.x, playerPos.z))}>🛣️ Pick road nearest me</button>

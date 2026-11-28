@@ -65,8 +65,8 @@ const MC_SLOTS: Record<string, McSlot> = {
   ...COMPOUND_SLOTS,
   // Michael City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 54, cz: -136, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
-  // Hospital: slot grown to the whole parcel (x 43..78.5, z -62..-11.5) so no grass strips are left around it
-  "michael-hospital": { parcel: 22, cx: 60.6, cz: -35.9, w: 39.2, d: 54.2, side: "S" },
+  // Hospital: moved off the roundabout onto the squared-off block on the old stadium lawn (north-east); its old parcel (22) now gets ordinary city buildings
+  "michael-hospital": { parcel: -1, cx: 140, cz: -175, w: 38, d: 46, side: "S" },
   // Harbour Heights: reclaimed land south-west of the seaport
   "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
   "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
@@ -140,7 +140,10 @@ const HH_NODES: [number, number][] = [
   [214, -172],
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
-export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES, ...VIL_NODES];
+/** Squared hospital block (north-east lawn): 7 junctions of a rectangular ring road around the hospital plot. */
+const HS0 = MC_NODES_REF.length + HH_NODES.length + ISL_NODES.length + VIL_NODES.length;
+const HS_NODES: [number, number][] = [[114, -147], [114, -203], [166, -203], [166, -147], [120, -147], [166, -182], [114, -170]];
+export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES, ...VIL_NODES, ...HS_NODES];
 const N0 = MC_NODES_REF.length;
 const IN0 = N0 + HH_NODES.length;
 const [CUG, CUI, CGG, CGI] = [N0 + 14, N0 + 15, N0 + 16, N0 + 17];
@@ -190,7 +193,29 @@ const HH_ROADS: McRoad[] = ([
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
 /* 37, 41, 49, 53: the small north-south street at x~66 that cut the lawn the new Stadium stands on; 16: the inner access loop of the old stadium site. */
 const OLD_REMOVED = new Set([16, 37, 41, 49, 53, 101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239]);
-const OLD_REWIRED: Record<number, Partial<McRoad>> = {};
+const OLD_REWIRED: Record<number, Partial<McRoad>> = {
+  15: { a: HS0 + 2, b: HS0 + 1, pts: [[166, -203], [114, -203]] },   // was the curving inner loop: now the north side of the hospital block
+  33: { a: 20, b: HS0 + 6, pts: [[101, -170], [114, -170]] },        // was a diagonal cutting the block: now a straight link into its west side
+};
+/** The new hospital block: west, south and east sides plus two links into the existing network. */
+const HS_ROADS: McRoad[] = ([
+  [HS0 + 1, HS0 + 6, "street", 6.4, [[114, -203], [114, -170]]],
+  [HS0 + 6, HS0 + 0, "street", 6.4, [[114, -170], [114, -147]]],
+  [HS0 + 0, HS0 + 4, "street", 6.4, [[114, -147], [120, -147]]],
+  [HS0 + 4, HS0 + 3, "street", 6.4, [[120, -147], [166, -147]]],
+  [HS0 + 3, HS0 + 5, "street", 6.4, [[166, -147], [166, -182]]],
+  [HS0 + 5, HS0 + 2, "street", 6.4, [[166, -182], [166, -203]]],
+  [34, HS0 + 4, "street", 6.4, [[120, -141], [120, -147]]],
+  [17, HS0 + 5, "street", 6.4, [[174, -182], [166, -182]]],
+] as RawRoad[]).map((r, i) => ({ id: "hs-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
+/** Roundabout ring: junction nodes sit on the ring ellipse, and every ring piece is the same width. */
+const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
+const RB_ROADS = new Set([84, 85, 86, 94, 99, 100, 102, 105, 111, 112, 115, 116]);   // indices in the list before retiring
+/** Inner dead-end stubs of the roundabout (they ran into the lawn). Admin pin / fix keys keep the ORIGINAL index (see roadKey). */
+const RETIRED = new Set([104, 108]);
+const RETIRED_SORTED = [...RETIRED].sort((a, b) => a - b);
+/** Stable storage key of road i: the index it had before retired roads were dropped. */
+export const roadKey = (i: number) => { let k = i; for (const r of RETIRED_SORTED) if (r <= k) k++; return k; };
 /** Bridges and island roads: Summit Island (east) and Ember Island (south-east). */
 const ISL_ROADS: McRoad[] = ([
   [95, IN0, "bridge", 9, ISLAND_BRIDGES.mountain.pts],
@@ -202,7 +227,26 @@ const ISL_ROADS: McRoad[] = ([
 const VN0 = IN0 + ISL_NODES.length;
 const VIL_MC_ROADS: McRoad[] = VIL_ROADS.map((r, i) => ({ id: r[2] === "bridge" ? "vil-bridge" : "vil-road-" + i, a: r[0] < 0 ? 1 : VN0 + r[0], b: VN0 + r[1], kind: r[2], w: r[3], pts: r[4] }));
 const MC_ROADS_BASE: McRoad[] = MC_ROADS_RAW.flatMap((r, i) => OLD_REMOVED.has(i) ? [] : [OLD_REWIRED[i] ? { ...r, ...OLD_REWIRED[i] } as McRoad : r]);
-export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS, ...VIL_MC_ROADS].map(r => ({ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }));
+const RB_SNAP = new Map<number, [number, number]>();
+for (const n of RB_NODES) {
+  const q = MC_NODES[n]!, an = Math.atan2((q[1] - RB_CENTER[1]) / RB_STRETCH, q[0] - RB_CENTER[0]);
+  RB_SNAP.set(n, [RB_CENTER[0] + Math.cos(an) * RB_RING_R, RB_CENTER[1] + Math.sin(an) * RB_RING_R * RB_STRETCH]);
+}
+const RB_OLD = new Map<number, [number, number]>(RB_NODES.map(n => [n, [...MC_NODES[n]!] as [number, number]]));
+for (const [n, q] of RB_SNAP) MC_NODES[n] = q;
+const near1 = (p: [number, number], q: [number, number]) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.6;
+export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS, ...VIL_MC_ROADS].flatMap((r0, i) => {
+  if (RETIRED.has(i)) return [];
+  let r = r0;
+  // re-attach road ends to the snapped roundabout junctions
+  const pts = r.pts.map(p => [...p] as [number, number]);
+  const sa = RB_SNAP.get(r.a), sb = RB_SNAP.get(r.b);
+  if (sa && near1(pts[0]!, RB_OLD.get(r.a)!)) pts[0] = sa;
+  if (sb && near1(pts[pts.length - 1]!, RB_OLD.get(r.b)!)) pts[pts.length - 1] = sb;
+  r = { ...r, pts };
+  if (RB_ROADS.has(i)) r = { ...r, kind: "arterial", w: 9 };
+  return [{ ...r, pts: ringArc(r.pts) ?? smoothPts(r.pts) }];
+}).concat(HS_ROADS);
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
@@ -896,10 +940,10 @@ let PINS: Record<string, { x: number; z: number; rot: number }> = {};
 function recomputeRoads() {
   MC_ROADS.forEach((r, i) => {
     let o = ROAD_ORIG.get(i); if (!o) { o = { pts: r.pts, w: r.w }; ROAD_ORIG.set(i, o); }
-    const n = Number(PINS["n" + i]?.rot ?? 0);
+    const key = roadKey(i), n = Number(PINS["n" + key]?.rot ?? 0);
     let base = o.pts;
-    if (n >= 2) { const q: McRoad["pts"] = []; for (let k = 0; k < n; k++) { const p = PINS["p" + i + "." + k]; if (!p) { q.length = 0; break; } const c = [p.x, p.z] as unknown as McRoad["pts"][number]; q.push(c); } if (q.length === n) base = q; }
-    const f = FIX["r" + i];
+    if (n >= 2) { const q: McRoad["pts"] = []; for (let k = 0; k < n; k++) { const p = PINS["p" + key + "." + k]; if (!p) { q.length = 0; break; } const c = [p.x, p.z] as unknown as McRoad["pts"][number]; q.push(c); } if (q.length === n) base = q; }
+    const f = FIX["r" + key];
     if (!f) { r.pts = base; r.w = o.w; return; }
     r.pts = base.map(q => { const c = [...q] as typeof q; c[0] = q[0] + f.x; c[1] = q[1] + f.z; return c; });
     r.w = Math.max(2, o.w + f.rot);

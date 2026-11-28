@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { HIDDEN_EDGES } from "@/components/world/roadHide";
-import { applyRoadFixes, applyRoadPins } from "@/components/world/michaelCityLayout";
+import { applyRoadFixes, applyRoadPins, roadKey } from "@/components/world/michaelCityLayout";
 import { rp } from "@/lib/civic";
 
 export type EditKind = "road" | "car" | "npc" | "construction" | "land" | "bridge" | "model";
@@ -48,10 +48,10 @@ export async function hideEdge(id: string, on: boolean) { (S.furn[HIDE] ??= {})[
 export const MC_PINS = "__mc_pins__";
 export function setMcEdit(i: number | null) { S.mcEdit = i; if (i !== null) S.pinEdit = null; emit(); }
 export async function setMcRoadPts(i: number, pts: [number, number][]) {
-  const m = (S.furn[MC_PINS] ??= {}), old = Number(m["n" + i]?.rot ?? 0), w: Promise<unknown>[] = [];
+  const key = roadKey(i), m = (S.furn[MC_PINS] ??= {}), old = Number(m["n" + key]?.rot ?? 0), w: Promise<unknown>[] = [];
   const put = (key: string, o: FurnOv) => { m[key] = o; w.push(rp("city_furn_set", { _building: MC_PINS, _key: key, _x: o.x, _z: o.z, _rot: o.rot })); };
-  pts.forEach((p, k) => { const o = m["p" + i + "." + k]; const x = +p[0].toFixed(2), z = +p[1].toFixed(2); if (!o || o.x !== x || o.z !== z) put("p" + i + "." + k, { x, z, rot: 0 }); });
-  if (old !== pts.length) put("n" + i, { x: 0, z: 0, rot: pts.length });
+  pts.forEach((p, k) => { const o = m["p" + key + "." + k]; const x = +p[0].toFixed(2), z = +p[1].toFixed(2); if (!o || o.x !== x || o.z !== z) put("p" + key + "." + k, { x, z, rot: 0 }); });
+  if (old !== pts.length) put("n" + key, { x: 0, z: 0, rot: pts.length });
   applyRoadPins(m); emit(); await Promise.all(w);
 }
-export async function resetMcRoad(i: number) { const m = (S.furn[MC_PINS] ??= {}); m["n" + i] = { x: 0, z: 0, rot: 0 }; applyRoadPins(m); emit(); await rp("city_furn_set", { _building: MC_PINS, _key: "n" + i, _x: 0, _z: 0, _rot: 0 }); }
+export async function resetMcRoad(i: number) { const key = roadKey(i), m = (S.furn[MC_PINS] ??= {}); m["n" + key] = { x: 0, z: 0, rot: 0 }; applyRoadPins(m); emit(); await rp("city_furn_set", { _building: MC_PINS, _key: "n" + key, _x: 0, _z: 0, _rot: 0 }); }
