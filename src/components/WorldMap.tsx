@@ -386,16 +386,16 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </>}
     </div>}
 
-    {!immersive && <button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[14px]":"top-[24px]")} style={{right:"calc(.75rem + 156px + 8px)"}}>
+    {<button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[14px]":"top-[24px]")} style={{right:"calc(.75rem + 156px + 8px)"}}>
       {mode==="ground"?<Eye size={17}/>:<Footprints size={17}/>}
     </button>}
 
-    {!immersive && <NavHud/>}
-    {!immersive && mode==="ground" && <RidePanel me={String(player.id)} name={String((player as any).display_name||player.username||"A player")} driving={driving} nearby={nearby}/>}
-    {!immersive && <MiniMap {...(embedded===undefined?{}:{embedded})} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode==="walk"||rideMode==="car"?"uber":rideMode} onRideMode={setRideMode}
+    {<NavHud/>}
+    {mode==="ground" && <RidePanel me={String(player.id)} name={String((player as any).display_name||player.username||"A player")} driving={driving} nearby={nearby}/>}
+    {<MiniMap {...(embedded===undefined?{}:{embedded})} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode==="walk"||rideMode==="car"?"uber":rideMode} onRideMode={setRideMode}
       onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);try{setNav(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
 
-    {!immersive && mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
+    {mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
       return <button type="button" onClick={()=>{if(isEnterableLocation(l))void enterHere(l);else setSelected(l);}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
         <DoorOpen size={18}/>{isEnterableLocation(l)?"Enter ":here?"At ":""}{isEnterableLocation(l)||here?l.name:l.name+" · tap to travel"}</button>;})()}
 
