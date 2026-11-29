@@ -847,6 +847,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=me2.sp;
    tickCombat(me,String(player.id),dt);
+   (playerPos as any).speed=me2.sp;
    const w=me2.sp>.25;if(w!==walking)setWalking(w);
    const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z)&&!editorCanStand(me.x,me.z);
    swimRef.current=sw;if(sw!==swimming)setSwimming(sw);
