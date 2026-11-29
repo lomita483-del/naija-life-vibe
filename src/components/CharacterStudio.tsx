@@ -90,7 +90,7 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
       const background = (["nepo_baby", "lapo_hustler", "japa_returnee"].includes(String(bg)) ? String(bg) : "lapo_hustler") as HustleBackground;
       await initializeLagosHustle(background);
       setReveal(background);
-      window.setTimeout(() => { void navigate({ to: "/game", replace: true }); }, 2600);
+      window.setTimeout(() => { void navigate({ to: "/lobby", replace: true }); }, 2600);
     } catch (e) {
       const m = e instanceof Error ? e.message : (e as { message?: string })?.message ?? "Unable to create character.";
       setError(m.toLowerCase().includes("username") ? "That username is unavailable. Choose another one." : m.toLowerCase().includes("display_name") ? "That in-game name is already taken." : m);

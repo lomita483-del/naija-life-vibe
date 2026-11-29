@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, Map, ShoppingBag, Smartphone } from "lucide-react";
+import { Home, Map, ShoppingBag, Smartphone, LayoutGrid } from "lucide-react";
 import { Bar, Skill } from "@/components/game/GamePrimitives";
 import { Phone } from "@/components/game/Phone";
 import { formatNaira, WORK_JOBS, type HustleState, type NearbyPlayer } from "@/lib/lagosHustle";
@@ -40,8 +40,8 @@ export function LocationSheet({locationName,mood,spots,onSpot,players,youName,on
 
 /** Bottom navigation: Home, Buy, Map and the phone button. */
 export function BottomNav({tab,onHome,onBuy,onMap,onPhone}:{tab:string;onHome:()=>void;onBuy:()=>void;onMap:()=>void;onPhone:()=>void}){
- const items:[string,string,typeof Home,()=>void][]=[["dashboard","Ride home",Home,onHome],["market","Buy",ShoppingBag,onBuy],["map","Map",Map,onMap],["phone","Phone",Smartphone,onPhone]];
- return <nav className="game-bottom-nav pointer-events-none fixed bottom-[calc(.5rem+env(safe-area-inset-bottom))] left-1/2 z-[95] -translate-x-1/2"><div className="pointer-events-auto grid grid-cols-4 gap-1 rounded-full border border-white/10 bg-[#070d0a]/80 px-1.5 py-1 shadow-xl backdrop-blur-xl">
+ const items:[string,string,typeof Home,()=>void][]=[["dashboard","Ride home",Home,onHome],["market","Buy",ShoppingBag,onBuy],["map","Map",Map,onMap],["phone","Phone",Smartphone,onPhone],["lobby","Lobby",LayoutGrid,()=>{window.location.assign("/lobby");}]];
+ return <nav className="game-bottom-nav pointer-events-none fixed bottom-[calc(.5rem+env(safe-area-inset-bottom))] left-1/2 z-[95] -translate-x-1/2"><div className="pointer-events-auto grid grid-cols-5 gap-1 rounded-full border border-white/10 bg-[#070d0a]/80 px-1.5 py-1 shadow-xl backdrop-blur-xl">
   {items.map(([id,label,Icon,onClick])=><button key={id} onClick={onClick} className={"flex w-14 flex-col items-center gap-0.5 rounded-full py-1 text-[8px] font-black "+(tab===id?"bg-emerald-400/15 text-emerald-200":"text-white/45")}><Icon size={15}/>{label}</button>)}
  </div></nav>;
 }

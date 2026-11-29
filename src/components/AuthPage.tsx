@@ -120,7 +120,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Unable to establish your session.");
       const { data: player } = await (supabase as any).from("players").select("id").eq("user_id", user.id).maybeSingle();
-      await navigate({ to: player ? "/game" : "/create-character", replace: true });
+      await navigate({ to: player ? "/lobby" : "/create-character", replace: true });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
     } finally { setBusy(false); }

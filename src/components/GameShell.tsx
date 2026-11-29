@@ -106,6 +106,7 @@ export function GameShell({ children }: { children: ReactNode }) {
   }
 
   const navigation = [
+    { to: "/lobby", label: "Lobby", icon: Home },
     { to: "/game", label: "Life", icon: Home },
     { to: "/home", label: "House", icon: House },
     { to: "/city", label: "City", icon: MapPinned },
@@ -117,7 +118,7 @@ export function GameShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-[#070807] text-white">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070807]/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link to="/game" className="flex items-center gap-3">
+          <Link to="/lobby" className="flex items-center gap-3">
             <div className="grid h-10 w-10 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-amber-300">OC</div>
             <div className="hidden sm:block"><div className="text-xs font-black tracking-[.25em]">OASIS CITY</div><div className="text-[10px] uppercase tracking-[.18em] text-white/35">Oasis City RP</div></div>
           </Link>

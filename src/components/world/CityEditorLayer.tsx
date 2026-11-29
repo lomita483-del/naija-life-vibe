@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useThree } from "@react-three/fiber";
 import { orbitLock } from "@/components/world/playerPos";
 import { toast } from "sonner";
@@ -24,7 +24,7 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
   return <group>
     {ed.edits.map(e => {
       const d = e.data ?? {};
-      if (e.kind === "road") return <AdminRoad key={e.id} pts={d.curve ? curvePts(d.pts ?? []) : d.pts ?? []} w={Number(d.w) || 8} surfaceY={surfaceY} />;
+      if (e.kind === "road") return <PlacedRoad key={e.id} d={d} surfaceY={surfaceY} />;
       if (e.kind === "land") return <Land key={e.id} d={d} surfaceY={surfaceY} />;
       if (e.kind === "bridge") return <Bridge key={e.id} d={d} surfaceY={surfaceY} />;
       if (e.kind === "model") return <Suspense key={e.id} fallback={null}><Piece d={d} surfaceY={surfaceY} /></Suspense>;
@@ -42,6 +42,12 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
       {ed.draft.length > 1 && <AdminRoad pts={ed.curveDraft ? curvePts(ed.draft) : ed.draft} w={6} surfaceY={surfaceY} ghost />}</>}
   </group>;
 }
+
+/** A saved road. The curved outline is computed once per edit; building it inline made a new array every render, so every road's mesh was rebuilt on every UI change (the stutter/hang). */
+const PlacedRoad = memo(function PlacedRoad({ d, surfaceY }: { d: any; surfaceY: (x: number, z: number) => number }) {
+  const pts = useMemo(() => (d.curve ? curvePts(d.pts ?? []) : d.pts ?? []) as [number, number][], [d.curve, d.pts]);
+  return <AdminRoad pts={pts} w={Number(d.w) || 8} surfaceY={surfaceY} />;
+});
 
 function AdminRoad({ pts, w, surfaceY, ghost }: { pts: [number, number][]; w: number; surfaceY: (x: number, z: number) => number; ghost?: boolean }) {
   const geos = useMemo(() => {

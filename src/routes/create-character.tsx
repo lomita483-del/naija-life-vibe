@@ -29,7 +29,7 @@ function CreateCharacter() {
         const user = await getCurrentUser();
         if (!user) { await navigate({ to: "/login" }); return; }
         const player = await getMyPlayer();
-        if (player) { await navigate({ to: "/game" }); return; }
+        if (player) { await navigate({ to: "/lobby" }); return; }
         setReady(true);
       } catch { await navigate({ to: "/login" }); }
     }
