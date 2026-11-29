@@ -22,5 +22,14 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "lang": "en"
 }
