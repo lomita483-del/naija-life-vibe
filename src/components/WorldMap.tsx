@@ -3,7 +3,7 @@ import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, Component, type ComponentRef, type ReactNode, type PointerEvent as RPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, Component, type ComponentRef, type ReactNode, type PointerEvent as RPointerEvent } from "react";
 import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, Eye, Map as MapIcon, Footprints, LogOut, DoorOpen, Gauge } from "lucide-react";
 import { toast } from "sonner";
 import { createPortal } from "react-dom";
@@ -24,6 +24,7 @@ import { publishHere, placeLabel } from "@/lib/herePlace";
 import { joinLiveWorld, sampleRemote, sendRide, onRide, onHit, type LiveSelf, type LiveIdentity } from "@/lib/liveWorld";
 import { setNav, clearNav, tickNav, useNav, fmtDist } from "@/lib/nav";
 import { getEmote } from "@/lib/emote";
+import { startDelivery, cancelDelivery, checkDelivery, getDelivery, deliverySubscribe } from "@/lib/delivery";
 import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat } from "@/lib/combat";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
@@ -363,6 +364,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {mode==="ground"&&<CombatOverlay/>}
+    {mode==="ground"&&<div className="pointer-events-none absolute inset-0 z-30" style={{background:"radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.38) 100%)"}}/>}
     {(!immersive || mode==="ground") && <div className={"game-world-joystick pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(.5rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <div className="pointer-events-auto"><Joystick/></div>
     </div>}
@@ -370,6 +372,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       {mode==="ground"?<>
         <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-9 w-9 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={17}/>:<Footprints size={17}/>}</button>
+        {cityId==="michael_city"&&<DeliveryButton/>}
         {!driving&&<><PunchButton/><div className="flex gap-2"><button type="button" aria-label="Jump" onPointerDown={e=>{e.preventDefault();startJump();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">⤒</button><button type="button" aria-label="Roll" onPointerDown={e=>{e.preventDefault();startRoll();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">↻</button></div></>}
         <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-9 items-center gap-1 rounded-full border border-white bg-white/95 px-3 text-[11px] font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={15}/>Get out</>:<><CarFront size={15}/>Drive</>}</button>
       </>:<>
@@ -502,7 +505,15 @@ function CombatOverlay(){
  return <>
   {flash&&<div className="pointer-events-none absolute inset-0 z-40" style={{boxShadow:"inset 0 0 90px 24px rgba(220,30,30,.55)"}}/>}
   {(hp<100||combat.ko)&&<div className="pointer-events-none absolute left-1/2 top-3 z-50 w-40 -translate-x-1/2"><div className="h-2 overflow-hidden rounded-full bg-black/50"><div className="h-full" style={{width:hp+"%",background:hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350"}}/></div></div>}
+  {combat.stamina<99&&!combat.ko&&<div className="pointer-events-none absolute left-1/2 top-[18px] z-50 w-40 -translate-x-1/2"><div className="mt-1 h-1 overflow-hidden rounded-full bg-black/40"><div className="h-full" style={{width:combat.stamina+"%",background:combat.tired?"#ef5350":"#7cc4ff"}}/></div></div>}
   {combat.carHp<100&&<div className="pointer-events-none absolute left-1/2 top-8 z-50 w-32 -translate-x-1/2 text-center"><div className="text-[9px] font-black text-white/90" style={{textShadow:"0 0 3px #000"}}>{combat.carHp>0?"CAR DAMAGE":"CAR WRECKED – get out to repair"}</div><div className="h-1.5 overflow-hidden rounded-full bg-black/50"><div className="h-full bg-orange-400" style={{width:combat.carHp+"%"}}/></div></div>}
   {combat.ko&&<div className="pointer-events-none absolute inset-0 z-50 grid place-items-center bg-black/55"><div className="text-center"><div className="text-3xl font-black tracking-widest text-red-500">KNOCKED OUT</div><div className="text-xs text-white/80">Getting back up…</div></div></div>}
  </>;
+}
+
+/** Street delivery side job: start a drop-off, follow the marked route, get paid on arrival. */
+function DeliveryButton(){
+ const d=useSyncExternalStore(deliverySubscribe,getDelivery,()=>null);
+ useEffect(()=>{if(!d)return;const t=window.setInterval(()=>{checkDelivery().then(p=>{if(p!==null)toast.success("Parcel delivered! +₦"+p.toLocaleString());}).catch(e=>toast.error(String(e?.message??e)));},800);return()=>window.clearInterval(t);},[d]);
+ return <button type="button" onClick={()=>{if(d){cancelDelivery();toast("Delivery cancelled");}else{const n=startDelivery();toast("Parcel picked up – deliver to "+n);}}} className="flex h-9 items-center gap-1 rounded-full border border-amber-200 bg-amber-500/95 px-3 text-[11px] font-black text-[#2b1b00] shadow-xl">{d?"✕ Cancel job":"📦 Deliver"}</button>;
 }

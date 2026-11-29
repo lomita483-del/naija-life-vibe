@@ -27,7 +27,7 @@ import { skyNow, type Sky } from "@/lib/dayNight";
 import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { sampleRemote } from "@/lib/liveWorld";
-import { combat, combatAnim, combatLocked, tickCombat, useCombat, jumpOffset, rollSpeed, crashCar, repairCar } from "@/lib/combat";
+import { combat, combatAnim, combatLocked, tickCombat, useCombat, jumpOffset, rollSpeed, tickStamina, crashCar, repairCar } from "@/lib/combat";
 import { serverNow } from "@/lib/serverClock";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
@@ -834,7 +834,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
-   const locked=combatLocked(),bst=playerPos.boost,sp=mag>.12&&!locked?(moveInput.run?5.4:2.3)*Math.min(1,.5+mag*.6)*bst.speed*(bst.fly?1.8:1):0;
+   const locked=combatLocked(),bst=playerPos.boost,sprint=moveInput.run&&!combat.tired,sp=mag>.12&&!locked?(sprint?5.4:2.3)*Math.min(1,.5+mag*.6)*bst.speed*(bst.fly?1.8:1):0;
    if(mag>.12&&!locked){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-(Math.abs(d)>2.2?22:16)*dt));}
    // smooth acceleration / braking instead of an instant start and stop
    const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?10:14)*dt));me2.sp=ns<.04?0:ns;
@@ -849,6 +849,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=me2.sp;
    tickCombat(me,String(player.id),dt);
+   tickStamina(sprint&&me2.sp>2.4,dt);
    {const rs=rollSpeed();if(rs>0){const dx=Math.sin(me.yaw)*rs*dt,dz=Math.cos(me.yaw)*rs*dt;if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}else if(stand(me.x+dx,me.z,.5))me.x+=dx;else if(stand(me.x,me.z+dz,.5))me.z+=dz;}}
    (playerPos as any).speed=me2.sp;
    const w=me2.sp>.25;if(w!==walking)setWalking(w);

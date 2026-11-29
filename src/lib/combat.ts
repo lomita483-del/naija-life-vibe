@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { remoteBodies, sendHit } from "@/lib/liveWorld";
 
 export const PUNCH_MS = 560, HIT_MS = 480, KO_MS = 5500, REGEN_AFTER_MS = 9000, PUNCH_REACH = 2.1;
-export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, jumpAt: 0, rollAt: 0, carHp: 100, crashAt: 0, chain: 0, ver: 0, shake: 0 };
+export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, jumpAt: 0, rollAt: 0, stamina: 100, tired: false, carHp: 100, crashAt: 0, chain: 0, ver: 0, shake: 0 };
 const subs = new Set<() => void>();
 const emit = () => { combat.ver++; subs.forEach(f => f()); };
 let lastEmit = 0;
@@ -39,6 +39,15 @@ export function startPunch(): boolean {
   return true;
 }
 /** Called every frame by the scene: lands the punch ~0.2 s in, regenerates, revives. */
+/** Sprint stamina: drains while sprinting, recovers otherwise; at zero you are winded until it refills a bit. */
+export function tickStamina(sprinting: boolean, dt: number) {
+  const before = Math.round(combat.stamina);
+  if (sprinting && !combat.tired) combat.stamina = Math.max(0, combat.stamina - 16 * dt);
+  else combat.stamina = Math.min(100, combat.stamina + (combat.tired ? 9 : 16) * dt);
+  if (combat.stamina <= 0 && !combat.tired) combat.tired = true;
+  if (combat.tired && combat.stamina >= 30) combat.tired = false;
+  if (Math.round(combat.stamina) !== before && (Math.round(combat.stamina) % 4 === 0 || combat.tired)) emit();
+}
 export function tickCombat(me: { x: number; z: number; yaw: number }, selfId: string, dt = .016, now = performance.now()) {
   if (combat.ko && now - combat.koAt > KO_MS) { combat.ko = false; combat.hp = 40; emit(); }
   if (!combat.ko && combat.hp < 100 && now - combat.hurtAt > REGEN_AFTER_MS) { combat.hp = Math.min(100, combat.hp + 3 * dt); if (now - lastEmit > 500) { lastEmit = now; emit(); } }
