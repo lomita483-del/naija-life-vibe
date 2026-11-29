@@ -6,7 +6,7 @@ import { naira } from "@/lib/civic";
 import * as H from "@/lib/hospital";
 import type { HospAction } from "@/components/game/hospitalInteriors";
 
-/** MICHAEL CITY HEALTH: the hospital panel (walk-up desks) and the phone app share this component. */
+/** OASIS CITY HEALTH: the hospital panel (walk-up desks) and the phone app share this component. */
 const box = "w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40";
 const sel = box + " [&>option]:text-black";
 const btn = "rounded-xl bg-amber-300 px-3 py-2 text-xs font-black text-[#1d2a24] disabled:opacity-40";
@@ -45,7 +45,7 @@ export function HospitalPanel({ action, embedded, onClose, onChanged }: { action
   const body = <>
     <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
       <HeartPulse className="h-5 w-5 text-rose-300" />
-      <div className="flex-1"><div className="text-sm font-black">MICHAEL CITY HEALTH</div><div className="text-[10px] text-white/60">{acc?.patient_no ? "Patient " + acc.patient_no : "Not registered"}{acc?.position ? " · " + (POS[acc.position] ?? acc.position) : ""}{acc && acc.owed > 0 ? " · owing " + naira(acc.owed) : ""}</div></div>
+      <div className="flex-1"><div className="text-sm font-black">OASIS CITY HEALTH</div><div className="text-[10px] text-white/60">{acc?.patient_no ? "Patient " + acc.patient_no : "Not registered"}{acc?.position ? " · " + (POS[acc.position] ?? acc.position) : ""}{acc && acc.owed > 0 ? " · owing " + naira(acc.owed) : ""}</div></div>
       {onClose && <button onClick={onClose} aria-label="Close" className="rounded-full bg-white/10 p-1.5"><X className="h-4 w-4" /></button>}
     </div>
     <div className="flex gap-1 overflow-x-auto px-3 py-2">{tabs.map(([id, l]) => <button key={id} onClick={() => setView(id)} className={"whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold " + (view === id ? "bg-amber-300 text-[#1d2a24]" : "bg-white/10 text-white")}>{l}</button>)}</div>

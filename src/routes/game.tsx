@@ -29,10 +29,10 @@ import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLago
 export const Route=createFileRoute("/game")({
  component:Game,
  head:()=>({meta:[
-  {title:"Your City — Michael City RP"},
-  {name:"description",content:"Live, explore, meet other players and build your life in Michael City."},
-  {property:"og:title",content:"Your City — Michael City RP"},
-  {property:"og:description",content:"Live, explore, meet other players and build your life in Michael City."},
+  {title:"Your City — Oasis City RP"},
+  {name:"description",content:"Live, explore, meet other players and build your life in Oasis City."},
+  {property:"og:title",content:"Your City — Oasis City RP"},
+  {property:"og:description",content:"Live, explore, meet other players and build your life in Oasis City."},
   {property:"og:type",content:"website"},
   {name:"twitter:card",content:"summary"},
  ]}),
@@ -261,7 +261,7 @@ function Game(){
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>
   {!homeSceneOpen&&!panelOpen&&<ViewKey/>}
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<><VitalsBar health={Number(state?.health??player.health??100)} energy={Number(state?.energy??player.energy??100)}/><CameraButtons/><InfoStrip id={String(player.id).replace(/\D/g,"").slice(0,5)||String(player.id).slice(0,5)} city={cityOfLocation(locations.find(l=>String(l.id)===String(player.location_id)))==="michael_city"?"Michael City RP":"Michael City"} clock={gameClock} {...(Number(state?.energy??100)<20?{warning:"Low energy"}:Number(state?.hunger??100)<20?{warning:"Hungry"}:{})}/></>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<><VitalsBar health={Number(state?.health??player.health??100)} energy={Number(state?.energy??player.energy??100)}/><CameraButtons/><InfoStrip id={String(player.id).replace(/\D/g,"").slice(0,5)||String(player.id).slice(0,5)} city={cityOfLocation(locations.find(l=>String(l.id)===String(player.location_id)))==="michael_city"?"Oasis City RP":"Oasis City"} clock={gameClock} {...(Number(state?.energy??100)<20?{warning:"Low energy"}:Number(state?.hunger??100)<20?{warning:"Hungry"}:{})}/></>}
   <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
   {!mapOpen&&!homeSceneOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}

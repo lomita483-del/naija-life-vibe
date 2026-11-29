@@ -11,7 +11,7 @@ import { makePoly, polyAt, hash, type Vec } from "./geom";
 import { VIL_BRIDGE, VIL_COMPOUNDS, VIL_PLACES, VIL_ROADS, VIL_SHOPS } from "./village";
 
 /**
- * The people of Michael City Village, built from the game's own character avatars: traders behind shop counters and market
+ * The people of Oasis City Village, built from the game's own character avatars: traders behind shop counters and market
  * stalls, hawkers calling out their goods, shoppers, families in their compound yards, children playing, farmers working the
  * plots, mechanics in the workshop yard, refinery workers, border officers and people walking the village roads.
  * Everything is distance-gated by zone and capped, so only the neighbourhood around the player is ever drawn.

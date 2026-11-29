@@ -28,7 +28,7 @@ function Sign({ l }: { l: MichaelLandmark }) {
   const lbw = ew ? l.bd : l.bw, lbd = ew ? l.bw : l.bd;
   const zc = (l.bx - l.cx) * s + (l.bz - l.cz) * c;
   const open = OPEN.has(l.model);
-  const text = l.slug === "michael-hospital" ? "MICHAEL CITY GENERAL HOSPITAL" : l.name.toUpperCase();
+  const text = l.slug === "michael-hospital" ? "OASIS CITY GENERAL HOSPITAL" : l.name.toUpperCase();
   const w = Math.min(Math.max(7, text.length * 1.05 + 2), open ? 16 : Math.max(7, lbw * .92), 15);
   const aspect = 5.2, h = w / aspect;
   const tex = useMemo(() => signTexture(text, aspect), [text]);
@@ -45,7 +45,7 @@ function Sign({ l }: { l: MichaelLandmark }) {
   );
 }
 
-/** Bold navy-and-gold name boards on the roof edge (or a gate frame for open sites) of every named Michael City building. */
+/** Bold navy-and-gold name boards on the roof edge (or a gate frame for open sites) of every named Oasis City building. */
 export function MichaelNameSigns() {
   return <>{MICHAEL_LANDMARKS.filter(l => !SKIP.has(l.model)).map(l => <Sign key={l.slug} l={l} />)}</>;
 }

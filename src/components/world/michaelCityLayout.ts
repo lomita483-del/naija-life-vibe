@@ -1,5 +1,5 @@
 /**
- * MICHAEL CITY master layout (single source of truth).
+ * OASIS CITY master layout (single source of truth).
  *
  * Roads, coastline, building plots and every landmark come from michaelCityMap.ts, which was traced from
  * the approved master map image. This file turns that data into the one coordinate system the 2D map,
@@ -58,12 +58,12 @@ export type MichaelLandmark = {
 export type MichaelRoadKind = "highway" | "arterial" | "street" | "bridge" | "promenade";
 export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; points: [number, number][] };
 
-/** Master-map slots plus the gym borrowed from Michael City (free parcel 19, north-east of the roundabout). */
+/** Master-map slots plus the gym borrowed from Oasis City (free parcel 19, north-east of the roundabout). */
 const MC_SLOTS: Record<string, McSlot> = {
   ...MC_SLOTS_BASE,
   ...ISLAND_SLOTS,
   ...COMPOUND_SLOTS,
-  // Michael City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
+  // Oasis City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
   // Stadium car park: the pocket south of the stadium road, clear of the roundabout arc (about 6 m of grass on every side)
   "michael-central-carpark": { parcel: 19, cx: 38, cz: -91, w: 40, d: 18, side: "N" },
@@ -247,7 +247,7 @@ const ISL_ROADS: McRoad[] = ([
   [197, IN0 + 2, "bridge", 9, ISLAND_BRIDGES.volcano.pts],
   [IN0 + 2, IN0 + 3, "street", 8, ISLAND_LAND_ROADS.volcano],
 ] as RawRoad[]).map((r, i) => ({ id: "isl-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
-// Michael City Village: the long bridge from the northern coast node (1) and the dusty village road network
+// Oasis City Village: the long bridge from the northern coast node (1) and the dusty village road network
 const VN0 = IN0 + ISL_NODES.length;
 const VIL_MC_ROADS: McRoad[] = VIL_ROADS.map((r, i) => ({ id: r[2] === "bridge" ? "vil-bridge" : "vil-road-" + i, a: r[0] < 0 ? 1 : VN0 + r[0], b: VN0 + r[1], kind: r[2], w: r[3], pts: r[4] }));
 const MC_ROADS_BASE: McRoad[] = MC_ROADS_RAW.flatMap((r, i) => OLD_REMOVED.has(i) ? [] : [OLD_REWIRED[i] ? { ...r, ...OLD_REWIRED[i] } as McRoad : r]);
@@ -281,7 +281,7 @@ export const MICHAEL_WORLD = { w: MC.W * MC.S, d: MC.H * MC.S * MC.ZS };
 
 export const MICHAEL_CITY = {
   id: "michael_city",
-  name: "MICHAEL CITY",
+  name: "OASIS CITY",
   tagline: "Live • Work • Play • Thrive",
   bounds: { minX: 0, minY: 0, maxX: 100, maxY: 100 },
   /** Map percent of the roundabout centre (px 808,431 on the master map). */
@@ -865,7 +865,7 @@ function rideSpawn(from: [number, number]): [number, number][] {
   const rv = roadOnlyRoute(from, from); return rv.length > 1 ? rv : [[from[0] - 4, from[1]], from];
 }
 /**
- * A taxi ride in Michael City: the car is hailed from along the road, drives up to where the
+ * A taxi ride in Oasis City: the car is hailed from along the road, drives up to where the
  * player stands, the player gets in, it drives them along the roads to the destination, and
  * they get out and walk to the door. The player is never moved before the car reaches them.
  */

@@ -238,8 +238,8 @@ export function StadiumConcourse({ onFloorClick }: { onFloorClick?: (x: number, 
     {/* main entrance: glass doors, canopy sign and a floor emblem */}
     <mesh position={[0, 2.2, z1]}><planeGeometry args={[8, 4.4]} /><meshStandardMaterial color="#9fd0e6" transparent opacity={.35} side={THREE.DoubleSide} /></mesh>
     <Box x={0} y={4.4} z={z1} w={8.4} h={.6} d={.6} c={BLUE} />
-    <Sign text="MICHAEL CITY STADIUM" sub="Main entrance" w={9} h={1.7} x={0} y={6.1} z={z1 + .1} ry={Math.PI} />
-    <Sign text="MICHAEL CITY STADIUM" w={10} h={1.6} x={0} y={0.03} z={65} flat />
+    <Sign text="OASIS CITY STADIUM" sub="Main entrance" w={9} h={1.7} x={0} y={6.1} z={z1 + .1} ry={Math.PI} />
+    <Sign text="OASIS CITY STADIUM" w={10} h={1.6} x={0} y={0.03} z={65} flat />
     {[-1, 1].map(s => <mesh key={s} position={[s * 4.3, 0, z1 - 2]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.5, 1.8, 24]} /><meshBasicMaterial color={BLUE} /></mesh>)}
     {/* ticket check at the tunnel mouth */}
     {[-11.2, -9, -6.8].map(x => <Box key={x} x={x} y={0} z={z0 + 2.5} w={.45} h={1.1} d={1.1} c="#cfd5da" />)}

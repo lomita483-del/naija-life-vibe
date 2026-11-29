@@ -60,9 +60,9 @@ function publish() {
     const el = t - w.kickoff, over = el >= w.duration, p = plan?.id === w.id ? plan.goals : w.goals;
     const [h, a] = over ? [w.hg ?? scoreAt(p, w.duration)[0], w.ag ?? scoreAt(p, w.duration)[1]] : scoreAt(p, el);
     const min = minuteAt(el, w.duration);
-    setStadiumMatch({ home: w.home.toUpperCase(), away: w.away.toUpperCase(), homeScore: h, awayScore: a, status: over ? "ft" : min >= 45 && min < 46 ? "half" : "live", startedAt: w.kickoff * 1000, elapsedSec: 0, scale: 5400 / w.duration, tournament: "Michael City League", ...base });
+    setStadiumMatch({ home: w.home.toUpperCase(), away: w.away.toUpperCase(), homeScore: h, awayScore: a, status: over ? "ft" : min >= 45 && min < 46 ? "half" : "live", startedAt: w.kickoff * 1000, elapsedSec: 0, scale: 5400 / w.duration, tournament: "Oasis City League", ...base });
   } else {
-    setStadiumMatch({ status: "idle", homeScore: 0, awayScore: 0, startedAt: null, elapsedSec: 0, scale: 1, tournament: "Michael City League", ...base });
+    setStadiumMatch({ status: "idle", homeScore: 0, awayScore: 0, startedAt: null, elapsedSec: 0, scale: 1, tournament: "Oasis City League", ...base });
   }
 }
 

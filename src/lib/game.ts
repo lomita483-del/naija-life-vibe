@@ -66,7 +66,7 @@ export async function getLocations(): Promise<Location[]> {
   const q = supabase.from("locations" as any).select("*");
   const { data, error } = await ((admin ? q : q.eq("enabled", true)).order("sort_order") as any);
   if (error) throw error;
-  const rows = ((data ?? []) as Location[]).filter(l => String((l as any).city_id ?? "") === "michael_city");   // Michael City is the only city; any other row is ignored
+  const rows = ((data ?? []) as Location[]).filter(l => String((l as any).city_id ?? "") === "michael_city");   // Oasis City is the only city; any other row is ignored
   layoutLocations(rows); // gives every location its own city block before anything asks where its door is
   return rows;
 }

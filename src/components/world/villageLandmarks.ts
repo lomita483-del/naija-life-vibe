@@ -3,9 +3,9 @@ import { MC } from "@/components/world/michaelCityMap";
 import { VIL_BRIDGE, VIL_COMPOUNDS, VIL_PLACES, VIL_SHOPS } from "@/components/world/village";
 
 /**
- * Enterable buildings of Michael City Village. Each one has a front door on the street, a landmark entry (so the door,
+ * Enterable buildings of Oasis City Village. Each one has a front door on the street, a landmark entry (so the door,
  * the ride destination and the interior all line up) and a matching `locations` row in the database (see the migration).
- * The interior floor plan comes from the building `model`, exactly like every other Michael City building.
+ * The interior floor plan comes from the building `model`, exactly like every other Oasis City building.
  */
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 type Def = { slug: string; name: string; icon: string; model: MichaelModel; x: number; z: number; w: number; d: number; height: number; door: [number, number]; yaw?: number; kind?: MichaelLandmark["kind"]; desc: string };
@@ -37,7 +37,7 @@ const mk = VIL_PLACES.market, sq = VIL_PLACES.square, rf = VIL_PLACES.refinery;
 defs.push(
   { slug: "village-market", name: "Village Market", icon: "market", model: "market", x: (mk.x0 + mk.x1) / 2, z: (mk.z0 + mk.z1) / 2, w: mk.x1 - mk.x0, d: mk.z1 - mk.z0, height: 4, door: [(mk.x0 + mk.x1) / 2, mk.z1 + 3.5], kind: "landmark", desc: "Open market: yams, tomatoes, fabric, pots and pepper. Bargain hard." },
   { slug: "village-community-hall", name: "Village Community Hall", icon: "office", model: "office", x: sq.x, z: sq.z, w: 11, d: 11, height: 5, door: [sq.x, sq.z + 9], desc: "The meeting pavilion where elders settle matters and the village gathers." },
-  { slug: "village-border-post", name: "Michael City Village Border Post", icon: "police", model: "police_outpost", x: VIL_BRIDGE.x, z: VIL_BRIDGE.checkpointZ, w: 4.5, d: 9, height: 3.4, door: [VIL_BRIDGE.x, VIL_BRIDGE.checkpointZ + 6.2], desc: "Border checkpoint in the middle of the bridge. Officers check papers." },
+  { slug: "village-border-post", name: "Oasis City Village Border Post", icon: "police", model: "police_outpost", x: VIL_BRIDGE.x, z: VIL_BRIDGE.checkpointZ, w: 4.5, d: 9, height: 3.4, door: [VIL_BRIDGE.x, VIL_BRIDGE.checkpointZ + 6.2], desc: "Border checkpoint in the middle of the bridge. Officers check papers." },
   { slug: "village-refinery-office", name: "Village Refinery Office", icon: "office", model: "office", x: (rf.x0 + rf.x1) / 2 - 30, z: rf.z1 - 24, w: 26, d: 18, height: 8, door: [(rf.x0 + rf.x1) / 2 - 30, rf.z1 - 24 + 9 + 3.5], desc: "Administration block of the refinery: permits, shifts and safety briefings." },
 );
 // a dozen family homes along the village streets (bungalows, family houses and storey houses)

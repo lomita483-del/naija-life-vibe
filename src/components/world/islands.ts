@@ -1,6 +1,6 @@
 /**
  * Summit Island (tall mountain) and Ember Island (volcano): two standalone islands east / south-east
- * of Michael City, joined to the city by bridges. Pure maths only (no imports), so the layout, the
+ * of Oasis City, joined to the city by bridges. Pure maths only (no imports), so the layout, the
  * geometry builder, the minimap and the player collision can all share one description of the land.
  */
 export type Pt = [number, number];

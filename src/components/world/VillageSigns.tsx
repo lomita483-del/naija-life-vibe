@@ -5,7 +5,7 @@ import { playerPos } from "@/components/world/playerPos";
 
 const TONE: Record<VillageSign["tone"], string> = { green: "#1d6b45", dark: "#23272b", blue: "#1d4f9f", red: "#b3261e" };
 
-/** Name boards of Michael City Village (entrance, districts, shops). Only the ones near the player are mounted, so the page stays light. */
+/** Name boards of Oasis City Village (entrance, districts, shops). Only the ones near the player are mounted, so the page stays light. */
 export function VillageSigns() {
   const [near, setNear] = useState<VillageSign[]>([]);
   useEffect(() => {

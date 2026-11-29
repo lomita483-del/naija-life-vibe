@@ -1,4 +1,4 @@
-// MICHAEL CITY - High Court of Justice: walled court compound on its own reclaimed land (east of the Stadium).
+// OASIS CITY - High Court of Justice: walled court compound on its own reclaimed land (east of the Stadium).
 // Local frame (landmark "michael-high-court", side W): origin = compound centre. world = (cx - lz, cz + lx).
 // Local +z runs toward the main gate (world -x, the stadium road); local +x points south (world +z). Compound x -42..42, z -46..46.
 // Layout (front -> back): gate + vehicle checkpoint (z 46..34), drop-off apron + flag island (z 30..14), entrance steps + portico (z 12..-4),

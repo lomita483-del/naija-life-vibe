@@ -3,7 +3,7 @@ import type { Sky } from "@/lib/dayNight";
 
 /**
  * Shared weather. It is a pure function of the shared server clock (15-minute spells that blend into each other),
- * so every player in Michael City sees the same sky, rain and thunder at the same moment.
+ * so every player in Oasis City sees the same sky, rain and thunder at the same moment.
  */
 export type WeatherKind = "clear" | "cloudy" | "drizzle" | "rain" | "storm" | "haze";
 export type Weather = { kind: WeatherKind; cloud: number; rain: number; storm: number; haze: number; label: string };

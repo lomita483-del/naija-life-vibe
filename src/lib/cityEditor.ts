@@ -58,7 +58,7 @@ export const HIDE = "__oasis_hide__";
 export function isHidden(id: string) { return S.hidden.has(id); }
 export function syncHidden() { S.hidden = new Set(Object.entries(S.furn[HIDE] ?? {}).filter(([, v]) => v.rot > 0).map(([k]) => k.replace(/^e/, ""))); HIDDEN_EDGES.clear(); S.hidden.forEach(i => HIDDEN_EDGES.add(i)); emit(); }
 export async function hideEdge(id: string, on: boolean) { (S.furn[HIDE] ??= {})["e" + id] = { x: 0, z: 0, rot: on ? 1 : 0 }; syncHidden(); await rp("city_furn_set", { _building: HIDE, _key: "e" + id, _x: 0, _z: 0, _rot: on ? 1 : 0 }); }
-/** Built-in Michael City roads edited with pins (the road keeps its junction links, traffic and collision). */
+/** Built-in Oasis City roads edited with pins (the road keeps its junction links, traffic and collision). */
 export const MC_PINS = "__mc_pins__";
 export function setMcEdit(i: number | null) { S.mcEdit = i; if (i !== null) S.pinEdit = null; emit(); }
 export async function setMcRoadPts(i: number, pts: [number, number][]) {

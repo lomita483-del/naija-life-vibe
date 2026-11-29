@@ -118,13 +118,13 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
             <div className="flex flex-wrap gap-1"><button className={B} onClick={() => moveSel(-.25, 0, 0)}>◀</button><button className={B} onClick={() => moveSel(.25, 0, 0)}>▶</button><button className={B} onClick={() => moveSel(0, -.25, 0)}>▲</button><button className={B} onClick={() => moveSel(0, .25, 0)}>▼</button><button className={B} onClick={() => moveSel(0, 0, 1)}>Rotate 90°</button><button className={B} onClick={() => { void resetFurn(building, "b" + s.idx).catch(err); selectFurn(null); }}>Reset</button></div></div> : <p className="text-white/60">Tap a piece of furniture in the room to select it.</p>}
           <p className="text-white/50">Moved furniture does not change where you can walk yet.</p></>}
       </div>}
-      {tab === "travel" && <div className="space-y-2 text-[11px]"><p className="text-white/60">Michael City is the only city.</p>
-        <div className="flex gap-1"><button className={B} onClick={async () => { try { await gotoCity("michael_city"); window.location.reload(); } catch (e) { err(e); } }}>✈ Michael City</button></div></div>}
+      {tab === "travel" && <div className="space-y-2 text-[11px]"><p className="text-white/60">Oasis City is the only city.</p>
+        <div className="flex gap-1"><button className={B} onClick={async () => { try { await gotoCity("michael_city"); window.location.reload(); } catch (e) { err(e); } }}>✈ Oasis City</button></div></div>}
     </div>}
   </>;
 }
 
-/** Move / widen the closest built-in road of Michael City. Saved for everyone; the map redraws on reload. */
+/** Move / widen the closest built-in road of Oasis City. Saved for everyone; the map redraws on reload. */
 function BuiltinRoad({ B, err }: { B: string; err: (e: unknown) => void }) {
   const ed = useEditor(), [hit, setHit] = useState<ReturnType<typeof nearestBuiltinRoad>>(null);
   const f = hit ? ed.furn[ROADS]?.["r" + roadKey(hit.i)] ?? { x: 0, z: 0, rot: 0 } : null;
@@ -165,7 +165,7 @@ function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err
     {edge && <div className="space-y-1"><div>Built-in road {edge.name || edge.id} · {edge.kind} · {edge.width.toFixed(1)} m · {Math.round(edge.poly.len)} m long{isHidden(edge.id) ? " · converted" : ""}</div>
       <button className={B} onClick={() => void take()}>✏️ Make editable (pins)</button></div>}
     {(road || mc !== null) && <div className="space-y-1">
-      <div>{mc !== null ? `Built-in Michael City road #${mc} · ${pts.length} pins · ${michaelRoadWidth(mc).toFixed(1)} m wide. Its junction links, traffic and collision follow the pins; the painted surface redraws after a reload. ` : "Editing road"} · {pts.length} pins {road ? `· ${Number(road.data.w || 8).toFixed(1)} m wide${road.data.from ? " · from " + road.data.from : ""}. ` : ""}Drag the yellow pins, cyan pins add one, double-tap a pin to delete.</div>
+      <div>{mc !== null ? `Built-in Oasis City road #${mc} · ${pts.length} pins · ${michaelRoadWidth(mc).toFixed(1)} m wide. Its junction links, traffic and collision follow the pins; the painted surface redraws after a reload. ` : "Editing road"} · {pts.length} pins {road ? `· ${Number(road.data.w || 8).toFixed(1)} m wide${road.data.from ? " · from " + road.data.from : ""}. ` : ""}Drag the yellow pins, cyan pins add one, double-tap a pin to delete.</div>
       <div className="flex flex-wrap gap-1">
         <button className={B} onClick={() => set(smoothPts(pts))}>Smooth</button>
         <button className={B} onClick={() => set(straightenPts(pts, amt))}>Straighten</button>
@@ -200,7 +200,7 @@ function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err
         <label>Pin gap {step} m<input type="range" min={4} max={40} step={2} value={step} onChange={e => setStep(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
         <label>Shift {shift} m<input type="range" min={0.5} max={10} step={0.5} value={shift} onChange={e => setShift(+e.target.value)} className="ml-1 w-20 align-middle" /></label>
       </div></div>}
-    {ed.picked?.kind === "mc" && mc === null && <div className="space-y-1"><div>Built-in Michael City road #{ed.picked.i} · {michaelRoadWidth(ed.picked.i).toFixed(1)} m wide.</div><button className={B} onClick={() => setMcEdit((ed.picked as { i: number }).i)}>✏️ Edit with pins</button></div>}
+    {ed.picked?.kind === "mc" && mc === null && <div className="space-y-1"><div>Built-in Oasis City road #{ed.picked.i} · {michaelRoadWidth(ed.picked.i).toFixed(1)} m wide.</div><button className={B} onClick={() => setMcEdit((ed.picked as { i: number }).i)}>✏️ Edit with pins</button></div>}
     {!edge && !road && mc === null && !ed.picked && <p className="text-white/50">Turn on tap mode, then tap any road: built-in Oasis roads convert into editable pins; your own roads open their pins and tools.</p>}
   </div>;
 }

@@ -9,7 +9,7 @@ import { loadSettings, saveSettings } from "@/lib/phoneApps";
 
 export const Route = createFileRoute("/lobby")({
   component: Lobby,
-  head: () => ({ meta: [{ title: "Lobby — Michael City RP" }, { name: "description", content: "Main menu: play, customise your character, settings and controls." }] }),
+  head: () => ({ meta: [{ title: "Lobby — Oasis City RP" }, { name: "description", content: "Main menu: play, customise your character, settings and controls." }] }),
 });
 
 const CONTROLS: [string, string][] = [
@@ -62,7 +62,7 @@ function Lobby() {
       <div className="relative mx-auto flex min-h-[100dvh] max-w-5xl flex-col justify-center gap-4 px-5 py-4 sm:flex-row sm:items-center">
         <section className="flex-1">
           <p className="text-[11px] font-black uppercase tracking-[.45em] text-amber-300">Roleplay · Nigeria</p>
-          <h1 className="mt-1 text-4xl font-black leading-none tracking-tight sm:text-6xl">MICHAEL CITY <span className="text-amber-300">RP</span></h1>
+          <h1 className="mt-1 text-4xl font-black leading-none tracking-tight sm:text-6xl">OASIS CITY <span className="text-amber-300">RP</span></h1>
           <p className="mt-2 max-w-sm text-xs text-white/60">Live, work, drive and hustle in a persistent city with other players.</p>
           <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-black/35 px-4 py-2.5 text-xs">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500/20 text-base">👤</span>

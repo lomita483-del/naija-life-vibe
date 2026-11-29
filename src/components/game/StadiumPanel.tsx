@@ -8,7 +8,7 @@ import { SEAT, type SeatKind } from "@/components/game/StadiumBowl";
 
 const until = (kickoff: number) => { const s = Math.max(0, Math.round(kickoff - serverNow() / 1000)); return Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s"; };
 
-/** Ticket door + match HUD for Michael Stadium. Walking in needs a ticket for a match that has not finished; seats are chosen here. */
+/** Ticket door + match HUD for Oasis Stadium. Walking in needs a ticket for a match that has not finished; seats are chosen here. */
 export function StadiumPanel({ onExit, sitAt, standUp }: { onExit: () => void; sitAt: (k: SeatKind) => void; standUp: () => void }) {
   const { matches } = useStadiumFeed();
   const sb = useStadiumMatch();
@@ -25,7 +25,7 @@ export function StadiumPanel({ onExit, sitAt, standUp }: { onExit: () => void; s
 
   if (!admitted) return <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/85 p-3 pt-16">
     <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-amber-300/30 bg-[#111713] p-4 shadow-2xl">
-      <h2 className="text-lg font-black text-amber-200">🎟️ Michael City Stadium</h2>
+      <h2 className="text-lg font-black text-amber-200">🎟️ Oasis City Stadium</h2>
       {!stadiumLoaded() ? <p className="mt-3 text-sm text-white/70">Checking the schedule…</p> : <>
         <p className="mt-1 text-xs text-white/70">A ticket is needed to watch a match. Matches are played live by NPC teams. Bets are placed in your phone (Bets app) before kick-off and pay out at full time.</p>
         <div className="mt-3 space-y-2">{list.length === 0 && <p className="rounded-lg bg-white/5 p-3 text-xs text-white/60">No match on the schedule right now. Check back in a moment.</p>}

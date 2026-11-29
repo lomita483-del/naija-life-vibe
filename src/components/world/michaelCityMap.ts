@@ -1,4 +1,4 @@
-// GENERATED from the approved MICHAEL CITY master map (tools: trace of the road-only master image).
+// GENERATED from the approved OASIS CITY master map (tools: trace of the road-only master image).
 // World units: wx=(px-768)*0.3, wz=(py-512)*0.51 where px,py are pixels of the 1536x1024 master map
 // (the map is a foreshortened aerial view, so z is stretched 1.7x to make circles round).
 // Do not hand-edit coordinates; re-trace from the map instead.

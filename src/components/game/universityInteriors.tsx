@@ -9,7 +9,7 @@ import type { InteriorSpot, InteriorStaff } from "@/components/game/MichaelCityI
 import { UNI_SLUG_PREFIX } from "@/components/world/universityParts";
 
 /**
- * Michael City University interiors. One data-driven floor plan per campus building (each has its own size), rendered as real
+ * Oasis City University interiors. One data-driven floor plan per campus building (each has its own size), rendered as real
  * geometry: partition walls with door gaps block walking, furniture blocks walking, rooms carry spots and staff.
  * Plan coordinates are room-local: x in [-W/2, W/2], z in [-D/2, D/2]; the street door is the south side (z = +D/2).
  */

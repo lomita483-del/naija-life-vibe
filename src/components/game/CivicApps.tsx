@@ -104,7 +104,7 @@ export function HealthApp() {
       {tab === "mch" && <HospitalPanel embedded />}
       {tab === "me" && <>
         {menu.free && <Card className="bg-emerald-50 text-xs font-bold text-emerald-700">🎉 Free healthcare is active — all hospital services are free!</Card>}
-        <p className="px-1 text-[10px] text-black/45">You must be at Michael Hospital to be treated.</p>
+        <p className="px-1 text-[10px] text-black/45">You must be at Oasis Hospital to be treated.</p>
         {menu.items.map((i: any) => <Card key={i.id}><div className="flex items-center justify-between"><div><b className="text-sm">{i.name}</b><p className="text-[11px] text-black/55">{i.desc}</p></div><Btn disabled={s.health >= 100 && i.id === "checkup"} onClick={() => void run("hospital_treat", { _service: i.id }, i.name + " done")}>{naira(i.price)}</Btn></div></Card>)}
         <Card><div className="flex items-center justify-between"><div><b className="text-sm">Health insurance</b><p className="text-[11px] text-black/55">{menu.insured ? "Active — 50% off treatment" : "Half-price treatment for a week"}</p></div><Btn tone="blue" disabled={menu.insured} onClick={() => void run("hospital_insure", {}, "Insured")}>{naira(menu.insurance_price)}</Btn></div></Card>
         <Card><b className="text-sm">🚑 Emergency</b><p className="text-[11px] text-black/55">Collapsed? Get emergency care anywhere (billed after).</p><Btn className="mt-2" tone="red" onClick={() => void run("hospital_emergency", {}, "Emergency care given")}>Call ambulance</Btn></Card>
@@ -163,7 +163,7 @@ export function CityServicesApp() {
   return <div className="pb-8"><Tabs value={tab} onChange={setTab} tabs={[["id", "ID & licences"], ["jobs", "Careers"], ["school", "School"]]} />
     <div className="space-y-3 px-3"><StatusStrip s={s} />
       {tab === "id" && <>
-        <Card className="bg-gradient-to-br from-emerald-700 to-emerald-900 text-white"><div className="text-[10px] font-bold uppercase tracking-widest text-white/60">Federal Republic · Michael City</div><div className="mt-1 text-lg font-black">NATIONAL ID</div><div className="mt-2 font-mono text-sm tracking-widest">{s.national_id}</div>
+        <Card className="bg-gradient-to-br from-emerald-700 to-emerald-900 text-white"><div className="text-[10px] font-bold uppercase tracking-widest text-white/60">Federal Republic · Oasis City</div><div className="mt-1 text-lg font-black">NATIONAL ID</div><div className="mt-2 font-mono text-sm tracking-widest">{s.national_id}</div>
           <div className="mt-2 text-[10px] text-white/70">Licences: {(s.licenses ?? []).join(", ") || "none"}</div></Card>
         <p className="px-1 text-[10px] text-black/45">Visit Government House to buy licences.</p>
         {[["driver", "Driver's licence", 25000, "Legal street racing & driving"], ["business", "Business permit", 75000, "Required to run a company"], ["hawker", "Hawker permit", 5000, "Sell on the road legally"], ["voter_card", "Voter's card", 0, "Free — required to vote"]].map(([k, n, p, d]) =>
@@ -176,7 +176,7 @@ export function CityServicesApp() {
         {roles.map(r => { const d = first(r as string); if (!d || ["judge", "inec"].includes(r as string)) return null; return <Card key={r as string}><div className="flex items-center justify-between"><div><b className="text-sm capitalize">{r as string}</b><p className="text-[11px] text-black/55">Start as {d.title} · {naira(d.salary)}</p></div><Btn tone="blue" disabled={busy || s.role?.role === r} onClick={() => void act("role_apply", { _role: r }, "You are now " + d.title)}>Join</Btn></div></Card>; })}
         <p className="px-1 text-[10px] text-black/40">Judges and INEC officers are appointed by the government.</p></>}
       {tab === "school" && <>
-        <p className="px-1 text-[10px] text-black/45">Go to Michael University to attend. Level {s.school_level} · {s.school_points} study points.</p>
+        <p className="px-1 text-[10px] text-black/45">Go to Oasis University to attend. Level {s.school_level} · {s.school_points} study points.</p>
         {[["class", "Attend class", "+corporate skill"], ["library", "Library study", "+tech skill"], ["sports", "Sports day", "+health, +clout"], ["debate", "Debate club", "+hustle & clout"], ["exam", "Sit exam (needs 10 points)", "Level up, certificate"]].map(([k, n, d]) =>
           <Card key={k}><div className="flex items-center justify-between"><div><b className="text-sm">{n}</b><p className="text-[11px] text-black/55">{d}</p></div><Btn disabled={busy} onClick={() => void act("school_do", { _kind: k }, n + " done")}>Go</Btn></div></Card>)}</>}
     </div></div>;

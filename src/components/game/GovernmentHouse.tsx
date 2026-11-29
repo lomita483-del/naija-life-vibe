@@ -7,7 +7,7 @@ import { TexturedFloor, skinFor } from "@/components/game/RoomDressing";
 import type { InteriorSpot, InteriorStaff } from "@/components/game/MichaelCityInteriorRoom";
 
 /**
- * GOVERNMENT HOUSE (Michael City): a two-storey public building. Ground floor: entrance lobby with security checkpoint, grand atrium,
+ * GOVERNMENT HOUSE (Oasis City): a two-storey public building. Ground floor: entrance lobby with security checkpoint, grand atrium,
  * reception, town hall, six public/staff offices in the west wing and five ministries + conference room in the east wing.
  * Upper floor (reached by the glass lift): gallery + balconies over the atrium, the Governor's suite,
  * and the executive / administrative offices. Collision is level-aware; restricted rooms lock their door for players without the office/role.

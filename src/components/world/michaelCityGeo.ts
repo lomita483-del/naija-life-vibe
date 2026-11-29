@@ -1,4 +1,4 @@
-// MICHAEL CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
+// OASIS CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
 import { STAD, STADIUM_FLOODS, STADIUM_LAMPS } from "./stadiumGeo";
@@ -188,7 +188,7 @@ function roads() {
   const trimOf = (p: Vec) => (degree.get(key(p)) ?? 0) >= 3 ? (nodeW.get(key(p)) ?? 6) / 2 + 3 : 0;
   rg.forEach((g, gi) => {
     const { r, pts, len, cum } = g;
-    if (r.id.startsWith("vil-road")) return;   // Michael City Village roads are dusty red-earth tracks drawn by villageGeo
+    if (r.id.startsWith("vil-road")) return;   // Oasis City Village roads are dusty red-earth tracks drawn by villageGeo
     const half = r.w / 2, elev = r.kind === "bridge" ? .5 : r.kind === "pier" ? .3 : ROAD;
     const y = flat(pts.length, elev);
     const L = offsetPts(pts, -half), R = offsetPts(pts, half);
@@ -582,7 +582,7 @@ function building(l: MichaelLandmark) {
       lowWall(f, 8, "#d8d2c0"); trees(f, 5); break;
     }
     case "hospital": {
-      // MICHAEL CITY GENERAL HOSPITAL: fills its whole plot. Tower + two wings, porte-cochere, ER annex with ambulance bay, pharmacy annex, fully fenced grounds.
+      // OASIS CITY GENERAL HOSPITAL: fills its whole plot. Tower + two wings, porte-cochere, ER annex with ambulance bay, pharmacy annex, fully fenced grounds.
       lot(f, "#b4b9b9", false);
       const w = f.bw, d = f.bd, zc = f.zc, zf = zc + d / 2, zb = zc - d / 2, wf = zf - 8;            // wf: front face of the tall wings
       const WALL = "#f2f4f3", PANEL = "#c8d0d3", GLASS = "#4f86b8", DEEP = "#2f5f8f", RED = "#d63a3a", NAVY = "#14213d", HALF = w / 2, FL = 4.2, NW = 3, TOP = FL * 4.3, TW = 9.5;

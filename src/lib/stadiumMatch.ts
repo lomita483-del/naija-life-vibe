@@ -15,7 +15,7 @@ export type StadiumMatch = {
   scale: number;
   nextHome: string; nextAway: string; nextAt: number;
 };
-let S: StadiumMatch = { home: "MICHAEL CITY", away: "VISITORS", homeScore: 0, awayScore: 0, status: "idle", startedAt: null, elapsedSec: 0, tournament: "Michael City Stadium", scale: 1, nextHome: "", nextAway: "", nextAt: 0 };
+let S: StadiumMatch = { home: "OASIS CITY", away: "VISITORS", homeScore: 0, awayScore: 0, status: "idle", startedAt: null, elapsedSec: 0, tournament: "Oasis City Stadium", scale: 1, nextHome: "", nextAway: "", nextAt: 0 };
 let v = 0;
 const subs = new Set<() => void>();
 export function setStadiumMatch(p: Partial<StadiumMatch>) {

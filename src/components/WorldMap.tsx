@@ -146,13 +146,13 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   },[player.id,cityId]);
 
   const cityLocations=useMemo(()=>locations.filter(l=>String(l.city_id??"michael_city")===cityId),[locations,cityId]);
-  const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Michael City").trim()).filter(Boolean)))],[cityLocations]);
+  const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[cityLocations]);
   useEffect(()=>{setRegion("All");},[cityId]);
   const atSelected=!!selected&&nearDoor===String(selected.id);
   const canEnter=atSelected&&isEnterableLocation(selected);
 
   const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);if(mode==="sky")setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
-  const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:cityLocations.find((x)=>String(x.region ?? x.zone ?? x.district ?? "Michael City")===r)) ?? cityLocations[0];if(l){setSelected(l);panTo(l);}};
+  const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:cityLocations.find((x)=>String(x.region ?? x.zone ?? x.district ?? "Oasis City")===r)) ?? cityLocations[0];if(l){setSelected(l);panTo(l);}};
 
   const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-215,Math.min(215,cameraTarget[0]+x)),Math.max(-175,Math.min(175,cameraTarget[1]+z))]; setCameraTarget(p); setTravelTarget(p); controlsRef.current?.target.set(p[0],0,p[1]); controlsRef.current?.update();};
   const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update();};
@@ -181,7 +181,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     window.addEventListener("orientationchange",kick);window.visualViewport?.addEventListener("resize",kick);kick();
     return()=>{window.removeEventListener("orientationchange",kick);window.visualViewport?.removeEventListener("resize",kick);t.forEach(window.clearTimeout);};
   },[]);
-  // house front doors in Michael City (estate + residential): show an Enter button when standing at one
+  // house front doors in Oasis City (estate + residential): show an Enter button when standing at one
   useEffect(()=>{
     if(mode!=="ground"||interiorOpen){setDoorNear(null);return;}
     const t=window.setInterval(()=>{
@@ -354,7 +354,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {!immersive && <div className={"pointer-events-none absolute left-4 z-40 rounded-xl border border-white/25 bg-[#071a22]/85 px-3 py-2 text-white shadow-xl backdrop-blur-xl "+(embedded?"top-[64px]":"top-[74px]")}>
-      <b className="block text-[11px] font-black tracking-wider">MICHAEL CITY</b>
+      <b className="block text-[11px] font-black tracking-wider">OASIS CITY</b>
       <span className="text-[8px] font-semibold text-amber-200">Live · Work · Play · Thrive</span>
     </div>}
     {!immersive && <div className="absolute left-3 top-[calc(.45rem+env(safe-area-inset-top))] z-50">
@@ -408,7 +408,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
               <h2 className="truncate text-base font-black text-[#162b29]">{selected.name}</h2>
               <button type="button" onClick={()=>setSelected(null)} className="rounded-full p-1 text-[#1d3935]/50"><X size={18} /></button>
             </div>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || `Explore this area and continue your day in Michael City.`}</p>
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || `Explore this area and continue your day in Oasis City.`}</p>
           </div>
         </div>
 

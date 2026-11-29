@@ -250,7 +250,7 @@ export function edgeY(e:Edge,s:number){
 export type LandmarkKind="stadium"|"airport"|"refinery"|"station"|"bus"|"gas"|"market"|"beach"|"village"|"monument"|"police"|"campus"|"hospital"|"park"|"club"|"gym"|"bank"|"efcc"|"restaurant";
 export type Landmark={id:string;kind:LandmarkKind;name:string;x:number;z:number;r:number;yaw:number;gate:Vec};
 export const LANDMARKS:Landmark[]=[
- {id:"stadium",kind:"stadium",name:"Michael City National Stadium",x:146,z:-104,r:42,yaw:Math.atan2(-20,-22),gate:[126,-72]},
+ {id:"stadium",kind:"stadium",name:"Oasis City National Stadium",x:146,z:-104,r:42,yaw:Math.atan2(-20,-22),gate:[126,-72]},
  {id:"airport",kind:"airport",name:"Oasis International Airport",x:34,z:-122,r:40,yaw:0,gate:[36,-104]},
  {id:"refinery",kind:"refinery",name:"Oasis Refinery",x:176,z:96,r:46,yaw:0,gate:[156,92]},
  {id:"station",kind:"station",name:"Central Train Station",x:80,z:118,r:30,yaw:0,gate:[64,104]},

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
 const supabase: any = typedSupabase;
 
-/** Calls a Michael City RP function (all game rules live in the database). */
+/** Calls a Oasis City RP function (all game rules live in the database). */
 export async function rp<T = any>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args ?? {});
   if (error) throw new Error(error.message || "Request failed");

@@ -1,4 +1,4 @@
-// Static geometry for Michael City Village (see village.ts for the plan): land, dusty roads, the border checkpoint on the bridge, the village
+// Static geometry for Oasis City Village (see village.ts for the plan): land, dusty roads, the border checkpoint on the bridge, the village
 // square, shops, family compounds, huts, market, mechanic yard, farms, the refinery and the vegetation. Built into the same chunks as the city.
 import { box, cyl, disc, strip, palm, tree, hex, shade, chunkAt, flag, parkedCar, gable, windows, type RGB } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
@@ -66,7 +66,7 @@ function checkpoint() {
   box(X, y + 9, gz, hw * 2 + 8.4, 1.6, 6, 0, CONC, shade(CONC, 1.12));
   box(X, y + 10.6, gz, hw * 2 + 9, .35, 6.6, 0, DARKG);
   box(X, y + 6.5, gz - 3.2, hw * 2 + 5, 2.4, .35, 0, DARKG, shade(DARKG, 1.2)); box(X, y + 6.5, gz + 3.2, hw * 2 + 5, 2.4, .35, 0, DARKG);
-  VILLAGE_SIGNS.push({ x: X, y: y + 7.7, z: gz + 3.5, text: "MICHAEL CITY VILLAGE", tone: "green", big: true }, { x: X, y: y + 7.7, z: gz - 3.5, text: "MICHAEL CITY VILLAGE", tone: "green", big: true });
+  VILLAGE_SIGNS.push({ x: X, y: y + 7.7, z: gz + 3.5, text: "OASIS CITY VILLAGE", tone: "green", big: true }, { x: X, y: y + 7.7, z: gz - 3.5, text: "OASIS CITY VILLAGE", tone: "green", big: true });
   VILLAGE_SIGNS.push({ x: X, y: y + 5.2, z: gz + 3.5, text: "BORDER CHECKPOINT · ALL VEHICLES STOP", tone: "dark" }, { x: X, y: y + 5.2, z: gz - 3.5, text: "BORDER CHECKPOINT · ALL VEHICLES STOP", tone: "dark" });
   // security booths: one in the median, one beside each outer lane
   for (const bx of [0]) {
@@ -89,7 +89,7 @@ function checkpoint() {
   const az = VIL_BRIDGE.toZ + 14, ay = 0;
   for (const sx of [-1, 1]) { box(X + sx * (hw + 3), ay, az, 2.6, 8.5, 2.6, 0, CONC, shade(CONC, 1.1)); cyl(X + sx * (hw + 3), ay + 8.5, az, 1.1, 1.1, .6, 8, hex("#c9a64b"), true); }
   box(X, ay + 8.5, az, hw * 2 + 8, 2.2, 1.6, 0, DARKG, shade(DARKG, 1.15));
-  VILLAGE_SIGNS.push({ x: X, y: ay + 9.6, z: az + .95, text: "WELCOME TO MICHAEL CITY VILLAGE", tone: "green", big: true }, { x: X, y: ay + 9.6, z: az - .95, text: "THANK YOU FOR VISITING · DRIVE SAFELY", tone: "green" });
+  VILLAGE_SIGNS.push({ x: X, y: ay + 9.6, z: az + .95, text: "WELCOME TO OASIS CITY VILLAGE", tone: "green", big: true }, { x: X, y: ay + 9.6, z: az - .95, text: "THANK YOU FOR VISITING · DRIVE SAFELY", tone: "green" });
   // customs / immigration office beside the village end of the bridge
   box(X + hw + 14, 0, az + 6, 14, 3.8, 8, 0, hex("#e8dfc7")); gable(X + hw + 14, 3.8, az + 6, 14, 8, 1.8, 0, hex("#3f7d5a"));
   windows(X + hw + 14, az + 6, 0, 14, 8, 1, 0, "customs", true, false);
@@ -260,7 +260,7 @@ function refinery() {
   // security fence with posts and a gate on the south side
   const fence = (ax: number, az: number, bx: number, bz: number) => { const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.floor(l / 5)); box((ax + bx) / 2, 0, (az + bz) / 2, Math.abs(bx - ax) > Math.abs(bz - az) ? l : .08, 2.4, Math.abs(bx - ax) > Math.abs(bz - az) ? .08 : l, 0, hex("#a9adb0")); for (let i = 0; i <= n; i++) box(ax + (bx - ax) * i / n, 0, az + (bz - az) * i / n, .18, 2.8, .18, 0, hex("#5a5f64")); box((ax + bx) / 2, 2.4, (az + bz) / 2, Math.abs(bx - ax) > Math.abs(bz - az) ? l : .05, .1, Math.abs(bx - ax) > Math.abs(bz - az) ? .05 : l, 0, hex("#3a3d40")); };
   fence(r.x0, r.z0, r.x1, r.z0); fence(r.x0, r.z0, r.x0, r.z1); fence(r.x1, r.z0, r.x1, r.z1); fence(r.x0, r.z1, cx - 10, r.z1); fence(cx + 10, r.z1, r.x1, r.z1);
-  for (const sx of [-1, 1]) box(cx + sx * 10, 0, r.z1, 1.4, 5, 1.4, 0, hex("#c9c4b6")); box(cx, 5, r.z1, 22, 1.4, 1.2, 0, hex("#1d4d36")); VILLAGE_SIGNS.push({ x: cx, y: 5.7, z: r.z1 + .7, text: "MICHAEL CITY REFINERY", tone: "dark", big: true });
+  for (const sx of [-1, 1]) box(cx + sx * 10, 0, r.z1, 1.4, 5, 1.4, 0, hex("#c9c4b6")); box(cx, 5, r.z1, 22, 1.4, 1.2, 0, hex("#1d4d36")); VILLAGE_SIGNS.push({ x: cx, y: 5.7, z: r.z1 + .7, text: "OASIS CITY REFINERY", tone: "dark", big: true });
   box(cx - 14, 0, r.z1 + 4, 8, 3, 5, 0, hex("#d9d2bd")); box(cx - 14, 3, r.z1 + 4, 9, .3, 6, 0, hex("#3f4a52"));   // guard house
   // storage tanks with roof domes, ladders and catwalks
   REFINERY_TANKS.forEach(([x, z, rad], i) => {

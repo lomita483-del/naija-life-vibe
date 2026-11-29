@@ -384,7 +384,7 @@ function LandmarkSigns(){
   {tower&&<Html position={[tower.x,40,tower.z]} center distanceFactor={34} pointerEvents="none" zIndexRange={[5,0]}><div className="rounded bg-black/55 px-2 py-0.5 text-[8px] font-semibold text-amber-200 whitespace-nowrap">Unity Tower</div></Html>}</>;
 }
 // ---------------------------------------------------------------------------------------------
-// Michael City traffic: cars drive on the right along the real road network, turn onto connecting
+// Oasis City traffic: cars drive on the right along the real road network, turn onto connecting
 // roads at junctions, keep a safe distance and stop at red lights. 4-way signals run a 28 s cycle.
 // ---------------------------------------------------------------------------------------------
 type TRoute={pts:[number,number][];len:number[];total:number;a:number;b:number;w:number;id?:string};
@@ -538,7 +538,7 @@ function ScanGantries({lite}:{lite:boolean}){
    <mesh position={[0,h-.42,0]}><boxGeometry args={[g.span-.6,.14,.3]}/><meshBasicMaterial ref={el=>{bars.current[i]=el;}} color="#2bff7a"/></mesh>
    {[-1,1].map(s=><mesh key={"l"+s} position={[s*(g.span/2-1.2),h+.65,0]}><sphereGeometry args={[.32,10,8]}/><meshBasicMaterial ref={el=>{if(s===1)lamps.current[i]=el;}} color="#2bff7a"/></mesh>)}
    <mesh ref={el=>{beams.current[i]=el;}} position={[0,h/2-.3,0]} visible={false}><boxGeometry args={[.18,h-.9,.9]}/><meshBasicMaterial color="#ff6a5a" transparent opacity={.55}/></mesh>
-   <Html position={[0,h+1.5,0]} center distanceFactor={22} style={{pointerEvents:"none"}}><div style={{font:"800 13px system-ui",color:"#fff",background:"rgba(10,18,15,.8)",padding:"2px 9px",borderRadius:8,whiteSpace:"nowrap"}}>{g.name==="Border"?"MICHAEL CITY VILLAGE BORDER":g.name.toUpperCase()+" GATE"} · SCAN</div></Html>
+   <Html position={[0,h+1.5,0]} center distanceFactor={22} style={{pointerEvents:"none"}}><div style={{font:"800 13px system-ui",color:"#fff",background:"rgba(10,18,15,.8)",padding:"2px 9px",borderRadius:8,whiteSpace:"nowrap"}}>{g.name==="Border"?"OASIS CITY VILLAGE BORDER":g.name.toUpperCase()+" GATE"} · SCAN</div></Html>
   </group>;})}</>;
 }
 /** Cars parked on the driveways of the Estates and the Residential Area, using the same imported vehicles as the traffic. */
@@ -845,7 +845,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?10:14)*dt));me2.sp=ns<.04?0:ns;
    if(me2.sp>0){
     const align=Math.max(.25,Math.cos(Math.min(1.4,Math.abs(((playerPos.camYaw-Math.atan2(jx,jy)-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI))));const step=me2.sp*align*(swimRef.current?.55:1)*dt,dx=Math.sin(me.yaw)*step,dz=Math.cos(me.yaw)*step;
-    // the sea is swimmable: any open water inside the world bounds (Michael City only)
+    // the sea is swimmable: any open water inside the world bounds (Oasis City only)
     const can=(x:number,z:number)=>stand(x,z,.5)||(cityId==="michael_city"&&x>-600&&x<640&&z>-290&&z<500&&michaelTerrain(x,z)===0);
     if(bst.fly){me.x+=dx;me.z+=dz;}
     else if(can(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz;}

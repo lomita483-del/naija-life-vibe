@@ -126,7 +126,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     } finally { setBusy(false); }
   }
 
-  const title = mode === "login" ? "Welcome back" : mode === "register" ? "Enter MICHAEL CITY" : "Recover your account";
+  const title = mode === "login" ? "Welcome back" : mode === "register" ? "Enter OASIS CITY" : "Recover your account";
   const subtitle = mode === "login"
     ? "Sign in with your username and password."
     : mode === "register"
@@ -138,15 +138,15 @@ export function AuthPage({ mode }: { mode: Mode }) {
       <section className="relative hidden overflow-hidden border-r border-white/10 lg:block">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(214,174,75,.24),transparent_32%),radial-gradient(circle_at_70%_80%,rgba(20,120,80,.18),transparent_30%)]"/>
         <div className="relative flex h-full flex-col justify-between p-12">
-          <div className="text-sm font-semibold uppercase tracking-[0.35em] text-amber-300">MICHAEL CITY</div>
-          <div><p className="mb-4 text-xs uppercase tracking-[0.28em] text-white/45">Michael City RP</p><h1 className="max-w-lg text-6xl font-black leading-[.95] tracking-tight">Your city.<br/>Your choices.<br/><span className="text-amber-300">Your life.</span></h1><p className="mt-7 max-w-md text-base leading-7 text-white/60">A persistent Nigerian urban life simulation set in a fictional city built for players.</p></div>
-          <div className="text-xs text-white/35">Foundation release • MICHAEL CITY</div>
+          <div className="text-sm font-semibold uppercase tracking-[0.35em] text-amber-300">OASIS CITY</div>
+          <div><p className="mb-4 text-xs uppercase tracking-[0.28em] text-white/45">Oasis City RP</p><h1 className="max-w-lg text-6xl font-black leading-[.95] tracking-tight">Your city.<br/>Your choices.<br/><span className="text-amber-300">Your life.</span></h1><p className="mt-7 max-w-md text-base leading-7 text-white/60">A persistent Nigerian urban life simulation set in a fictional city built for players.</p></div>
+          <div className="text-xs text-white/35">Foundation release • OASIS CITY</div>
         </div>
       </section>
 
       <section className="flex items-center justify-center px-5 py-10 sm:px-8">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex items-center gap-3 lg:hidden"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-amber-300"><Sparkles size={20}/></div><div><div className="text-sm font-bold tracking-[0.25em]">MICHAEL CITY</div><div className="text-xs text-white/40">Michael City RP</div></div></div>
+          <div className="mb-8 flex items-center gap-3 lg:hidden"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-amber-300"><Sparkles size={20}/></div><div><div className="text-sm font-bold tracking-[0.25em]">OASIS CITY</div><div className="text-xs text-white/40">Oasis City RP</div></div></div>
           <h2 className="text-3xl font-bold">{title}</h2>
           <p className="mt-2 text-sm text-white/50">{subtitle}</p>
 

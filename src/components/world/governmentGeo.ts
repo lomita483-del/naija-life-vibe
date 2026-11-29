@@ -1,4 +1,4 @@
-// MICHAEL CITY - Government House exterior and compound. Real 3D geometry baked into the static world chunks.
+// OASIS CITY - Government House exterior and compound. Real 3D geometry baked into the static world chunks.
 // Local frame (landmark "michael-government", side N): origin = slot centre (world -134.7, 405); local +z runs toward the gate / causeway (world -z).
 // The walled yard is x -90.7..91.3, z -41..79 (local). Gate at z = 79 (the original gate position); building facade z = -4; rear fence z = -41.
 export type GF = {

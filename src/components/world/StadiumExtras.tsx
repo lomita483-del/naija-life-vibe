@@ -20,7 +20,7 @@ function signTexture(s: UniSign) {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-/** Dynamic parts of Michael City Stadium: lettered signs, plaza lamp glow and floodlights that blaze at night. */
+/** Dynamic parts of Oasis City Stadium: lettered signs, plaza lamp glow and floodlights that blaze at night. */
 export function StadiumExtras({ night }: { night: number; lite?: boolean }) {
   const l = getMichaelLandmark("michael-stadium");
   const signs = useMemo(() => STADIUM_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);

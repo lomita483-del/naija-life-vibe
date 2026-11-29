@@ -1,4 +1,4 @@
-// MICHAEL CITY STADIUM: shared constants for the geometry (michaelCityGeo.stadium) and the dynamic night parts (StadiumExtras).
+// OASIS CITY STADIUM: shared constants for the geometry (michaelCityGeo.stadium) and the dynamic night parts (StadiumExtras).
 // Local frame (plot "michael-stadium", side S): origin = stadium centre, +x east, +z south = toward the main entrance and plaza.
 import type { UniSign } from "./universityGeo";
 
@@ -7,11 +7,11 @@ export const STAD = { RX: 34, RZ: 22, SLOT_W: 92, SLOT_D: 72, PITCH_X: 36, PITCH
 
 const sign = (text: string, sub: string | undefined, x: number, y: number, z: number, w: number, h: number, ry: number, bg = "#14265a", fg = "#ffffff"): UniSign => ({ text, sub, x, y, z, w, h, ry, bg, fg });
 export const STADIUM_SIGNS: UniSign[] = [
-  sign("MICHAEL CITY STADIUM", undefined, 0, 9.6, STAD.RZ + 2.3, 17, 4.2, 0),
+  sign("OASIS CITY STADIUM", undefined, 0, 9.6, STAD.RZ + 2.3, 17, 4.2, 0),
   sign("⚽", undefined, 0, 13.4, STAD.RZ + 2.3, 3.2, 3.2, 0, "#14265a", "#ffffff"),
   sign("TICKETS", "Enter · Gate A", -9.5, 3.1, STAD.RZ + 2.3, 3.4, 1.2, 0, "#1d4f9f"),
   sign("TICKETS", "Enter · Gate B", 9.5, 3.1, STAD.RZ + 2.3, 3.4, 1.2, 0, "#1d4f9f"),
-  sign("MICHAEL CITY STADIUM", "Football · Events · Concerts", -33, 2.6, STAD.RZ + 4.2, 6.2, 1.9, 0, "#14265a"),
+  sign("OASIS CITY STADIUM", "Football · Events · Concerts", -33, 2.6, STAD.RZ + 4.2, 6.2, 1.9, 0, "#14265a"),
   sign("NORTH GATE", undefined, 0, 4.2, -STAD.RZ - .2, 5.4, 1.1, Math.PI, "#1d4f9f"),
   sign("EAST GATE", undefined, STAD.RX + .15, 4.2, 0, 5.4, 1.1, Math.PI / 2, "#1d4f9f"),
   sign("WEST GATE", undefined, -STAD.RX - .15, 4.2, 0, 5.4, 1.1, -Math.PI / 2, "#1d4f9f"),

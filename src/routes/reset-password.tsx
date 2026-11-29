@@ -8,10 +8,10 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
   head: () => ({
     meta: [
-      { title: "Choose a new password — Michael City RP" },
-      { name: "description", content: "Set a new password for your Michael City RP account." },
-      { property: "og:title", content: "Choose a new password — Michael City RP" },
-      { property: "og:description", content: "Set a new password for your Michael City RP account." },
+      { title: "Choose a new password — Oasis City RP" },
+      { name: "description", content: "Set a new password for your Oasis City RP account." },
+      { property: "og:title", content: "Choose a new password — Oasis City RP" },
+      { property: "og:description", content: "Set a new password for your Oasis City RP account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

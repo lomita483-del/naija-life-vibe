@@ -1,4 +1,4 @@
-// MICHAEL CITY UNIVERSITY - campus exterior. Real 3D geometry baked into the static world chunks.
+// OASIS CITY UNIVERSITY - campus exterior. Real 3D geometry baked into the static world chunks.
 // Local frame (landmark "michael-university", side E): origin = slot centre (world -410, 205). world = (cx + lz, cz - lx).
 // Local +z runs toward the main gate (world +x), local +x points north (world -z). The fenced campus is x -175..89, z -116..114.
 // Layout: gate (z 114) -> palm boulevard (x 0) -> fountain circle (0,-22) -> Administration (z -76..-52).
@@ -196,7 +196,7 @@ export function universityCampus(f0: GF) {
   solid(-15.4, ZF, 3.2, 3.2); solid(15.4, ZF, 3.2, 3.2); solid(-10, ZF, 2.4, 2.8); solid(10, ZF, 2.4, 2.8);
   B(0, ZF, 33, 3.2, 3.2, NAVY, 9.2, "#223f6a"); B(0, ZF, 33.4, .4, 3.4, GOLD, 12.4); B(0, ZF, 33.4, .3, 3.4, GOLD, 9.0);
   B(-7.5, ZF - 1.75, 1.6, 2.2, .1, GOLD, 9.7); B(-7.5, ZF - 1.8, 1.2, 1.7, .1, "#243f6e", 9.9); B(-7.5, ZF - 1.85, .9, .9, .08, GOLD, 10.4);    // crest
-  sign({ text: "MICHAEL CITY UNIVERSITY", sub: "KNOWLEDGE · INNOVATION · EXCELLENCE", x: 3.5, y: 10.8, z: ZF + 1.72, w: 22, h: 2.6, ry: 0, bg: NAVY, fg: "#f2d98a" });
+  sign({ text: "OASIS CITY UNIVERSITY", sub: "KNOWLEDGE · INNOVATION · EXCELLENCE", x: 3.5, y: 10.8, z: ZF + 1.72, w: 22, h: 2.6, ry: 0, bg: NAVY, fg: "#f2d98a" });
   B(0, ZF, 33, .5, 4.4, "#cfd5d9", 8.5);                                                                                                         // slab under the beam
   for (const sx of [-1, 1]) { B(sx * 7, ZF + 1, .4, 1.1, .4, "#e8e8e8", 0); B(sx * 7, ZF + 1, .12, 3.2, .12, "#d93030", 1.1); }                     // boom barriers (raised)
   for (const sx of [-1, 1]) { B(sx * 7, ZF - 7, 4.4, 3.2, 3.6, "#e4dcc6", 0, ROOF); B(sx * 7, ZF - 7, 5.2, .3, 4.4, "#3f4a52", 3.2); B(sx * 7, ZF - 5.2, 3.2, 1.5, .1, GLASS, 1); B(sx * 7, ZF - 7, 3.2, 1.5, .1, GLASS, 1); solid(sx * 7, ZF - 7, 4.8, 4.0); }   // guardhouses on the median islands
@@ -232,7 +232,7 @@ export function universityCampus(f0: GF) {
     solid(0, -50, 19, 19); doorAt(0, -40.3, 5, 3.6); pave(0, -37, 9, 6, STONE, .16); reg("admin", 0, -36);
     for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI + Math.PI / 2; if (Math.abs(Math.cos(a)) > .98) continue; C(Math.cos(a) * 10.4, -50 + Math.sin(a) * 10.4, .3, .3, 5.2, "#f4efde", 0, 8); }
     B(0, -59.5, 5.6, 3.6, .2, "#2e7658", .3);
-    sign({ text: "MICHAEL CITY UNIVERSITY", sub: "ADMINISTRATION BLOCK", x: 0, y: 6.3, z: -40.05, w: 12, h: 1.45, ry: 0, bg: NAVY, fg: "#f2d98a" });
+    sign({ text: "OASIS CITY UNIVERSITY", sub: "ADMINISTRATION BLOCK", x: 0, y: 6.3, z: -40.05, w: 12, h: 1.45, ry: 0, bg: NAVY, fg: "#f2d98a" });
     // crest on the tower, vertical fins, rooftop crown
     B(0, -51.6, 5.4, 5.4, .24, GOLD, 22); B(0, -51.5, 4.6, 4.6, .2, NAVY, 22.4); B(0, -51.4, .3, 3.2, .16, GOLD, 23.1); B(0, -51.4, 2.6, .3, .16, GOLD, 24.3);
     B(0, az, 24, 1.2, ad + 2, "#dedacb", HT); B(0, az, 12, 3, 12, "#2c7a58", HT + 1.2); C(0, az, 4, 5.2, 3.2, GLASS, HT + 1.2, 18); C(0, az, .2, .2, 5, GOLD, HT + 4.4, 6);

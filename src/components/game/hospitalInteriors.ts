@@ -1,7 +1,7 @@
 import { Pl, type UniPlan } from "@/components/game/planKit";
 
 /**
- * MICHAEL CITY GENERAL HOSPITAL interior: one walkable 64 x 64 m floor, every department its own walled room.
+ * OASIS CITY GENERAL HOSPITAL interior: one walkable 64 x 64 m floor, every department its own walled room.
  * North = -z, public entrance at the south edge (z = +32). Bands, north to south:
  *   administration  z -32..-20 : Director | Medical Records | Staff Room | Doctors' Changing | Nurses' Changing | Medical Store | Meeting Room
  *   corridor C0     z -20..-17
@@ -99,7 +99,7 @@ function build(): UniPlan {
   p.pc(-25, 24.5); p.deco(-24.5, 22, .3, .3, 1.7, "#1f9d57", 0, "#1f9d57"); sign(-26, 31.7, 5, GREENC); spot(-21.2, 21.2, "💊", "Pharmacy counter", "Collect prescriptions from your hospital record.", "pharmacy");
   // main lobby
   p.counter(-3, 22, 14, "#2c4a68"); p.deco(-3, 22, 14.2, 1.3, .08, "#e9eef2", 1.15); for (const x of [-8, -3, 2]) { p.pc(x, 20.2); }
-  sign(-3, 17.5, 12, NAVYC); p.label(-3, 18.2, "MICHAEL CITY GENERAL HOSPITAL"); p.label(-3, 21, "RECEPTION & REGISTRATION");
+  sign(-3, 17.5, 12, NAVYC); p.label(-3, 18.2, "OASIS CITY GENERAL HOSPITAL"); p.label(-3, 21, "RECEPTION & REGISTRATION");
   spot(-7, 23.2, "📝", "Registration desk", "Register as a patient and get your patient number.", "register"); spot(2, 23.2, "💳", "Billing & cashier", "View and pay hospital bills.", "billing"); spot(8.4, 22.4, "🎫", "Queue ticket machine", "Join the department queue.", "queue");
   p.npc("Receptionist", -6, 20.7, "female", "#2a7ab8"); p.npc("Receptionist", -1, 20.7, "male", "#2a7ab8"); p.npc("Security Officer", 10.4, 27.4, "male", "#2a3138"); p.npc("Visitor", -14, 26, "female", "#b5546b"); p.npc("Patient", 5.2, 29, "male", "#6b7d8a");
   for (let r = 0; r < 3; r++) for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) chair(-3 + sx * (5 + k * 1.2), 27 + r * 1.6, CHAIR);

@@ -1,5 +1,5 @@
 import { rp } from "@/lib/civic";
-/** MICHAEL CITY GENERAL HOSPITAL RPC layer. Every function is server-validated (role, location, billing); denials throw. */
+/** OASIS CITY GENERAL HOSPITAL RPC layer. Every function is server-validated (role, location, billing); denials throw. */
 export type HospAccess = { position: string | null; staff: boolean; ward: boolean; admin: boolean; clin: boolean; patient_no: string | null; owed: number };
 export type HospOverview = {
   departments: { code: string; name: string; queue: boolean; waiting: number }[];

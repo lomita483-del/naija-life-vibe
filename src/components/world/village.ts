@@ -1,4 +1,4 @@
-// MICHAEL CITY VILLAGE: a large Nigerian countryside settlement on its own land north of the city, reached by a long bridge from the
+// OASIS CITY VILLAGE: a large Nigerian countryside settlement on its own land north of the city, reached by a long bridge from the
 // northern coast road. This file is the shared plan (terrain, roads, collision footprints, district frames); villageGeo.ts draws it.
 import { rnd } from "./geom";
 

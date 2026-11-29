@@ -34,7 +34,7 @@ function ensureTopDown(onReady:()=>void){
  },60);
 }
 let michaelTerrainCanvas:HTMLCanvasElement|null=null;
-/** Whole Michael City map incl. the two islands: x -240..620, z -270..480. */
+/** Whole Oasis City map incl. the two islands: x -240..620, z -270..480. */
 const MX0=-585,MX1=720,MZ0=-1260,MZ1=480;
 function michaelTerrainImage(){
  if(michaelTerrainCanvas)return michaelTerrainCanvas;
@@ -209,7 +209,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
 
     {open&&<div className="fixed inset-0 z-[140] flex flex-col bg-[#10231e] text-white">
       <div className="flex items-center gap-2 px-4 pb-1.5 pt-[calc(.4rem+env(safe-area-inset-top))]">
-        <MapPin size={16} className="text-emerald-400"/><h2 className="flex-1 text-sm font-black">{cityId==="michael_city"?"MICHAEL CITY map":"MICHAEL CITY map"} · pick a destination</h2>
+        <MapPin size={16} className="text-emerald-400"/><h2 className="flex-1 text-sm font-black">{cityId==="michael_city"?"OASIS CITY map":"OASIS CITY map"} · pick a destination</h2>
         <button type="button" aria-label="Close map" onClick={()=>setOpen(false)} className="rounded-full bg-white/10 p-2"><X size={18}/></button>
       </div>
       <div className="flex min-h-0 flex-1 flex-row">

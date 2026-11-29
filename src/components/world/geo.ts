@@ -505,7 +505,7 @@ function churchMosque(){
 }
 
 // ---- trees ----------------------------------------------------------------------------------
-/** Michael City thins its trees and keeps the roundabout clear (flowers go there instead). */
+/** Oasis City thins its trees and keeps the roundabout clear (flowers go there instead). */
 export const TREE_RULES:{rb:[number,number]|null;rbR:number;keep:number}={rb:null,rbR:0,keep:1};
 function skipTree(x:number,z:number,seed:string){
  if(TREE_RULES.rb&&Math.hypot(x-TREE_RULES.rb[0],(z-TREE_RULES.rb[1])/1.129)<TREE_RULES.rbR)return true;

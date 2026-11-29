@@ -15,7 +15,7 @@ import { isUniPartSlug, uniPlan, uniStart, UniInteriorRoom } from "@/components/
 const uniOf = (location: Location) => { const slug = String(location.slug ?? ""); return isUniPartSlug(slug) ? uniPlan(slug) : null; };
 
 /**
- * MICHAEL CITY public interiors. One purpose-built floor plan per building model, with partition walls that block
+ * OASIS CITY public interiors. One purpose-built floor plan per building model, with partition walls that block
  * walking (doors are gaps), staff NPCs, and interaction points. All coordinates are room-local: x in [-12.5,12.5],
  * z in [-9,9], the street door is at z=+8.65.
  */
@@ -68,7 +68,7 @@ function layoutFor(model: MichaelModel | undefined, name: string): Layout {
           {ap && <Prop position={[8, .3, 0]} size={[3.4, .6, 2.2]} color="#33373b" />}
         </>,
         blocks: [...[-8, -3, 2, 7].map(x => cBlock(x, -6.5, 3.6)), wBlock(-6, -1, 6, .6), wBlock(6, -1, 6, .6)],
-        spots: [S(0, -4.8, "🎫", desk.split(" ")[0] === "Ticket" ? "Ticket counter" : "Check-in desk", "The agent says tickets are sold on your phone: open Phone → Travel to book a flight, intercity bus or train between Michael City and Michael City."), S(0, 1.2, "🛂", "Security gate", "Bags scanned, you're cleared to the departures area.")],
+        spots: [S(0, -4.8, "🎫", desk.split(" ")[0] === "Ticket" ? "Ticket counter" : "Check-in desk", "The agent says tickets are sold on your phone: open Phone → Travel to book a flight, intercity bus or train between Oasis City and Oasis City."), S(0, 1.2, "🛂", "Security gate", "Bags scanned, you're cleared to the departures area.")],
         staff: [P(ap ? "Check-in Agent" : "Ticket Agent", -3, -8, "female", "#2f5d86"), P("Security Officer", 0, 0, "male", "#2a3138")],
         zones: [{ x: 0, z: -7.4, text: desk }, { x: 0, z: 1.2, text: ap ? "Security" : "Platform access" }, { x: 0, z: 6.4, text: ap ? "Departures lounge" : "Waiting area" }] };
     }
@@ -206,7 +206,7 @@ function layoutFor(model: MichaelModel | undefined, name: string): Layout {
       return { ...base, floor: "#8b8f8e", wall: "#9aa4a6",
         props: <>{[-8, -3.5, 1, 5.5].map((x, i) => <Prop key={x} position={[x, 1.25, -5.8]} size={[3.8, 2.5, 2.4]} color={["#b65d45", "#416f8e", "#d9a441", "#3f7a4f"][i]!} />)}{[-8, -3.5, 1, 5.5].map((x, i) => <Prop key={"u" + x} position={[x, 3.7, -5.8]} size={[3.8, 2.4, 2.4]} color={["#416f8e", "#b65d45", "#3f7a4f", "#d9a441"][i]!} />)}<Counter x={-6} z={4} w={5} color="#46586a" /><Prop position={[-6, 1.7, 4.1]} size={[5, 1.2, .1]} color="#d9a441" /><Wall x={4} z={2} w={.3} d={4.5} h={2.6} /><Wall x={9} z={2} w={.3} d={4.5} h={2.6} /><Wall x={6.5} z={4.2} w={5.3} d={.3} h={2.6} /></>,
         blocks: [...[-8, -3.5, 1, 5.5].map(x => wBlock(x, -5.8, 4, 2.6)), cBlock(-6, 4, 5), wBlock(4, 2, .6, 4.5), wBlock(9, 2, .6, 4.5), wBlock(6.5, 4.2, 5.3, .6)],
-        spots: [S(-6, 2.6, "🛃", "Customs desk", "Customs officer stamps the manifest. Containers are cleared for the dock."), S(0, -3.2, "📦", "Container stack", "Stacked cargo containers bound for Michael City and beyond.")],
+        spots: [S(-6, 2.6, "🛃", "Customs desk", "Customs officer stamps the manifest. Containers are cleared for the dock."), S(0, -3.2, "📦", "Container stack", "Stacked cargo containers bound for Oasis City and beyond.")],
         staff: [P("Customs Officer", -6, 5.4, "male", "#46586a"), P("Dock Worker", 3, -2, "male", "#d28b37")], zones: [{ x: 0, z: -8, text: "Cargo yard" }, { x: -6, z: 2.6, text: "Customs" }] };
     case "gym":
       return { ...base, floor: "#3a3f45", wall: "#2f4f66", props: null, blocks: [], spots: [], staff: [P("Trainer Kola", -8, 3, "male", "#ff7a1a"), P("Front Desk", 8, 6, "female", "#2f4f66")], zones: [] };

@@ -1,5 +1,5 @@
 /**
- * Top-down map image of Michael City, painted from the SAME baked triangles the 3D scene draws:
+ * Top-down map image of Oasis City, painted from the SAME baked triangles the 3D scene draws:
  * every roof, road, pavement, lawn, tree crown, beach and island is exactly where it is in the game.
  * Only upward-facing triangles are used; the highest one at each pixel wins (a roof hides what is under it),
  * and a short drop shadow gives buildings and trees some depth. Pure maths: no DOM, so it can be tested and sliced.

@@ -31,7 +31,7 @@ export function Snow({ lite, density = 1 }: { lite: boolean; density?: number })
 }
 
 type Spot = { x: number; z: number; y: number; s: number };
-/** Trees, lights, gifts, snowmen and snow on every roof across Michael City. */
+/** Trees, lights, gifts, snowmen and snow on every roof across Oasis City. */
 export function ChristmasDecor({ lite, night }: { lite: boolean; night: number }) {
   const D = useMemo(() => {
     const trees: Spot[] = [], gifts: (Spot & { c: number })[] = [], men: Spot[] = [], bulbs: { x: number; y: number; z: number; c: number }[] = [], roofs: { x: number; y: number; z: number; w: number; d: number }[] = [];

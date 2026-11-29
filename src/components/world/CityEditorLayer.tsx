@@ -208,7 +208,7 @@ function PinHandles({ edit, cityId, surfaceY, onSave }: { edit: { id: string; ki
   </group>;
 }
 
-/** Tap-to-select: while "Tap a road" is on, a tap on the ground picks the nearest road (admin-made, built-in Oasis, or built-in Michael City). */
+/** Tap-to-select: while "Tap a road" is on, a tap on the ground picks the nearest road (admin-made, built-in Oasis, or built-in Oasis City). */
 function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number, z: number) => number }) {
   const ed = useEditor();
   const pick = (x: number, z: number) => {
@@ -248,7 +248,7 @@ function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number
   </group>;
 }
 
-/** Pins on a built-in Michael City road. Edits the road's own points, so junction links, traffic and collision follow. */
+/** Pins on a built-in Oasis City road. Edits the road's own points, so junction links, traffic and collision follow. */
 function McPins({ i, v, cityId, surfaceY }: { i: number; v: number; cityId: string; surfaceY: (x: number, z: number) => number }) {
   const edit = useMemo(() => ({ id: "mc" + i, kind: "road", data: { pts: michaelRoadPts(i) ?? [], w: MC_W(i), curve: false } }), [i, v]); // eslint-disable-line react-hooks/exhaustive-deps
   return <PinHandles key={"mc" + i} edit={edit} cityId={cityId} surfaceY={surfaceY} onSave={p => void setMcRoadPts(i, p).catch((e: Error) => toast.error(e.message))} />;

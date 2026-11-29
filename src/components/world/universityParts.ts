@@ -1,4 +1,4 @@
-/** Enterable buildings of Michael City University (the Administration block keeps the original slug "michael-university"). */
+/** Enterable buildings of Oasis City University (the Administration block keeps the original slug "michael-university"). */
 export type UniPart = { id: string; name: string; icon: string; descr: string; kind: "faculty" | "library" | "centre" | "hall" | "lab" | "sport" | "hostel" | "works" };
 export const UNI_SLUG_PREFIX = "michael-uni-";
 export const uniSlug = (id: string) => UNI_SLUG_PREFIX + id;
