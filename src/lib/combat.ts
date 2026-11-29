@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { remoteBodies, sendHit } from "@/lib/liveWorld";
 
 export const PUNCH_MS = 560, HIT_MS = 480, KO_MS = 5500, REGEN_AFTER_MS = 9000, PUNCH_REACH = 2.1;
-export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, jumpAt: 0, rollAt: 0, chain: 0, ver: 0, shake: 0 };
+export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, jumpAt: 0, rollAt: 0, carHp: 100, crashAt: 0, chain: 0, ver: 0, shake: 0 };
 const subs = new Set<() => void>();
 const emit = () => { combat.ver++; subs.forEach(f => f()); };
 let lastEmit = 0;
@@ -64,3 +64,14 @@ export function receiveHit(dmg: number) {
   if (combat.hp <= 0) { combat.ko = true; combat.koAt = now; later(KO_MS); }
   emit(); later(HIT_MS);
 }
+
+/** Car hit something at speed v (m/s). Dents the car, shakes the camera, hurts the driver when it is a hard hit. */
+export function crashCar(v: number) {
+  const now = performance.now();
+  if (now - combat.crashAt < 600) return;
+  combat.crashAt = now; combat.shake = now;
+  combat.carHp = Math.max(0, combat.carHp - v * 1.6);
+  if (v > 13 && !combat.ko) { combat.hp = Math.max(1, combat.hp - (v - 13) * 1.5); combat.hurtAt = now; }
+  emit();
+}
+export function repairCar() { combat.carHp = 100; emit(); }

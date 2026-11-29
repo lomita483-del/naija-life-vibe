@@ -27,7 +27,7 @@ import { skyNow, type Sky } from "@/lib/dayNight";
 import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { sampleRemote } from "@/lib/liveWorld";
-import { combat, combatAnim, combatLocked, tickCombat, useCombat, jumpOffset, rollSpeed } from "@/lib/combat";
+import { combat, combatAnim, combatLocked, tickCombat, useCombat, jumpOffset, rollSpeed, crashCar, repairCar } from "@/lib/combat";
 import { serverNow } from "@/lib/serverClock";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
@@ -803,7 +803,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   }
   // get in / out of your own car
   if(driving!==prevDriving.current){
-   if(driving){me.v=0;const pk=parked.current;if(pk&&Math.hypot(pk.x-me.x,pk.z-me.z)<80){me.x=pk.x;me.z=pk.z;me.y=pk.y;me.yaw=pk.yaw;}parked.current=null;}
+   if(driving){me.v=0;repairCar();const pk=parked.current;if(pk&&Math.hypot(pk.x-me.x,pk.z-me.z)<80){me.x=pk.x;me.z=pk.z;me.y=pk.y;me.yaw=pk.yaw;}parked.current=null;}
    else{
     parked.current={x:me.x,y:me.y,z:me.z,yaw:me.yaw};
     const rx=-Math.cos(me.yaw)*2.4,rz=Math.sin(me.yaw)*2.4;
@@ -814,13 +814,13 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   }
   if(driving){
    p.visible=false;oc.visible=true;pc.visible=false;speedRef.current=0;
-   const throttle=moveInput.fwd,max=moveInput.run?26:17;
+   const throttle=moveInput.fwd,max=(moveInput.run?26:17)*(combat.carHp>0?1:.25);
    me.v+=throttle*(throttle*me.v<0?16:7)*dt;
    me.v*=Math.pow(throttle===0?.35:.8,dt);
    me.v=Math.max(-6,Math.min(max,me.v));
    me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/5));
    const nx=me.x+Math.sin(me.yaw)*me.v*dt,nz=me.z+Math.cos(me.yaw)*me.v*dt;
-   if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else me.v*=-.25;
+   if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else{if(Math.abs(me.v)>7)crashCar(Math.abs(me.v));me.v*=-.25;}
    me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):Math.max(.04,surfaceY(me.x,me.z,me.y)))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.order="YXZ";oc.rotation.y=me.yaw;
    {const k=Math.min(1,dt*6);oc.rotation.z+=((-moveInput.turn*Math.min(1,Math.abs(me.v)/16)*.07)-oc.rotation.z)*k;oc.rotation.x+=((-throttle*Math.min(1,Math.abs(me.v)/10)*.025)-oc.rotation.x)*k;}   // body roll into turns, nose dip / squat on throttle
    (playerPos as any).speed=me.v;
@@ -921,6 +921,7 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
    camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+hh-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
    const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
    if(eagle)camera.lookAt(playerPos.x,y+1,playerPos.z);else camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6+Math.cos(ay)*sh,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6-Math.sin(ay)*sh);
+   {const sk=performance.now()-combat.shake;if(sk<380){const a=(1-sk/380)*.22;camera.position.x+=(Math.random()-.5)*a;camera.position.y+=(Math.random()-.5)*a;camera.position.z+=(Math.random()-.5)*a;}}
    const fov=car?58+Math.min(16,Math.abs(Number((playerPos as any).speed??0))*.55):52;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
    if(c)c.target.set(playerPos.x,0,playerPos.z);
   }else{

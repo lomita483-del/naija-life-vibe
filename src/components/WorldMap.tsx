@@ -502,6 +502,7 @@ function CombatOverlay(){
  return <>
   {flash&&<div className="pointer-events-none absolute inset-0 z-40" style={{boxShadow:"inset 0 0 90px 24px rgba(220,30,30,.55)"}}/>}
   {(hp<100||combat.ko)&&<div className="pointer-events-none absolute left-1/2 top-3 z-50 w-40 -translate-x-1/2"><div className="h-2 overflow-hidden rounded-full bg-black/50"><div className="h-full" style={{width:hp+"%",background:hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350"}}/></div></div>}
+  {combat.carHp<100&&<div className="pointer-events-none absolute left-1/2 top-8 z-50 w-32 -translate-x-1/2 text-center"><div className="text-[9px] font-black text-white/90" style={{textShadow:"0 0 3px #000"}}>{combat.carHp>0?"CAR DAMAGE":"CAR WRECKED – get out to repair"}</div><div className="h-1.5 overflow-hidden rounded-full bg-black/50"><div className="h-full bg-orange-400" style={{width:combat.carHp+"%"}}/></div></div>}
   {combat.ko&&<div className="pointer-events-none absolute inset-0 z-50 grid place-items-center bg-black/55"><div className="text-center"><div className="text-3xl font-black tracking-widest text-red-500">KNOCKED OUT</div><div className="text-xs text-white/80">Getting back up…</div></div></div>}
  </>;
 }
