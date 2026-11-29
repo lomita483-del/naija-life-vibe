@@ -228,6 +228,8 @@ function Flare(){
 
 /** Every client simulates traffic from the same wall clock in fixed steps, restarting every CYCLE seconds, so everybody sees the same cars in the same places. */
 const TRAFFIC_CYCLE=300,TRAFFIC_STEP=1/15;
+/** Driving NPC cars are switched off (they cost frames and the owner asked for them gone); parked cars stay. */
+const NPC_TRAFFIC=false;
 function useSharedTraffic(reset:()=>void,step:(dt:number,T:number)=>void){
  const st=useRef({cyc:-1,t:0});
  return (maxSteps:number)=>{
@@ -1003,12 +1005,12 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const[xmas,setXmas]=useState(()=>{try{return loadSettings().christmas!==false;}catch{return true;}});
  useEffect(()=>{const f=()=>{try{setXmas(loadSettings().christmas!==false);}catch{/* default */}};window.addEventListener("phone-settings-changed",f);return()=>window.removeEventListener("phone-settings-changed",f);},[]);
  const[wx,setWx]=useState<Weather>(()=>weatherAt());
- useEffect(()=>{const t=window.setInterval(()=>setWx(weatherAt()),4000);return()=>window.clearInterval(t);},[]);
+ useEffect(()=>{const t=window.setInterval(()=>setWx(o=>{const n=weatherAt();return JSON.stringify(n)===JSON.stringify(o)?o:n;}),4000);return()=>window.clearInterval(t);},[]);
  // Christmas on: snow (its strength follows the shared weather). Christmas off: the shared weather itself (cloud, drizzle, rain, thunderstorm, harmattan haze).
  const snowD=Math.min(1,.35+wx.cloud*.35+wx.rain*.4);
  const wxo=useMemo(()=>xmas?{sky:snowSky(sky0),fogNear:Math.max(40,70-wx.rain*25),fogFar:Math.max(250,380-wx.rain*80)}:applyWeather(sky0,wx),[xmas,sky0,wx]);
  const sky=wxo.sky;
- useEffect(()=>{const t=window.setInterval(()=>setSky(skyNow()),20000);return()=>window.clearInterval(t);},[]);
+ useEffect(()=>{const t=window.setInterval(()=>setSky(o=>{const n=skyNow();return JSON.stringify(n)===JSON.stringify(o)?o:n;}),20000);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  return <>
@@ -1018,7 +1020,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <StaticWorld lite={lite} cityId={cityId}/>
   {xmas&&<Snow lite={lite} density={snowD}/>}{!xmas&&wx.rain>.05&&<RainFx amount={wx.rain} storm={wx.storm} lite={lite}/>}{!xmas&&wx.storm>.3&&<StormFlash storm={wx.storm}/>}{xmas&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
   <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
-  {cityId==="michael_city"?<><VillageSigns/><VillageCrowd lite={lite}/><VillageHouses lite={lite}/><ScanGantries lite={lite}/><MichaelTraffic lite={lite}/><MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/><Traffic lite={lite}/><People lite={lite}/><Villagers/></></>}
+  {cityId==="michael_city"?<><VillageSigns/><VillageCrowd lite={lite}/><VillageHouses lite={lite}/><ScanGantries lite={lite}/>{NPC_TRAFFIC&&<MichaelTraffic lite={lite}/>}<MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/>{NPC_TRAFFIC&&<Traffic lite={lite}/>}<People lite={lite}/><Villagers/></></>}
   {cityId!=="michael_city"&&<GlbBoundary fallback={null}><Suspense fallback={null}><OasisRoadTiles/></Suspense></GlbBoundary>}
   <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
