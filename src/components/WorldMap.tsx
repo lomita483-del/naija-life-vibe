@@ -27,6 +27,7 @@ import { getEmote } from "@/lib/emote";
 import { MISSIONS, useMissions, addProgress, claimMission, syncClaimed } from "@/lib/missions";
 import { startDelivery, cancelDelivery, checkDelivery, getDelivery, deliverySubscribe } from "@/lib/delivery";
 import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat } from "@/lib/combat";
+import { michaelGeoReady, buildMichaelCityGeoAsync } from "@/components/world/michaelCityGeo";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -106,6 +107,10 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
   const [lite,setLite]=useState(()=>isLiteGraphics());
+  // The city is built in small slices with a progress bar, so phones never freeze on start-up.
+  const [geoP,setGeoP]=useState(()=>michaelGeoReady()?1:0);
+  const [geoErr,setGeoErr]=useState(false);
+  useEffect(()=>{if(michaelGeoReady()){setGeoP(1);return;}let alive=true;buildMichaelCityGeoAsync(p=>{if(alive)setGeoP(p);}).then(()=>{if(alive)setGeoP(1);}).catch(()=>{if(alive)setGeoErr(true);});return()=>{alive=false;};},[]);
   // Ground view = third-person behind the character (default); sky view = the old top-down map camera.
   const [viewMode,setViewMode]=useState<"ground"|"sky">("ground");
   const [driving,setDriving]=useState(false);
@@ -333,11 +338,12 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const bottomPad=embedded?"pb-[calc(5.5rem+env(safe-area-inset-bottom))]":"pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
   return <div className={"landscape-game-shell fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
-    <Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
+    {geoP<1&&<div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[#0f2a24] text-white"><div className="text-lg font-bold tracking-wide">OASIS CITY</div><div className="h-2 w-56 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-emerald-400 transition-all" style={{width:Math.round(geoP*100)+"%"}}/></div><div className="text-xs opacity-80">{geoErr?"Could not build the city. Reload the page.":"Building the city… "+Math.round(geoP*100)+"%"}</div></div>}
+    {geoP>=1&&<Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
       {!lite&&<FpsGuard onSlow={()=>{setLite(true);try{const m=JSON.parse(window.localStorage.getItem("phoneSettings")||"{}").graphics;if(!m||m==="auto")window.localStorage.setItem("graphicsQuality","lite");}catch{/* ignore */}}}/>}
       <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));setNav(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
-    </Canvas>
+    </Canvas>}
 
     {!immersive && !embedded && <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
       <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#1d3935]/10 bg-white/85 px-3 py-2 shadow-xl backdrop-blur-xl">

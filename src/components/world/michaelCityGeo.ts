@@ -1351,25 +1351,46 @@ let cache: MichaelChunk[] | null = null;
 let LOT_CARS: { x: number; z: number; yaw: number; body: string }[] = [];
 /** Cars parked in the building lots (drawn as imported car models by the scene). */
 export function michaelLotCars() { buildMichaelCityGeo(); return LOT_CARS; }
-export function buildMichaelCityGeo(): MichaelChunk[] {
-  if (cache) return cache;
+let geoBusy = false;
+/** One generator holds every build phase so the same code runs all at once (tests, tools) or in slices with progress (the game). */
+function* buildSteps(): Generator<number, MichaelChunk[], void> {
   beginChunks();
   TREE_RULES.rb = michaelWorldPoint(808 / 15.36, 431 / 10.24); TREE_RULES.rbR = 62; TREE_RULES.keep = .42;
   SOLIDS = michaelSolids();
   HOUSES_DONE = false;
   const lotCars: { x: number; z: number; yaw: number; body: string }[] = []; PARK_CAPTURE.list = lotCars;
-  terrain();
-  roads();
-  houses();
-  blockBuildings();
-  greenBelts();
-  for (const l of MICHAEL_LANDMARKS) building(l);
-  buildIslands();
-  for (const c of COMPOUNDS) walledCompound(c);
-  buildVillage();
-  fillers();
+  yield .04; terrain();
+  yield .12; roads();
+  yield .28; houses();
+  yield .36; blockBuildings();
+  yield .5; greenBelts();
+  let n = 0;
+  for (const l of MICHAEL_LANDMARKS) { yield .55 + .25 * (n++ / MICHAEL_LANDMARKS.length); building(l); }
+  yield .8; buildIslands();
+  yield .84; for (const c of COMPOUNDS) walledCompound(c);
+  yield .9; buildVillage();
+  yield .95; fillers();
   TREE_RULES.rb = null; TREE_RULES.keep = 1; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
   cache = collectChunks();
   return cache;
+}
+export function michaelGeoReady() { return cache !== null; }
+export function buildMichaelCityGeo(): MichaelChunk[] {
+  if (cache) return cache;
+  if (geoBusy) throw new Error("The city is still loading.");
+  const g = buildSteps(); let r = g.next();
+  while (!r.done) r = g.next();
+  return r.value;
+}
+/** Builds the city in small slices so the screen stays responsive and can show progress (phones used to freeze for the whole build). */
+export async function buildMichaelCityGeoAsync(onProgress?: (p: number) => void): Promise<MichaelChunk[]> {
+  if (cache) return cache;
+  if (geoBusy) { while (!cache) await new Promise(r => setTimeout(r, 50)); return cache; }
+  geoBusy = true;
+  try {
+    const g = buildSteps(); let r = g.next();
+    while (!r.done) { onProgress?.(r.value); await new Promise(res => setTimeout(res, 0)); r = g.next(); }
+    return r.value;
+  } finally { geoBusy = false; }
 }
 export { michaelWorldPoint, michaelInParcel };

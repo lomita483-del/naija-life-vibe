@@ -8,7 +8,7 @@ import { getNav } from "@/lib/nav";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, VILLAGE_LANDMARKS, michaelWorldPoint, michaelTerrain } from "@/components/world/michaelCityLayout";
 import { islandHeight } from "@/components/world/islands";
-import { buildMichaelCityGeo } from "@/components/world/michaelCityGeo";
+import { buildMichaelCityGeo, michaelGeoReady } from "@/components/world/michaelCityGeo";
 import { createTopDown } from "@/components/world/michaelTopDown";
 /** The map is painted from the real baked 3D geometry (roofs, roads, trees, beaches), a few chunks at a time so the game never stalls. Until it is ready the plain terrain map is shown. */
 let topDown:HTMLCanvasElement|null=null,topDownBusy=false;
@@ -18,7 +18,8 @@ function ensureTopDown(onReady:()=>void){
  topDownWaiters.add(onReady);
  if(topDownBusy||typeof document==="undefined")return;
  topDownBusy=true;
- window.setTimeout(()=>{
+ window.setTimeout(function wait(){
+  if(!michaelGeoReady()){window.setTimeout(wait,400);return;}
   try{
    const chunks=buildMichaelCityGeo(),T=createTopDown(MX0,MZ0,MX1,MZ1,1.5);let i=0;
    const step=()=>{
