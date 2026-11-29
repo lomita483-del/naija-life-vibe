@@ -1,4 +1,4 @@
-// Oasis City roads rebuilt from the supplied "Road Bits" tile set (straight, junction, T-split, crossing).
+// Michael City roads rebuilt from the supplied "Road Bits" tile set (straight, junction, T-split, crossing).
 // Tiles are instanced on top of the plain asphalt strip, which stays underneath to hide gaps on tight bends.
 import { useEffect, useMemo, useRef } from "react";
 import { useGLTF } from "@react-three/drei";

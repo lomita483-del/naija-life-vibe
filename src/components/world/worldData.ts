@@ -250,7 +250,7 @@ export function edgeY(e:Edge,s:number){
 export type LandmarkKind="stadium"|"airport"|"refinery"|"station"|"bus"|"gas"|"market"|"beach"|"village"|"monument"|"police"|"campus"|"hospital"|"park"|"club"|"gym"|"bank"|"efcc"|"restaurant";
 export type Landmark={id:string;kind:LandmarkKind;name:string;x:number;z:number;r:number;yaw:number;gate:Vec};
 export const LANDMARKS:Landmark[]=[
- {id:"stadium",kind:"stadium",name:"Oasis National Stadium",x:146,z:-104,r:42,yaw:Math.atan2(-20,-22),gate:[126,-72]},
+ {id:"stadium",kind:"stadium",name:"Michael City National Stadium",x:146,z:-104,r:42,yaw:Math.atan2(-20,-22),gate:[126,-72]},
  {id:"airport",kind:"airport",name:"Oasis International Airport",x:34,z:-122,r:40,yaw:0,gate:[36,-104]},
  {id:"refinery",kind:"refinery",name:"Oasis Refinery",x:176,z:96,r:46,yaw:0,gate:[156,92]},
  {id:"station",kind:"station",name:"Central Train Station",x:80,z:118,r:30,yaw:0,gate:[64,104]},
@@ -499,7 +499,7 @@ export function layoutLocations(locations:LocLike[]){
  const free=PLOTS.filter(p=>p.type!=="hut"&&p.zone!=="village");
  const sorted=[...locations].sort((a,b)=>String(a.id)<String(b.id)?-1:1);
  for(const l of sorted){
-  if(String((l as any).city_id??"oasis")==="michael_city"){
+  if(String((l as any).city_id??"michael_city")==="michael_city"){
    const lm=getMichaelLandmark(String((l as any).slug));
    const [mx,mz]=lm?lm.door:michaelWorldPoint(Number(l.map_x??50),Number(l.map_y??50));
    anchors.set(String(l.id),{edge:"michael-city",s:0,side:1,door:[mx,mz],yaw:lm?lm.yaw+Math.PI:0});

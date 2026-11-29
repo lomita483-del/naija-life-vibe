@@ -146,7 +146,7 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
       </div>
       <div className="border-t border-white/10 p-3">
         {error && <div className="mb-2 rounded-xl border border-red-400/30 bg-red-400/10 p-2 text-xs text-red-200">{error}</div>}
-        <button type="button" disabled={busy} onClick={() => void finish()} className="w-full rounded-2xl bg-amber-300 py-4 font-black text-black disabled:opacity-50">{busy ? "Creating…" : guest ? "Play as guest" : "Enter Oasis City"}</button>
+        <button type="button" disabled={busy} onClick={() => void finish()} className="w-full rounded-2xl bg-amber-300 py-4 font-black text-black disabled:opacity-50">{busy ? "Creating…" : guest ? "Play as guest" : "Enter Michael City"}</button>
       </div>
     </section>
   </main>;

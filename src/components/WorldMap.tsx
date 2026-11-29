@@ -115,7 +115,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const mode:"ground"|"sky"=viewMode;
   const controlsRef=useRef<ControlsRef>(null);
 
-  useEffect(()=>{let alive=true;void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{if(!alive)return;setBillboards(boards);setLocations(rows);onLocations?.(rows);const activeCity=cityOfLocation(rows.find(l=>String(l.id)===String(player.location_id))??null);const initial=rows.find(l=>String(l.id)===String(player.location_id))??rows.find(l=>String(l.city_id??"oasis")===activeCity)??null;if(initial){setSelected(initial);const p=locationPoint(initial);setCameraTarget(p);setTravelTarget(p);}else{setSelected(null);} }).catch(()=>{if(alive){setLocations([]);setSelected(null);}});return()=>{alive=false;};},[player.location_id]);
+  useEffect(()=>{let alive=true;void Promise.all([getLocations(),getLagosBillboards().catch(()=>[])]).then(([rows,boards])=>{if(!alive)return;setBillboards(boards);setLocations(rows);onLocations?.(rows);const activeCity=cityOfLocation(rows.find(l=>String(l.id)===String(player.location_id))??null);const initial=rows.find(l=>String(l.id)===String(player.location_id))??rows.find(l=>String(l.city_id??"michael_city")===activeCity)??null;if(initial){setSelected(initial);const p=locationPoint(initial);setCameraTarget(p);setTravelTarget(p);}else{setSelected(null);} }).catch(()=>{if(alive){setLocations([]);setSelected(null);}});return()=>{alive=false;};},[player.location_id]);
   useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(t);},[]);
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   useEffect(()=>{onNearby?.(nearby);},[nearby]);
@@ -145,14 +145,14 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     return joinLiveWorld(cityId,self,roster=>setNearby(roster.map(r=>({...r,balance:0,housing_tier:0,title:null,style_rating:0,phone_model:"",vehicle_item_id:null,net_worth:0,online:true} as unknown as NearbyPlayer))));
   },[player.id,cityId]);
 
-  const cityLocations=useMemo(()=>locations.filter(l=>String(l.city_id??"oasis")===cityId),[locations,cityId]);
-  const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Oasis City").trim()).filter(Boolean)))],[cityLocations]);
+  const cityLocations=useMemo(()=>locations.filter(l=>String(l.city_id??"michael_city")===cityId),[locations,cityId]);
+  const regions=useMemo(()=>["All",...Array.from(new Set(cityLocations.map((l)=>String(l.region ?? l.zone ?? l.district ?? "Michael City").trim()).filter(Boolean)))],[cityLocations]);
   useEffect(()=>{setRegion("All");},[cityId]);
   const atSelected=!!selected&&nearDoor===String(selected.id);
   const canEnter=atSelected&&isEnterableLocation(selected);
 
   const panTo=(l:Location)=>{const p=locationPoint(l);setCameraTarget(p);if(mode==="sky")setTravelTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();};
-  const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:cityLocations.find((x)=>String(x.region ?? x.zone ?? x.district ?? "Oasis City")===r)) ?? cityLocations[0];if(l){setSelected(l);panTo(l);}};
+  const selectRegion=(r:string)=>{setRegion(r);const l=(r==="All"?current:cityLocations.find((x)=>String(x.region ?? x.zone ?? x.district ?? "Michael City")===r)) ?? cityLocations[0];if(l){setSelected(l);panTo(l);}};
 
   const nudge=(x:number,z:number)=>{const p:[number,number]=[Math.max(-215,Math.min(215,cameraTarget[0]+x)),Math.max(-175,Math.min(175,cameraTarget[1]+z))]; setCameraTarget(p); setTravelTarget(p); controlsRef.current?.target.set(p[0],0,p[1]); controlsRef.current?.update();};
   const zoom=(dir:number)=>{const c=controlsRef.current;if(!c)return;dir<0?c.dollyIn(1.18):c.dollyOut(1.18);c.update();};
@@ -252,7 +252,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   // "Travel" always travels when the selected place is not where the player is.
   const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"=rideMode)=>{
     if(!target||target.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
-    if(String(target.city_id??"oasis")!==cityId){toast.info("Use the Airport, Transit Hub or Train Station to book travel between cities.");return;}
+    if(String(target.city_id??"michael_city")!==cityId){toast.info("Use the Airport, Transit Hub or Train Station to book travel between cities.");return;}
     const selected=target,rideMode=rideBy==="walk"||rideBy==="car"?"uber":rideBy;
     setDriving(false);moveInput.fwd=0;moveInput.turn=0;
     setMoving(true); setTraveling(true);
@@ -335,7 +335,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   return <div className={"landscape-game-shell fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     <Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
       {!lite&&<FpsGuard onSlow={()=>{setLite(true);try{const m=JSON.parse(window.localStorage.getItem("phoneSettings")||"{}").graphics;if(!m||m==="auto")window.localStorage.setItem("graphicsQuality","lite");}catch{/* ignore */}}}/>}
-      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"oasis"));setNav(String(location.name),q[0],q[1],String(location.city_id??"oasis"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
+      <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));setNav(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
     </Canvas>
 
@@ -354,7 +354,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {!immersive && <div className={"pointer-events-none absolute left-4 z-40 rounded-xl border border-white/25 bg-[#071a22]/85 px-3 py-2 text-white shadow-xl backdrop-blur-xl "+(embedded?"top-[64px]":"top-[74px]")}>
-      <b className="block text-[11px] font-black tracking-wider">{cityId==="michael_city"?"MICHAEL CITY":cityId==="downtown"?"DOWNTOWN CITY":"OASIS CITY"}</b>
+      <b className="block text-[11px] font-black tracking-wider">{cityId==="michael_city"?"MICHAEL CITY":cityId==="downtown"?"DOWNTOWN CITY":"MICHAEL CITY"}</b>
       <span className="text-[8px] font-semibold text-amber-200">Live · Work · Play · Thrive</span>
     </div>}
     {!immersive && <div className="absolute left-3 top-[calc(.45rem+env(safe-area-inset-top))] z-50">
@@ -393,7 +393,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {<NavHud/>}
     {mode==="ground" && <RidePanel me={String(player.id)} name={String((player as any).display_name||player.username||"A player")} driving={driving} nearby={nearby}/>}
     {<MiniMap {...(embedded===undefined?{}:{embedded})} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode==="walk"||rideMode==="car"?"uber":rideMode} onRideMode={setRideMode}
-      onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);try{setNav(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
+      onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);try{setNav(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));}catch{/* optional */}}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
 
     {mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
       return <button type="button" onClick={()=>{if(isEnterableLocation(l))void enterHere(l);else setSelected(l);}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
@@ -408,7 +408,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
               <h2 className="truncate text-base font-black text-[#162b29]">{selected.name}</h2>
               <button type="button" onClick={()=>setSelected(null)} className="rounded-full p-1 text-[#1d3935]/50"><X size={18} /></button>
             </div>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || `Explore this area and continue your day in ${cityId==="michael_city"?"Michael City":cityId==="downtown"?"Downtown City":"Oasis City"}.`}</p>
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || `Explore this area and continue your day in ${cityId==="michael_city"?"Michael City":cityId==="downtown"?"Downtown City":"Michael City"}.`}</p>
           </div>
         </div>
 

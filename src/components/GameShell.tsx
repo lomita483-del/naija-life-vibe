@@ -33,7 +33,7 @@ export function GameShell({ children }: { children: ReactNode }) {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [announcement,setAnnouncement] = useState<any>(null);
   const [maintenance,setMaintenance] = useState(false);
-  const [maintenanceMessage,setMaintenanceMessage] = useState("Oasis City Life is under maintenance.");
+  const [maintenanceMessage,setMaintenanceMessage] = useState("Michael City RP is under maintenance.");
   const [sessionId] = useState(() => typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function GameShell({ children }: { children: ReactNode }) {
         setLocations(locationData);
         setAdmin(adminData);
         setMaintenance(publicSettings["maintenance_mode"] === true);
-        setMaintenanceMessage(String(publicSettings["maintenance_message"] ?? "Oasis City Life is under maintenance."));
+        setMaintenanceMessage(String(publicSettings["maintenance_message"] ?? "Michael City RP is under maintenance."));
         setSelected(locationData.find((item) => item.id === playerData.location_id) ?? locationData[0] ?? null);
         void touchPlayerPresence(sessionId);
       } catch {
@@ -119,7 +119,7 @@ export function GameShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/game" className="flex items-center gap-3">
             <div className="grid h-10 w-10 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-amber-300">OC</div>
-            <div className="hidden sm:block"><div className="text-xs font-black tracking-[.25em]">OASIS CITY</div><div className="text-[10px] uppercase tracking-[.18em] text-white/35">Oasis City Life</div></div>
+            <div className="hidden sm:block"><div className="text-xs font-black tracking-[.25em]">MICHAEL CITY</div><div className="text-[10px] uppercase tracking-[.18em] text-white/35">Michael City RP</div></div>
           </Link>
           <div className="flex items-center gap-2">
             {player && <div className="hidden items-center gap-2 rounded-2xl border border-white/10 bg-white/[.035] px-3 py-2 sm:flex"><div className="h-2 w-2 rounded-full bg-emerald-400" /><div className="text-xs"><span className="font-semibold">{player.display_name}</span><span className="ml-2 text-white/35">@{player.username}</span></div></div>}
@@ -147,7 +147,7 @@ export function GameShell({ children }: { children: ReactNode }) {
 
       {(location.pathname === "/game" || location.pathname === "/city") && (
         <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
-          <div className="mb-4 flex items-end justify-between"><div><p className="text-[11px] font-semibold uppercase tracking-[.25em] text-amber-300">City map</p><h2 className="mt-1 text-xl font-bold">Explore OASIS CITY</h2></div><span className="text-xs text-white/35">{locations.length} locations</span></div>
+          <div className="mb-4 flex items-end justify-between"><div><p className="text-[11px] font-semibold uppercase tracking-[.25em] text-amber-300">City map</p><h2 className="mt-1 text-xl font-bold">Explore MICHAEL CITY</h2></div><span className="text-xs text-white/35">{locations.length} locations</span></div>
           <div className="relative min-h-[480px] overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,#101310,#080908)]">
             <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px)", backgroundSize: "52px 52px" }} />
             {trip && current && selected && <div className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-2xl drop-shadow-[0_0_12px_rgba(255,210,0,.8)] transition-all duration-75" style={{ left: `${current.map_x + (selected.map_x-current.map_x)*trip.progress}%`, top: `${current.map_y + (selected.map_y-current.map_y)*trip.progress}%` }}>🚗</div>}

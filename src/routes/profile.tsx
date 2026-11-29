@@ -5,10 +5,10 @@ import { GameShell } from "@/components/GameShell";
 import { getLocations, getMyPlayer, formatNaira, type Location, type Player } from "@/lib/game";
 
 export const Route=createFileRoute("/profile")({component:Profile,head:()=>({meta:[
- {title:"Player Profile — Oasis City Life"},
- {name:"description",content:"View your character, current location and life stats in Oasis City."},
- {property:"og:title",content:"Player Profile — Oasis City Life"},
- {property:"og:description",content:"View your character, current location and life stats in Oasis City."},
+ {title:"Player Profile — Michael City RP"},
+ {name:"description",content:"View your character, current location and life stats in Michael City."},
+ {property:"og:title",content:"Player Profile — Michael City RP"},
+ {property:"og:description",content:"View your character, current location and life stats in Michael City."},
  {property:"og:type",content:"website"},
  {name:"twitter:card",content:"summary"},
 ]})});

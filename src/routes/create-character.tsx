@@ -8,10 +8,10 @@ export const Route = createFileRoute("/create-character")({
   component: CreateCharacter,
   head: () => ({
     meta: [
-      { title: "Create your character — Oasis City Life" },
-      { name: "description", content: "Design your character and choose a name before stepping into Oasis City." },
-      { property: "og:title", content: "Create your character — Oasis City Life" },
-      { property: "og:description", content: "Design your character and choose a name before stepping into Oasis City." },
+      { title: "Create your character — Michael City RP" },
+      { name: "description", content: "Design your character and choose a name before stepping into Michael City." },
+      { property: "og:title", content: "Create your character — Michael City RP" },
+      { property: "og:description", content: "Design your character and choose a name before stepping into Michael City." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

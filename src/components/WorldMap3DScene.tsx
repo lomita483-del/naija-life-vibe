@@ -22,7 +22,6 @@ import {
  EDGES, LANDMARKS, MONUMENTS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
  sidewalkLine, tripSeconds, walkable, anchorOfPoint, canStand, surfaceY, type Edge, type Vec,
 } from "@/components/world/worldData";
-import { buildWorldGeo } from "@/components/world/geo";
 import { skyNow, type Sky } from "@/lib/dayNight";
 import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
@@ -31,7 +30,6 @@ import { combat, combatAnim, combatLocked, tickCombat, useCombat, jumpOffset, ro
 import { serverNow } from "@/lib/serverClock";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
-import OasisRoadTiles from "@/components/world/OasisRoadTiles";
 import { playerPos, moveInput, camOrbit, camPref, resetOrbit, attachOrbitDrag } from "@/components/world/playerPos";
 import { loadSettings } from "@/lib/phoneApps";
 import { buildMichaelCityGeo, michaelLotCars } from "@/components/world/michaelCityGeo";
@@ -171,7 +169,7 @@ function ChristmasDecor({locations,cityId}:{locations:Location[];cityId:string})
 }
 
 function StaticWorld({lite,cityId}:{lite:boolean;cityId:string}){
- const meshes=useMemo(()=> (cityId==="michael_city"?buildMichaelCityGeo():buildWorldGeo()).map(c=>{
+ const meshes=useMemo(()=> buildMichaelCityGeo().map(c=>{
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.BufferAttribute(c.pos,3));
   g.setAttribute("normal",new THREE.BufferAttribute(c.nor,3));
@@ -742,7 +740,7 @@ function RoofBoards({billboards}:{billboards:Billboard[]}){
 // ---------------------------------------------------------------------------
 // The player. A ride drives up to the door, the player walks to it and gets in, it drives to the destination door.
 // ---------------------------------------------------------------------------
-function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false,cityId="oasis"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean;cityId?:string}){
+function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",driving=false,cityId="michael_city"}:{start:Vec;end:Vec;moving:boolean;player:Player;animation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean;cityId?:string}){
  const myCar=useActiveCar();
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
  const parkedCar=useRef<THREE.Group>(null),parked=useRef<{x:number;y:number;z:number;yaw:number}|null>(null);
@@ -980,7 +978,7 @@ function NavLayer({cityId}:{cityId:string}){
   </Html>
  </group>;
 }
-function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void;cityId?:string}){
+function RemotePlayer({player,position,onSelect,cityId="michael_city"}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void;cityId?:string}){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0),last=useRef<[number,number]|null>(null);
  const[walking,setWalking]=useState(false),[drv,setDrv]=useState(false),[emote,setEmote]=useState("");
  // Position, heading, walking, emote and vehicle all come from the live broadcast stream (src/lib/liveWorld.ts), interpolated a little in the past.
@@ -1007,7 +1005,7 @@ function RemotePlayer({player,position,onSelect,cityId="oasis"}:{player:NearbyPl
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
- const current=locations.find(l=>l.id===player.location_id),cityId=cityOfLocation(current),cityLocations=locations.filter(l=>String(l.city_id??"oasis")===cityId),start:Vec=current?locationPoint(current):[30,30];
+ const current=locations.find(l=>l.id===player.location_id),cityId=cityOfLocation(current),cityLocations=locations.filter(l=>String(l.city_id??"michael_city")===cityId),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const{gl}=useThree();
  // real Nigeria time (WAT): refresh the sky every 20 seconds
@@ -1031,7 +1029,6 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   {xmas&&<Snow lite={lite} density={snowD}/>}{!xmas&&wx.rain>.05&&<RainFx amount={wx.rain} storm={wx.storm} lite={lite}/>}{!xmas&&wx.storm>.3&&<StormFlash storm={wx.storm}/>}{xmas&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
   <WaterSea y={WATER_Y} size={WORLD.half*6} night={sky.night} lite={lite}/>
   {cityId==="michael_city"?<><VillageSigns/><VillageCrowd lite={lite}/><VillageHouses lite={lite}/><ScanGantries lite={lite}/>{NPC_TRAFFIC&&<MichaelTraffic lite={lite}/>}<MichaelParkedCars lite={lite} focus={focus}/><MichaelSignals lite={lite}/><MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite}/><GovernmentExtras night={sky.night} lite={lite}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><StadiumExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/>{NPC_TRAFFIC&&<Traffic lite={lite}/>}<People lite={lite}/><Villagers/></></>}
-  {cityId!=="michael_city"&&<GlbBoundary fallback={null}><Suspense fallback={null}><OasisRoadTiles/></Suspense></GlbBoundary>}
   <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}
   <Avatar start={start} end={travelTarget} moving={moving} player={player} {...(avatarAnimation===undefined?{}:{animation:avatarAnimation})} rideMode={rideMode} viewMode={viewMode} driving={driving} cityId={cityId}/>

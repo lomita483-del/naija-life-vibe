@@ -6,10 +6,10 @@ import { GameShell } from "@/components/GameShell";
 import { getMyInventory } from "@/lib/game";
 
 export const Route = createFileRoute("/inventory")({ component: Inventory, head: () => ({ meta: [
-  { title: "Inventory — Oasis City Life" },
-  { name: "description", content: "See the items and belongings collected by your Oasis City character." },
-  { property: "og:title", content: "Inventory — Oasis City Life" },
-  { property: "og:description", content: "See the items and belongings collected by your Oasis City character." },
+  { title: "Inventory — Michael City RP" },
+  { name: "description", content: "See the items and belongings collected by your Michael City character." },
+  { property: "og:title", content: "Inventory — Michael City RP" },
+  { property: "og:description", content: "See the items and belongings collected by your Michael City character." },
   { property: "og:type", content: "website" },
   { name: "twitter:card", content: "summary" },
 ] }) });

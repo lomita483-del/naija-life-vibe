@@ -13,7 +13,7 @@ import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, mic
 // Electric (LED) billboards by the roadside
 // ---------------------------------------------------------------------------------------------------
 const ADS: { top: string; sub: string; a: string; b: string }[] = [
-  { top: "TALK MORE", sub: "Oasis Telecom · 5G now live", a: "#ff3d71", b: "#7a1d4a" },
+  { top: "TALK MORE", sub: "Michael Telecom · 5G now live", a: "#ff3d71", b: "#7a1d4a" },
   { top: "SAVE SMART", sub: "Eko Bank · open an account on your phone", a: "#18c37d", b: "#0a4a35" },
   { top: "JOLLOF KING", sub: "Fresh · Hot · Every day", a: "#ffb020", b: "#7a4a05" },
   { top: "CITY EXPO 2026", sub: "Michael City · Fri to Sun", a: "#3d8bff", b: "#0f2f6a" },

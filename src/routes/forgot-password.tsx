@@ -4,10 +4,10 @@ export const Route = createFileRoute("/forgot-password")({
   component: () => <AuthPage mode="forgot" />,
   head: () => ({
     meta: [
-      { title: "Reset your password — Oasis City Life" },
-      { name: "description", content: "Request a secure password reset link for your Oasis City Life account." },
-      { property: "og:title", content: "Reset your password — Oasis City Life" },
-      { property: "og:description", content: "Request a secure password reset link for your Oasis City Life account." },
+      { title: "Reset your password — Michael City RP" },
+      { name: "description", content: "Request a secure password reset link for your Michael City RP account." },
+      { property: "og:title", content: "Reset your password — Michael City RP" },
+      { property: "og:description", content: "Request a secure password reset link for your Michael City RP account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

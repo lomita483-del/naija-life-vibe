@@ -58,7 +58,7 @@ export type MichaelLandmark = {
 export type MichaelRoadKind = "highway" | "arterial" | "street" | "bridge" | "promenade";
 export type MichaelRoad = { id: string; name: string; kind: MichaelRoadKind; points: [number, number][] };
 
-/** Master-map slots plus the gym borrowed from Oasis City (free parcel 19, north-east of the roundabout). */
+/** Master-map slots plus the gym borrowed from Michael City (free parcel 19, north-east of the roundabout). */
 const MC_SLOTS: Record<string, McSlot> = {
   ...MC_SLOTS_BASE,
   ...ISLAND_SLOTS,

@@ -118,8 +118,8 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
             <div className="flex flex-wrap gap-1"><button className={B} onClick={() => moveSel(-.25, 0, 0)}>◀</button><button className={B} onClick={() => moveSel(.25, 0, 0)}>▶</button><button className={B} onClick={() => moveSel(0, -.25, 0)}>▲</button><button className={B} onClick={() => moveSel(0, .25, 0)}>▼</button><button className={B} onClick={() => moveSel(0, 0, 1)}>Rotate 90°</button><button className={B} onClick={() => { void resetFurn(building, "b" + s.idx).catch(err); selectFurn(null); }}>Reset</button></div></div> : <p className="text-white/60">Tap a piece of furniture in the room to select it.</p>}
           <p className="text-white/50">Moved furniture does not change where you can walk yet.</p></>}
       </div>}
-      {tab === "travel" && <div className="space-y-2 text-[11px]"><p className="text-white/60">Admin-only for now. Oasis City is closed to everyone else.</p>
-        <div className="flex gap-1"><button className={B} onClick={async () => { try { await gotoCity("oasis"); window.location.reload(); } catch (e) { err(e); } }}>✈ Oasis City</button><button className={B} onClick={async () => { try { await gotoCity("michael_city"); window.location.reload(); } catch (e) { err(e); } }}>✈ Michael City</button></div></div>}
+      {tab === "travel" && <div className="space-y-2 text-[11px]"><p className="text-white/60">Michael City is the only city.</p>
+        <div className="flex gap-1"><button className={B} onClick={async () => { try { await gotoCity("michael_city"); window.location.reload(); } catch (e) { err(e); } }}>✈ Michael City</button></div></div>}
     </div>}
   </>;
 }

@@ -6,10 +6,10 @@ import { claimClubDrop, formatNaira, getLocations, getMyLifeStatus, getMyPlayer,
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route=createFileRoute("/nightlife")({component:Nightlife,head:()=>({meta:[
- {title:"The Clubhouse — Oasis City Life"},
- {name:"description",content:"Join the live music, nightlife and player events at Oasis City’s Clubhouse."},
- {property:"og:title",content:"The Clubhouse — Oasis City Life"},
- {property:"og:description",content:"Join the live music, nightlife and player events at Oasis City’s Clubhouse."},
+ {title:"The Clubhouse — Michael City RP"},
+ {name:"description",content:"Join the live music, nightlife and player events at Michael City’s Clubhouse."},
+ {property:"og:title",content:"The Clubhouse — Michael City RP"},
+ {property:"og:description",content:"Join the live music, nightlife and player events at Michael City’s Clubhouse."},
  {property:"og:type",content:"website"},
  {name:"twitter:card",content:"summary"},
 ]})});

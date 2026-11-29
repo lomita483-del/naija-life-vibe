@@ -34,7 +34,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function regionOf(location: Location) {
-  return String(location.region ?? location.zone ?? location.district ?? (String(location.city_id ?? "oasis") === "michael_city" ? "Michael City" : "Oasis City"));
+  return String(location.region ?? location.zone ?? location.district ?? (String(location.city_id ?? "michael_city") === "michael_city" ? "Michael City" : "Michael City"));
 }
 
 function actionFor(location: Location) {
@@ -77,11 +77,11 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
   }, [player.id]);
 
   // The fallback renderer must follow the same active-city rule as the 3D scene.
-  // Previously it always painted /map-base.webp (Oasis City) and showed every city's pins.
+  // Previously it always painted /map-base.webp (Michael City) and showed every city's pins.
   const currentLocation = locations.find((location) => String(location.id) === String(player.location_id)) ?? null;
   const cityId = cityOfLocation(currentLocation);
   const cityLocations = useMemo(
-    () => locations.filter((location) => String(location.city_id ?? "oasis") === cityId),
+    () => locations.filter((location) => String(location.city_id ?? "michael_city") === cityId),
     [locations, cityId],
   );
   const regions = useMemo(() => {
@@ -272,7 +272,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-between gap-2 p-3 sm:p-5">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-2 shadow-xl backdrop-blur-xl">
-          <span className="text-lg">◷</span><span className="text-sm font-black">{timeText}</span><span className="mx-1 rounded-full bg-emerald-500/20 px-2 py-1 text-[9px] font-black tracking-wide text-emerald-200">{cityId === "michael_city" ? "MICHAEL CITY" : "OASIS CITY"}</span>
+          <span className="text-lg">◷</span><span className="text-sm font-black">{timeText}</span><span className="mx-1 rounded-full bg-emerald-500/20 px-2 py-1 text-[9px] font-black tracking-wide text-emerald-200">{cityId === "michael_city" ? "MICHAEL CITY" : "MICHAEL CITY"}</span>
           <span className="mx-1 h-5 w-px bg-white/15" />
           <span className="text-lg">😄</span><span className="text-sm font-black">{mood >= 80 ? "Very Happy" : mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Low"}</span>
         </div>
@@ -300,7 +300,7 @@ export function WorldMapFallback({ player, onPlayerChange }: { player: Player; o
                 <h2 className="truncate text-base font-black">{selected.name}</h2>
                 <button type="button" onClick={() => setSelected(null)} className="rounded-full p-1 text-white/50"><X size={18} /></button>
               </div>
-              <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{selected.description || `Explore this part of ${cityId === "michael_city" ? "Michael City" : "Oasis City"} and discover what is happening nearby.`}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{selected.description || `Explore this part of ${cityId === "michael_city" ? "Michael City" : "Michael City"} and discover what is happening nearby.`}</p>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">

@@ -74,7 +74,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const isAdm=useGameAdmin();
   const [isOfficial,setIsOfficial]=useState(false);
   useEffect(()=>{let live=true;void rp<any>("gov_overview").then(g=>{if(live)setIsOfficial(((g?.my_offices??[]) as string[]).length>0);}).catch(()=>{});return()=>{live=false;};},[]);
-  const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"oasis"));setNav(String(l.name),p[0],p[1],String(l.city_id??"oasis"));}catch{/* optional */}};
+  const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));setNav(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));}catch{/* optional */}};
   const[locked,setLocked]=useState(true);
   const[app,setApp]=useState<AppId|null>(null);
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
@@ -245,7 +245,7 @@ function MapsApp({locations:allLocations,here,markedId,onMark,onRide}:{locations
     </div>
     <div className="rounded-xl bg-sky-50 p-3 text-xs"><div className="font-black text-sky-800">Current location</div><div className="mt-0.5 text-sm font-bold">{here?.name??"Unknown"}</div><div className="mt-1 text-[10px] text-slate-500">Destination: {locations.find(l=>String(l.id)===markedId)?.name??"Not marked yet"}</div></div>
     <label className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-sm"><Search size={15} className="text-black/40"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search places" className="w-full bg-transparent text-sm outline-none"/></label>
-    <div className="max-h-44 space-y-1.5 overflow-y-auto">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>onMark(l)} className={"flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left shadow-sm "+(markedId===String(l.id)?"bg-sky-100 ring-2 ring-sky-400":"bg-white")}><span className="grid h-8 w-8 place-items-center rounded-full bg-sky-100 text-sky-700"><MapPin size={15}/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{l.name}</span><span className="block truncate text-[11px] text-black/45">{l.description||"Oasis City"}</span></span><span className="text-[10px] font-black text-sky-700">{markedId===String(l.id)?"GPS ✓":"Mark"}</span></button>)}</div>
+    <div className="max-h-44 space-y-1.5 overflow-y-auto">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>onMark(l)} className={"flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left shadow-sm "+(markedId===String(l.id)?"bg-sky-100 ring-2 ring-sky-400":"bg-white")}><span className="grid h-8 w-8 place-items-center rounded-full bg-sky-100 text-sky-700"><MapPin size={15}/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{l.name}</span><span className="block truncate text-[11px] text-black/45">{l.description||"Michael City"}</span></span><span className="text-[10px] font-black text-sky-700">{markedId===String(l.id)?"GPS ✓":"Mark"}</span></button>)}</div>
     <button type="button" disabled={!markedId} onClick={onRide} className="flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3 text-sm font-black text-white disabled:opacity-40"><CarFront size={16}/>{markedId?"Continue to transport":"Mark a GPS destination first"}</button>
   </div>;
 }
@@ -280,13 +280,13 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
 
 function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null;locations:Location[];onShowOnMap:(id:string)=>void;onBooked:(player:Player)=>void}){
  const city=cityOfLocation(here);
- const supported=city==="oasis"||city==="michael_city";
- const destination=city==="oasis"?"michael_city":"oasis";
- const destinationName=destination==="michael_city"?"MICHAEL CITY":"OASIS CITY";
+ const supported=true;
+ const destination="oasis" as string;
+ const destinationName=destination==="michael_city"?"MICHAEL CITY":"MICHAEL CITY";
  const[mode,setMode]=useState<CityTransportMode>("flight");
  const[busy,setBusy]=useState(false);
  const terminalSlug=mode==="flight"?(city==="oasis"?"oasis-airport":"michael-airport"):mode==="transit"?(city==="oasis"?"bus-terminal":"michael-transit-hub"):(city==="oasis"?"oasis-train-station":"michael-train-station");
- const terminal=locations.find(l=>String(l.slug)===terminalSlug&&String(l.city_id??"oasis")===city)??null;
+ const terminal=locations.find(l=>String(l.slug)===terminalSlug&&String(l.city_id??"michael_city")===city)??null;
  const atTerminal=!!terminal&&String(terminal.id)===String(here?.id);
  const options:[CityTransportMode,string,string,string][]=[
   ["flight","Flight","₦18,000","5 min"],
@@ -306,12 +306,12 @@ function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to book this trip.");}
   finally{setBusy(false);}
  };
- if(destination==="oasis")return <div className="p-4"><h3 className="text-base font-black">Oasis City is closed</h3><p className="mt-2 text-sm text-slate-500">Oasis City is closed to travellers while Michael City is being upgraded. Everything — jobs, politics, police, nightlife, love and betting — now happens in Michael City.</p></div>;
- if(!supported)return <div className="p-4"><h3 className="text-base font-black">Intercity travel</h3><p className="mt-2 text-sm text-slate-500">Direct booking currently connects Oasis City and Michael City. Travel to either city terminal to use this service.</p></div>;
+ if(destination==="oasis")return <div className="p-4"><h3 className="text-base font-black">One city</h3><p className="mt-2 text-sm text-slate-500">Michael City is the only city. Everything — jobs, politics, police, nightlife, love and betting — happens here.</p></div>;
+ if(!supported)return <div className="p-4"><h3 className="text-base font-black">Intercity travel</h3><p className="mt-2 text-sm text-slate-500">Direct booking currently connects Michael City and Michael City. Travel to either city terminal to use this service.</p></div>;
  return <div className="p-3">
   <div className="rounded-2xl bg-gradient-to-br from-[#102e45] to-[#254c73] p-4 text-white">
    <div className="text-[10px] font-black uppercase tracking-widest text-sky-200">Intercity booking</div>
-   <div className="mt-2 flex items-center justify-between gap-2"><div><div className="text-[9px] text-white/55">FROM</div><b className="text-sm">{city==="oasis"?"OASIS CITY":"MICHAEL CITY"}</b></div><Plane size={20}/><div className="text-right"><div className="text-[9px] text-white/55">TO</div><b className="text-sm">{destinationName}</b></div></div>
+   <div className="mt-2 flex items-center justify-between gap-2"><div><div className="text-[9px] text-white/55">FROM</div><b className="text-sm">{city==="oasis"?"MICHAEL CITY":"MICHAEL CITY"}</b></div><Plane size={20}/><div className="text-right"><div className="text-[9px] text-white/55">TO</div><b className="text-sm">{destinationName}</b></div></div>
   </div>
   <h3 className="mb-2 mt-4 text-[11px] font-black uppercase tracking-wider text-slate-500">Choose your transport</h3>
   <div className="space-y-2">{options.map(([id,label,fare,eta])=><button key={id} type="button" onClick={()=>setMode(id)} className={"flex w-full items-center gap-3 rounded-xl border p-3 text-left "+(mode===id?"border-sky-600 bg-sky-50":"border-slate-200 bg-white")}>

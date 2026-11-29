@@ -5,10 +5,10 @@ import { GameShell } from "@/components/GameShell";
 import { getMyPlayer, updateCharacterStyle } from "@/lib/game";
 
 export const Route=createFileRoute("/customize")({component:Customize,head:()=>({meta:[
- {title:"Character Studio — Oasis City Life"},
- {name:"description",content:"Personalize your Oasis City character’s look, hair and outfit."},
- {property:"og:title",content:"Character Studio — Oasis City Life"},
- {property:"og:description",content:"Personalize your Oasis City character’s look, hair and outfit."},
+ {title:"Character Studio — Michael City RP"},
+ {name:"description",content:"Personalize your Michael City character’s look, hair and outfit."},
+ {property:"og:title",content:"Character Studio — Michael City RP"},
+ {property:"og:description",content:"Personalize your Michael City character’s look, hair and outfit."},
  {property:"og:type",content:"website"},
  {name:"twitter:card",content:"summary"},
 ]})});
