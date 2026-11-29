@@ -354,7 +354,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     </div>}
 
     {!immersive && <div className={"pointer-events-none absolute left-4 z-40 rounded-xl border border-white/25 bg-[#071a22]/85 px-3 py-2 text-white shadow-xl backdrop-blur-xl "+(embedded?"top-[64px]":"top-[74px]")}>
-      <b className="block text-[11px] font-black tracking-wider">{cityId==="michael_city"?"MICHAEL CITY":cityId==="downtown"?"DOWNTOWN CITY":"MICHAEL CITY"}</b>
+      <b className="block text-[11px] font-black tracking-wider">MICHAEL CITY</b>
       <span className="text-[8px] font-semibold text-amber-200">Live · Work · Play · Thrive</span>
     </div>}
     {!immersive && <div className="absolute left-3 top-[calc(.45rem+env(safe-area-inset-top))] z-50">
@@ -408,7 +408,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
               <h2 className="truncate text-base font-black text-[#162b29]">{selected.name}</h2>
               <button type="button" onClick={()=>setSelected(null)} className="rounded-full p-1 text-[#1d3935]/50"><X size={18} /></button>
             </div>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || `Explore this area and continue your day in ${cityId==="michael_city"?"Michael City":cityId==="downtown"?"Downtown City":"Michael City"}.`}</p>
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#1d3935]/65">{selected.description || `Explore this area and continue your day in Michael City.`}</p>
           </div>
         </div>
 
