@@ -23,6 +23,18 @@ const rideSubs = new Set<(m: RideMsg) => void>();
 let rideSend: ((m: RideMsg) => void) | null = null;
 export function sendRide(m: RideMsg) { rideSend?.(m); }
 export function onRide(fn: (m: RideMsg) => void) { rideSubs.add(fn); return () => { rideSubs.delete(fn); }; }
+/** Fist fight hit: the attacker tells the victim's client. */
+export type HitMsg = { from: string; to: string; dmg: number; x: number; z: number };
+const hitSubs = new Set<(m: HitMsg) => void>();
+let hitSend: ((m: HitMsg) => void) | null = null;
+export function sendHit(m: HitMsg) { hitSend?.(m); }
+export function onHit(fn: (m: HitMsg) => void) { hitSubs.add(fn); return () => { hitSubs.delete(fn); }; }
+/** Where every other player is right now (for punch hit tests). */
+export function remoteBodies(): { id: string; x: number; z: number; drv: boolean }[] {
+  const out: { id: string; x: number; z: number; drv: boolean }[] = [];
+  peers.forEach((_p, id) => { const s = sampleRemote(id); if (s && s.live) out.push({ id, x: s.x, z: s.z, drv: s.drv }); });
+  return out;
+}
 type Sample = LivePose & { at: number };
 type Peer = { ident: LiveIdentity; samples: Sample[] };
 
@@ -80,6 +92,8 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
   });
 
   channel.on("broadcast", { event: "ride" }, ({ payload }: { payload: any }) => { if (payload && String(payload.to) === self.id) rideSubs.forEach(f => f(payload as RideMsg)); });
+  channel.on("broadcast", { event: "hit" }, ({ payload }: { payload: any }) => { if (payload && String(payload.to) === self.id && Number(payload.dmg) > 0 && Number(payload.dmg) <= 25) hitSubs.forEach(f => f(payload as HitMsg)); });
+  hitSend = m => { void channel.send({ type: "broadcast", event: "hit", payload: m }); };
   rideSend = m => { void channel.send({ type: "broadcast", event: "ride", payload: m }); };
 
   const track = async (force = false) => {
@@ -106,5 +120,5 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
   // drop peers that stopped sending (closed the app without leaving cleanly)
   const sweep = window.setInterval(() => { const now = performance.now(); let changed = false; peers.forEach((p, id) => { const last = p.samples[p.samples.length - 1]; if (last && now - last.at > STALE_MS && !(channel.presenceState() as any)[id]) { peers.delete(id); changed = true; } }); if (changed) pushRoster(); }, 4000);
 
-  return () => { rideSend = null; alive = false; window.clearInterval(timer); window.clearInterval(sweep); window.clearInterval(clockTimer); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
+  return () => { rideSend = null; hitSend = null; alive = false; window.clearInterval(timer); window.clearInterval(sweep); window.clearInterval(clockTimer); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
 }

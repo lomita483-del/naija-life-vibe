@@ -21,9 +21,10 @@ import { MiniMap } from "@/components/MiniMap";
 import { playerPos, moveInput } from "@/components/world/playerPos";
 import { nearestDoor } from "@/components/world/worldData";
 import { publishHere, placeLabel } from "@/lib/herePlace";
-import { joinLiveWorld, sampleRemote, sendRide, onRide, type LiveSelf, type LiveIdentity } from "@/lib/liveWorld";
+import { joinLiveWorld, sampleRemote, sendRide, onRide, onHit, type LiveSelf, type LiveIdentity } from "@/lib/liveWorld";
 import { setNav, clearNav, tickNav, useNav, fmtDist } from "@/lib/nav";
 import { getEmote } from "@/lib/emote";
+import { combat, combatAnim, startPunch, receiveHit, useCombat } from "@/lib/combat";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -137,7 +138,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     const self:LiveSelf={
       id:String(player.id),
       identity:()=>{const q=selfRef.current.player;return{user_id:String(q.id),location_id:String(q.location_id??""),username:q.username,display_name:q.display_name,avatar:q.avatar,gender:q.gender,skin_tone:q.skin_tone,hair_style:q.hair_style,hair_color:q.hair_color,shirt_color:q.shirt_color,outfit_style:q.outfit_style,health:Math.round(Number(q.health??100)),energy:Math.round(Number(q.energy??100))} as LiveIdentity;},
-      pose:()=>({x:playerPos.x,z:playerPos.z,yaw:playerPos.yaw,sp:Number((playerPos as any).speed??0),drv:Boolean(playerPos.inCar),vm:String((playerPos as any).vehicleModel??""),an:String(getEmote()??selfRef.current.anim??""),rd:playerPos.rideWith??""}),
+      pose:()=>({x:playerPos.x,z:playerPos.z,yaw:playerPos.yaw,sp:Number((playerPos as any).speed??0),drv:Boolean(playerPos.inCar),vm:String((playerPos as any).vehicleModel??""),an:String(combatAnim()??getEmote()??selfRef.current.anim??""),rd:playerPos.rideWith??""}),
     };
     return joinLiveWorld(cityId,self,roster=>setNearby(roster.map(r=>({...r,balance:0,housing_tier:0,title:null,style_rating:0,phone_model:"",vehicle_item_id:null,net_worth:0,online:true} as unknown as NearbyPlayer))));
   },[player.id,cityId]);
@@ -361,6 +362,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </div>}
     </div>}
 
+    {mode==="ground"&&<CombatOverlay/>}
     {(!immersive || mode==="ground") && <div className={"game-world-joystick pointer-events-none absolute left-9 z-50 sm:left-10 "+(embedded?"bottom-[calc(.5rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       <div className="pointer-events-auto"><Joystick/></div>
     </div>}
@@ -368,6 +370,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       {mode==="ground"?<>
         <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-9 w-9 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={17}/>:<Footprints size={17}/>}</button>
+        {!driving&&<PunchButton/>}
         <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-9 items-center gap-1 rounded-full border border-white bg-white/95 px-3 text-[11px] font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={15}/>Get out</>:<><CarFront size={15}/>Drive</>}</button>
       </>:<>
         <button type="button" onClick={reset} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={17} /></button>
@@ -483,4 +486,22 @@ function FpsGuard({onSlow}:{onSlow:()=>void}){
   if(s.t>=2){const fps=s.n/s.t;s.t=0;s.n=0;s.bad=fps<48?s.bad+1:Math.max(0,s.bad-1);if(s.bad>=3){s.fired=true;onSlow();}}
  });
  return null;
+}
+
+/** Fist-fight button (on foot only). Hold-tap to throw jab / cross combos; the hit lands on the player in front of you. */
+function PunchButton(){
+ useCombat();
+ useEffect(()=>{const kd=(e:KeyboardEvent)=>{if((e.key==="f"||e.key==="F")&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement))startPunch();};window.addEventListener("keydown",kd);return()=>window.removeEventListener("keydown",kd);},[]);
+ return <button type="button" aria-label="Punch" disabled={combat.ko} onPointerDown={e=>{e.preventDefault();startPunch();}} className="grid h-12 w-12 place-items-center rounded-full border-2 border-red-200 bg-red-600/90 text-lg shadow-xl active:scale-95 disabled:opacity-40">👊</button>;
+}
+/** Health bar, red hit flash and knocked-out screen. Subscribes to hits sent by other players. */
+function CombatOverlay(){
+ useCombat();
+ useEffect(()=>onHit(m=>receiveHit(m.dmg)),[]);
+ const flash=performance.now()-combat.hurtAt<350,hp=Math.round(combat.hp);
+ return <>
+  {flash&&<div className="pointer-events-none absolute inset-0 z-40" style={{boxShadow:"inset 0 0 90px 24px rgba(220,30,30,.55)"}}/>}
+  {(hp<100||combat.ko)&&<div className="pointer-events-none absolute left-1/2 top-3 z-50 w-40 -translate-x-1/2"><div className="h-2 overflow-hidden rounded-full bg-black/50"><div className="h-full" style={{width:hp+"%",background:hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350"}}/></div></div>}
+  {combat.ko&&<div className="pointer-events-none absolute inset-0 z-50 grid place-items-center bg-black/55"><div className="text-center"><div className="text-3xl font-black tracking-widest text-red-500">KNOCKED OUT</div><div className="text-xs text-white/80">Getting back up…</div></div></div>}
+ </>;
 }

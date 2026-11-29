@@ -27,6 +27,7 @@ import { skyNow, type Sky } from "@/lib/dayNight";
 import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { sampleRemote } from "@/lib/liveWorld";
+import { combat, combatAnim, combatLocked, tickCombat, useCombat } from "@/lib/combat";
 import { serverNow } from "@/lib/serverClock";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
@@ -737,7 +738,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const person=useRef<THREE.Group>(null),car=useRef<THREE.Group>(null),ownCar=useRef<THREE.Group>(null),speedRef=useRef(0);
  const parkedCar=useRef<THREE.Group>(null),parked=useRef<{x:number;y:number;z:number;yaw:number}|null>(null);
  const planRef=useRef<{plan:any;t0:number}|null>(null);
- const[walking,setWalking]=useState(false);const[flying,setFlying]=useState(false);const[swimming,setSwimming]=useState(false);const swimRef=useRef(false); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
+ const[walking,setWalking]=useState(false);const[flying,setFlying]=useState(false);const[swimming,setSwimming]=useState(false);const swimRef=useRef(false); const emote=useEmote();useCombat();const cAnim=combatAnim();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK["danfo"]!;
  useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
  // the idle spot only follows the destination once the trip is over, so the player is never teleported ahead of the car
@@ -818,7 +819,9 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/5));
    const nx=me.x+Math.sin(me.yaw)*me.v*dt,nz=me.z+Math.cos(me.yaw)*me.v*dt;
    if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else me.v*=-.25;
-   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):Math.max(.04,surfaceY(me.x,me.z,me.y)))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.y=me.yaw;
+   me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):Math.max(.04,surfaceY(me.x,me.z,me.y)))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.order="YXZ";oc.rotation.y=me.yaw;
+   {const k=Math.min(1,dt*6);oc.rotation.z+=((-moveInput.turn*Math.min(1,Math.abs(me.v)/16)*.07)-oc.rotation.z)*k;oc.rotation.x+=((-throttle*Math.min(1,Math.abs(me.v)/10)*.025)-oc.rotation.x)*k;}   // body roll into turns, nose dip / squat on throttle
+   (playerPos as any).speed=me.v;
    if(walking)setWalking(false);
    playerPos.inCar=true;playerPos.x=me.x;playerPos.y=me.y;playerPos.z=me.z;playerPos.yaw=me.yaw;
    lastIdle.current=[me.x,me.z];
@@ -829,8 +832,8 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
-   const bst=playerPos.boost,sp=mag>.12?(moveInput.run?5.4:2.3)*Math.min(1,.5+mag*.6)*bst.speed*(bst.fly?1.8:1):0;
-   if(mag>.12){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-(Math.abs(d)>2.2?22:16)*dt));}
+   const locked=combatLocked(),bst=playerPos.boost,sp=mag>.12&&!locked?(moveInput.run?5.4:2.3)*Math.min(1,.5+mag*.6)*bst.speed*(bst.fly?1.8:1):0;
+   if(mag>.12&&!locked){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-(Math.abs(d)>2.2?22:16)*dt));}
    // smooth acceleration / braking instead of an instant start and stop
    const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?10:14)*dt));me2.sp=ns<.04?0:ns;
    if(me2.sp>0){
@@ -843,6 +846,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
     else if(can(me.x,me.z+dz))me.z+=dz;
    }
    speedRef.current=me2.sp;
+   tickCombat(me,String(player.id),dt);
    const w=me2.sp>.25;if(w!==walking)setWalking(w);
    const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z)&&!editorCanStand(me.x,me.z);
    swimRef.current=sw;if(sw!==swimming)setSwimming(sw);
@@ -878,7 +882,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   <group ref={ownCar} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={parkedCar} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
-   <PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} health={Number(player.health??100)} energy={Number(player.energy??100)} animation={flying?"jump":walking?"walk":(emote??(animation||"idle"))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style}),...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.8}/>
+   <PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} health={Number(player.health??100)} energy={Number(player.energy??100)} animation={cAnim??(flying?"jump":walking?"walk":(emote??(animation||"idle")))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style}),...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.8}/>
   </group>
  </>;
 }
@@ -913,7 +917,7 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
    camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+hh-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
    const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
    if(eagle)camera.lookAt(playerPos.x,y+1,playerPos.z);else camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6+Math.cos(ay)*sh,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6-Math.sin(ay)*sh);
-   const fov=car?60:52;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
+   const fov=car?58+Math.min(16,Math.abs(Number((playerPos as any).speed??0))*.55):52;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
    if(c)c.target.set(playerPos.x,0,playerPos.z);
   }else{
    if(r.prev==="ground"){
