@@ -1,6 +1,7 @@
 // Fist fighting (no weapons): punch, hit reaction, knock-out and revive. Client-side state, with hits sent to the victim over the live-world channel.
 import { useSyncExternalStore } from "react";
 import { remoteBodies, sendHit } from "@/lib/liveWorld";
+import { addProgress } from "@/lib/missions";
 
 export const PUNCH_MS = 560, HIT_MS = 480, KO_MS = 5500, REGEN_AFTER_MS = 9000, PUNCH_REACH = 2.1;
 export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, jumpAt: 0, rollAt: 0, stamina: 100, tired: false, carHp: 100, crashAt: 0, chain: 0, ver: 0, shake: 0 };
@@ -26,8 +27,8 @@ export function combatLocked(now = performance.now()) { return combat.ko || now 
 export function jumpOffset(now = performance.now()) { const t = (now - combat.jumpAt) / JUMP_MS; return t >= 0 && t < 1 ? 1.15 * Math.sin(Math.PI * t) : 0; }
 /** Forward dash speed while rolling (m/s), 0 otherwise. */
 export function rollSpeed(now = performance.now()) { const t = (now - combat.rollAt) / ROLL_MS; return t >= 0 && t < 1 ? 6.2 * (1 - t * .6) : 0; }
-export function startJump() { const n = performance.now(); if (combat.ko || n - combat.jumpAt < JUMP_MS || n - combat.rollAt < ROLL_MS) return; combat.jumpAt = n; emit(); later(JUMP_MS); }
-export function startRoll() { const n = performance.now(); if (combat.ko || n - combat.rollAt < ROLL_MS + 250 || n - combat.hitAt < HIT_MS) return; combat.rollAt = n; emit(); later(ROLL_MS); }
+export function startJump() { const n = performance.now(); if (combat.ko || n - combat.jumpAt < JUMP_MS || n - combat.rollAt < ROLL_MS) return; combat.jumpAt = n; addProgress("moves", 1); emit(); later(JUMP_MS); }
+export function startRoll() { const n = performance.now(); if (combat.ko || n - combat.rollAt < ROLL_MS + 250 || n - combat.hitAt < HIT_MS) return; combat.rollAt = n; addProgress("moves", 1); emit(); later(ROLL_MS); }
 
 export function startPunch(): boolean {
   const now = performance.now();
@@ -62,6 +63,7 @@ export function tickCombat(me: { x: number; z: number; yaw: number }, selfId: st
       if ((dx * fx + dz * fz) / d < .3) continue;
       if (d < bd) { bd = d; best = b.id; }
     }
+    if (best) addProgress("punches", 1);
     if (best) sendHit({ from: selfId, to: best, dmg: combat.punchKind === "punch" ? 12 : 8, x: me.x, z: me.z });
   }
 }

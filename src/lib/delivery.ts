@@ -2,6 +2,7 @@
 import { MICHAEL_LANDMARKS } from "@/components/world/michaelCityLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { setNav, clearNav } from "@/lib/nav";
+import { addProgress } from "@/lib/missions";
 import { playerPos } from "@/components/world/playerPos";
 
 export type Delivery = { name: string; x: number; z: number; from: [number, number]; dist: number } | null;
@@ -29,5 +30,6 @@ export async function checkDelivery(): Promise<number | null> {
   const d = D; D = null; clearNav(); emit();
   const { data, error } = await supabase.rpc("street_delivery_complete" as never, { _distance: Math.round(d.dist) } as never);
   if (error) throw new Error(error.message);
+  addProgress("deliveries", 1);
   return Number((data as { pay?: number } | null)?.pay ?? 0);
 }

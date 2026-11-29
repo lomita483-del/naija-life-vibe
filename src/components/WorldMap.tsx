@@ -24,6 +24,7 @@ import { publishHere, placeLabel } from "@/lib/herePlace";
 import { joinLiveWorld, sampleRemote, sendRide, onRide, onHit, type LiveSelf, type LiveIdentity } from "@/lib/liveWorld";
 import { setNav, clearNav, tickNav, useNav, fmtDist } from "@/lib/nav";
 import { getEmote } from "@/lib/emote";
+import { MISSIONS, useMissions, addProgress, claimMission, syncClaimed } from "@/lib/missions";
 import { startDelivery, cancelDelivery, checkDelivery, getDelivery, deliverySubscribe } from "@/lib/delivery";
 import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat } from "@/lib/combat";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
@@ -372,7 +373,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       {mode==="ground"?<>
         <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-9 w-9 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={17}/>:<Footprints size={17}/>}</button>
-        {cityId==="michael_city"&&<DeliveryButton/>}
+        {cityId==="michael_city"&&<><DeliveryButton/><MissionsButton/></>}
         {!driving&&<><PunchButton/><div className="flex gap-2"><button type="button" aria-label="Jump" onPointerDown={e=>{e.preventDefault();startJump();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">⤒</button><button type="button" aria-label="Roll" onPointerDown={e=>{e.preventDefault();startRoll();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">↻</button></div></>}
         <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-9 items-center gap-1 rounded-full border border-white bg-white/95 px-3 text-[11px] font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={15}/>Get out</>:<><CarFront size={15}/>Drive</>}</button>
       </>:<>
@@ -516,4 +517,23 @@ function DeliveryButton(){
  const d=useSyncExternalStore(deliverySubscribe,getDelivery,()=>null);
  useEffect(()=>{if(!d)return;const t=window.setInterval(()=>{checkDelivery().then(p=>{if(p!==null)toast.success("Parcel delivered! +₦"+p.toLocaleString());}).catch(e=>toast.error(String(e?.message??e)));},800);return()=>window.clearInterval(t);},[d]);
  return <button type="button" onClick={()=>{if(d){cancelDelivery();toast("Delivery cancelled");}else{const n=startDelivery();toast("Parcel picked up – deliver to "+n);}}} className="flex h-9 items-center gap-1 rounded-full border border-amber-200 bg-amber-500/95 px-3 text-[11px] font-black text-[#2b1b00] shadow-xl">{d?"✕ Cancel job":"📦 Deliver"}</button>;
+}
+
+/** Distance tracker for the walk / drive missions. */
+function useDistanceMissions(on:boolean){
+ useEffect(()=>{if(!on)return;let lx=playerPos.x,lz=playerPos.z;const t=window.setInterval(()=>{const d=Math.hypot(playerPos.x-lx,playerPos.z-lz);lx=playerPos.x;lz=playerPos.z;if(d>0.2&&d<40)addProgress(playerPos.inCar?"drive":"walk",d);},1000);return()=>window.clearInterval(t);},[on]);
+}
+/** Missions list: progress bars and one-time cash rewards. */
+function MissionsButton(){
+ const[open,setOpen]=useState(false),{prog,claimed}=useMissions();
+ useDistanceMissions(true);
+ useEffect(()=>{void syncClaimed();},[]);
+ const ready=MISSIONS.filter(m=>!claimed[m.id]&&prog[m.key]>=m.goal).length;
+ return <>
+  <button type="button" onClick={()=>setOpen(o=>!o)} className="relative flex h-9 items-center gap-1 rounded-full border border-sky-200 bg-sky-600/95 px-3 text-[11px] font-black text-white shadow-xl">📋 Missions{ready>0&&<span className="ml-1 rounded-full bg-red-500 px-1.5 text-[10px]">{ready}</span>}</button>
+  {open&&createPortal(<div className="fixed inset-0 z-[90] grid place-items-center bg-black/50 p-3" onClick={()=>setOpen(false)}><div className="max-h-[88vh] w-full max-w-sm overflow-auto rounded-2xl bg-[#101c1a] p-3 text-white shadow-2xl" onClick={e=>e.stopPropagation()}>
+   <div className="mb-2 flex items-center justify-between"><b className="text-sm">Missions</b><button type="button" onClick={()=>setOpen(false)} className="rounded-full bg-white/10 px-2 text-xs">✕</button></div>
+   {MISSIONS.map(m=>{const v=Math.min(m.goal,Math.floor(prog[m.key])),done=v>=m.goal,cl=!!claimed[m.id];return <div key={m.id} className="mb-2 rounded-xl bg-white/5 p-2.5"><div className="flex items-center justify-between"><b className="text-xs">{m.title}</b><span className="text-[11px] font-bold text-emerald-300">₦{m.reward.toLocaleString()}</span></div><p className="text-[11px] text-white/70">{m.desc}</p><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full bg-sky-400" style={{width:(v/m.goal*100)+"%"}}/></div><div className="mt-1 flex items-center justify-between text-[10px] text-white/60"><span>{v}/{m.goal}{m.unit?" "+m.unit:""}</span>{cl?<span className="font-black text-emerald-300">✓ Claimed</span>:<button type="button" disabled={!done} onClick={()=>claimMission(m.id).then(p=>toast.success("Mission complete! +₦"+p.toLocaleString())).catch(e=>toast.error(String(e?.message??e)))} className="rounded-full bg-emerald-500 px-3 py-0.5 text-[10px] font-black text-[#052015] disabled:opacity-30">Claim</button>}</div></div>;})}
+  </div></div>,document.body)}
+ </>;
 }
