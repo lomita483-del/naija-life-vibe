@@ -31,12 +31,29 @@ function slab(cx: number, cz: number, w: number, d: number, yaw: number, y: numb
   const P = (lx: number, lz: number): number[] => [cx + lx * c + lz * s, y, cz - lx * s + lz * c];
   g.quad(P(-hw, -hd), P(-hw, hd), P(hw, hd), P(hw, -hd), hex(col));
 }
+const SG_C = 24;
+let SEGGRID: Map<number, Seg[]> | null = null, SEG_MAXHW = 0;
+const sgKey = (cx: number, cz: number) => cx * 4096 + cz;
+function buildSegGrid() {
+  SEGGRID = new Map(); SEG_MAXHW = 0;
+  for (const s of ROADSEGS) {
+    if (s.hw > SEG_MAXHW) SEG_MAXHW = s.hw;
+    const x0 = Math.floor(Math.min(s.ax, s.bx) / SG_C), x1 = Math.floor(Math.max(s.ax, s.bx) / SG_C), z0 = Math.floor(Math.min(s.az, s.bz) / SG_C), z1 = Math.floor(Math.max(s.az, s.bz) / SG_C);
+    for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = sgKey(cx, cz); const a = SEGGRID.get(k); if (a) a.push(s); else SEGGRID.set(k, [s]); }
+  }
+}
+/** True when (x,z) is further than road half-width + extra from every road segment (spatial grid: only nearby segments are tested). */
 function clearOfRoads(x: number, z: number, extra = 0, ignore = -1): boolean {
-  for (let i = 0; i < ROADSEGS.length; i++) {
-    const s = ROADSEGS[i]!; if (s.id === ignore) continue;
-    const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1e-9;
-    const t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / l2));
-    if (Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < s.hw + extra) return false;
+  if (!SEGGRID) buildSegGrid();
+  const R = SEG_MAXHW + extra, x0 = Math.floor((x - R) / SG_C), x1 = Math.floor((x + R) / SG_C), z0 = Math.floor((z - R) / SG_C), z1 = Math.floor((z + R) / SG_C);
+  for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
+    const list = SEGGRID!.get(sgKey(cx, cz)); if (!list) continue;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i]!; if (s.id === ignore) continue;
+      const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / l2));
+      if (Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < s.hw + extra) return false;
+    }
   }
   return true;
 }
@@ -126,7 +143,7 @@ function terrain() {
 type RoadGeo = { r: McRoad; pts: Vec[]; len: number; cum: number[] };
 function prep(): RoadGeo[] {
   const out: RoadGeo[] = [];
-  ROADSEGS = [];
+  ROADSEGS = []; SEGGRID = null;
   MC_ROADS.forEach((r, i) => {
     let pts: Vec[] = r.pts.map(p => [p[0], p[1]] as Vec);
     if (pts.length >= 4 && r.kind !== "bridge" && r.kind !== "pier") pts = catmull(pts, 3);
