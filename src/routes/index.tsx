@@ -32,7 +32,7 @@ function Index() {
         }
         const player = await getMyPlayer();
         if (!active) return;
-        await navigate({ to: player ? "/game" : "/create-character", replace: true });
+        await navigate({ to: player ? "/lobby" : "/create-character", replace: true });
       } catch {
         if (active) await navigate({ to: "/login", replace: true });
       }
