@@ -34,11 +34,17 @@ function Still({ x, z, rot, w, anim }: { x: number; z: number; rot: number; w: W
 const SHOUTS = ["Pure water! Cold pure water!", "Fresh tomatoes! Come and buy!", "Yam! Big big yam!", "Oga, come and see am!", "Fresh fish! Fresh fish!", "Garri, rice, beans! Cheap cheap!", "Ewa agoyin! Hot hot!", "Aunty, come buy pepper!", "Gala! Gala! Gala!", "Bread! Hot bread!"];
 /** A calling-out speech bubble that changes phrase every few seconds. */
 function Shout({ k, h = 2.7 }: { k: number; h?: number }) {
-  const [n, setN] = useState(k);
-  useEffect(() => { const id = window.setInterval(() => setN(v => v + 1 + (k % 3)), 4200 + (k % 5) * 700); return () => window.clearInterval(id); }, [k]);
-  return <Html position={[0, h, 0]} center distanceFactor={14} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+  const [n, setN] = useState(k), [near, setNear] = useState(false), ref = useRef<THREE.Group>(null);
+  // only talk (and cost a DOM bubble per frame) when the player is close enough to read it
+  useEffect(() => {
+    const v = new THREE.Vector3();
+    const chk = () => { const g = ref.current; if (!g) return; g.getWorldPosition(v); const d = Math.hypot(v.x - playerPos.x, v.z - playerPos.z) < 32; setNear(o => o === d ? o : d); };
+    chk(); const id = window.setInterval(chk, 900); return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => { if (!near) return; const id = window.setInterval(() => setN(v => v + 1 + (k % 3)), 4200 + (k % 5) * 700); return () => window.clearInterval(id); }, [k, near]);
+  return <group ref={ref}>{near && <Html position={[0, h, 0]} center distanceFactor={14} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
     <div style={{ background: "rgba(255,255,255,.95)", color: "#3a2410", font: "700 15px system-ui", padding: "3px 9px", borderRadius: 10, border: "1.5px solid #a0522d", whiteSpace: "nowrap" }}>📣 {SHOUTS[n % SHOUTS.length]}</div>
-  </Html>;
+  </Html>}</group>;
 }
 /** A trader who stands still and keeps calling out. */
 function Hawker({ x, z, rot, w, anim = "talk", k }: { x: number; z: number; rot: number; w: Who; anim?: string; k: number }) {

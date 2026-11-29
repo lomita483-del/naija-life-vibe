@@ -180,7 +180,14 @@ function StaticWorld({lite,cityId}:{lite:boolean;cityId:string}){
   return{key:c.key,g};
  }),[cityId]);
  useEffect(()=>()=>meshes.forEach(m=>m.g.dispose()),[meshes]);
- return <group>{meshes.map(m=><mesh key={m.key} geometry={m.g} material={worldMat} castShadow={!lite} receiveShadow={!lite}/>)}</group>;
+ const refs=useRef<(THREE.Mesh|null)[]>([]),tick=useRef(0);
+ // distance culling: chunks that are fully inside the fog (beyond its far plane) are not drawn at all
+ useFrame(({camera,scene})=>{
+  if(++tick.current%6)return;
+  const far=(scene.fog as THREE.Fog|null)?.far??600,lim=Math.max(far,160)*1.02;
+  for(let i=0;i<meshes.length;i++){const m=refs.current[i],bs=meshes[i]!.g.boundingSphere;if(!m||!bs)continue;m.visible=camera.position.distanceTo(bs.center)-bs.radius<lim;}
+ });
+ return <group>{meshes.map((m,i)=><mesh key={m.key} ref={el=>{refs.current[i]=el;}} geometry={m.g} material={worldMat} castShadow={!lite} receiveShadow={!lite}/>)}</group>;
 }
 /** Sun light that follows the camera focus so the shadow map stays sharp wherever you are. */
 function Sun({focus,lite,sky}:{focus:RefObject<THREE.Vector3>;lite:boolean;sky:Sky}){
