@@ -27,7 +27,7 @@ import { skyNow, type Sky } from "@/lib/dayNight";
 import { gradeColors } from "@/components/world/grade";
 import { SkyDome, Sea as WaterSea } from "@/components/world/SkyDome";
 import { sampleRemote } from "@/lib/liveWorld";
-import { combat, combatAnim, combatLocked, tickCombat, useCombat } from "@/lib/combat";
+import { combat, combatAnim, combatLocked, tickCombat, useCombat, jumpOffset, rollSpeed } from "@/lib/combat";
 import { serverNow } from "@/lib/serverClock";
 import { makeTraffic, type Car } from "@/components/world/traffic";
 import { polyAt, rnd } from "@/components/world/geom";
@@ -849,6 +849,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    }
    speedRef.current=me2.sp;
    tickCombat(me,String(player.id),dt);
+   {const rs=rollSpeed();if(rs>0){const dx=Math.sin(me.yaw)*rs*dt,dz=Math.cos(me.yaw)*rs*dt;if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}else if(stand(me.x+dx,me.z,.5))me.x+=dx;else if(stand(me.x,me.z+dz,.5))me.z+=dz;}}
    (playerPos as any).speed=me2.sp;
    const w=me2.sp>.25;if(w!==walking)setWalking(w);
    const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z)&&!editorCanStand(me.x,me.z);
@@ -856,7 +857,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
    const baseY=sw?WATER_Y-.8+Math.sin(clock.elapsedTime*2.2)*.06:(cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y));
    me.y+=(baseY-me.y)*Math.min(1,dt*(sw?6:14));
    liftRef.current+=((bst.fly?9:bst.levitate?1.8:0)-liftRef.current)*Math.min(1,dt*3);
-   p.position.set(me.x,me.y+liftRef.current,me.z);
+   p.position.set(me.x,me.y+liftRef.current+jumpOffset(),me.z);
    faceAngle(p,me.yaw,dt,14);
    const fl=bst.fly&&liftRef.current>2;if(fl!==flying)setFlying(fl);
    p.rotation.order="YXZ";p.rotation.x+=((fl?(sp>0?1.15:.2):sw?(sp>0?1.25:.5):0)-p.rotation.x)*Math.min(1,dt*5);

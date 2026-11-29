@@ -24,7 +24,7 @@ import { publishHere, placeLabel } from "@/lib/herePlace";
 import { joinLiveWorld, sampleRemote, sendRide, onRide, onHit, type LiveSelf, type LiveIdentity } from "@/lib/liveWorld";
 import { setNav, clearNav, tickNav, useNav, fmtDist } from "@/lib/nav";
 import { getEmote } from "@/lib/emote";
-import { combat, combatAnim, startPunch, receiveHit, useCombat } from "@/lib/combat";
+import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat } from "@/lib/combat";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -370,7 +370,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       {mode==="ground"?<>
         <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-9 w-9 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={17}/>:<Footprints size={17}/>}</button>
-        {!driving&&<PunchButton/>}
+        {!driving&&<><PunchButton/><div className="flex gap-2"><button type="button" aria-label="Jump" onPointerDown={e=>{e.preventDefault();startJump();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">⤒</button><button type="button" aria-label="Roll" onPointerDown={e=>{e.preventDefault();startRoll();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">↻</button></div></>}
         <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-9 items-center gap-1 rounded-full border border-white bg-white/95 px-3 text-[11px] font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={15}/>Get out</>:<><CarFront size={15}/>Drive</>}</button>
       </>:<>
         <button type="button" onClick={reset} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={17} /></button>
@@ -491,7 +491,7 @@ function FpsGuard({onSlow}:{onSlow:()=>void}){
 /** Fist-fight button (on foot only). Hold-tap to throw jab / cross combos; the hit lands on the player in front of you. */
 function PunchButton(){
  useCombat();
- useEffect(()=>{const kd=(e:KeyboardEvent)=>{if((e.key==="f"||e.key==="F")&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement))startPunch();};window.addEventListener("keydown",kd);return()=>window.removeEventListener("keydown",kd);},[]);
+ useEffect(()=>{const kd=(e:KeyboardEvent)=>{if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;if(e.key===" ")startJump();if((e.key==="c"||e.key==="C")&&!(e.target instanceof HTMLInputElement))startRoll();if((e.key==="f"||e.key==="F")&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement))startPunch();};window.addEventListener("keydown",kd);return()=>window.removeEventListener("keydown",kd);},[]);
  return <button type="button" aria-label="Punch" disabled={combat.ko} onPointerDown={e=>{e.preventDefault();startPunch();}} className="grid h-12 w-12 place-items-center rounded-full border-2 border-red-200 bg-red-600/90 text-lg shadow-xl active:scale-95 disabled:opacity-40">👊</button>;
 }
 /** Health bar, red hit flash and knocked-out screen. Subscribes to hits sent by other players. */

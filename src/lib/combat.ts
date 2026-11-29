@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { remoteBodies, sendHit } from "@/lib/liveWorld";
 
 export const PUNCH_MS = 560, HIT_MS = 480, KO_MS = 5500, REGEN_AFTER_MS = 9000, PUNCH_REACH = 2.1;
-export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, chain: 0, ver: 0, shake: 0 };
+export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, jumpAt: 0, rollAt: 0, chain: 0, ver: 0, shake: 0 };
 const subs = new Set<() => void>();
 const emit = () => { combat.ver++; subs.forEach(f => f()); };
 let lastEmit = 0;
@@ -11,14 +11,23 @@ const later = (ms: number) => { window.setTimeout(emit, ms + 30); };
 export function useCombat() { return useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => combat.ver, () => 0); }
 
 /** Animation to play right now (own avatar and what other players see), or null. */
-export function combatAnim(now = performance.now()): "punch" | "jab" | "hit" | "die" | null {
+export const JUMP_MS = 700, ROLL_MS = 720;
+export function combatAnim(now = performance.now()): "punch" | "jab" | "hit" | "die" | "roll" | "jump" | null {
   if (combat.ko) return "die";
+  if (now - combat.rollAt < ROLL_MS) return "roll";
+  if (now - combat.jumpAt < JUMP_MS) return "jump";
   if (now - combat.hitAt < HIT_MS) return "hit";
   if (now - combat.punchAt < PUNCH_MS) return combat.punchKind;
   return null;
 }
 /** True while the player can't walk (punching, staggering, knocked out). */
-export function combatLocked(now = performance.now()) { return combat.ko || now - combat.hitAt < HIT_MS || now - combat.punchAt < PUNCH_MS * .7; }
+export function combatLocked(now = performance.now()) { return combat.ko || now - combat.hitAt < HIT_MS || now - combat.punchAt < PUNCH_MS * .7 || now - combat.rollAt < ROLL_MS; }
+/** Height of the current hop (metres). */
+export function jumpOffset(now = performance.now()) { const t = (now - combat.jumpAt) / JUMP_MS; return t >= 0 && t < 1 ? 1.15 * Math.sin(Math.PI * t) : 0; }
+/** Forward dash speed while rolling (m/s), 0 otherwise. */
+export function rollSpeed(now = performance.now()) { const t = (now - combat.rollAt) / ROLL_MS; return t >= 0 && t < 1 ? 6.2 * (1 - t * .6) : 0; }
+export function startJump() { const n = performance.now(); if (combat.ko || n - combat.jumpAt < JUMP_MS || n - combat.rollAt < ROLL_MS) return; combat.jumpAt = n; emit(); later(JUMP_MS); }
+export function startRoll() { const n = performance.now(); if (combat.ko || n - combat.rollAt < ROLL_MS + 250 || n - combat.hitAt < HIT_MS) return; combat.rollAt = n; emit(); later(ROLL_MS); }
 
 export function startPunch(): boolean {
   const now = performance.now();
