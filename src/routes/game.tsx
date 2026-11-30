@@ -187,6 +187,7 @@ function Game(){
 
  // One server-timed activity pipeline for both home actions and work shifts.
  const achSeen=useRef(new Set<string>());
+ const startRef=useRef<(a:string,l:string,d:number)=>void>(()=>{});
  const startActivity=async(action:string,label:string,duration:number)=>{
   if(activityBusy||activity)return;
   setActivityBusy(true);
@@ -236,6 +237,8 @@ function Game(){
   void cancel.catch(e=>toast.error(e instanceof Error?e.message:"Cancel failed."));
   setActivity(null);setActivityProgress(0);
  };
+ startRef.current=(a,l,d)=>void startActivity(a,l,d);
+ useEffect(()=>{const D:Record<string,number>={eat_amala:8,bath:12,restroom:5,sleep:30,watch_tv:10,workout:20,play_games:12,dance:15};const h=(e:Event)=>{const d=(e as CustomEvent).detail as{action:string;label:string};if(d?.action)startRef.current(d.action,d.label,D[d.action]??10);};window.addEventListener("oasis:home",h);return()=>window.removeEventListener("oasis:home",h);},[]);
  const startJobFromSheet=(action:string,label:string,seconds:number)=>{setNeedsOpen(false);void startActivity(action,label,seconds);};
 
  const spots=useMemo(()=>{
