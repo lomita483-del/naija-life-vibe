@@ -91,7 +91,15 @@ function build(): UniPlan {
     spot(x0 + 4.9, -26.2, "🛏️", name + " — rest", "A comfortable guest bed. Sleep restores energy once you are tired.", "sleep");
     void k;
   }
-  p.label(39, -24, "Terrace passage ↑"); p.deco(39, -24, 5, 14, .01, "#d6c8ac", 0); p.deco(36.2, -24, .2, 18, 2.8, S.glassDark, 0);
+  // Watchtower link: security control room + lift lobby to the island watchtower (same charcoal/gold/glass language as the tower exterior)
+  room(36, -33, 42, -15, "s", "Watchtower Control", { at: 39, gw: 2.4, tint: "#2a2d31" });
+  p.box(39, -29, 4.6, 1.5, .85, S.charcoal); p.deco(39, -29, 4.8, 1.6, .06, S.gold, .85);
+  for (const dx of [-1.5, 0, 1.5]) p.deco(39 + dx, -30, 1.2, .1, .7, "#0c1218", 1.2, "#2d6f9a");
+  for (const dx of [-1.6, 1.6]) p.deco(39 + dx, -32.6, 1.4, .1, 1.0, "#0c1218", 1.4, "#2dd6a0");
+  chair(39, -27.4); p.deco(41.4, -23, .8, 3, 2.6, S.charcoal); glowStrip(41.4, -23, .1, 2.6, "#c9a24b", 2.0);
+  p.deco(36.6, -20, .12, 5, 2.4, S.glassDark, 0); p.deco(39, -17.2, 3, .3, .1, S.gold, .02, "#c9a24b"); p.label(39, -18.2, "TOWER LIFT ▲");
+  spot(39, -27.2, "📡", "Security control desk", "Island security monitors: gate, bridge, pier and helipad camera feeds. Invite guests and check who is on the island.");
+  spot(39, -19.4, "🗼", "Watchtower lift", "The lift climbs the watchtower to the observation deck with a 360° view of the island and the sea.");
 
   // ---------------------------------------------------------------- leisure band z -12..3 (doors south into C2)
   room(-42, -12, -24, 3, "s", "Private Office", { at: -33, tint: "#e5dfd0" });
