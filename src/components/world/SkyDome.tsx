@@ -80,12 +80,13 @@ function makeWaterNormals(): THREE.CanvasTexture {
 }
 
 /** Sea with moving ripples and sun glints. */
-export function Sea({ y, size, night, lite }: { y: number; size: number; night: number; lite: boolean }) {
+export function Sea({ y, size, night, lite, cx = 0, cz = 0 }: { y: number; size: number; night: number; lite: boolean; cx?: number; cz?: number }) {
   const ref = useRef<THREE.Mesh>(null);
   const tex = useMemo(() => makeWaterNormals(), []);
+  useEffect(() => { tex.repeat.set(size / 16.7, size / 16.7); }, [tex, size]);
   useEffect(() => () => tex.dispose(), [tex]);
   useFrame(({ clock }) => { const t = clock.elapsedTime; tex.offset.set(t * 0.004, t * 0.0025); });
   const col = useMemo(() => new THREE.Color("#1d6f8a").lerp(new THREE.Color("#0a1f33"), night * 0.85), [night]);
-  return <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]}><planeGeometry args={[size, size]} />
+  return <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={[cx, y, cz]}><planeGeometry args={[size, size]} />
     <meshStandardMaterial color={col} roughness={lite ? 0.35 : 0.12} metalness={0.15} normalMap={tex} normalScale={new THREE.Vector2(0.55, 0.55)} transparent opacity={0.9} /></mesh>;
 }

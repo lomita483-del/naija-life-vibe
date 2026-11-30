@@ -9,6 +9,7 @@
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
 import { GOV_SOLIDS, govGroundY } from "./governmentGeo";
+import { OASIS_SLOT, OASIS_DOOR, OASIS_NODES, OASIS_LINKS, OASIS_BRIDGE, OASIS_NAME, oasisTerrain, oasisHeight, oasisWalkable, oasisBlocked, inOasisBox } from "./oasisIsland";
 import { UNI_SOLIDS, UNI_DOORS, uniGroundY } from "./universityGeo";
 import { COURT_SOLIDS, COURT_DOORS } from "./courtGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
@@ -63,6 +64,8 @@ const MC_SLOTS: Record<string, McSlot> = {
   ...MC_SLOTS_BASE,
   ...ISLAND_SLOTS,
   ...COMPOUND_SLOTS,
+  // OASIS ISLAND: the private luxury estate east of the city (the penthouse stands on its hill); the old placeholder plot is gone
+  "michael-island": OASIS_SLOT,
   // Oasis City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
   // Stadium car park: the pocket south of the stadium road, clear of the roundabout arc (about 6 m of grass on every side)
@@ -141,7 +144,7 @@ const HH_NODES: [number, number][] = [
   // High Court gate (N0+32): the compound drive starts here
   [214, -172],
 ];
-const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!];
+const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!, ...OASIS_NODES];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES, ...VIL_NODES];
 const N0 = MC_NODES_REF.length;
 const IN0 = N0 + HH_NODES.length;
@@ -246,7 +249,10 @@ const ISL_ROADS: McRoad[] = ([
   [IN0, IN0 + 1, "street", 8, ISLAND_LAND_ROADS.mountain],
   [197, IN0 + 2, "bridge", 9, ISLAND_BRIDGES.volcano.pts],
   [IN0 + 2, IN0 + 3, "street", 8, ISLAND_LAND_ROADS.volcano],
-] as RawRoad[]).map((r, i) => ({ id: "isl-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
+  // OASIS ISLAND: the long bridge from the city's south-east coast (node 197) to the gate, then the estate roads (ids start with "oasis-": drawn by oasisIslandGeo.ts, which follows the hill)
+  [197, IN0 + 4, "bridge", 9, OASIS_BRIDGE],
+  ...OASIS_LINKS.map(l => [IN0 + 4 + l.a, IN0 + 4 + l.b, l.kind, l.w, l.pts] as RawRoad),
+] as RawRoad[]).map((r, i) => ({ id: i >= 5 ? "oasis-road-" + i : i === 4 ? "oasis-bridge" : "isl-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 // Oasis City Village: the long bridge from the northern coast node (1) and the dusty village road network
 const VN0 = IN0 + ISL_NODES.length;
 const VIL_MC_ROADS: McRoad[] = VIL_ROADS.map((r, i) => ({ id: r[2] === "bridge" ? "vil-bridge" : "vil-road-" + i, a: r[0] < 0 ? 1 : VN0 + r[0], b: VN0 + r[1], kind: r[2], w: r[3], pts: r[4] }));
@@ -275,7 +281,7 @@ export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS, 
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function michaelWorldPoint(x: number, y: number): [number, number] { return [(x - 50) * MX, (y - 50) * MZ]; }
-export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, -90, 240), clamp(50 + z / MZ, -200, 190)]; }
+export function michaelMapPoint(x: number, z: number): [number, number] { return [clamp(50 + x / MX, -90, 330), clamp(50 + z / MZ, -200, 190)]; }
 /** World size of the whole map. */
 export const MICHAEL_WORLD = { w: MC.W * MC.S, d: MC.H * MC.S * MC.ZS };
 
@@ -323,7 +329,7 @@ export function michaelGrid(): Uint8Array {
 export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
-  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z) || villageTerrain(x, z);
+  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || oasisTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z) || villageTerrain(x, z);
   return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
@@ -336,7 +342,7 @@ const M = (name: string, district: MichaelDistrict, icon: string, kind: MichaelL
 const META: Record<string, Meta> = {
   "michael-airport": M("Airport", "Airport District", "airport", "terminal", "airport", 12, 44, 12),
   "michael-stadium": M("Stadium", "Stadium District", "stadium", "landmark", "stadium", 16, 62, 58),
-  "michael-island": M("Island (Bridge Access)", "Island District", "island", "recreation", "island", 4, 16, 12),
+  "michael-island": M(OASIS_NAME, "Island District", "island", "recreation", "island", 4, 36, 86),
   "michael-club-party": M("Club Party", "Nightlife District", "club", "landmark", "club", 10, 22, 26),
   "michael-lounge": M("Lounge", "Nightlife District", "lounge", "landmark", "lounge", 6, 14, 13),
   "michael-bar": M("Bar", "Nightlife District", "bar", "landmark", "bar", 5, 13, 11),
@@ -408,7 +414,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-island": OASIS_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {
@@ -618,6 +624,7 @@ export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
   if (michaelDeckAt(x, z)) return true;
   const t = michaelTerrain(x, z);
   if (t === 0) return false;
+  if (inOasisBox(x, z)) return oasisWalkable(x, z) && !oasisBlocked(x, z, pad);
   if (islandOf(x, z)) { if (!islandWalkable(x, z)) return false; solidsCache = solidsCache ?? michaelSolids(); for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false; return true; }
   // keep a little margin from open water
   if (michaelTerrain(x + pad * 2, z) === 0 && michaelTerrain(x - pad * 2, z) === 0) return false;
@@ -655,6 +662,8 @@ export function michaelGroundY(x: number, z: number): number {
     const dx = x - uniLm.cx, dz = z - uniLm.cz;
     if (dx > -150 && dx < 125 && dz > -115 && dz < 262) { const sn = Math.sin(uniLm.yaw), cs = Math.cos(uniLm.yaw), g = uniGroundY(dx * cs - dz * sn, dx * sn + dz * cs); if (g >= 0) return g; }
   }
+  const oh = oasisHeight(x, z);
+  if (oh !== null) return oasisTerrain(x, z) > 0 || oh > .2 ? Math.max(.04, oh) : .04;
   const road = roadNear(x, z);
   if (road) return road.kind === "bridge" ? 0.5 : road.kind === "pier" ? 0.3 : 0.04;
   const ih = islandHeight(x, z);

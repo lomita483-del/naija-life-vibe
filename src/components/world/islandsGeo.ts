@@ -56,12 +56,12 @@ function heightfield(i: Island) {
   }
 }
 
-function pine(x: number, y: number, z: number, s: number, seed: string) {
+export function pine(x: number, y: number, z: number, s: number, seed: string) {
   const cols = ["#2f6b3a", "#2a6034", "#376f3d", "#27583a"].map(hex), c = cols[Math.floor(rnd(seed + "c") * cols.length)]!;
   cyl(x, y, z, .2 * s, .32 * s, 2.4 * s, 5, hex("#5b4330"), false);
   for (let k = 0; k < 3; k++) cyl(x, y + (1.7 + k * 1.5) * s, z, (2.05 - k * .55) * s, .1 * s, 2.5 * s, 7, shade(c, 1 + k * .06), true);
 }
-function palmI(x: number, y: number, z: number, s: number, seed: string) {
+export function palmI(x: number, y: number, z: number, s: number, seed: string) {
   const lean = (rnd(seed + "l") - .5) * 1.2, h = 5.6 * s;
   cyl(x, y, z, .22 * s, .14 * s, h, 5, hex("#7b5f42"), false);
   const tx = x + lean * .5, tz = z, g = chunkAt(x, z);
@@ -73,7 +73,7 @@ function palmI(x: number, y: number, z: number, s: number, seed: string) {
     g.tri([tx, y + h, tz], [ex, y + h - .9 * s, ez], [mx + px, my, mz + pz], shade(col, .9)); g.tri([tx, y + h, tz], [mx - px, my, mz - pz], [ex, y + h - .9 * s, ez], shade(col, .8));
   }
 }
-function bush(x: number, y: number, z: number, s: number, seed: string) {
+export function bush(x: number, y: number, z: number, s: number, seed: string) {
   const cols = ["#3f7a3a", "#4a8a40", "#356b34"].map(hex), c = cols[Math.floor(rnd(seed + "c") * cols.length)]!;
   cyl(x, y, z, 1.25 * s, .55 * s, 1.15 * s, 6, c, true);
   cyl(x + .5 * s, y, z - .3 * s, .8 * s, .35 * s, .9 * s, 5, shade(c, 1.1), true);
@@ -95,7 +95,7 @@ function courtForest() {
     else if (r < .85) pine(tx, 0, tz, 1.3 + rnd(seed + "s") * .95, seed);
   }
 }
-function boulder(x: number, y: number, z: number, s: number, seed: string) {
+export function boulder(x: number, y: number, z: number, s: number, seed: string) {
   const g = chunkAt(x, z), col = mix(ROCK2, ROCK, rnd(seed + "b"));
   const top: number[] = [x + (rnd(seed + "t") - .5) * s * .4, y + s * .95, z];
   for (let k = 0; k < 6; k++) {

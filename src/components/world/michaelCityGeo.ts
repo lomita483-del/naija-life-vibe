@@ -1,6 +1,7 @@
 // OASIS CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
+import { buildOasisIsland } from "./oasisIslandGeo";
 import { STAD, STADIUM_FLOODS, STADIUM_LAMPS } from "./stadiumGeo";
 import { ESTATE_FENCE, ESTATE_DX, COMPOUNDS, type Compound } from "./islands";
 import {
@@ -188,7 +189,7 @@ function roads() {
   const trimOf = (p: Vec) => (degree.get(key(p)) ?? 0) >= 3 ? (nodeW.get(key(p)) ?? 6) / 2 + 3 : 0;
   rg.forEach((g, gi) => {
     const { r, pts, len, cum } = g;
-    if (r.id.startsWith("vil-road")) return;   // Oasis City Village roads are dusty red-earth tracks drawn by villageGeo
+    if (r.id.startsWith("vil-road") || r.id.startsWith("oasis-road")) return;   // Oasis City Village roads are dusty red-earth tracks drawn by villageGeo
     const half = r.w / 2, elev = r.kind === "bridge" ? .5 : r.kind === "pier" ? .3 : ROAD;
     const y = flat(pts.length, elev);
     const L = offsetPts(pts, -half), R = offsetPts(pts, half);
@@ -830,7 +831,7 @@ function building(l: MichaelLandmark) {
     case "airport": airport(f); break;
     case "seaport": seaport(f); break;
     case "beach": beach(f); break;
-    case "island": island(f); break;
+    case "island": break;   // OASIS ISLAND is drawn whole by oasisIslandGeo.ts
     case "estates": case "residential": estates(f); break;
     case "park": park(f); break;
     case "roundabout": roundabout(f); break;
@@ -1367,6 +1368,7 @@ function* buildSteps(): Generator<number, MichaelChunk[], void> {
   let n = 0;
   for (const l of MICHAEL_LANDMARKS) { yield .55 + .25 * (n++ / MICHAEL_LANDMARKS.length); building(l); }
   yield .8; buildIslands();
+  yield .82; buildOasisIsland();
   yield .84; for (const c of COMPOUNDS) walledCompound(c);
   yield .9; buildVillage();
   yield .95; fillers();
@@ -1389,8 +1391,8 @@ export async function buildMichaelCityGeoAsync(onProgress?: (p: number) => void)
   geoBusy = true;
   try {
     const g = buildSteps(); let r = g.next();
-    while (!r.done) { onProgress?.(r.value); await new Promise(res => setTimeout(res, 0)); r = g.next(); }
-    return r.value;
+    while (!r.done) { onProgress?.(r.value as number); await new Promise(res => setTimeout(res, 0)); r = g.next(); }
+    return r.value as MichaelChunk[];
   } finally { geoBusy = false; }
 }
 export { michaelWorldPoint, michaelInParcel };
