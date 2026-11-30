@@ -191,7 +191,7 @@ function penthouse() {
   for (let k = 0; k < 18; k++) { const t = k / 18 * Math.PI * 2, r = 6.8; C(D.a + Math.cos(t) * r, D.b + Math.sin(t) * r, Y0, .8, .8, .5, rnd("fb" + k) < .5 ? "#d94a6b" : "#f0b73a", 7); }
   // infinity pool facing the ocean. The deck is four slabs AROUND the basin (never a slab under the water), so nothing is coplanar and the
   // water cannot flicker; the whole terrace sits on the enlarged plateau, inside the boundary fence.
-  const P = O.POOL, deckY = Y0 + .16, DW = 36, DD = 52, hw = P.w / 2, hd = P.d / 2;
+  const P = O.POOL, deckY = Y0 + .16, DW = 30, DD = 52, hw = P.w / 2, hd = P.d / 2;
   B(P.a, P.b, Y0 - .3, P.w + 1, .32, P.d + 1, "#1d7f98");
   B(P.a, P.b, Y0 + .02, P.w, .09, P.d, "#2fb6d2", "#52d6ea");
   for (const [a, b, w, d] of [[P.a - (DW / 2 + hw) / 2, P.b, DW / 2 - hw, DD], [P.a + (DW / 2 + hw) / 2, P.b, DW / 2 - hw, DD], [P.a, P.b - (DD / 2 + hd) / 2, P.w, DD / 2 - hd], [P.a, P.b + (DD / 2 + hd) / 2, P.w, DD / 2 - hd]] as const) B(a, b, Y0 - .3, w, .46, d, S.stone, "#e4dcc9");

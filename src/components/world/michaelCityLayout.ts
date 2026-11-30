@@ -9,7 +9,7 @@
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
 import { GOV_SOLIDS, govGroundY } from "./governmentGeo";
-import { OASIS_SLOT, OASIS_DOOR, OASIS_NODES, OASIS_LINKS, OASIS_BRIDGE, OASIS_NAME, oasisTerrain, oasisHeight, oasisWalkable, oasisBlocked, inOasisBox } from "./oasisIsland";
+import { OASIS_SLOT, OASIS_DOOR, OASIS_TOWER_SLOT, OASIS_TOWER_DOOR, OASIS_TOWER_SLUG, OASIS_TOWER_NAME, OASIS_NODES, OASIS_LINKS, OASIS_BRIDGE, OASIS_NAME, oasisTerrain, oasisHeight, oasisWalkable, oasisBlocked, inOasisBox } from "./oasisIsland";
 import { UNI_SOLIDS, UNI_DOORS, uniGroundY } from "./universityGeo";
 import { COURT_SOLIDS, COURT_DOORS } from "./courtGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
@@ -66,6 +66,7 @@ const MC_SLOTS: Record<string, McSlot> = {
   ...COMPOUND_SLOTS,
   // OASIS ISLAND: the private luxury estate east of the city (the penthouse stands on its hill); the old placeholder plot is gone
   "michael-island": OASIS_SLOT,
+  [OASIS_TOWER_SLUG]: OASIS_TOWER_SLOT,
   // Oasis City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
   // Stadium car park: the pocket south of the stadium road, clear of the roundabout arc (about 6 m of grass on every side)
@@ -343,6 +344,7 @@ const META: Record<string, Meta> = {
   "michael-airport": M("Airport", "Airport District", "airport", "terminal", "airport", 12, 44, 12),
   "michael-stadium": M("Stadium", "Stadium District", "stadium", "landmark", "stadium", 16, 62, 58),
   "michael-island": M(OASIS_NAME, "Island District", "island", "recreation", "island", 4, 36, 86),
+  [OASIS_TOWER_SLUG]: M(OASIS_TOWER_NAME, "Island District", "island", "recreation", "island", 6, 11, 11),
   "michael-club-party": M("Club Party", "Nightlife District", "club", "landmark", "club", 10, 22, 26),
   "michael-lounge": M("Lounge", "Nightlife District", "lounge", "landmark", "lounge", 6, 14, 13),
   "michael-bar": M("Bar", "Nightlife District", "bar", "landmark", "bar", 5, 13, 11),
@@ -414,7 +416,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-island": OASIS_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {

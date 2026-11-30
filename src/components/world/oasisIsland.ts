@@ -66,6 +66,7 @@ export const OASIS_PADS: PadDef[] = [
   { id: "maint", a: 6, b: 96, hw: 10, hd: 8, y: 3, kind: "rect" },
   { id: "dockpad", a: 68, b: 158, hw: 11, hd: 9, y: 1.1, kind: "rect" },
   { id: "gazebo", a: 104, b: 142, hw: 9, hd: 9, y: .9, kind: "round" },
+  { id: "pooldeck", a: 148, b: -12, hw: 16, hd: 27, y: PLATEAU_Y, kind: "rect" },
   { id: "tower", a: 150, b: -72, hw: 15, hd: 15, y: PLATEAU_Y, kind: "round" },
   { id: "rec", a: -40, b: 30, hw: 24, hd: 16, y: LAWN_Y, kind: "rect" },
   { id: "golf", a: -95, b: -45, hw: 22, hd: 28, y: LAWN_Y, kind: "rect" },
@@ -161,7 +162,7 @@ export const GARAGE_WING = { a: 112, b: -66, w: 36, d: 20 };
 export const GUEST_WING = { a: 112, b: 44, w: 36, d: 26 };
 export const GOLF = { a: -95, b: -45, hw: 22, hd: 28 };
 export const TENNIS = { a: -40, b: 30, hw: 20, hd: 12 };
-export const POOL = { a: 150, b: -12, w: 12, d: 30 };
+export const POOL = { a: 148, b: -12, w: 12, d: 30 };
 export const GUARD = { a: -150, b: 28, w: 7, d: 5 };
 export const STAFF = { a: -132, b: -30, w: 16, d: 10 };
 export const MAINT = { a: 6, b: 96, w: 16, d: 10 };
@@ -172,6 +173,8 @@ export const PIER = { a: 68, b: 168, len: 40, w: 4 };
 
 /** Front door of the penthouse (west facade). Players stand on the forecourt in front of it. */
 export const OASIS_DOOR: Pt = W(MANSION.a - MANSION.w / 2 - 3, MANSION.b);
+export const OASIS_TOWER_SLUG = "michael-island-tower", OASIS_TOWER_NAME = "OASIS WATCHTOWER";
+export const OASIS_TOWER_DOOR: Pt = W(TOWER.a - TOWER.w / 2 - 3.6, TOWER.b);
 export const OASIS_START: Pt = W(-170, 12);
 
 const sol = (a: number, b: number, w: number, d: number): [number, number, number, number] => { const [x, z] = W(a, b); return [x, z, w / 2, d / 2]; };
@@ -295,6 +298,7 @@ export const OASIS_LINKS: { a: number; b: number; kind: "street"; w: number; pts
 export const OASIS_BRIDGE: Pt[] = [[184, 175], [300, 169], [450, 165], [600, 176], [750, 206], [866, 246], W(-176, 12)];
 
 /** Landmark plot used by the layout (the "island" model is drawn by oasisIslandGeo.ts). */
+export const OASIS_TOWER_SLOT = { parcel: -1, cx: W(TOWER.a, TOWER.b)[0], cz: W(TOWER.a, TOWER.b)[1], w: 14, d: 14, side: "S" as const };
 export const OASIS_SLOT = { parcel: -1, cx: W(MANSION.a, MANSION.b)[0], cz: W(MANSION.a, MANSION.b)[1], w: 40, d: 90, side: "S" as const };
 
 /** Where players can hop onto the pier / board the yacht and take the helicopter (interaction points, world). */

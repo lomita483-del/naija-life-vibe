@@ -1,4 +1,5 @@
 import { oasisPlan, OASIS_INTERIOR_SLUG } from "@/components/game/oasisInterior";
+import { oasisTowerPlan, OASIS_TOWER_SLUG } from "@/components/game/oasisTowerInterior";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useEditor, setBuilding, loadFurn, selectFurn } from "@/lib/cityEditor";
 import * as THREE from "three";
@@ -257,13 +258,14 @@ const BUILD: Record<string, () => Pl> = {
 };
 
 const cache = new Map<string, UniPlan>();
-export const isUniPartSlug = (slug: string) => slug === OASIS_INTERIOR_SLUG || slug === COURT_SLUG || slug === HOSP_SLUG || (slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)]);
+export const isUniPartSlug = (slug: string) => slug === OASIS_INTERIOR_SLUG || slug === OASIS_TOWER_SLUG || slug === COURT_SLUG || slug === HOSP_SLUG || (slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)]);
 export function uniStart(plan: UniPlan): [number, number] {
   for (let z = plan.d / 2 - 1.2; z > -plan.d / 2; z -= .5) for (const x of [0, 1, -1, 2, -2, 3, -3, 4, -4]) if (!plan.blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + .6 && Math.abs(z - cz) < hd + .6)) return [x, z];
   return [0, plan.d / 2 - 1.5];
 }
 export function uniPlan(slug: string): UniPlan | null {
   if (slug === OASIS_INTERIOR_SLUG) return oasisPlan();
+  if (slug === OASIS_TOWER_SLUG) return oasisTowerPlan();
   if (slug === COURT_SLUG) return addDeskNpcs(courtPlan());
   if (slug === HOSP_SLUG) return addDeskNpcs(hospitalPlan());
   const id = slug.slice(UNI_SLUG_PREFIX.length), hit = cache.get(id);
