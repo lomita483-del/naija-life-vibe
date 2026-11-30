@@ -24,6 +24,8 @@ function build(): UniPlan {
     const at = o.at ?? (door === "n" || door === "s" ? (x0 + x1) / 2 : (z0 + z1) / 2);
     p.room(x0, z0, x1, z1, door, at, o.gw ?? 2.2, o.glass); p.label((x0 + x1) / 2, z0 + .9, label);
     p.deco((x0 + x1) / 2, z0 + .25, x1 - x0 - .8, .14, .06, "#ffe2a0", 3.0, "#ffe2a0"); p.deco((x0 + x1) / 2, z1 - .25, x1 - x0 - .8, .14, .06, "#ffe2a0", 3.0, "#ffe2a0");   // warm cove lighting
+    if (door !== "n" && x1 - x0 < 30) for (let x = x0 + 1; x < x1 - .8; x += 1.3) p.deco(x, z0 + .45, .35, .2, 2.9, S.woodDark, 0);                // dark wood slat feature wall
+    for (let x = x0 + 2.5; x < x1 - 1; x += 4.5) for (let z = z0 + 3; z < z1 - 1.5; z += 5) p.deco(x, z, .5, .5, .05, "#fff1c8", 3.05, "#fff1c8");   // recessed downlights
     if (o.tint) p.floorTint((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 - .4, z1 - z0 - .4, o.tint);
   };
   /** An interaction point. `home` starts the server-timed activity that fills the matching need bar. */
@@ -169,6 +171,7 @@ function build(): UniPlan {
   for (const [x, z] of [[-20.6, 14], [-20.6, 28], [10.6, 14], [10.6, 28], [-5, 37], [-12, 8.6], [2, 8.6]] as [number, number][]) plant(x, z);
   p.deco(-5, 38.4, 5, .3, 2.2, S.black, 0); p.deco(-5, 38.55, 4.4, .08, 2.4, S.gold, 0, "#ffe2a0"); p.label(-5, 37.4, "MAIN ENTRANCE (west facade)");
   p.deco(-21.8, 22, .2, 12, 3.6, S.glassDark, 0); p.deco(11.9, 30, .2, 9, 3.6, S.glassDark, 0);
+  p.spot(-1.5, 37.2, "🚪", "Exit — main entrance", "Step outside to the forecourt.", { gov: "exit" } as never);
   spot(-5, 29.4, "🛎️", "Reception console", "Welcome to OASIS ISLAND. Invite friends from here and host gatherings.");
   spot(-5, 12, "🪜", "Grand staircase", "The staircase leads to the upper gallery. The upper floors are the bedrooms and terrace on this level.");
 

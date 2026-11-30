@@ -354,6 +354,18 @@ function detailPass() {
   // OASIS ISLAND banner and gold palm mark on the tower's west face
   const by = T.y + 12; B(T.a - T.w / 2 - .5, T.b, by, .3, 8, 5.2, "#15171a", "#c9a24b"); B(T.a - T.w / 2 - .7, T.b, by + 6.2, .1, .5, 4.2, S.gold); B(T.a - T.w / 2 - .7, T.b, by + 1.2, .1, .5, 4.2, S.gold); C(T.a - T.w / 2 - .7, T.b, by + 3.0, .12, .12, 2.2, "#c9a24b", 5, false);
   for (let k = 0; k < 5; k++) B(T.a - T.w / 2 - .7, T.b - 1.5 + k * .75, by + 5.2 - Math.abs(k - 2) * .3, .1, .15, 1.1, "#c9a24b");
+  // facade rhythm: stone piers + timber fins on every face, gold edge line under each slab (reads as premium cladding, not a plain box)
+  { const a0 = M.a - M.w / 2, a1 = M.a + M.w / 2, g0 = Y0 + .6;
+    for (let b = -47; b <= 25; b += 6) { B(a0 + .1, b, g0, .5, 4.5, .8, "#d8cfbb", "#ece6d6"); B(a1 - .1, b, g0, .5, 4.5, .8, "#d8cfbb", "#ece6d6"); }
+    for (let a = a0 + 3; a <= a1 - 3; a += 6) { B(a, -52.4, g0, .8, 4.5, .5, "#d8cfbb", "#ece6d6"); B(a, 30.4, g0, .8, 4.5, .5, "#d8cfbb", "#ece6d6"); }
+    for (let b = -40; b <= 18; b += 1.4) { B(a1 - 2.8, b, g0 + 4.6, .12, 3.4, .28, S.wood); }
+    B(M.a, M.b, g0 + 4.45, M.w + .6, .1, M.d - 5.4, S.gold); B(M.a, M.b, g0 + 8.1, M.w - 5.4, .1, 64.6, S.gold);
+  }
+  // fire-pit lounge on the lawn terrace, topiary and flower borders along the driveway ring
+  { const fa = M.a + 4, fb = M.b + 52; C(fa, fb, Y0, 2.0, 2.0, .5, "#8f8676", 12); disc(OASIS.cx + fa, Y0 + .52, OASIS.cz + fb, 1.3, 12, hex("#ff9d2e")); for (let k = 0; k < 6; k++) { const t = k / 6 * Math.PI * 2; B(fa + Math.cos(t) * 3.6, fb + Math.sin(t) * 3.6, Y0, 1.6, .45, .8, "#e9e1d0", undefined, -t); } }
+  for (let k = 0; k < 24; k++) { const t = k / 24 * Math.PI * 2, r = 9.2; if (Math.abs(Math.cos(t) + 1) < .12 && false) continue; C(O.DRIVE.a + Math.cos(t) * r, O.DRIVE.b + Math.sin(t) * r, Y0, .5, .5, .5, "#8a5a3a", 6); C(O.DRIVE.a + Math.cos(t) * r, O.DRIVE.b + Math.sin(t) * r, Y0 + .5, .75, .1, 1.2, k % 3 === 0 ? "#2f7a43" : "#3a8a4a", 7); }
+  // stone garden walkways from the forecourt to the pool, fire pit and tower
+  for (const [a0, b0, a1, b1] of [[M.a + 18, M.b + 28, M.a + 14, M.b + 52], [M.a + 30, M.b - 10, M.a + 40, M.b - 10], [M.a - 14, M.b - 36, T.a - 6, T.b]] as const) { const n = Math.ceil(Math.hypot(a1 - a0, b1 - b0) / 1.8); for (let k = 0; k <= n; k++) { const t = k / n, a = a0 + (a1 - a0) * t, b = b0 + (b1 - b0) * t; B(a, b, gy(a, b) + .02, 1.5, .08, 1.2, "#cfc6b2", "#e2dac8", rnd("sw" + k) * .4); } }
   // pergola-covered outdoor dining + fire-pit seating near the lawn edge of the terrace
   for (const [a, b] of [[M.a + M.w / 2 + 11, P_B + 20], [M.a + M.w / 2 + 17, P_B + 20], [M.a + M.w / 2 + 11, P_B + 24], [M.a + M.w / 2 + 17, P_B + 24]] as const) B(a, b, Y0 + .13, .3, 3.2, .3, S.wood);
   for (let k = 0; k < 6; k++) B(M.a + M.w / 2 + 14, P_B + 20 + k * .8, Y0 + 3.3, 8, .15, .3, S.wood);
