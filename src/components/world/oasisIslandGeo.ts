@@ -9,12 +9,14 @@ const mix = (a: RGB, b: RGB, t: number): RGB => { const k = Math.max(0, Math.min
 const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const gy = (a: number, b: number) => O.oasisHeight(OASIS.cx + a, OASIS.cz + b) ?? 0;
 /** Box in island-local coordinates: (a, b) centre, y0 bottom, w along a, d along b. */
-const B = (a: number, b: number, y0: number, w: number, h: number, d: number, col: string, top?: string, yaw = 0) => box(OASIS.cx + a, y0, OASIS.cz + b, w, h, d, yaw, hex(col), top ? hex(top) : undefined);
+/** Per-box colour breakup (+-5%) so big surfaces never read as one flat plastic colour. */
+const J = (c: string, a: number, b: number): RGB => { const k = .955 + rnd("j" + Math.round(a * 2.5) + "," + Math.round(b * 2.5)) * .09, v = hex(c); return [Math.min(1, v[0] * k), Math.min(1, v[1] * k), Math.min(1, v[2] * k)]; };
+const B = (a: number, b: number, y0: number, w: number, h: number, d: number, col: string, top?: string, yaw = 0) => box(OASIS.cx + a, y0, OASIS.cz + b, w, h, d, yaw, J(col, a, b), top ? J(top, a, b) : undefined);
 const C = (a: number, b: number, y0: number, r0: number, r1: number, h: number, col: string, seg = 10, cap = true) => cyl(OASIS.cx + a, y0, OASIS.cz + b, r0, r1, h, seg, hex(col), cap);
 const Y0 = O.PLATEAU_Y;
 
 // ------------------------------------------------------------------------------------------------ 1. TERRAIN
-const SAND = hex("#e6d3a0"), WET = hex("#cdbb8a"), SEABED = hex("#d9c897"), GRASS = hex("#6aa84f"), GRASS2 = hex("#5a9a45"), LAWN = hex("#5fae48"), ROCK = hex("#8a847b"), ROCK2 = hex("#6f6a63"), DRY = hex("#8fb15a");
+const SAND = hex("#e4d3a6"), WET = hex("#c9b88c"), SEABED = hex("#d3c598"), GRASS = hex("#5f9440"), GRASS2 = hex("#4d8036"), LAWN = hex("#5a9a42"), ROCK = hex("#857c6e"), ROCK2 = hex("#675f55"), DRY = hex("#8c9d52");
 function terrain() {
   const step = 3, x0 = Math.floor((OASIS.cx - OASIS.rx * 1.14) / step) * step, z0 = Math.floor((OASIS.cz - OASIS.rz * 1.14) / step) * step;
   const nx = Math.ceil(OASIS.rx * 2.28 / step), nz = Math.ceil(OASIS.rz * 2.28 / step);
@@ -93,15 +95,13 @@ function roads() {
   disc(OASIS.cx + O.HELIPAD.a, O.LAWN_Y + lift + .02, OASIS.cz + O.HELIPAD.b, 12.4, 36, hex("#f2efe4")); disc(OASIS.cx + O.HELIPAD.a, O.LAWN_Y + lift + .04, OASIS.cz + O.HELIPAD.b, 11.8, 36, hex("#2d3034"));
   for (const [dx, dz, w, d] of [[-2.2, 0, 1, 7], [2.2, 0, 1, 7], [0, 0, 4.4, 1]] as const) B(O.HELIPAD.a + dx, O.HELIPAD.b + dz, O.LAWN_Y + lift + .05, w, .02, d, "#f5f2e8");
   slabPad(68, 158, 11, 9, 1.1 + .06, "#b9b2a2");
-  slabPad(-40, 30, 22, 12, O.LAWN_Y + lift, "#5b8c5a");                                       // recreation court (green sports surface)
-  B(-40, 30, O.LAWN_Y + lift + .01, 44, .02, .2, "#f2efe4"); B(-40, 30, O.LAWN_Y + lift + .01, .2, .02, 24, "#f2efe4");
-  disc(OASIS.cx - 40, O.LAWN_Y + lift + .02, OASIS.cz + 30, 3.4, 20, hex("#f2efe4")); disc(OASIS.cx - 40, O.LAWN_Y + lift + .03, OASIS.cz + 30, 3.1, 20, hex("#5b8c5a"));
+
 }
 
 // ------------------------------------------------------------------------------------------------ 3a. GATE, FENCE, CHECKPOINT
 function fenceAt(theta: number) {
   const ca = Math.cos(theta), sa = Math.sin(theta); let lo = 20, hi = OASIS.rx * 1.3;
-  for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (O.oasisD(OASIS.cx + ca * m, OASIS.cz + sa * m * OASIS.rz / OASIS.rx) < O.FENCE_N) lo = m; else hi = m; }
+  for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (O.oasisD(OASIS.cx + ca * m, OASIS.cz + sa * m * OASIS.rz / OASIS.rx) < O.fenceNTheta(theta)) lo = m; else hi = m; }
   const r = (lo + hi) / 2; return [ca * r, sa * r * OASIS.rz / OASIS.rx] as [number, number];
 }
 function fence() {
@@ -189,18 +189,19 @@ function penthouse() {
   // circular driveway: central fountain with tiers and a planted ring
   const D = O.DRIVE; C(D.a, D.b, Y0, 4.2, 4.2, .9, "#d8cfbb", 24); disc(OASIS.cx + D.a, Y0 + .92, OASIS.cz + D.b, 3.7, 24, hex("#4fc3d6")); C(D.a, D.b, Y0 + .9, 1.3, 1.0, 1.6, "#e9e1d0", 12); C(D.a, D.b, Y0 + 2.5, 2.1, 1.8, .3, "#e9e1d0", 12); disc(OASIS.cx + D.a, Y0 + 2.82, OASIS.cz + D.b, 1.9, 12, hex("#6ad2e4")); C(D.a, D.b, Y0 + 2.8, .25, .05, 1.8, "#bfeaf2", 6, false);
   for (let k = 0; k < 18; k++) { const t = k / 18 * Math.PI * 2, r = 6.8; C(D.a + Math.cos(t) * r, D.b + Math.sin(t) * r, Y0, .8, .8, .5, rnd("fb" + k) < .5 ? "#d94a6b" : "#f0b73a", 7); }
-  // infinity pool facing the ocean + deck, loungers, umbrellas, outdoor dining
-  const P = O.POOL, py = Y0 + .13;
-  B(P.a, P.b, Y0 - .02, 44, .15, 52, S.stone, "#e4dcc9");
-  for (const [a, b, w, d] of [[P.a - P.w / 2 - .4, P.b, .8, P.d + 1.6], [P.a, P.b - P.d / 2 - .4, P.w + 1.6, .8], [P.a, P.b + P.d / 2 + .4, P.w + 1.6, .8]] as const) B(a, b, Y0, w, .26, d, "#f1eee8", "#faf8f2");
-  B(P.a + 0, P.b, Y0 + .02, P.w, .02, P.d, "#1e8fa8");                                                  // basin floor
-  B(P.a, P.b, Y0 + .1, P.w, .03, P.d, "#37cfe0", "#5fe1ee");                                           // water
-  railing(P.a + P.w / 2 + .4, P.b - P.d / 2, P.a + P.w / 2 + .4, P.b + P.d / 2, Y0 + .1);                  // infinity edge glass
-  void py;
-  for (let k = 0; k < 6; k++) { const b = P.b - 10 + k * 3.4; B(P.a - P.w / 2 - 3.2, b, Y0 + .13, .8, .32, 2.1, "#f6f3ea"); B(P.a - P.w / 2 - 3.5, b, Y0 + .4, .3, .45, 1.2, "#f6f3ea"); if (k % 2 === 0) { C(P.a - P.w / 2 - 5, b + 1.7, Y0 + .13, .06, .06, 2.6, "#cfc8b8", 5, false); C(P.a - P.w / 2 - 5, b + 1.7, Y0 + 2.7, 1.6, .05, .35, "#f2ead6", 8); } }
-  B(M.a + M.w / 2 + 14, P.b + 22, Y0 + .13, 3.6, .78, 1.6, S.wood, "#b58a5c");                              // outdoor dining table
-  for (const dx of [-1.2, 0, 1.2]) for (const dz of [-1.2, 1.2]) B(M.a + M.w / 2 + 14 + dx, P.b + 22 + dz, Y0 + .13, .5, .45, .5, S.charcoal);
-  C(M.a + M.w / 2 + 14, P.b + 22, Y0 + .13, .07, .07, 2.8, "#cfc8b8", 5, false); C(M.a + M.w / 2 + 14, P.b + 22, Y0 + 2.9, 2.6, .05, .4, "#f2ead6", 10);
+  // infinity pool facing the ocean. The deck is four slabs AROUND the basin (never a slab under the water), so nothing is coplanar and the
+  // water cannot flicker; the whole terrace sits on the enlarged plateau, inside the boundary fence.
+  const P = O.POOL, deckY = Y0 + .16, DW = 36, DD = 52, hw = P.w / 2, hd = P.d / 2;
+  B(P.a, P.b, Y0 - .3, P.w + 1, .32, P.d + 1, "#1d7f98");
+  B(P.a, P.b, Y0 + .02, P.w, .09, P.d, "#2fb6d2", "#52d6ea");
+  for (const [a, b, w, d] of [[P.a - (DW / 2 + hw) / 2, P.b, DW / 2 - hw, DD], [P.a + (DW / 2 + hw) / 2, P.b, DW / 2 - hw, DD], [P.a, P.b - (DD / 2 + hd) / 2, P.w, DD / 2 - hd], [P.a, P.b + (DD / 2 + hd) / 2, P.w, DD / 2 - hd]] as const) B(a, b, Y0 - .3, w, .46, d, S.stone, "#e4dcc9");
+  for (const [a, b, w, d] of [[P.a - hw - .25, P.b, .5, P.d + 1], [P.a + hw + .25, P.b, .5, P.d + 1], [P.a, P.b - hd - .25, P.w + 1, .5], [P.a, P.b + hd + .25, P.w + 1, .5]] as const) B(a, b, deckY - .02, w, .05, d, "#f4f0e6", "#faf8f2");
+  railing(P.a + DW / 2 - .6, P.b - DD / 2 + .6, P.a + DW / 2 - .6, P.b + DD / 2 - .6, deckY);
+  for (let k = 0; k < 6; k++) { const b = P.b - 10 + k * 3.4; B(P.a - hw - 3.2, b, deckY, .8, .32, 2.1, "#f6f3ea"); B(P.a - hw - 3.5, b, deckY + .27, .3, .45, 1.2, "#f6f3ea"); if (k % 2 === 0) { C(P.a - hw - 5, b + 1.7, deckY, .06, .06, 2.6, "#cfc8b8", 5, false); C(P.a - hw - 5, b + 1.7, deckY + 2.6, 1.6, .05, .35, "#f2ead6", 8); } }
+  for (let k = 0; k < 4; k++) { const b = P.b - 8 + k * 5.6; B(P.a + hw + 3.2, b, deckY, .8, .32, 2.1, "#f6f3ea"); B(P.a + hw + 3.5, b, deckY + .27, .3, .45, 1.2, "#f6f3ea"); }
+  B(M.a + M.w / 2 + 14, P.b + 22, deckY, 3.6, .78, 1.6, S.wood, "#b58a5c");                              // outdoor dining table
+  for (const dx of [-1.2, 0, 1.2]) for (const dz of [-1.2, 1.2]) B(M.a + M.w / 2 + 14 + dx, P.b + 22 + dz, deckY, .5, .45, .5, S.charcoal);
+  C(M.a + M.w / 2 + 14, P.b + 22, deckY, .07, .07, 2.8, "#cfc8b8", 5, false); C(M.a + M.w / 2 + 14, P.b + 22, deckY + 2.8, 2.6, .05, .4, "#f2ead6", 10);
 }
 
 // ------------------------------------------------------------------------------------------------ 3c. WATCHTOWER
@@ -249,16 +250,41 @@ function outbuildings() {
   // pier, mooring posts and the yacht
   const P = O.PIER; B(P.a, P.b + P.len / 2 - 2, .1, P.w, .25, P.len + 4, "#8a6a47", "#a98558");
   for (let k = 0; k <= P.len; k += 5) for (const sx of [-1, 1]) { C(P.a + sx * (P.w / 2 + .1), P.b + k, -1.4, .17, .17, 2.3, "#4a3a2c", 6); }
-  const ya = P.a + 7.5, yb = P.b + P.len - 10, yy = -.2;                                                  // yacht along b, moored to the east of the pier
-  B(ya, yb, yy - .3, 4.6, 1.5, 17, "#f4f3ee", "#fbfaf6"); B(ya, yb - 9.2, yy - .2, 3.2, 1.2, 2.5, "#f4f3ee"); B(ya, yb + 1, yy + 1.2, 3.6, 1.4, 8.5, "#f4f3ee", "#e7e5dd"); B(ya, yb + 1, yy + 1.7, 3.7, .6, 8.6, S.glassDark);
-  B(ya, yb + 1.5, yy + 2.65, 4, .25, 9.6, "#2c2f33"); B(ya + 2.4, yb - 1, yy + 1.2, .12, .1, 14, "#1d3a5c"); B(ya, yb - 3, yy + 2.8, .15, 3.6, .15, "#cfd2d4");
+  yacht(P.a + 9.5, P.b + P.len - 16);
+  speedboat(P.a - 5.2, P.b + P.len - 9);
 }
 function helicopter() {
-  const H = O.HELIPAD, y = O.LAWN_Y + .2, black = "#16181b";
-  B(H.a, H.b, y + .5, 2.2, 1.7, 5.6, black, "#23262a"); B(H.a, H.b - 2.3, y + .75, 1.9, 1.1, 1.4, "#5a8aa0");                            // fuselage + canopy glass
-  B(H.a, H.b + 4.6, y + 1.2, .5, .55, 5.4, black); B(H.a, H.b + 7.2, y + 1.2, .12, 1.5, .8, black);                                          // tail boom + fin
-  for (const s of [-1, 1]) { B(H.a + s * 1.3, H.b, y, .14, .14, 5.2, "#2b2d30"); B(H.a + s * 1.05, H.b - 1, y + .1, .1, .5, .1, "#2b2d30"); B(H.a + s * 1.05, H.b + 1, y + .1, .1, .5, .1, "#2b2d30"); }   // skids
-  B(H.a, H.b, y + 2.2, .3, .3, .3, "#2b2d30"); B(H.a, H.b, y + 2.5, 10.4, .05, .35, "#26282b", undefined, .5); B(H.a, H.b, y + 2.5, 10.4, .05, .35, "#26282b", undefined, -1.07);
+  const H = O.HELIPAD, y = O.LAWN_Y + .2, W = "#f6f4ee", GL = "#1d3550", GD = S.gold, K = "#2b2d30";
+  // executive twin-engine helicopter in white with gold livery: fuselage, glazed nose, cabin doors, tail boom, fin, four-blade rotor, skids
+  B(H.a, H.b + .0, y + .55, 2.5, 1.9, 6.0, W, "#fbfaf6"); B(H.a, H.b - 3.5, y + .65, 2.0, 1.5, 1.7, W); B(H.a, H.b - 4.3, y + .75, 1.4, 1.2, .9, "#efede6");
+  B(H.a, H.b - 3.0, y + 1.35, 2.05, .95, 1.8, GL, "#2f5070"); B(H.a - 1.27, H.b - .6, y + 1.05, .06, .95, 3.4, GL); B(H.a + 1.27, H.b - .6, y + 1.05, .06, .95, 3.4, GL);
+  B(H.a, H.b, y + .75, 2.55, .14, 6.1, GD); B(H.a, H.b, y + 2.2, 1.9, .8, 3.4, "#e9e7df", "#f2f0ea"); for (const sd of [-.55, .55]) B(H.a + sd, H.b + 1.4, y + 2.95, .5, .35, 1.2, K);
+  B(H.a, H.b + 4.9, y + 1.55, .7, .75, 5.2, W, "#fbfaf6"); B(H.a, H.b + 4.9, y + 1.62, .72, .1, 5.2, GD); B(H.a, H.b + 7.2, y + 2.3, .16, 2.0, 1.3, W); B(H.a, H.b + 7.3, y + 2.5, .17, .5, .7, GD); B(H.a, H.b + 6.8, y + 1.75, 2.6, .1, .9, W);
+  C(H.a, H.b + .6, y + 3.0, .14, .12, .5, K, 6, false); B(H.a, H.b + .6, y + 3.45, .55, .25, .55, K);
+  for (const yaw of [.35, .35 + Math.PI / 2]) B(H.a, H.b + .6, y + 3.72, 11.2, .06, .42, "#1c1d20", undefined, yaw);
+  for (const sd of [-1, 1]) { B(H.a + sd * 1.35, H.b - .2, y, .14, .14, 5.4, K); for (const bz of [-1.7, 1.4]) { B(H.a + sd * 1.15, H.b + bz, y + .08, .1, .62, .1, K); } }
+  B(H.a, H.b - 1.7, y + .1, 2.7, .1, .1, K); B(H.a, H.b + 1.4, y + .1, 2.7, .1, .1, K);
+  B(H.a + 1.9, H.b - .6, y, 1.1, .22, .9, "#d8cfbb"); B(H.a - 1.34, H.b + 7.3, y + 2.3, .1, .12, .12, "#d94a3a"); B(H.a + 1.34, H.b + 7.3, y + 2.3, .1, .12, .12, "#3ad96a");
+  for (let k = 0; k < 14; k++) { const t = k / 14 * Math.PI * 2; B(H.a + Math.cos(t) * 12.9, H.b + Math.sin(t) * 12.9, O.LAWN_Y + .1, .45, .14, .45, k % 2 ? "#ffd75a" : "#fff1c8"); }
+  C(H.a + 15, H.b - 8, O.LAWN_Y, .07, .07, 4.2, "#cfd2d4", 5, false); B(H.a + 15.3, H.b - 8, O.LAWN_Y + 3.6, .7, .3, .3, "#e8693a");
+}
+function yacht(ya: number, yb: number) {
+  const W = "#f7f6f1", NAVY = "#1d3a5c", GD = S.gold, GL = "#1d2f40", TEAK = "#c9a56b";
+  B(ya, yb, -1.05, 6.9, .7, 27, NAVY); B(ya, yb, -.35, 6.8, 1.45, 26, W, "#fbfaf6"); B(ya, yb, 1.02, 6.9, .12, 26.2, GD);
+  for (const [dz, w, h, y0] of [[-14.2, 5.4, 1.9, -.9], [-16.2, 3.8, 1.7, -.8], [-17.7, 2.0, 1.5, -.7]] as const) B(ya, yb + dz, y0, w, h, 2.4, W, "#fbfaf6");
+  B(ya, yb + 14, -.95, 6.3, 2.0, 3.2, W); B(ya, yb + 15.8, -1.0, 5.6, 1.8, .8, NAVY);
+  B(ya, yb + 1, 1.14, 6.4, .22, 23, TEAK, "#d7b57c");
+  B(ya, yb + 1.5, 1.36, 5.6, 2.5, 14, W, "#e9e7de"); B(ya, yb + 1.5, 2.2, 5.7, .95, 14.2, GL, "#2a4560"); B(ya, yb + 1.5, 3.85, 5.8, .14, 14.2, GD);
+  B(ya, yb + 1.2, 3.9, 5.0, 2.3, 10.5, W, "#f0eee6"); B(ya, yb + 1.2, 4.75, 5.1, .85, 10.7, GL); B(ya, yb + 1.2, 6.2, 5.5, .28, 11.2, "#2c2f33", "#3a3d42");
+  C(ya, yb + 1, 6.45, .1, .08, 3.6, "#cfd2d4", 5, false); B(ya, yb + 1, 8.3, 2.2, .08, .1, "#cfd2d4"); B(ya, yb + 1, 8.0, .9, .3, .6, "#e8e8e8"); B(ya, yb - 1.8, 6.5, .12, 1.2, .12, "#cfd2d4");
+  B(ya, yb - 8.5, 1.36, 3.4, .45, 3.2, "#f6f3ea", "#fff"); B(ya, yb + 12.2, 1.36, 2.6, .55, 2.6, "#7fd6e6", "#a7ecf5"); B(ya + 2.6, yb + 9.5, 1.36, .4, 1.1, 3, "#cfd2d4");
+  B(ya, yb + 18.2, -.5, 2.6, .8, 4.2, W); B(ya, yb + 18.2, .28, 2.7, .1, 4.3, GD);
+  B(ya - 3.5, yb + 1, 1.36, .06, .08, 23, "#cfd2d4"); B(ya + 3.5, yb + 1, 1.36, .06, .08, 23, "#cfd2d4");
+  B(ya - 4.3, yb + 1, .55, 2.6, .12, 1.4, "#8a6a47", "#a98558");
+}
+function speedboat(x: number, z: number) {
+  B(x, z, -.9, 2.6, 1.0, 8.5, "#f4f3ee", "#fff"); B(x, z - 4.6, -.8, 1.7, .9, 1.4, "#f4f3ee"); B(x, z - 5.6, -.7, .8, .7, 1.0, "#f4f3ee"); B(x, z, .1, 2.65, .1, 8.6, "#1d3a5c");
+  B(x, z - .6, .2, 2.2, .7, 3.2, "#e9e7de"); B(x, z - 1.8, .85, 1.8, .6, .1, "#1d2f40"); B(x, z + 2.2, .15, 1.9, .35, 2.2, "#c9a56b"); B(x, z + 4.4, -.4, .9, .6, .5, "#2c2f33");
 }
 
 // ------------------------------------------------------------------------------------------------ 4. LANDSCAPING
@@ -293,7 +319,7 @@ function landscaping() {
   const step = 8.6;
   for (let a = -OASIS.rx; a < OASIS.rx; a += step) for (let b = -OASIS.rz; b < OASIS.rz; b += step) {
     const seed = `oi${Math.round(a)}_${Math.round(b)}`, ta = a + (rnd(seed + "x") - .5) * step * .9, tb = b + (rnd(seed + "z") - .5) * step * .9;
-    const d = O.oasisD(OASIS.cx + ta, OASIS.cz + tb); if (d > .96 || Math.abs(d - O.FENCE_N) < .025) continue;
+    const d = O.oasisD(OASIS.cx + ta, OASIS.cz + tb); if (d > .96 || Math.abs(d - O.fenceNAt(ta, tb)) < .025) continue;
     if (O.oasisTerrain(OASIS.cx + ta, OASIS.cz + tb) === 0 || O.oasisSlope(OASIS.cx + ta, OASIS.cz + tb) > .75 || !free(ta, tb, 3)) continue;
     if (Math.hypot((ta - O.HILL.a) / O.HILL.pa, (tb - O.HILL.b) / O.HILL.pb) < 1.0) continue;
     const h = gy(ta, tb), r = rnd(seed + "k"), onBeach = h < 1.6 && tb > 40;
@@ -304,12 +330,8 @@ function landscaping() {
     else if (r < .2) palmI(OASIS.cx + ta, h, OASIS.cz + tb, 1 + rnd(seed + "s") * .5, seed);
     else if (r < .27) bush(OASIS.cx + ta, h, OASIS.cz + tb, .8 + rnd(seed + "s") * .7, seed);
   }
-  // cliffs and shoreline rocks
-  for (let k = 0; k < 260; k++) {
-    const t = rnd("cr" + k) * Math.PI * 2, rr = .9 + rnd("cq" + k) * .12, a = Math.cos(t) * OASIS.rx * rr, b = Math.sin(t) * OASIS.rz * rr, d = O.oasisD(OASIS.cx + a, OASIS.cz + b);
-    if (d > 1.08 || d < .86) continue; if (O.fenceGap(a, b) && a < -150) continue;
-    const h = Math.max(-.6, O.oasisHeight(OASIS.cx + a, OASIS.cz + b) ?? 0); boulder(OASIS.cx + a, h, OASIS.cz + b, .8 + rnd("cs" + k) * 2.2, "cl" + k);
-  }
+  // cliffs and shoreline rocks (the same list the collision uses, so every visible rock is solid)
+  for (const r of O.oasisRocks()) boulder(OASIS.cx + r.a, Math.max(-.7, O.oasisHeight(OASIS.cx + r.a, OASIS.cz + r.b) ?? 0), OASIS.cz + r.b, r.s, r.seed);
   for (let k = 0; k < 6; k++) { const a = -22 + k * 4, b = 190 + (k % 3) * 3; boulder(OASIS.cx + a + 68, -.3, OASIS.cz + b - 6, 1.2 + rnd("sr" + k) * 1.4, "sr" + k); }
   // staff-side lamps, bollards on the beach path and the pier
   for (let k = 0; k < 6; k++) lamp(-14 + k * 17, 18 + k * 12 * (k > 2 ? 1 : .2)), void 0;
@@ -320,32 +342,25 @@ function landscaping() {
 // ------------------------------------------------------------------------------------------------ 5. DETAIL PASS (terraces, stairs, cliffs, banner, roof pavilion)
 function detailPass() {
   const H = O.HILL, M = O.MANSION, T = O.TOWER;
-  // stone retaining wall ringing the hill foot, with a grand central stair and balustrades (leaves the main road and the stair open)
-  const N = 64, stairT = Math.PI - .34;
+  // stone retaining wall ringing the hill foot (solid: oasisIsland.retainHit), with a walkable grand stair (oasisHeight follows the steps)
+  const N = 64, KR = O.RETAIN_K;
   for (let k = 0; k < N; k++) {
     const t = k / N * Math.PI * 2, t2 = (k + 1) / N * Math.PI * 2, tm = (t + t2) / 2;
-    const a = H.a + Math.cos(tm) * H.pa * 1.22, b = H.b + Math.sin(tm) * H.pb * 1.22;
-    if (O.oasisTerrain(OASIS.cx + a, OASIS.cz + b) === 0) continue;
-    if (distToRoads(a, b) < 7 || Math.abs(tm - stairT) < .2 || (a > H.a + 30 && b < -40)) continue;
-    const g0 = gy(a, b);
-    const len = Math.hypot((H.a + Math.cos(t2) * H.pa * 1.22) - (H.a + Math.cos(t) * H.pa * 1.22), (H.b + Math.sin(t2) * H.pb * 1.22) - (H.b + Math.sin(t) * H.pb * 1.22)) + .6;
-    const yaw = -Math.atan2(Math.sin(tm) * H.pb, -Math.sin(tm) * 0 + Math.cos(tm) * H.pa) + Math.PI / 2;
+    const a = H.a + Math.cos(tm) * H.pa * KR, b = H.b + Math.sin(tm) * H.pb * KR;
+    if (O.oasisTerrain(OASIS.cx + a, OASIS.cz + b) === 0 || !O.retainPresent(a, b)) continue;
+    const g0 = gy(a, b), len = Math.hypot((H.a + Math.cos(t2) * H.pa * KR) - (H.a + Math.cos(t) * H.pa * KR), (H.b + Math.sin(t2) * H.pb * KR) - (H.b + Math.sin(t) * H.pb * KR)) + .6;
+    const yaw = -Math.atan2((H.b + Math.sin(t2) * H.pb * KR) - (H.b + Math.sin(t) * H.pb * KR), (H.a + Math.cos(t2) * H.pa * KR) - (H.a + Math.cos(t) * H.pa * KR));
     const tone = rnd("rw" + k) < .5 ? "#a39a89" : "#8f8676";
     B(a, b, g0 - .8, len, 2.6, 1.1, tone, "#c9bfa9", yaw);
-    B(a, b, g0 + 1.8, len, .35, 1.4, "#d8cfbb", "#ece6d6", yaw);                                   // coping
+    B(a, b, g0 + 1.8, len, .35, 1.4, "#d8cfbb", "#ece6d6", yaw);
   }
-  // grand stair up to the forecourt
-  { const pt = (k: number) => [H.a + Math.cos(stairT) * H.pa * k, H.b + Math.sin(stairT) * H.pb * k] as const, n = 18;
-    for (let q = 0; q < n; q++) { const k = 1.6 - q / (n - 1) * .6, [a, b] = pt(k), g = gy(a, b), top = Math.round((g + .25) / .35) * .35; B(a, b, g - .5, 3.4, top - g + .5, 9, "#d8cfbb", "#ece6d6"); }
-    const [ea, eb] = pt(1.0), [oa, ob] = pt(1.6);
-    for (const sd of [-5.1, 5.1]) { B((ea + oa) / 2, (eb + ob) / 2 + sd, Math.min(gy(ea, eb), gy(oa, ob)) - .4, Math.abs(ea - oa) + 2, 2.2, 1.1, "#c2b9a4", "#e2dac8"); B(ea, eb + sd, gy(ea, eb), .9, 3.2, .9, "#d8cfbb"); B(ea, eb + sd, gy(ea, eb) + 3.2, .5, .5, .5, "#ffe9a8"); }
-  }
-  // massive rock outcrops and sea stacks on the cliff rim (south and west coasts, like the reference)
-  for (let k = 0; k < 70; k++) {
-    const t = Math.PI * (.12 + rnd("ro" + k) * 1.0), rr = .94 + rnd("rp" + k) * .14, a = Math.cos(t) * OASIS.rx * rr, b = Math.sin(t) * OASIS.rz * rr * (rnd("rq" + k) < .5 ? 1 : -1 * .0 + 1);
-    const d = O.oasisD(OASIS.cx + a, OASIS.cz + b); if (d > 1.1 || d < .9 || (O.fenceGap(a, b) && a < -150)) continue;
-    const h = Math.max(-.7, O.oasisHeight(OASIS.cx + a, OASIS.cz + b) ?? 0);
-    boulder(OASIS.cx + a, h, OASIS.cz + b, 2.4 + rnd("rs" + k) * 3.4, "rk" + k); if (rnd("rt" + k) < .5) boulder(OASIS.cx + a + 2, h + .4, OASIS.cz + b + 1.5, 1.6 + rnd("ru" + k) * 1.8, "rj" + k);
+  { const ax = O.stairAxis(), [pa0, pb0] = O.STAIR_P0, yawS = -Math.atan2(ax.uz, ax.ux), stepL = ax.len / O.STAIR_N;
+    for (let q = 0; q < O.STAIR_N; q++) { const mid = (q + .5) * stepL, top = O.stairStepTop(q), a = pa0 + ax.ux * mid, b = pb0 + ax.uz * mid; B(a, b, top - 3.2, stepL + .05, 3.2, O.STAIR_HW * 2, "#d8cfbb", "#ece6d6", yawS); }
+    for (const sd of [-1, 1]) for (let q = 0; q < O.STAIR_N; q += 1) {
+      const mid = (q + .5) * stepL, a = pa0 + ax.ux * mid - ax.uz * sd * (O.STAIR_HW + .6), b = pb0 + ax.uz * mid + ax.ux * sd * (O.STAIR_HW + .6), top = O.stairStepTop(q);
+      B(a, b, top - 3.4, stepL + .05, 3.4 + 1.1, 1.1, "#c2b9a4", "#e2dac8", yawS);
+      if (q % 4 === 0) { B(a, b, top + 1.1, .9, 1.7, .9, "#d8cfbb"); B(a, b, top + 2.8, .5, .5, .5, "#ffe9a8"); }
+    }
   }
   // roof pavilion with tiered hipped cap (the dark crown seen in the reference render)
   const top = Y0 + 12.85;
@@ -367,10 +382,89 @@ function detailPass() {
   // stone garden walkways from the forecourt to the pool, fire pit and tower
   for (const [a0, b0, a1, b1] of [[M.a + 18, M.b + 28, M.a + 14, M.b + 52], [M.a + 30, M.b - 10, M.a + 40, M.b - 10], [M.a - 14, M.b - 36, T.a - 6, T.b]] as const) { const n = Math.ceil(Math.hypot(a1 - a0, b1 - b0) / 1.8); for (let k = 0; k <= n; k++) { const t = k / n, a = a0 + (a1 - a0) * t, b = b0 + (b1 - b0) * t; B(a, b, gy(a, b) + .02, 1.5, .08, 1.2, "#cfc6b2", "#e2dac8", rnd("sw" + k) * .4); } }
   // pergola-covered outdoor dining + fire-pit seating near the lawn edge of the terrace
-  for (const [a, b] of [[M.a + M.w / 2 + 11, P_B + 20], [M.a + M.w / 2 + 17, P_B + 20], [M.a + M.w / 2 + 11, P_B + 24], [M.a + M.w / 2 + 17, P_B + 24]] as const) B(a, b, Y0 + .13, .3, 3.2, .3, S.wood);
+  for (const [a, b] of [[M.a + M.w / 2 + 11, P_B + 20], [M.a + M.w / 2 + 17, P_B + 20], [M.a + M.w / 2 + 11, P_B + 24], [M.a + M.w / 2 + 17, P_B + 24]] as const) B(a, b, Y0 + .16, .3, 3.2, .3, S.wood);
   for (let k = 0; k < 6; k++) B(M.a + M.w / 2 + 14, P_B + 20 + k * .8, Y0 + 3.3, 8, .15, .3, S.wood);
 }
 const P_B = O.POOL.b;
+
+// ------------------------------------------------------------------------------------------------ 3e. WINGS, GATE WALLS, SPORTS FIELDS
+function wings() {
+  const Gw = O.GARAGE_WING, Gs = O.GUEST_WING, y = Y0;
+  // attached garage (north end of the penthouse, open to the west): 8 luxury cars, wood-slat back wall, ceiling light strips, roof terrace
+  { const a0 = Gw.a - Gw.w / 2, a1 = Gw.a + Gw.w / 2, b0 = Gw.b - Gw.d / 2, b1 = Gw.b + Gw.d / 2;
+    B(Gw.a, Gw.b, y - .1, Gw.w + 2, .16, Gw.d + 2, "#3a3c40", "#4a4d52");
+    B(Gw.a, b0 + .4, y, Gw.w, 4.8, .8, S.cream, "#d8cfbb"); B(a1 - .4, Gw.b, y, .8, 4.8, Gw.d, S.cream, "#d8cfbb");
+    for (let k = 0; k < 24; k++) B(a1 - .9, b0 + 1 + k * .8, y + .2, .2, 3.9, .34, S.woodDark);
+    for (let k = 0; k < 28; k++) B(a0 + 2 + k * 1.2, b0 + .85, y + .2, .34, 3.9, .2, S.woodDark);
+    for (let k = 0; k <= 4; k++) B(a0, b0 + k * 5, y, .9, 4.8, .9, S.cream, "#d8cfbb");
+    B(a0, Gw.b, y + 3.7, 1.1, 1.1, Gw.d, S.charcoal); B(a0 - .55, Gw.b, y + 3.65, .08, .12, Gw.d, S.gold);
+    B(Gw.a, Gw.b, y + 4.8, Gw.w + 1.2, .5, Gw.d + 1.2, S.charcoal, "#34373b"); B(Gw.a, Gw.b, y + 5.3, Gw.w - .4, .05, Gw.d - .4, S.wood);
+    railing(a0 - .3, b0 - .3, a1 + .3, b0 - .3, y + 5.3); railing(a0 - .3, b1 + .3, a1 + .3, b1 + .3, y + 5.3); railing(a0 - .3, b0 - .3, a0 - .3, b1 + .3, y + 5.3); railing(a1 + .3, b0 - .3, a1 + .3, b1 + .3, y + 5.3);
+    for (const a of [a0 + 6, a0 + 14, a0 + 22, a0 + 30]) B(a, Gw.b, y + 4.7, .4, .06, Gw.d - 3, "#fff1c8");
+    const cars = ["#15171a", "#f2f2ee", "#7a1f2a", "#1d3a5c", "#c9ccce", "#15171a", "#3a3d42", "#d8d2c2"];
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) parkedCar(OASIS.cx + a1 - 8 - r * 13, OASIS.cz + b0 + 2.5 + k * 5, Math.PI / 2, cars[r * 4 + k]!);
+    for (let k = 0; k < 4; k++) { B(a1 - 1.8, b0 + 2.5 + k * 5, y, .3, 1.3, .3, "#2c2f33"); B(a1 - 1.8, b0 + 2.5 + k * 5, y + 1.1, .22, .3, .22, "#2dd6a0"); }
+  }
+  // two-storey guest wing at the south end: glass bays, timber fins, balcony, charcoal roof
+  { const a0 = Gs.a - Gs.w / 2, a1 = Gs.a + Gs.w / 2, b0 = Gs.b - Gs.d / 2, b1 = Gs.b + Gs.d / 2, g0 = y + .6;
+    B(Gs.a, Gs.b, y - .1, Gs.w + 6, .7, Gs.d + 6, S.stone, "#e1d9c6");
+    B(Gs.a, Gs.b, g0, Gs.w, 4.5, Gs.d, S.cream, "#d8cfbb"); glassBay(a0 - .08, b0 + 2, b1 - 2, g0 + .5, 3.5, "w", 6); glassBay(a1 + .08, b0 + 2, b1 - 2, g0 + .5, 3.5, "e", 6); glassBay(b1 + .08, a0 + 3, a1 - 3, g0 + .5, 3.5, "s", 6);
+    const g1 = g0 + 4.5; B(Gs.a + 1, Gs.b, g1, Gs.w - 5, 3.6, Gs.d - 3, S.cream, "#d8cfbb"); glassBay(a0 + 2.42, b0 + 3, b1 - 3, g1 + .4, 2.8, "w", 5.5); glassBay(a1 - 2.42, b0 + 3, b1 - 3, g1 + .4, 2.8, "e", 5.5); glassBay(b1 - 1.58, a0 + 4, a1 - 4, g1 + .4, 2.8, "s", 5.5);
+    for (let b = b0 + 3; b <= b1 - 3; b += 1.5) B(a0 + 2.3, b, g1 + .1, .12, 3.3, .3, S.wood);
+    B(a0 - 1.2, Gs.b, g1, 5, .4, Gs.d - 6, S.charcoal); railing(a0 - 3.7, b0 + 3, a0 - 3.7, b1 - 3, g1 + .4);
+    B(Gs.a + 1, Gs.b, g1 + 3.6, Gs.w - 3, .55, Gs.d - 1, S.charcoal, "#34373b"); B(Gs.a + 1, Gs.b, g0 + 4.45, Gs.w + .6, .1, Gs.d + .6, S.gold);
+    for (let a = a0 + 3; a <= a1 - 3; a += 6) B(a, b1 + .1, g0, .8, 4.5, .5, "#d8cfbb", "#ece6d6");
+  }
+  // tower entrance pavilion on the west face, with a gold-trimmed door and canopy
+  { const T = O.TOWER, hw = T.w / 2; B(T.a - hw - .8, T.b, T.y + .5, 1.8, 3.7, 5.2, S.cream, "#d8cfbb"); B(T.a - hw - 1.75, T.b, T.y + .5, .12, 3.0, 2.4, S.black); B(T.a - hw - 1.82, T.b, T.y + 3.4, .1, .14, 2.8, S.gold); B(T.a - hw - 1.4, T.b, T.y + 3.9, 1.2, .25, 6, S.charcoal); B(T.a - hw - 2.2, T.b - 2.8, T.y + .5, .4, 3.4, .4, S.charcoal); B(T.a - hw - 2.2, T.b + 2.8, T.y + .5, .4, 3.4, .4, S.charcoal); }
+}
+function gateWalls() {
+  const y = O.GATE_Y + .06;
+  for (const [b0, b1] of [[-18, 1.4], [30.5, 48]] as const) {
+    const c = (b0 + b1) / 2, d = b1 - b0, n = Math.max(1, Math.round(d / 4));
+    B(-150, c, y, 1.4, 2.7, d, "#d8d0bd", "#bfb7a3"); B(-150, c, y + 2.7, 1.8, .22, d, "#b3aa95"); B(-150, c, y + 2.92, .6, .9, d, "#1a1c1f");
+    for (let k = 0; k <= n; k++) { const b = b0 + k * (d / n); B(-150, b, y, 1.9, 3.6, 1.0, "#d8d0bd", "#bfb7a3"); B(-150, b, y + 3.6, .4, .4, .4, "#ffe9a8"); }
+  }
+  for (const sd of [-1, 1]) { B(-146, 12 + sd * 7.6, y, .25, 3.6, 4.6, "#15171a", "#c9a24b", sd * .5); B(-146, 12 + sd * 7.6, y + 3.6, .3, .2, 4.8, "#c9a24b", undefined, sd * .5); for (let k = 0; k < 5; k++) B(-146, 12 + sd * 7.6, y + .4 + k * .6, .3, .08, 4.4, "#c9a24b", undefined, sd * .5); }
+  B(-142, 8, y, .5, 1.3, .5, "#2c2f33"); B(-142, 8, y + 1.3, .3, .3, .3, "#2dd6a0");
+}
+function fields() {
+  const Y = O.LAWN_Y + .1, D = (a: number, b: number, y: number, r: number, seg: number, col: string) => disc(OASIS.cx + a, y, OASIS.cz + b, r, seg, hex(col));
+  // GOLF: a fairway with mown stripes, tee boxes, three bunkers, a putting green with the flag, cart and ball hut (fancy, no scoring)
+  { const G = O.GOLF, fb0 = G.b - G.hd, fb1 = G.b + G.hd;
+    for (let k = 0; k < 15; k++) B(G.a + (k - 7) * 2.6, (fb0 + fb1) / 2 + 3, Y - .06, 2.6, .05, 40, k % 2 ? "#6fa845" : "#639d3d");
+    B(G.a, G.b + 3, Y - .03, 14, .05, 34, "#7ab24c"); for (let k = 0; k < 9; k++) B(G.a, fb1 - 12 - k * 3.6, Y, 14, .05, 1.8, k % 2 ? "#85bb55" : "#74ab49");
+    D(G.a - 2, fb0 + 8, Y + .02, 7.6, 28, "#5f9a40"); D(G.a - 2, fb0 + 8, Y + .05, 6.6, 28, "#7fcb52"); D(G.a - 1, fb0 + 8, Y + .07, .22, 8, "#15171a");
+    C(G.a - 1, fb0 + 8, Y, .04, .04, 2.7, "#e8e8e8", 5, false); B(G.a - .3, fb0 + 8, Y + 2.1, .9, .6, .05, "#d83a3a");
+    for (const [a, b, r] of [[G.a - 10, fb0 + 6, 3.4], [G.a + 9, fb0 + 12, 2.8], [G.a - 8, G.b + 6, 2.4]] as const) { D(a, b, Y + .03, r + .6, 18, "#cdb98a"); D(a, b, Y + .06, r, 18, "#f0e2b4"); }
+    for (const a of [-3, 3]) B(G.a + a, fb1 - 3, Y - .02, 2.6, .12, 2.2, "#8cc65a", "#9fd36a");
+    B(G.a + 14, fb1 - 4, Y, 2.0, .9, 1.6, S.wood, "#b58a5c"); B(G.a + 14, fb1 - 4, Y + .9, 2.4, .12, 2.0, S.charcoal);
+    B(G.a + 12, fb1 - 9, Y, 1.5, .7, 2.5, "#f6f3ea"); B(G.a + 12, fb1 - 9, Y + .7, 1.5, .08, 1.6, "#2c2f33"); B(G.a + 12, fb1 - 8.2, Y + .7, 1.3, .5, .12, "#2c2f33"); for (const sx of [-.6, .6]) B(G.a + 12 + sx, fb1 - 10.1, Y + .75, .1, 1.1, .1, "#2c2f33");
+    B(G.a - 15, fb1 - 3, Y, 2.4, .55, .7, S.wood); B(G.a - 15, fb1 - 3.3, Y + .55, 2.4, .6, .12, S.wood);
+    B(G.a, fb1 + .6, Y, 3.4, 2.1, .2, "#15171a", "#c9a24b"); for (const sx of [-1.4, 1.4]) B(G.a + sx, fb1 + .6, Y, .12, 2.3, .12, S.woodDark);
+    for (let k = 0; k < 9; k++) { const t = k / 9; palmI(OASIS.cx + G.a - G.hw + 1.5, Y, OASIS.cz + fb0 + 4 + t * (fb1 - fb0 - 8), 1.0, "gp" + k); palmI(OASIS.cx + G.a + G.hw - 1.5, Y, OASIS.cz + fb0 + 4 + t * (fb1 - fb0 - 8), 1.0, "gq" + k); }
+  }
+  // TENNIS: two hard courts in a fenced cage with nets, lines, umpire chairs, benches and a gated south entrance
+  { const T = O.TENNIS, a0 = T.a - T.hw, a1 = T.a + T.hw, b0 = T.b - T.hd, b1 = T.b + T.hd;
+    B(T.a, T.b, Y - .06, T.hw * 2, .05, T.hd * 2, "#3f8a56", "#4a9962");
+    for (const cb of [T.b - 5.7, T.b + 5.7]) {
+      B(T.a, cb, Y - .02, 23.8, .05, 10.9, "#2f6aa6", "#3a78b5"); const L = "#f2f0e6";
+      for (const sd of [-1, 1]) { B(T.a, cb + sd * 5.45, Y + .04, 23.8, .02, .1, L); B(T.a, cb + sd * 4.1, Y + .04, 23.8, .02, .08, L); B(T.a + sd * 11.9, cb, Y + .04, .1, .02, 10.9, L); B(T.a + sd * 6.4, cb, Y + .04, .08, .02, 8.2, L); }
+      B(T.a, cb, Y + .04, 12.8, .02, .08, L); B(T.a, cb, Y, .05, .95, 10.9, "#f4f4f0"); B(T.a, cb, Y + .85, .08, .1, 10.9, "#ffffff");
+      for (const sd of [-1, 1]) B(T.a, cb + sd * 5.6, Y, .16, 1.1, .16, "#2c2f33");
+      B(T.a - 1.2, cb + 6.4, Y, .8, 1.5, .8, "#d8cfbb"); B(T.a - 1.2, cb + 6.4, Y + 1.5, .9, .08, .9, "#2c2f33");
+    }
+    for (let a = a0; a <= a1 + .1; a += 4) for (const b of [b0, b1]) { if (b === b1 && a > T.a - 4 && a < T.a + 4) continue; C(a, b, Y, .07, .07, 3.8, "#1f4a34", 5, false); }
+    for (let b = b0 + 4; b < b1; b += 4) for (const a of [a0, a1]) C(a, b, Y, .07, .07, 3.8, "#1f4a34", 5, false);
+    B(T.a, b0, Y + 3.8, T.hw * 2, .08, .08, "#1f4a34"); B(a0, T.b, Y + 3.8, .08, .08, T.hd * 2, "#1f4a34"); B(a1, T.b, Y + 3.8, .08, .08, T.hd * 2, "#1f4a34");
+    B(T.a - T.hw / 2 - 1.2, b1, Y + 3.8, T.hw - 2.4, .08, .08, "#1f4a34"); B(T.a + T.hw / 2 + 1.2, b1, Y + 3.8, T.hw - 2.4, .08, .08, "#1f4a34");
+    B(T.a, b0, Y, T.hw * 2, 1.3, .12, "#25583d"); B(a0, T.b, Y, .12, 1.3, T.hd * 2, "#25583d"); B(a1, T.b, Y, .12, 1.3, T.hd * 2, "#25583d");
+    B(T.a - T.hw / 2 - 1.2, b1, Y, T.hw - 2.4, 1.3, .12, "#25583d"); B(T.a + T.hw / 2 + 1.2, b1, Y, T.hw - 2.4, 1.3, .12, "#25583d");
+    for (const sx of [-6, 6]) { B(T.a + sx, b1 + 1.4, Y, 3, .45, .7, S.wood); B(T.a + sx, b1 + 1.1, Y + .45, 3, .6, .12, S.wood); }
+    B(T.a, b1 + 3.4, Y, 3.6, 1.9, .2, "#15171a", "#c9a24b");
+    for (let k = 0; k < 4; k++) palmI(OASIS.cx + T.a - 18 + k * 12, Y, OASIS.cz + b1 + 6, 1.0, "tp" + k);
+  }
+}
 
 export function buildOasisIsland() {
   terrain();            // 1. terrain first
@@ -380,4 +474,5 @@ export function buildOasisIsland() {
   outbuildings(); helicopter();
   landscaping();        // 4. landscaping
   detailPass();         // 5. terraces, stairs, cliffs, banner, crown
+  wings(); gateWalls(); fields();   // 6. garage + guest wing, solid gate walls, golf and tennis
 }
