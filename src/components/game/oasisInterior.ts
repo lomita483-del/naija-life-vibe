@@ -23,6 +23,7 @@ function build(): UniPlan {
   const room = (x0: number, z0: number, x1: number, z1: number, door: Door, label: string, o: { at?: number; gw?: number; tint?: string; glass?: boolean } = {}) => {
     const at = o.at ?? (door === "n" || door === "s" ? (x0 + x1) / 2 : (z0 + z1) / 2);
     p.room(x0, z0, x1, z1, door, at, o.gw ?? 2.2, o.glass); p.label((x0 + x1) / 2, z0 + .9, label);
+    p.deco((x0 + x1) / 2, z0 + .25, x1 - x0 - .8, .14, .06, "#ffe2a0", 3.0, "#ffe2a0"); p.deco((x0 + x1) / 2, z1 - .25, x1 - x0 - .8, .14, .06, "#ffe2a0", 3.0, "#ffe2a0");   // warm cove lighting
     if (o.tint) p.floorTint((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 - .4, z1 - z0 - .4, o.tint);
   };
   /** An interaction point. `home` starts the server-timed activity that fills the matching need bar. */
@@ -46,6 +47,7 @@ function build(): UniPlan {
   p.floorTint(-5, 20, 20, 20, "#3a3a3c"); p.floorTint(-5, 20, 14, 14, "#f1eee8"); p.floorTint(-5, 20, 8, 8, "#c9a24b"); p.floorTint(-5, 20, 5, 5, "#2c2f33");   // medallion
 
   // ---------------------------------------------------------------- terrace (outdoor, z -39..-33)
+  p.deco(0, -39.3, 83, .1, 3.2, "#ff9f6b", 0, "#ff9f6b"); p.deco(0, -39.35, 83, .1, 3.2, "#5a6fb8", 3.2, "#5a6fb8"); p.deco(-8, -39.2, 4, .1, 4, "#ffd98a", 0.4, "#ffd98a");   // sunset sky and sun over the ocean
   p.deco(0, -38.6, 83, .1, 1.1, "#9cc3d0", 0);                                              // glass safety railing
   p.floorTint(0, -36, 83, 6, "#cdb899");
   for (const x of [-30, -8, 14]) { sofa(x, -36.6, 5, "#e3dccb"); table(x, -35.2, 2, 1.1, "#f1eee8"); }

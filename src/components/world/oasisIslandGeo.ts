@@ -317,11 +317,55 @@ function landscaping() {
   for (let k = 0; k < 10; k++) lamp(O.POOL.a - 22, O.POOL.b - 22 + k * 5);
 }
 
+// ------------------------------------------------------------------------------------------------ 5. DETAIL PASS (terraces, stairs, cliffs, banner, roof pavilion)
+function detailPass() {
+  const H = O.HILL, M = O.MANSION, T = O.TOWER;
+  // stone retaining wall ringing the hill foot, with a grand central stair and balustrades (leaves the main road and the stair open)
+  const N = 64, stairT = Math.PI - .34;
+  for (let k = 0; k < N; k++) {
+    const t = k / N * Math.PI * 2, t2 = (k + 1) / N * Math.PI * 2, tm = (t + t2) / 2;
+    const a = H.a + Math.cos(tm) * H.pa * 1.22, b = H.b + Math.sin(tm) * H.pb * 1.22;
+    if (O.oasisTerrain(OASIS.cx + a, OASIS.cz + b) === 0) continue;
+    if (distToRoads(a, b) < 7 || Math.abs(tm - stairT) < .2 || (a > H.a + 30 && b < -40)) continue;
+    const g0 = gy(a, b);
+    const len = Math.hypot((H.a + Math.cos(t2) * H.pa * 1.22) - (H.a + Math.cos(t) * H.pa * 1.22), (H.b + Math.sin(t2) * H.pb * 1.22) - (H.b + Math.sin(t) * H.pb * 1.22)) + .6;
+    const yaw = -Math.atan2(Math.sin(tm) * H.pb, -Math.sin(tm) * 0 + Math.cos(tm) * H.pa) + Math.PI / 2;
+    const tone = rnd("rw" + k) < .5 ? "#a39a89" : "#8f8676";
+    B(a, b, g0 - .8, len, 2.6, 1.1, tone, "#c9bfa9", yaw);
+    B(a, b, g0 + 1.8, len, .35, 1.4, "#d8cfbb", "#ece6d6", yaw);                                   // coping
+  }
+  // grand stair up to the forecourt
+  { const pt = (k: number) => [H.a + Math.cos(stairT) * H.pa * k, H.b + Math.sin(stairT) * H.pb * k] as const, n = 18;
+    for (let q = 0; q < n; q++) { const k = 1.6 - q / (n - 1) * .6, [a, b] = pt(k), g = gy(a, b), top = Math.round((g + .25) / .35) * .35; B(a, b, g - .5, 3.4, top - g + .5, 9, "#d8cfbb", "#ece6d6"); }
+    const [ea, eb] = pt(1.0), [oa, ob] = pt(1.6);
+    for (const sd of [-5.1, 5.1]) { B((ea + oa) / 2, (eb + ob) / 2 + sd, Math.min(gy(ea, eb), gy(oa, ob)) - .4, Math.abs(ea - oa) + 2, 2.2, 1.1, "#c2b9a4", "#e2dac8"); B(ea, eb + sd, gy(ea, eb), .9, 3.2, .9, "#d8cfbb"); B(ea, eb + sd, gy(ea, eb) + 3.2, .5, .5, .5, "#ffe9a8"); }
+  }
+  // massive rock outcrops and sea stacks on the cliff rim (south and west coasts, like the reference)
+  for (let k = 0; k < 70; k++) {
+    const t = Math.PI * (.12 + rnd("ro" + k) * 1.0), rr = .94 + rnd("rp" + k) * .14, a = Math.cos(t) * OASIS.rx * rr, b = Math.sin(t) * OASIS.rz * rr * (rnd("rq" + k) < .5 ? 1 : -1 * .0 + 1);
+    const d = O.oasisD(OASIS.cx + a, OASIS.cz + b); if (d > 1.1 || d < .9 || (O.fenceGap(a, b) && a < -150)) continue;
+    const h = Math.max(-.7, O.oasisHeight(OASIS.cx + a, OASIS.cz + b) ?? 0);
+    boulder(OASIS.cx + a, h, OASIS.cz + b, 2.4 + rnd("rs" + k) * 3.4, "rk" + k); if (rnd("rt" + k) < .5) boulder(OASIS.cx + a + 2, h + .4, OASIS.cz + b + 1.5, 1.6 + rnd("ru" + k) * 1.8, "rj" + k);
+  }
+  // roof pavilion with tiered hipped cap (the dark crown seen in the reference render)
+  const top = Y0 + 12.85;
+  B(M.a - 4, M.b, top, 16, 3.0, 16, S.cream, "#e2dac8"); B(M.a - 4, M.b - 8.05, top + .4, 16, 2.2, .14, S.glassDark); B(M.a - 4, M.b + 8.05, top + .4, 16, 2.2, .14, S.glassDark); B(M.a - 12.05, M.b, top + .4, .14, 2.2, 16, S.glassDark);
+  B(M.a - 4, M.b, top + 3.0, 19, .6, 19, S.charcoal, "#3b3e43"); B(M.a - 4, M.b, top + 3.6, 14, .6, 14, "#34373b"); B(M.a - 4, M.b, top + 4.2, 9, .6, 9, "#2c2f33"); B(M.a - 4, M.b, top + 4.8, 4, .6, 4, "#26282c"); B(M.a - 4, M.b, top + 5.4, .3, 3, .3, S.gold);
+  // OASIS ISLAND banner and gold palm mark on the tower's west face
+  const by = T.y + 12; B(T.a - T.w / 2 - .5, T.b, by, .3, 8, 5.2, "#15171a", "#c9a24b"); B(T.a - T.w / 2 - .7, T.b, by + 6.2, .1, .5, 4.2, S.gold); B(T.a - T.w / 2 - .7, T.b, by + 1.2, .1, .5, 4.2, S.gold); C(T.a - T.w / 2 - .7, T.b, by + 3.0, .12, .12, 2.2, "#c9a24b", 5, false);
+  for (let k = 0; k < 5; k++) B(T.a - T.w / 2 - .7, T.b - 1.5 + k * .75, by + 5.2 - Math.abs(k - 2) * .3, .1, .15, 1.1, "#c9a24b");
+  // pergola-covered outdoor dining + fire-pit seating near the lawn edge of the terrace
+  for (const [a, b] of [[M.a + M.w / 2 + 11, P_B + 20], [M.a + M.w / 2 + 17, P_B + 20], [M.a + M.w / 2 + 11, P_B + 24], [M.a + M.w / 2 + 17, P_B + 24]] as const) B(a, b, Y0 + .13, .3, 3.2, .3, S.wood);
+  for (let k = 0; k < 6; k++) B(M.a + M.w / 2 + 14, P_B + 20 + k * .8, Y0 + 3.3, 8, .15, .3, S.wood);
+}
+const P_B = O.POOL.b;
+
 export function buildOasisIsland() {
   terrain();            // 1. terrain first
   roads();              // 2. roads, pads and pathways
   gate(); fence();      //    controlled entrance, checkpoint, boundary fence
   penthouse(); tower(); // 3. penthouse + watchtower
   outbuildings(); helicopter();
-  landscaping();        // 4. landscaping last
+  landscaping();        // 4. landscaping
+  detailPass();         // 5. terraces, stairs, cliffs, banner, crown
 }
