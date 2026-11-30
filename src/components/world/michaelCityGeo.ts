@@ -2,6 +2,7 @@
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
 import { buildOasisIsland } from "./oasisIslandGeo";
+import { oasisBridgeDecor } from "./oasisBridgeGeo";
 import { STAD, STADIUM_FLOODS, STADIUM_LAMPS } from "./stadiumGeo";
 import { ESTATE_FENCE, ESTATE_DX, COMPOUNDS, type Compound } from "./islands";
 import {
@@ -209,6 +210,7 @@ function roads() {
         cyl(a.x + a.tz * (half - 1.5), -1, a.z - a.tx * (half - 1.5), .55, .55, elev + .6, 8, C.concrete, false);
       }
     }
+    if (r.id === "oasis-bridge") oasisBridgeDecor(pts, cum, half, elev);
     const t0 = trimOf(pts[0]!), t1 = trimOf(pts[pts.length - 1]!);
     const s0 = Math.min(len / 2, t0), s1 = Math.max(len / 2, len - t1);
     // sidewalks and kerbs, only where no other road runs alongside

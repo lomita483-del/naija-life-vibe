@@ -22,7 +22,7 @@ const n1 = (x: number, z: number) => Math.sin(x * .043 + z * .021 + 1.7) * .5 + 
 export const LAWN_Y = 3.2, PLATEAU_Y = 11, GATE_Y = .5;
 
 /** The hill the penthouse stands on: a flat elliptical plateau in the central-upper (east) part of the island. */
-export const HILL = { a: 100, b: -10, pa: 56, pb: 70, foot: 1.85 };
+export const HILL = { a: 108, b: -14, pa: 64, pb: 84, foot: 1.85 };
 
 /** Normalised distance from the island centre (1 = shoreline) with a wobbly, natural coast. */
 export function oasisD(x: number, z: number) {
@@ -50,6 +50,7 @@ export const OASIS_ROADS: RoadDef[] = [
   { id: "heli", kind: "branch", w: 6, pts: [[-72, 12, LAWN_Y], [-64, -22, LAWN_Y], [-48, -56, LAWN_Y], [-34, -70, LAWN_Y]] },
   { id: "park", kind: "branch", w: 6, pts: [[-98, 12, LAWN_Y], [-98, 40, LAWN_Y], [-98, 56, LAWN_Y]] },
   { id: "dock", kind: "branch", w: 6, pts: [[-14, 12, LAWN_Y], [12, 46, 3.1], [40, 94, 2.5], [60, 136, 1.7], [68, 158, 1.1]] },
+  { id: "garage", kind: "drive", w: 6, pts: [[66, -20, PLATEAU_Y], [66, -48, PLATEAU_Y], [76, -66, PLATEAU_Y], [90, -68, PLATEAU_Y]] },
   // stone walkways
   { id: "front-steps", kind: "path", w: 4.5, pts: [[76, -10, PLATEAU_Y], [93, -10, PLATEAU_Y]] },
   { id: "garden-n", kind: "path", w: 3, pts: [[70, -34, PLATEAU_Y], [94, -52, PLATEAU_Y], [120, -62, PLATEAU_Y]] },
@@ -65,8 +66,9 @@ export const OASIS_PADS: PadDef[] = [
   { id: "maint", a: 6, b: 96, hw: 10, hd: 8, y: 3, kind: "rect" },
   { id: "dockpad", a: 68, b: 158, hw: 11, hd: 9, y: 1.1, kind: "rect" },
   { id: "gazebo", a: 104, b: 142, hw: 9, hd: 9, y: .9, kind: "round" },
-  { id: "tower", a: 96, b: 62, hw: 15, hd: 15, y: PLATEAU_Y, kind: "round" },
-  { id: "rec", a: -40, b: 30, hw: 22, hd: 12, y: LAWN_Y, kind: "rect" },
+  { id: "tower", a: 150, b: -72, hw: 15, hd: 15, y: PLATEAU_Y, kind: "round" },
+  { id: "rec", a: -40, b: 30, hw: 24, hd: 16, y: LAWN_Y, kind: "rect" },
+  { id: "golf", a: -95, b: -45, hw: 22, hd: 28, y: LAWN_Y, kind: "rect" },
 ];
 
 function segInfo(x: number, z: number, p: [number, number, number], q: [number, number, number]) {
@@ -95,6 +97,13 @@ function natural(a: number, b: number, d: number) {
 
 /** Terrain height on the island, or null outside the island's bounding area. Roads and pads are blended in. */
 export function oasisHeight(x: number, z: number): number | null {
+  const h = oasisHeightBase(x, z);
+  if (h === null) return null;
+  const a = x - OASIS.cx, b = z - OASIS.cz, s = stairLocal(a, b);
+  if (s.t >= 0 && s.t < 1 && s.lat < STAIR_HW) return stairStepTop(Math.floor(s.t * STAIR_N));
+  return h;
+}
+function oasisHeightBase(x: number, z: number): number | null {
   if (!inOasisBox(x, z)) return null;
   if (pierAt(x, z) && oasisD(x, z) >= .985) return .35;
   const a = x - OASIS.cx, b = z - OASIS.cz, d = oasisD(x, z);
@@ -146,7 +155,12 @@ export function oasisSlope(x: number, z: number) {
 // Buildings (footprints on the pads). Every box is [cx, cz, halfW, halfD] in WORLD metres for collision.
 // ---------------------------------------------------------------------------------------------
 export const MANSION = { a: 112, b: -12, w: 36, d: 86, floors: 3, y: PLATEAU_Y };       // d runs along b (the long facade faces west)
-export const TOWER = { a: 96, b: 62, w: 11, h: 54, y: PLATEAU_Y };
+export const TOWER = { a: 150, b: -72, w: 11, h: 54, y: PLATEAU_Y };
+/** Wings that enlarge the penthouse: an attached garage (north end, open to the west) and a two-storey guest wing (south end). */
+export const GARAGE_WING = { a: 112, b: -66, w: 36, d: 20 };
+export const GUEST_WING = { a: 112, b: 44, w: 36, d: 26 };
+export const GOLF = { a: -95, b: -45, hw: 22, hd: 28 };
+export const TENNIS = { a: -40, b: 30, hw: 20, hd: 12 };
 export const POOL = { a: 150, b: -12, w: 12, d: 30 };
 export const GUARD = { a: -150, b: 28, w: 7, d: 5 };
 export const STAFF = { a: -132, b: -30, w: 16, d: 10 };
@@ -164,13 +178,24 @@ const sol = (a: number, b: number, w: number, d: number): [number, number, numbe
 /** Axis-aligned collision boxes [cx, cz, hw, hd] (world). */
 export const OASIS_SOLIDS: [number, number, number, number][] = [
   sol(MANSION.a, MANSION.b, MANSION.w, MANSION.d), sol(TOWER.a, TOWER.b, TOWER.w, TOWER.w),
+  sol(GUEST_WING.a, GUEST_WING.b, GUEST_WING.w, GUEST_WING.d),
+  sol(GARAGE_WING.a, GARAGE_WING.b - GARAGE_WING.d / 2 + .5, GARAGE_WING.w, 1), sol(GARAGE_WING.a + GARAGE_WING.w / 2 - .5, GARAGE_WING.b, 1, GARAGE_WING.d),   // garage: north + east walls, open to the west
+  sol(HELIPAD.a, HELIPAD.b + 2.5, 3, 11),                                                                                  // helicopter
+  sol(-150, 2.5, 3, 3), sol(-150, 21.5, 3, 3), sol(-140, 2.2, .6, .6), sol(-125, 2.2, .6, .6), sol(-140, 21.8, .6, .6), sol(-125, 21.8, .6, .6),   // gate pillars and canopy posts
+  sol(-150, -8.3, 1.4, 19.4), sol(-150, 39.3, 1.4, 17.6),                                                                  // stone wings either side of the gate
+  sol(TENNIS.a, TENNIS.b - TENNIS.hd, TENNIS.hw * 2 + .6, .6), sol(TENNIS.a - TENNIS.hw, TENNIS.b, .6, TENNIS.hd * 2), sol(TENNIS.a + TENNIS.hw, TENNIS.b, .6, TENNIS.hd * 2),   // tennis cage
+  sol(TENNIS.a - TENNIS.hw / 2 - 1.2, TENNIS.b + TENNIS.hd, TENNIS.hw - 2.4, .6), sol(TENNIS.a + TENNIS.hw / 2 + 1.2, TENNIS.b + TENNIS.hd, TENNIS.hw - 2.4, .6),
   sol(GUARD.a, GUARD.b, GUARD.w, GUARD.d), sol(STAFF.a, STAFF.b, STAFF.w, STAFF.d), sol(MAINT.a, MAINT.b, MAINT.w, MAINT.d),
   sol(GARAGE.a, GARAGE.b, GARAGE.w, GARAGE.d), sol(GAZEBO.a, GAZEBO.b, 3, 3),
   sol(DRIVE.a, DRIVE.b, 5, 5),                                                       // fountain in the circular driveway
 ];
 
 /** Boundary fence: a loop at 0.8 of the coast with openings at the gate and the dock path. Blocks walking and driving. */
-export const FENCE_N = .8, FENCE_T = .012;
+export const FENCE_T = .012;
+/** The boundary fence hugs the shore at .80 on the gate (west) side and stands further out (.92) on the hill side so the pool terrace sits inside it. */
+export const fenceNTheta = (t: number) => .86 + .06 * Math.cos(t);
+export const fenceNAt = (a: number, b: number) => fenceNTheta(Math.atan2(b * OASIS.rx / OASIS.rz, a));
+export const FENCE_N = .86;
 export function fenceGap(a: number, b: number) {
   if (a < -120 && Math.abs(b - 12) < 9) return true;                                 // vehicle gate + pedestrian gate
   if (Math.abs(a - 66) < 9 && b > 100) return true;                                  // dock path to the beach
@@ -180,7 +205,8 @@ export function oasisBlocked(x: number, z: number, pad = .5): boolean {
   if (!inOasisBox(x, z)) return false;
   for (const [cx, cz, hw, hd] of OASIS_SOLIDS) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return true;
   const a = x - OASIS.cx, b = z - OASIS.cz, d = oasisD(x, z);
-  if (Math.abs(d - FENCE_N) < FENCE_T + pad / 220 && !fenceGap(a, b) && Math.abs(b) < 168) return true;
+  if (Math.abs(d - fenceNAt(a, b)) < FENCE_T + pad / 220 && !fenceGap(a, b) && Math.abs(b) < 168) return true;
+  if (retainHit(a, b, pad) || stairSide(a, b) || rockHit(a, b, pad)) return true;
   // pool and its edge
   if (Math.abs(a - POOL.a) < POOL.w / 2 && Math.abs(b - POOL.b) < POOL.d / 2) return true;
   return false;
@@ -197,6 +223,65 @@ export function oasisWalkable(x: number, z: number) {
 }
 
 /** Nodes for GPS / route planning: gate, forecourt, helipad, parking, dock. */
+
+// ---------------------------------------------------------------------------------------------
+// Solid hill works: stone retaining wall, grand stair, rock outcrops (shared by the geometry and the collision)
+// ---------------------------------------------------------------------------------------------
+const rhash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((Math.abs(h >>> 0)) % 100000) / 100000; };
+export const RETAIN_K = 1.22, STAIR_T = Math.PI - .34, STAIR_N = 18, STAIR_HW = 4.5;
+function distToRoadsA(a: number, b: number) {
+  let best = 1e9;
+  for (const r of OASIS_ROADS) { if (r.kind === "path") continue; for (let i = 1; i < r.pts.length; i++) { const p = r.pts[i - 1]!, q = r.pts[i]!, dx = q[0] - p[0], dz = q[1] - p[1], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((a - p[0]) * dx + (b - p[1]) * dz) / l2)); best = Math.min(best, Math.hypot(a - p[0] - dx * t, b - p[1] - dz * t)); } }
+  return best;
+}
+/** Is there retaining wall at this spot of the ring? (gaps for the stair, the roads and the north-east rim) */
+export function retainPresent(a: number, b: number) {
+  const tm = Math.atan2((b - HILL.b) / HILL.pb, (a - HILL.a) / HILL.pa);
+  let dt = Math.abs(tm - STAIR_T); if (dt > Math.PI) dt = Math.PI * 2 - dt;
+  if (dt < .2 || oasisD(OASIS.cx + a, OASIS.cz + b) > .97) return false;
+  if (a > HILL.a + 30 && b < -40) return false;
+  return distToRoadsA(a, b) >= 7;
+}
+export function retainHit(a: number, b: number, pad: number) {
+  const q = Math.hypot((a - HILL.a) / HILL.pa, (b - HILL.b) / HILL.pb);
+  if (Math.abs(q - RETAIN_K) > .018 + pad / 140) return false;
+  return retainPresent(a, b);
+}
+const stairPt = (k: number): [number, number] => [HILL.a + Math.cos(STAIR_T) * HILL.pa * k, HILL.b + Math.sin(STAIR_T) * HILL.pb * k];
+export const STAIR_P0 = stairPt(1.6), STAIR_P1 = stairPt(1.0);
+const stairLocal = (a: number, b: number) => {
+  const [a0, b0] = STAIR_P0, [a1, b1] = STAIR_P1, len = Math.hypot(a1 - a0, b1 - b0), ux = (a1 - a0) / len, uz = (b1 - b0) / len;
+  return { t: ((a - a0) * ux + (b - b0) * uz) / len, lat: Math.abs((a - a0) * -uz + (b - b0) * ux), len, ux, uz };
+};
+export const stairAxis = () => stairLocal(STAIR_P0[0], STAIR_P0[1]);
+let _gA: number | null = null;
+export const stairBaseY = () => (_gA ??= oasisHeightBase(OASIS.cx + STAIR_P0[0], OASIS.cz + STAIR_P0[1]) ?? LAWN_Y);
+export const stairStepTop = (q: number) => stairBaseY() + ((q + 1) / STAIR_N) * (PLATEAU_Y - stairBaseY());
+export function stairSide(a: number, b: number) { const s = stairLocal(a, b); return s.t > -.02 && s.t < 1.02 && s.lat >= STAIR_HW && s.lat < STAIR_HW + 1.3; }
+let _rocks: { a: number; b: number; s: number; seed: string }[] | null = null;
+/** Every rock outcrop on the cliff rim: drawn by oasisIslandGeo.ts, solid for walking and driving. */
+export function oasisRocks() {
+  if (_rocks) return _rocks;
+  const out: { a: number; b: number; s: number; seed: string }[] = [];
+  for (let k = 0; k < 260; k++) {
+    const t = rhash("cr" + k) * Math.PI * 2, rr = .9 + rhash("cq" + k) * .12, a = Math.cos(t) * OASIS.rx * rr, b = Math.sin(t) * OASIS.rz * rr, d = oasisD(OASIS.cx + a, OASIS.cz + b);
+    if (d > 1.08 || d < .86 || (fenceGap(a, b) && a < -150)) continue;
+    out.push({ a, b, s: .8 + rhash("cs" + k) * 2.2, seed: "cl" + k });
+  }
+  for (let k = 0; k < 70; k++) {
+    const t = Math.PI * (.12 + rhash("ro" + k) * 1.0), rr = .94 + rhash("rp" + k) * .14, a = Math.cos(t) * OASIS.rx * rr, b = Math.sin(t) * OASIS.rz * rr, d = oasisD(OASIS.cx + a, OASIS.cz + b);
+    if (d > 1.1 || d < .9 || (fenceGap(a, b) && a < -150)) continue;
+    out.push({ a, b, s: 2.4 + rhash("rs" + k) * 3.4, seed: "rk" + k });
+    if (rhash("rt" + k) < .5) out.push({ a: a + 2, b: b + 1.5, s: 1.6 + rhash("ru" + k) * 1.8, seed: "rj" + k });
+  }
+  return (_rocks = out);
+}
+export function rockHit(a: number, b: number, pad: number) {
+  if (oasisD(OASIS.cx + a, OASIS.cz + b) < .8) return false;
+  for (const r of oasisRocks()) if (Math.abs(a - r.a) < r.s + pad && Math.abs(b - r.b) < r.s + pad && Math.hypot(a - r.a, b - r.b) < r.s * .9 + pad) return true;
+  return false;
+}
+
 export const OASIS_NODES: Pt[] = [W(-176, 12), W(DRIVE.a + DRIVE.r, DRIVE.b), W(-34, -70), W(-98, 56), W(68, 158)];
 /** Drivable links between the nodes (node order above). The first one joins the bridge at node 0. */
 export const OASIS_LINKS: { a: number; b: number; kind: "street"; w: number; pts: Pt[] }[] = [
