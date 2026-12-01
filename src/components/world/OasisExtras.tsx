@@ -1,7 +1,17 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { OASIS, OASIS_ROADS, POOL, TOWER, MANSION, PLATEAU_Y, LAWN_Y, W, oasisHeight } from "@/components/world/oasisIsland";
+import { OASIS, OASIS_ROADS, POOL, TOWER, MANSION, HELIPAD, PLATEAU_Y, LAWN_Y, W, oasisHeight } from "@/components/world/oasisIsland";
+
+/** Slowly turning main rotor of the executive helicopter on the helipad (matches the static fuselage in oasisIslandGeo). */
+function HeliRotor() {
+  const g = useRef<THREE.Group>(null);
+  const [x, z] = W(HELIPAD.a, HELIPAD.b + .6), y = LAWN_Y + .2 + 3.72;
+  useFrame((_, dt) => { if (g.current) g.current.rotation.y += Math.min(dt, .1) * 9; });
+  return <group ref={g} position={[x, y, z]}>
+    {[0, Math.PI / 2].map(r => <mesh key={r} rotation={[0, r, 0]}><boxGeometry args={[11.2, .06, .42]} /><meshStandardMaterial color="#1c1d20" roughness={.6} /></mesh>)}
+  </group>;
+}
 
 /** Dynamic OASIS ISLAND parts: road lamps and pool/facade glow that come on at night, a sweeping tower beacon. `lite` drops the beam. */
 export function OasisExtras({ night, lite }: { night: number; lite?: boolean }) {
@@ -46,6 +56,7 @@ export function OasisExtras({ night, lite }: { night: number; lite?: boolean }) 
   });
   const [px, pz] = W(POOL.a, POOL.b), [tx, tz] = W(TOWER.a, TOWER.b), [mx, mz] = W(MANSION.a - MANSION.w / 2 - .2, MANSION.b);
   return <group>
+    <HeliRotor />
     {lamps.length > 0 && <instancedMesh ref={lampRef} args={[undefined, undefined, lamps.length]} frustumCulled={false}><sphereGeometry args={[.32, 8, 6]} /><meshStandardMaterial ref={lampMat} color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={0} toneMapped={false} /></instancedMesh>}
     <mesh position={[px, PLATEAU_Y + .06, pz]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[POOL.w - 1, POOL.d - 1]} /><meshBasicMaterial ref={poolMat} color="#5fe0ff" transparent opacity={0} depthWrite={false} /></mesh>
     <mesh position={[mx, PLATEAU_Y + 6, mz]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[MANSION.d * .8, 9]} /><meshBasicMaterial ref={facade} color="#ffd98a" transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} /></mesh>

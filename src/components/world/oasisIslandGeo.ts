@@ -261,7 +261,7 @@ function helicopter() {
   B(H.a, H.b, y + .75, 2.55, .14, 6.1, GD); B(H.a, H.b, y + 2.2, 1.9, .8, 3.4, "#e9e7df", "#f2f0ea"); for (const sd of [-.55, .55]) B(H.a + sd, H.b + 1.4, y + 2.95, .5, .35, 1.2, K);
   B(H.a, H.b + 4.9, y + 1.55, .7, .75, 5.2, W, "#fbfaf6"); B(H.a, H.b + 4.9, y + 1.62, .72, .1, 5.2, GD); B(H.a, H.b + 7.2, y + 2.3, .16, 2.0, 1.3, W); B(H.a, H.b + 7.3, y + 2.5, .17, .5, .7, GD); B(H.a, H.b + 6.8, y + 1.75, 2.6, .1, .9, W);
   C(H.a, H.b + .6, y + 3.0, .14, .12, .5, K, 6, false); B(H.a, H.b + .6, y + 3.45, .55, .25, .55, K);
-  for (const yaw of [.35, .35 + Math.PI / 2]) B(H.a, H.b + .6, y + 3.72, 11.2, .06, .42, "#1c1d20", undefined, yaw);
+  // main rotor blades are a separate spinning mesh in OasisExtras (HeliRotor)
   for (const sd of [-1, 1]) { B(H.a + sd * 1.35, H.b - .2, y, .14, .14, 5.4, K); for (const bz of [-1.7, 1.4]) { B(H.a + sd * 1.15, H.b + bz, y + .08, .1, .62, .1, K); } }
   B(H.a, H.b - 1.7, y + .1, 2.7, .1, .1, K); B(H.a, H.b + 1.4, y + .1, 2.7, .1, .1, K);
   B(H.a + 1.9, H.b - .6, y, 1.1, .22, .9, "#d8cfbb"); B(H.a - 1.34, H.b + 7.3, y + 2.3, .1, .12, .12, "#d94a3a"); B(H.a + 1.34, H.b + 7.3, y + 2.3, .1, .12, .12, "#3ad96a");

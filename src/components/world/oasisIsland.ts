@@ -53,7 +53,7 @@ export const OASIS_ROADS: RoadDef[] = [
   { id: "garage", kind: "drive", w: 6, pts: [[66, -20, PLATEAU_Y], [66, -48, PLATEAU_Y], [76, -66, PLATEAU_Y], [90, -68, PLATEAU_Y]] },
   // stone walkways
   { id: "front-steps", kind: "path", w: 4.5, pts: [[76, -10, PLATEAU_Y], [93, -10, PLATEAU_Y]] },
-  { id: "garden-n", kind: "path", w: 3, pts: [[70, -34, PLATEAU_Y], [94, -52, PLATEAU_Y], [120, -62, PLATEAU_Y]] },
+  { id: "garden-n", kind: "path", w: 3, pts: [[70, -34, PLATEAU_Y], [88, -48, PLATEAU_Y], [97, -62, PLATEAU_Y]] },
   { id: "garden-s", kind: "path", w: 3, pts: [[72, 14, PLATEAU_Y], [90, 38, PLATEAU_Y], [96, 56, PLATEAU_Y]] },
   { id: "beach-walk", kind: "path", w: 2.6, pts: [[68, 158, 1.1], [92, 150, 1.0], [104, 142, .9]] },
 ];
@@ -191,6 +191,9 @@ export const OASIS_SOLIDS: [number, number, number, number][] = [
   sol(GUARD.a, GUARD.b, GUARD.w, GUARD.d), sol(STAFF.a, STAFF.b, STAFF.w, STAFF.d), sol(MAINT.a, MAINT.b, MAINT.w, MAINT.d),
   sol(GARAGE.a, GARAGE.b, GARAGE.w, GARAGE.d), sol(GAZEBO.a, GAZEBO.b, 3, 3),
   sol(DRIVE.a, DRIVE.b, 5, 5),                                                       // fountain in the circular driveway
+  // parked cars: eight in the attached garage, five at the gate car park (mirrors parkedCar calls in oasisIslandGeo)
+  ...[0, 1].flatMap(r => [0, 1, 2, 3].map(k => sol(GARAGE_WING.a + GARAGE_WING.w / 2 - 8 - r * 13, GARAGE_WING.b - GARAGE_WING.d / 2 + 2.5 + k * 5, 4.8, 2.2))),
+  ...([[-108, 76], [-100, 76], [-92, 76], [-86, 62], [-108, 62]] as const).map(([a, b]) => sol(a, b, 4.8, 2.2)),
 ];
 
 /** Boundary fence: a loop at 0.8 of the coast with openings at the gate and the dock path. Blocks walking and driving. */
