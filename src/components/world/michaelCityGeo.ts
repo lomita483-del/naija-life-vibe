@@ -14,6 +14,7 @@ import { governmentHouse } from "./governmentGeo";
 import { universityCampus } from "./universityGeo";
 import { buildVillage } from "./villageGeo";
 import { courtCompound } from "./courtGeo";
+import { policeCompound } from "./policeGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
@@ -693,19 +694,8 @@ function building(l: MichaelLandmark) {
       lot(f, "#adb2ad"); shell(f, { h: 5, wall: "#f0f3ee", glass: true, sign: "#2fa35a", canopy: "#2fa35a", trim: "#2fa35a" });
       f.box(f.bw * .36, f.zc + f.bd / 2 + .3, .3, 2.2, 1.4, "#2fa35a", 3.4); f.box(f.bw * .36, f.zc + f.bd / 2 + .3, 1.4, 2.2, .3, "#2fa35a", 3.4); trees(f, 2); break;
     }
-    case "police_station": case "police_outpost": {
-      const big = l.model === "police_station";
-      lot(f, "#7e8183"); lowWall(f, 6, "#2d4363");
-      shell(f, { h: big ? 9 : 5, wall: big ? "#c7d0d9" : "#d3d9de", roof: "#27405f", sign: "#1e4a8a", canopy: "#27405f", trim: "#27405f", d: big ? f.bd * .55 : f.bd, lz: big ? f.zc + f.bd * .22 : f.zc });
-      if (big) {
-        f.box(0, f.zc - f.bd * .25, f.bw, 6.4, f.bd * .42, "#9aa3ab", 0, "#58636d");                 // holding cells annex
-        for (let i = 0; i < 5; i++) f.box(-f.bw * .4 + i * f.bw * .2, f.zc - f.bd * .25 + f.bd * .21 + .06, .45, 1.1, .1, "#1b1f22", 2.2);
-        f.box(f.bw * .38, f.zc + f.bd * .1, 1.4, 11, 1.4, "#bfc8d0", 0);                            // radio mast base
-      }
-      f.box(0, f.sd / 2 - 1.4, 7, .15, .3, "#d94b3d", PAVE + 1.1);                                 // boom barrier
-      f.car(-f.sw * .3, f.sd / 2 - 4, Math.PI / 2, "#e9edf0", "#1e4a8a"); f.car(f.sw * .3, f.sd / 2 - 4, Math.PI / 2, "#e9edf0", "#1e4a8a");
-      f.flag(f.bw * .55, f.zc + f.bd / 2 + 3.2, 8); trees(f, 3); break;
-    }
+    case "police_station": policeCompound(f); break;
+    case "police_outpost": break;   // the garage plot: drawn as part of the one merged police compound (policeGeo.ts)
     case "efcc": {
       lot(f, "#7d8387"); lowWall(f, 5, "#38444f");
       shell(f, { h: 14, wall: "#4a5a66", roof: "#2a343d", glass: false, sign: "#c0a24a", canopy: "#2a343d", trim: "#2a343d" });
