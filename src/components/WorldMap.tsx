@@ -376,12 +376,18 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       <div className="pointer-events-auto"><Joystick/></div>
     </div>}
 
-    {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-4 z-50 flex flex-col gap-2 sm:right-6 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
+    {(!immersive || mode==="ground") && <div className={"game-world-actions absolute right-3 z-50 flex flex-col items-end gap-1.5 "+(embedded?"bottom-[calc(14rem+env(safe-area-inset-bottom))]":"bottom-5")}>
       {mode==="ground"?<>
-        <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-9 w-9 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={17}/>:<Footprints size={17}/>}</button>
-        {cityId==="michael_city"&&<><DeliveryButton/><MissionsButton/></>}
-        {!driving&&<><PunchButton/><div className="flex gap-2"><button type="button" aria-label="Jump" onPointerDown={e=>{e.preventDefault();startJump();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">⤒</button><button type="button" aria-label="Roll" onPointerDown={e=>{e.preventDefault();startRoll();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">↻</button></div></>}
-        <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-9 items-center gap-1 rounded-full border border-white bg-white/95 px-3 text-[11px] font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={15}/>Get out</>:<><CarFront size={15}/>Drive</>}</button>
+        {/* right-hand thumb cluster: services on top, movement in the middle, drive + punch at the bottom */}
+        {cityId==="michael_city"&&<div className="flex items-center gap-1.5"><DeliveryButton/><MissionsButton/></div>}
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={()=>setRunning(r=>!r)} aria-label="Toggle run" className={"grid h-9 w-9 place-items-center rounded-full border shadow-xl "+(running?"border-emerald-700 bg-emerald-800 text-white":"border-white bg-white/95 text-[#1d3935]")}>{driving?<Gauge size={17}/>:<Footprints size={17}/>}</button>
+          {!driving&&<><button type="button" aria-label="Jump" onPointerDown={e=>{e.preventDefault();startJump();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">⤒</button><button type="button" aria-label="Roll" onPointerDown={e=>{e.preventDefault();startRoll();}} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[11px] font-black text-[#1d3935] shadow-xl active:scale-95">↻</button></>}
+        </div>
+        <div className="flex items-end gap-2">
+          <button type="button" disabled={moving} onClick={()=>{moveInput.fwd=0;moveInput.turn=0;setDriving(d=>!d);}} className="flex h-9 items-center gap-1 rounded-full border border-white bg-white/95 px-3 text-[11px] font-black text-[#1d3935] shadow-xl disabled:opacity-50">{driving?<><LogOut size={15}/>Get out</>:<><CarFront size={15}/>Drive</>}</button>
+          {!driving&&<PunchButton/>}
+        </div>
       </>:<>
         <button type="button" onClick={reset} className="grid h-9 w-9 place-items-center rounded-full border border-white bg-white/95 text-[#1d3935] shadow-xl"><RotateCcw size={17} /></button>
         <div className="overflow-hidden rounded-full border border-white bg-white/95 shadow-xl">
@@ -392,7 +398,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       </>}
     </div>}
 
-    {<button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[14px]":"top-[24px]")} style={{right:"calc(.75rem + 156px + 8px)"}}>
+    {<button type="button" onClick={toggleView} aria-label={mode==="ground"?"View from above":"Back to behind-the-character view"} className={"absolute z-40 grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-white/95 text-[#1d3935] shadow-xl "+(embedded?"top-[14px]":"top-[24px]")} style={{right:"calc(12px + var(--mm,156px) + 8px)"}}>
       {mode==="ground"?<Eye size={17}/>:<Footprints size={17}/>}
     </button>}
 

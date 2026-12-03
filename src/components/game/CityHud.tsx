@@ -7,7 +7,7 @@ import { shotReq } from "@/lib/shot";
 /** Health + energy bars under the minimap (like the reference HUD). */
 export function VitalsBar({ health, energy }: { health: number; energy: number }) {
   const h = Math.max(0, Math.min(100, health)), e = Math.max(0, Math.min(100, energy));
-  return <div className="pointer-events-none fixed z-[90] flex h-[5px] overflow-hidden rounded-sm bg-black/55 ring-1 ring-black/40" style={{ right: ".75rem", width: 156, top: "calc(.45rem + 158px + env(safe-area-inset-top))" }}>
+  return <div className="pointer-events-none fixed z-[90] flex h-[5px] overflow-hidden rounded-sm bg-black/55 ring-1 ring-black/40" style={{ right: ".75rem", width: "var(--mm,156px)", top: "calc(.45rem + var(--mm,156px) + 3px + env(safe-area-inset-top))" }}>
     <div className="h-full bg-[#5bd05b]" style={{ width: h / 2 + "%" }} /><div className="h-full bg-[#3b78e7]" style={{ width: e / 2 + "%", marginLeft: "auto" }} /></div>;
 }
 

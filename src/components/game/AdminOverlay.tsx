@@ -71,8 +71,8 @@ function AdminTools({ myPlayerId }: { myPlayerId: string }) {
   const btn = (on: boolean) => "rounded-xl px-3 py-2 text-xs font-black " + (on ? "bg-amber-400 text-black" : "bg-white/15 text-white");
 
   return <>
-    <button type="button" onClick={() => setOpen(o => !o)} aria-label="Admin tools" className="fixed right-2 top-40 z-[150] grid h-10 w-10 place-items-center rounded-full bg-amber-400 text-lg shadow-lg">🛡️</button>
-    {open && <div className="fixed right-2 top-52 z-[150] flex w-44 flex-col gap-2 rounded-2xl bg-black/80 p-2 backdrop-blur">
+    <button type="button" onClick={() => setOpen(o => !o)} aria-label="Admin tools" style={{ right: "calc(12px + var(--mm,156px) + 96px)", top: "calc(12px + env(safe-area-inset-top))" }} className="fixed z-[150] grid h-10 w-10 place-items-center rounded-full bg-amber-400 text-lg shadow-lg">🛡️</button>
+    {open && <div style={{ right: "calc(12px + var(--mm,156px) + 96px)", top: "calc(60px + env(safe-area-inset-top))" }} className="fixed z-[150] flex w-44 flex-col gap-2 rounded-2xl bg-black/80 p-2 backdrop-blur">
       <div className="text-[10px] font-bold text-amber-300">Target: {target ? target.name : "Me"}</div>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find player…" className="rounded-lg bg-white/10 px-2 py-1.5 text-xs text-white outline-none placeholder:text-white/40" />
       {found.length > 0 && <div className="max-h-28 overflow-y-auto">{found.map(p => <button key={p.id} type="button" onClick={() => { setTarget({ id: p.id, name: p.name }); setQ(""); setFound([]); }} className="block w-full truncate rounded px-2 py-1 text-left text-xs text-white hover:bg-white/10">{p.name} @{p.username}</button>)}</div>}

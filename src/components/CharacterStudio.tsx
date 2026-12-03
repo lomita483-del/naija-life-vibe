@@ -4,7 +4,9 @@ import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls } from "@react-three/drei";
 import { useNavigate } from "@tanstack/react-router";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
-import { createCharacter, getLocations } from "@/lib/game";
+import { createCharacter, getLocations, getMyPlayer } from "@/lib/game";
+import { wardrobeMine } from "@/lib/wardrobe";
+import type { Worn } from "@/lib/clothing";
 import { initializeLagosHustle, type HustleBackground } from "@/lib/lagosHustle";
 import { saveGuestProfile, type GuestLook } from "@/lib/guest";
 
@@ -25,6 +27,7 @@ const BG_TITLE: Record<string, [string, string]> = {
   lapo_hustler: ["Lapo Hustler", "🔥 You start from the street and build your own name."],
   japa_returnee: ["Japa Returnee", "✈️ Back home with savings, skills and tech ambition."],
 };
+const NAMED_TOPS: Record<string, string> = { white: "#f2f2f2", black: "#171717", red: "#c0392b", blue: "#2863a4", green: "#27734a", yellow: "#d4ad36", purple: "#74469b", pink: "#d878a5" };
 const pretty = (s: string) => s.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
 const today = new Date().toISOString().slice(0, 10);
 
@@ -39,7 +42,8 @@ function Chips({ value, options, onPick }: { value: string; options: readonly (r
 }
 const Row = ({ label, children }: { label: string; children: ReactNode }) => <div><div className="mb-2 text-[10px] font-black uppercase tracking-widest text-white/40">{label}</div>{children}</div>;
 
-export function CharacterStudio({ guest = false }: { guest?: boolean }) {
+/** `edit` = change the look of the existing character (same studio, same 3D preview) and go back to the lobby. */
+export function CharacterStudio({ guest = false, edit = false }: { guest?: boolean; edit?: boolean }) {
   const navigate = useNavigate();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Body");
   const [username, setUsername] = useState(""); const [displayName, setDisplayName] = useState(""); const [locked, setLocked] = useState(false);
@@ -48,9 +52,25 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
   const [skin, setSkin] = useState("brown"); const [build, setBuild] = useState("average"); const [face, setFace] = useState("oval");
   const [hair, setHair] = useState("short"); const [hairColor, setHairColor] = useState("black");
   const [outfit, setOutfit] = useState("casual"); const [top, setTop] = useState("#2863a4"); const [pants, setPants] = useState("#2b3445"); const [shoes, setShoes] = useState("#1c1b1a");
+  const [worn, setWorn] = useState<Worn | null>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [reveal, setReveal] = useState<string | null>(null);
   const outfits = gender === "woman" ? FEMALE_OUTFITS : MALE_OUTFITS;
 
+  useEffect(() => {
+    if (!edit) return;
+    let alive = true;
+    void getMyPlayer().then((p: any) => {
+      if (!alive || !p) return;
+      setUsername(String(p.username ?? "")); setDisplayName(String(p.display_name ?? "")); setLocked(true);
+      setGender(["woman", "female"].includes(String(p.gender)) ? "woman" : "man");
+      if (p.skin_tone) setSkin(p.skin_tone); if (p.hair_style) setHair(p.hair_style); if (p.hair_color) setHairColor(p.hair_color);
+      if (p.outfit_style) setOutfit(p.outfit_style); if (p.face_style) setFace(p.face_style); if (p.build_style) setBuild(p.build_style);
+      const sc = String(p.shirt_color || "").toLowerCase(); if (sc) setTop(sc.startsWith("#") ? sc : NAMED_TOPS[sc] ?? "#2863a4");
+      if (p.pants_color) setPants(String(p.pants_color)); if (p.shoe_color) setShoes(String(p.shoe_color));
+    }).catch(() => undefined);
+    void wardrobeMine().then(w => { if (alive) setWorn(w.worn ?? null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [edit]);
   useEffect(() => {
     if (guest) { setUsername("guest_" + Math.random().toString(36).slice(2, 7)); return; }
     void (async () => {
@@ -68,6 +88,17 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
 
   async function finish() {
     setError("");
+    if (edit) {
+      setBusy(true);
+      try {
+        const { supabase } = await import("@/integrations/supabase/client"); const db = supabase as any;
+        const { error: le } = await db.rpc("update_character_look", { _skin: skin, _hair_style: hair, _hair_color: hairColor, _shirt_color: top, _outfit_style: outfit, _pants_color: pants, _shoe_color: shoes, _face: face, _build: build });
+        if (le) throw le;
+        await navigate({ to: "/lobby", replace: true });
+      } catch (e) { setError(e instanceof Error ? e.message : (e as { message?: string })?.message ?? "Could not save your look."); }
+      finally { setBusy(false); }
+      return;
+    }
     const uname = username.trim().toLowerCase(), name = displayName.trim();
     if (!/^[a-z0-9_]{3,20}$/.test(uname)) return setError("Username must be 3–20 letters, numbers or underscores.");
     if (name.length < 2 || name.length > 30) return setError("Display name must be 2–30 characters.");
@@ -110,13 +141,14 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
         <Suspense fallback={null}>
           <Environment preset="city" />
           <group position={[0, 0, 0]}>
-            <PlayerAvatar3D url={characterUrl(model, gender === "woman" ? "female" : "male")} gender={gender === "woman" ? "female" : "male"} name="" animation="idle" scale={1.15} style={style} clothes={clothes} />
+            <PlayerAvatar3D url={characterUrl(model, gender === "woman" ? "female" : "male")} gender={gender === "woman" ? "female" : "male"} name="" animation="idle" scale={1.15} style={style} clothes={clothes} worn={edit ? worn : null} />
           </group>
         </Suspense>
         <ContactShadows position={[0, 0, 0]} opacity={.55} scale={6} blur={2.4} />
         <OrbitControls target={[0, 1, 0]} enablePan={false} enableZoom minDistance={2} maxDistance={5} minPolarAngle={Math.PI / 3.2} maxPolarAngle={Math.PI / 2} />
       </Canvas>
-      <div className="pointer-events-none absolute left-4 top-4 text-[10px] font-black uppercase tracking-[.3em] text-emerald-300">{guest ? "Guest" : "Character"} creation</div>
+      <div className="pointer-events-none absolute left-4 top-4 text-[10px] font-black uppercase tracking-[.3em] text-emerald-300">{edit ? "Customize character" : guest ? "Guest creation" : "Character creation"}</div>
+      {edit && <button type="button" onClick={() => void navigate({ to: "/lobby" })} className="absolute right-4 top-3 rounded-full border border-white/20 bg-black/50 px-4 py-2 text-xs font-black text-white backdrop-blur">← Lobby</button>}
       <div className="pointer-events-none absolute bottom-3 left-0 right-0 text-center text-[10px] text-white/40">Drag to rotate</div>
     </section>
     <section className="flex min-h-0 flex-1 flex-col border-t border-white/10 bg-[#0b0f0d] lg:max-w-md lg:flex-none lg:basis-[28rem] lg:border-l lg:border-t-0">
@@ -126,8 +158,8 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
           <Row label="Character model"><select value={model} onChange={e => { setModel(e.target.value); setPreferredCharacter(e.target.value); }} className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none">{(["Standard", "Modern", "Services", "Medieval"] as const).map(g => <optgroup key={g} label={g}>{CHARACTERS.filter(c => c.group === g).map(c => <option key={c.id} value={c.id} className="text-black">{c.label}</option>)}</optgroup>)}</select></Row>
           {!locked && <Row label="Display name"><input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={30} placeholder="e.g. John Smith" className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none" /></Row>}
           {!locked && !guest && <Row label="Username"><input value={username} onChange={e => setUsername(e.target.value)} maxLength={20} placeholder="@username" className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none" /></Row>}
-          {!guest && <Row label="Date of birth"><input type="date" value={dob} max={today} onChange={e => setDob(e.target.value)} className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none" /></Row>}
-          <Row label="Gender"><Chips value={gender} options={GENDERS} onPick={setGender} /></Row>
+          {!guest && !edit && <Row label="Date of birth"><input type="date" value={dob} max={today} onChange={e => setDob(e.target.value)} className="w-full rounded-xl border border-white/10 bg-white/[.05] px-3 py-3 text-sm outline-none" /></Row>}
+          {!edit && <Row label="Gender"><Chips value={gender} options={GENDERS} onPick={setGender} /></Row>}
           <Row label="Skin colour"><div className="flex gap-2">{SKINS.map(([v, l, c]) => <button key={v} type="button" aria-label={l} onClick={() => setSkin(v)} style={{ background: c }} className={"h-10 w-10 rounded-full border-2 " + (skin === v ? "border-amber-300 ring-2 ring-amber-300/40" : "border-white/20")} />)}</div></Row>
           <Row label="Build"><Chips value={build} options={BUILDS} onPick={setBuild} /></Row>
         </>}
@@ -142,11 +174,11 @@ export function CharacterStudio({ guest = false }: { guest?: boolean }) {
           <Row label="Trousers colour"><Swatches value={pants} options={PANTS} onPick={setPants} /></Row>
         </>}
         {tab === "Shoes" && <Row label="Shoe colour"><Swatches value={shoes} options={SHOES} onPick={setShoes} /></Row>}
-        <div className="rounded-2xl border border-amber-300/15 bg-amber-300/[.05] p-3 text-xs text-white/60">🎲 Your starting life (Nepo Baby, Lapo Hustler or Japa Returnee) is chosen for you by the city when you finish.{guest && " As a guest, everything stays on this device only."}</div>
+        {!edit && <div className="rounded-2xl border border-amber-300/15 bg-amber-300/[.05] p-3 text-xs text-white/60">🎲 Your starting life (Nepo Baby, Lapo Hustler or Japa Returnee) is chosen for you by the city when you finish.{guest && " As a guest, everything stays on this device only."}</div>}
       </div>
       <div className="border-t border-white/10 p-3">
         {error && <div className="mb-2 rounded-xl border border-red-400/30 bg-red-400/10 p-2 text-xs text-red-200">{error}</div>}
-        <button type="button" disabled={busy} onClick={() => void finish()} className="w-full rounded-2xl bg-amber-300 py-4 font-black text-black disabled:opacity-50">{busy ? "Creating…" : guest ? "Play as guest" : "Enter Oasis City"}</button>
+        <button type="button" disabled={busy} onClick={() => void finish()} className="w-full rounded-2xl bg-amber-300 py-4 font-black text-black disabled:opacity-50">{busy ? (edit ? "Saving…" : "Creating…") : edit ? "Save look" : guest ? "Play as guest" : "Enter Oasis City"}</button>
       </div>
     </section>
   </main>;

@@ -286,3 +286,8 @@
 @media screen and (orientation: landscape) {
   .landscape-game-shell { transform: none; }
 }
+
+
+/* Right-hand HUD: one shared minimap size so the top row (balance, admin, anim, eye) and the thumb cluster never overlap it. */
+:root { --mm: 156px; }
+@media (max-height: 520px) { :root { --mm: 112px; } }
