@@ -58,7 +58,7 @@ export function StreetsApp() {
   </div>;
 }
 
-function ReportTab() {
+export function ReportTab() {
   const { act, busy } = useRp<any>("rp_status");
   const [who, setWho] = useState<any>(null); const [d, setD] = useState("");
   return <Card><H>Report a crime to the police</H>
@@ -69,7 +69,7 @@ function ReportTab() {
     <p className="mt-1 text-[10px] text-black/40">False reports waste officers' time — only report real incidents.</p></Card>;
 }
 
-function PoliceDesk() {
+export function PoliceDesk() {
   const { data: wanted, act, busy, load } = useRp<any[]>("police_wanted_list", undefined, 8000);
   const { data: here } = useRp<any[]>("rp_players_here", undefined, 8000);
   const [fine, setFine] = useState("20000"); const [jail, setJail] = useState("10");
