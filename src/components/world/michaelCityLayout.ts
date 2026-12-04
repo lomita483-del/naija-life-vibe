@@ -13,6 +13,7 @@ import { OASIS_SLOT, OASIS_DOOR, OASIS_TOWER_SLOT, OASIS_TOWER_DOOR, OASIS_TOWER
 import { UNI_SOLIDS, UNI_DOORS, uniGroundY } from "./universityGeo";
 import { COURT_SOLIDS, COURT_DOORS } from "./courtGeo";
 import { POLICE_SOLIDS, POLICE, POLICE_DOORS } from "./policeGeo";
+import { CASINO_SOLIDS, CASINO, CASINO_DOOR } from "./casinoGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids } from "./village";
@@ -70,6 +71,8 @@ const MC_SLOTS: Record<string, McSlot> = {
   [OASIS_TOWER_SLUG]: OASIS_TOWER_SLOT,
   // POLICE STATION: the two old police plots (parcels 24 and 25) and the street between them are one walled compound; "michael-police" is its garage.
   "michael-police-station": { parcel: 24, cx: 156.5, cz: -37, w: POLICE.W, d: POLICE.D, side: "S" },
+  // OASIS GRAND CASINO: moved onto the reclaimed NEW CASINO land (parcel 36 stays reserved so the old yellow box is gone and nothing is rebuilt there)
+  "michael-casino": { parcel: 36, cx: 281, cz: 92, w: CASINO.W, d: CASINO.D, side: "S" },
   "michael-police": { parcel: 25, cx: 137, cz: -53, w: 15, d: 12, side: "S" },
   // Oasis City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
@@ -373,7 +376,7 @@ const META: Record<string, Meta> = {
   "michael-transit-hub": M("Transit Hub", "Transport District", "bus", "terminal", "transit", 9, 46, 24),
   "michael-movie-theater": M("Movie Theater", "Entertainment District", "cinema", "landmark", "cinema", 11, 20, 28),
   "michael-nightlife-venue": M("Nightlife Venue", "Entertainment District", "nightlife", "landmark", "nightlife", 11, 26, 28),
-  "michael-casino": M("Casino", "Entertainment District", "casino", "landmark", "casino", 12, 16, 16),
+  "michael-casino": M("Oasis Grand Casino", "Entertainment District", "casino", "landmark", "casino", 19, 40, 40),
   "michael-black-market": M("Black Market", "Market District", "market", "landmark", "black_market", 3, 28, 22),
   "michael-convenience-store": M("Convenience Store", "Commercial District", "store", "landmark", "convenience", 4, 14, 11),
   "michael-seaport": M("Seaport", "Port District", "port", "landmark", "seaport", 8, 26, 18),
@@ -396,7 +399,7 @@ const META: Record<string, Meta> = {
   "michael-beach": M("Beach", "Beachfront District", "beach", "recreation", "beach", 3, 120, 22),
 };
 /** Models that fill the whole plot instead of one building with a forecourt. */
-const OPEN_PLOT = new Set<MichaelModel>(["campus", "high_court", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "busstop", "carpark", "police_station"]);
+const OPEN_PLOT = new Set<MichaelModel>(["campus", "high_court", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "busstop", "carpark", "police_station", "casino"]);
 const YAW: Record<string, number> = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
 
 function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
@@ -420,7 +423,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-police-station": [156.5 + POLICE_DOORS.hq[0], -37 + POLICE_DOORS.hq[1]], "michael-police": [156.5 + POLICE_DOORS.garage[0], -37 + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-casino": [281 + CASINO_DOOR[0], 92 + CASINO_DOOR[1]], "michael-police-station": [156.5 + POLICE_DOORS.hq[0], -37 + POLICE_DOORS.hq[1]], "michael-police": [156.5 + POLICE_DOORS.garage[0], -37 + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {
@@ -597,6 +600,7 @@ export function michaelSolids(): [number, number, number, number][] {
       for (const [lx, lz, hx, hz] of UNI_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
       continue;
     }
+    if (l.slug === "michael-casino") { for (const [lx, lz, hx, hz] of CASINO_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.model === "police_outpost") continue;   // the garage is part of the police compound solids
     if (l.slug === "michael-police-station") { for (const [lx, lz, hx, hz] of POLICE_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.slug === "michael-high-court") {

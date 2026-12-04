@@ -15,6 +15,7 @@ import { universityCampus } from "./universityGeo";
 import { buildVillage } from "./villageGeo";
 import { courtCompound } from "./courtGeo";
 import { policeCompound } from "./policeGeo";
+import { casinoCompound } from "./casinoGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
@@ -552,15 +553,7 @@ function building(l: MichaelLandmark) {
       for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) { f.cyl(sx * (f.sw / 2 - 1.5), f.sd / 2 - 3 - k * 4, .08, .08, 3.8, "#555", PAVE, 5, false); f.box(sx * (f.sw / 2 - 1.5), f.sd / 2 - 3 - k * 4, .5, .3, .5, "#ffe48a", PAVE + 3.8); }
       lowWall(f, 7, "#3a2f55"); trees(f, 3); break;
     }
-    case "casino": {
-      lot(f, "#8f8264"); shell(f, { h: 12, wall: "#d8c07a", roof: "#9d7e2a", sign: "#c0192a", canopy: "#b68a24" });
-      for (let i = -2; i <= 2; i++) f.cyl(i * 2.5, f.zc + f.bd / 2 + 2.4, .45, .45, 5.4, "#f4ecd0", PAVE, 10);
-      f.box(0, f.zc + f.bd / 2 + 2.4, 13, .5, 2.2, "#e7c75f", 5.5);
-      f.cyl(0, f.zc, f.bw * .28, .4, 3, "#e7c75f", 12, 14); f.cyl(0, f.zc, .9, .9, 1.6, "#c0192a", 15, 8);
-      for (let i = 0; i < 6; i++) f.box(-f.bw * .4 + i * f.bw * .16, f.zc + f.bd / 2 + .3, .5, 5, .2, ["#ff3c4a", "#ffd23c", "#ff3c4a"][i % 3]!, 4);
-      f.car(-4, f.sd / 2 - 3, Math.PI / 2, "#101214", "#d1a845"); f.car(4, f.sd / 2 - 3, Math.PI / 2, "#7e1b24");
-      f.palm(-f.sw / 2 + 1.5, f.sd / 2 - 2, 1.1); f.palm(f.sw / 2 - 1.5, f.sd / 2 - 2, 1.1); break;
-    }
+    case "casino": casinoCompound(f); break;
     case "cinema": {
       lot(f, "#8b8993"); shell(f, { h: 10, wall: "#2d3550", roof: "#171c2e", sign: "#c92a35", canopy: "#c92a35", d: f.bd * .55, lz: f.zc + f.bd * .225 });
       f.box(0, f.zc - f.bd * .2, f.bw * .9, 12, f.bd * .55, "#40486a", 0, "#202640");             // auditorium block
@@ -1095,6 +1088,7 @@ function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [
 
 /** Walled campus (University / Government House): lawn, perimeter wall, gate with guard house, lit drive, palms. */
 function walledCompound(c: Compound) {
+  if (c.id === "casino") return;   // drawn entirely by casinoCompound()
   const F = c.fence, G = c.gate, g0 = G.at - G.w / 2, g1 = G.at + G.w / 2, E = G.side === "E";
   const WALL = hex("#e6dfcd"), CAP = hex("#bdb5a2"), PIL = hex("#cfc7b3"), IRON = hex("#2b2f33");
   slab((F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2, F.x1 - F.x0 - 1, F.z1 - F.z0 - 1, 0, GROUND + .012, c.id === "uni" ? "#6fa352" : "#78a85a");

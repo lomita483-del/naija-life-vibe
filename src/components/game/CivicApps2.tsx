@@ -207,9 +207,9 @@ export function Matches() {
         {!done && m.ticket && o.at_stadium && <div className="mt-2 grid grid-cols-2 gap-2"><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "home" }, "📣 " + m.home)}>Cheer {m.home}</Btn><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "away" }, "📣 " + m.away)}>Cheer {m.away}</Btn></div>}
       </Card>; })}</>;
 }
-function Casino({ here }: { here?: string }) {
+export function Casino({ here, start }: { here?: string; start?: string }) {
   const { act, busy } = useRp<any>("rp_status");
-  const [game, setGame] = useState("coin"); const [pick, setPick] = useState("heads"); const [bet, setBet] = useState("10000"); const [res, setRes] = useState<any>(null);
+  const [game, setGame] = useState(start ?? "coin"); const [pick, setPick] = useState(start === "dice" ? "1" : start === "roulette" ? "red" : start === "slots" ? "spin" : "heads"); const [bet, setBet] = useState("10000"); const [res, setRes] = useState<any>(null);
   const picks: Record<string, string[]> = { coin: ["heads", "tails"], dice: ["1", "2", "3", "4", "5", "6"], roulette: ["red", "black", "green"], slots: ["spin"] };
   const pickGame = (g: string) => { const firstPick = picks[g]?.[0]; if (!firstPick) return; setGame(g); setPick(firstPick); setRes(null); };
   const currentPicks = picks[game] ?? picks["coin"] ?? [];
