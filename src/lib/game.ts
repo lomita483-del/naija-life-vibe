@@ -57,7 +57,7 @@ export async function getMyPlayer(): Promise<Player | null> {
   const user = await getCurrentUser();
   if (!user) return null;
   // Synchronize an expired jail sentence and restore the player's pre-arrest location.
-  await (supabase.rpc as any)("sync_jail_state");
+  try { await (supabase.rpc as any)("sync_jail_state"); } catch { /* allow character loading if jail sync is temporarily unavailable */ }
   const { data, error } = await (supabase.from("players" as any).select("*").eq("user_id", user.id).maybeSingle() as any);
   if (error) throw error;
   return data;
