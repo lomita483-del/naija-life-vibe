@@ -133,7 +133,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     let alive=true;
     const refresh=async()=>{try{const p=await getMyPlayer();if(alive&&p)onPlayerChange(p);}catch{/* transient realtime/network failure */}};
     const ch=supabase.channel("jail-watch:"+player.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"id=eq."+player.id},()=>{void refresh();}).subscribe();
-    const timer=window.setInterval(()=>{if(jailed)void refresh();},3000);
+    const timer=window.setInterval(()=>{void refresh();},5000);
     return()=>{alive=false;window.clearInterval(timer);void supabase.removeChannel(ch);};
   },[player.id,jailed,onPlayerChange]);
   useEffect(()=>{
