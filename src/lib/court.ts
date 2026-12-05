@@ -21,6 +21,7 @@ export const courtAddWitness = (id: string, name: string) => rp("court_add_witne
 export const courtEvidence = (id: string, text: string) => rp("court_evidence", { _id: id, _text: text });
 export const courtProceed = (id: string, act: string, text: string) => rp("court_proceed", { _id: id, _act: act, _text: text });
 export const courtJudgment = (id: string, verdict: string, fine: number, jail: number, damages: number, text: string) => rp("court_judgment", { _id: id, _verdict: verdict, _fine: fine, _jail: jail, _damages: damages, _text: text });
+export const courtAiJudge = (id: string) => rp("court_ai_judge", { _id: id });
 export const courtAppealFile = (id: string, reason: string) => rp("court_appeal_file", { _id: id, _reason: reason });
 export const courtAppealDecide = (id: string, overturn: boolean, text: string) => rp("court_appeal_decide", { _id: id, _overturn: overturn, _text: text });
 export const courtWarrants = () => rp<CourtWarrant[]>("court_warrants");
