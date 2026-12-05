@@ -121,7 +121,7 @@ function FollowOverview({position,kind}:{position:[number,number];kind:VenueGrou
  });
  return <OrbitControls ref={ctl} enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[position[0],0,position[1]]}/>;
 }
-function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{target:{current:[number,number]|null};view:"third"|"overview";stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void}){
+function StickMover({stick,position,onPosition,kind,onWalking,view,target,locked=false}:{target:{current:[number,number]|null};view:"third"|"overview";stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void;locked?:boolean}){
  const{camera}=useThree();
  const keys=useRef(new Set<string>()),cur=useRef<[number,number]>(position),since=useRef(0),walking=useRef(false);
  useEffect(()=>{
@@ -133,6 +133,7 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target}:{targ
  },[]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
+  if(locked){keys.current.clear();target.current=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}OWN.on=false;stick.x=0;stick.y=0;return;}
   const K=keys.current;
   const kx=(K.has("d")||K.has("arrowright")?1:0)-(K.has("a")||K.has("arrowleft")?1:0),ky=(K.has("w")||K.has("arrowup")?1:0)-(K.has("s")||K.has("arrowdown")?1:0);
   if(GOV.on&&LIFT.busy){OWN.on=false;target.current=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}return;}
@@ -221,15 +222,18 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   {[...guests,...npcs].filter(g=>!GOV.on||(g.l??0)===GOV.level).map(g=><Mover key={g.key} x={g.x} z={g.z} lvl={g.l??0}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={guests.includes(g)?g.name:""} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
   {xm&&kind!=="football"&&kind!=="gym"&&(!GOV.on||GOV.level===0)&&<InteriorXmas kind={kind} location={location}/>}
-  <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking}/>
+  <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking} locked={jailed}/>
   {kind!=="football"&&<WallFader position={position}/>}
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
  </>;
 }
 
 export function EnterableInterior({player,location,onExit}:{player:Player;location:Location;onExit:()=>void}) {
- const startPos:[number,number]=getVenueGroupKind(location)==="football"?[0,70]:String(location.city_id??"")==="michael_city"?michaelInteriorStart(location):[0,3];
+ const jailed=location.slug==="michael-police-station"&&Boolean(player.jail_until&&new Date(player.jail_until).getTime()>Date.now());
+ const cellPos:[number,number]=[9.4,-6.6];
+ const startPos:[number,number]=jailed?cellPos:getVenueGroupKind(location)==="football"?[0,70]:String(location.city_id??"")==="michael_city"?michaelInteriorStart(location):[0,3];
  const [position,setPosition]=useState<[number,number]>(startPos);
+ useEffect(()=>{if(jailed){setPosition(cellPos);OWN.x=cellPos[0];OWN.z=cellPos[1];OWN.on=false;}},[jailed,location.id]);
  const [chatOpen,setChatOpen]=useState(false);
  const [uniTab,setUniTab]=useState<UniTab|null>(null);
  const [courtTab,setCourtTab]=useState<CourtTab|null>(null);
