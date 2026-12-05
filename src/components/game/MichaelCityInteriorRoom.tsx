@@ -20,7 +20,7 @@ const uniOf = (location: Location) => { const slug = String(location.slug ?? "")
  * z in [-9,9], the street door is at z=+8.65.
  */
 type Rect = [number, number, number, number]; // cx, cz, half width, half depth
-export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: "reception" | "buy" | "rent_estate" | "rent_res" | "dues"; gov?: GovAction; lv?: 0 | 1; dept?: string; court?: string; hosp?: string; home?: string; tp?: [number, number]; pd?: string; casino?: string; cl?: number; vipOnly?: boolean };
+export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: "reception" | "buy" | "rent_estate" | "rent_res" | "dues"; gov?: GovAction; lv?: 0 | 1; dept?: string; court?: string; hosp?: string; home?: string; tp?: [number, number]; pd?: string; casino?: string; cl?: number; vipOnly?: boolean; air?: string; al?: number };
 export type InteriorStaff = { name: string; x: number; z: number; gender: "male" | "female"; shirt: string; lv?: 0 | 1 };
 type Zone = { x: number; z: number; text: string };
 type Layout = { glb?: { url: string; fit: number; rects: Rect[]; w: number; d: number }; start?: [number, number]; floor: string; wall: string; props: ReactNode; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; zones: Zone[] };

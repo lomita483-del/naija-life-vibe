@@ -120,7 +120,7 @@ export function XmasFences({ night, lite }: { night: number; lite: boolean }) {
   const D = useMemo(() => {
     const runs: Run[] = [];
     for (const c of COMPOUNDS) {
-      if (c.id === "casino") continue;
+      if (c.id === "casino" || c.id === "airport") continue;
       const F = c.fence, G = c.gate, pad = 20, gap: [number, number] = [G.at - G.w / 2 - pad, G.at + G.w / 2 + pad];
       const top = c.id === "gov" ? 2.5 : 2.75;
       const R = rect(F.x0, F.x1, F.z0, F.z1, top);

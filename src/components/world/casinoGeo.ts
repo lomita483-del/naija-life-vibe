@@ -96,15 +96,15 @@ export function casinoCompound(f: GF) {
 
   // ================================================================ FOUNTAIN FORECOURT
   const [fx, fa] = [-CASINO_FOUNTAIN[0], CASINO_FOUNTAIN[1]];   // b = 16, a = 0
-  C(fa, fx, 12.2, 12.2, .14, PAVE, .08, 40, true);               // paved island under the whole fountain garden
-  C(fa, fx, 11.2, 11.2, .55, HEDGE, .08, 40, true);              // trimmed hedge ring
-  for (let i = 0; i < 24; i++) { const t = i / 24 * Math.PI * 2; B(fa + Math.sin(t) * 11.2, fx + Math.cos(t) * 11.2, .5, .22, .5, i % 2 ? "#f0d34a" : "#e0537f", .62); }
-  C(fa, fx, 9.0, 9.0, .75, STONE, .08, 40, true);                // stone curb of the basin
-  C(fa, fx, 8.4, 8.4, .62, "#2b7fa6", .2, 40, true);             // water surface (static layer; animated shimmer lives in CasinoExtras)
-  C(fa, fx, 9.2, 9.2, .06, GOLD2, .83, 40, true);
-  C(fa, fx, 1.6, 2.2, 1.1, STONE2, .2, 14, true); C(fa, fx, .5, .8, 2.6, STONE, .3, 10, true);
-  solid(fa, fx, 8.6, 8.6);
-  for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2; B(fa + Math.sin(t) * 13.6, fx + Math.cos(t) * 13.6, .5, .16, .5, WARM, .3, WARM); }
+  C(fa, fx, 6.9, 6.9, .14, PAVE, .08, 36, true);                 // paved island under the (compact) fountain garden
+  C(fa, fx, 6.2, 6.2, .5, HEDGE, .08, 36, true);                 // trimmed hedge ring
+  for (let i = 0; i < 16; i++) { const t = i / 16 * Math.PI * 2; B(fa + Math.sin(t) * 6.2, fx + Math.cos(t) * 6.2, .45, .2, .45, i % 2 ? "#f0d34a" : "#e0537f", .58); }
+  C(fa, fx, 5.0, 5.0, .6, STONE, .08, 36, true);                 // stone curb of the basin
+  C(fa, fx, 4.6, 4.6, .5, "#2b7fa6", .2, 36, true);              // water surface (static layer; animated shimmer lives in CasinoExtras)
+  C(fa, fx, 5.1, 5.1, .05, GOLD2, .68, 36, true);
+  C(fa, fx, .9, 1.3, .9, STONE2, .2, 12, true); C(fa, fx, .3, .5, 1.7, STONE, .3, 8, true);
+  solid(fa, fx, 5.2, 5.2);
+  for (let i = 0; i < 10; i++) { const t = i / 10 * Math.PI * 2; B(fa + Math.sin(t) * 7.6, fx + Math.cos(t) * 7.6, .45, .16, .45, WARM, .3, WARM); }
   // flowerbeds + hedges flanking the drive and the terrace
   for (const sa of [-1, 1]) { B(sa * 12.5, 31, 1.2, .6, 20, HEDGE, .06); for (let i = 0; i < 8; i++) B(sa * 12.5, 23 + i * 2.3, .7, .26, .7, i % 2 ? "#f0d34a" : "#e0537f", .62); solid(sa * 12.5, 31, .7, 10); }
   for (const sa of [-1, 1]) { B(sa * 20, -1.2, 11, .75, 1.4, HEDGE, .1); solid(sa * 20, -1.2, 5.5, .7); for (let i = 0; i < 5; i++) B(sa * 20 - 4 + i * 2, -1.2, .6, .24, .6, i % 2 ? "#e0537f" : "#f0d34a", .85); }

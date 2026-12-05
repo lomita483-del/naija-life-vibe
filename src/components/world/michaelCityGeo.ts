@@ -16,6 +16,7 @@ import { buildVillage } from "./villageGeo";
 import { courtCompound } from "./courtGeo";
 import { policeCompound } from "./policeGeo";
 import { casinoCompound } from "./casinoGeo";
+import { airportCompound } from "./airportGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
@@ -813,7 +814,7 @@ function building(l: MichaelLandmark) {
     case "campus": universityCampus(f); break;
     case "high_court": courtCompound(f); break;
     case "stadium": stadium(f); break;
-    case "airport": airport(f); break;
+    case "airport": airportCompound(f); break;
     case "seaport": seaport(f); break;
     case "beach": beach(f); break;
     case "island": break;   // OASIS ISLAND is drawn whole by oasisIslandGeo.ts
@@ -1088,7 +1089,7 @@ function fenceRun(f: Fr, ax: number, az: number, bx: number, bz: number, gaps: [
 
 /** Walled campus (University / Government House): lawn, perimeter wall, gate with guard house, lit drive, palms. */
 function walledCompound(c: Compound) {
-  if (c.id === "casino") return;   // drawn entirely by casinoCompound()
+  if (c.id === "casino" || c.id === "airport") return;   // drawn entirely by casinoCompound() / airportCompound()
   const F = c.fence, G = c.gate, g0 = G.at - G.w / 2, g1 = G.at + G.w / 2, E = G.side === "E";
   const WALL = hex("#e6dfcd"), CAP = hex("#bdb5a2"), PIL = hex("#cfc7b3"), IRON = hex("#2b2f33");
   slab((F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2, F.x1 - F.x0 - 1, F.z1 - F.z0 - 1, 0, GROUND + .012, c.id === "uni" ? "#6fa352" : "#78a85a");

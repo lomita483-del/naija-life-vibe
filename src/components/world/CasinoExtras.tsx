@@ -50,8 +50,8 @@ export function CasinoExtras({ night, lite }: { night: number; lite?: boolean })
     const d = new THREE.Object3D(), [fx, fz] = CASINO_FOUNTAIN;
     for (let i = 0; i < N; i++) {                        // water droplets: a central column plus a ring of arcs
       const ring = i >= 4, a = (i / (N - 4)) * Math.PI * 2 + t * .15, ph = (t * (ring ? .9 : 1.3) + i * .37) % 1;
-      const r = ring ? 1.2 + ph * 5.2 : .12 * Math.sin(i), h = ring ? 1.1 + Math.sin(ph * Math.PI) * 2.6 : .9 + ph * 3.6;
-      d.position.set(fx + Math.cos(a) * r, .85 + h, fz + Math.sin(a) * r); d.scale.setScalar(ring ? .7 : 1); d.updateMatrix(); m.setMatrixAt(i, d.matrix);
+      const r = ring ? .7 + ph * 2.9 : .08 * Math.sin(i), h = ring ? .7 + Math.sin(ph * Math.PI) * 1.5 : .6 + ph * 2.0;
+      d.position.set(fx + Math.cos(a) * r, .7 + h, fz + Math.sin(a) * r); d.scale.setScalar(ring ? .7 : 1); d.updateMatrix(); m.setMatrixAt(i, d.matrix);
     }
     m.instanceMatrix.needsUpdate = true;
   });
@@ -60,7 +60,7 @@ export function CasinoExtras({ night, lite }: { night: number; lite?: boolean })
     {signs.map(({ s, tex }, i) => <mesh key={i} position={[s.x, s.y, s.z]} rotation={[0, s.ry, 0]}><planeGeometry args={[s.w, s.h]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>)}
     <instancedMesh ref={lampsRef} args={[undefined, undefined, CASINO_LAMPS.length]} frustumCulled={false}><sphereGeometry args={[.3, 8, 6]} /><meshStandardMaterial ref={lampMat} color="#f4ead2" emissive="#ffe2a0" emissiveIntensity={0} /></instancedMesh>
     <instancedMesh ref={jets} args={[undefined, undefined, N]} frustumCulled={false}><sphereGeometry args={[.16, 6, 5]} /><meshBasicMaterial color="#bfeaff" transparent opacity={.85} /></instancedMesh>
-    <mesh position={[CASINO_FOUNTAIN[0], .86, CASINO_FOUNTAIN[1]]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[8.3, 28]} /><meshBasicMaterial ref={under} color="#46d6ff" transparent opacity={.3} depthWrite={false} /></mesh>
+    <mesh position={[CASINO_FOUNTAIN[0], .72, CASINO_FOUNTAIN[1]]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[4.7, 28]} /><meshBasicMaterial ref={under} color="#46d6ff" transparent opacity={.3} depthWrite={false} /></mesh>
     <mesh position={[8 + 16, 8.6, 0]}><boxGeometry args={[.1, .1, .1]} /><meshBasicMaterial ref={glow} color="#ffcf66" transparent opacity={0} /></mesh>
   </group>;
 }

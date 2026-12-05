@@ -186,7 +186,7 @@ export function estateWalls(): [number, number, number, number][] {
 // Walled campuses on their own reclaimed land: the University (south-west) and Government House (south)
 // -------------------------------------------------------------------------------------------------
 export type Compound = {
-  id: "uni" | "gov" | "court";
+  id: "uni" | "gov" | "court" | "casino" | "airport";
   fence: { x0: number; x1: number; z0: number; z1: number };
   gate: { side: "E" | "N" | "W"; at: number; w: number };
   land: { x0: number; x1: number; z0: number; z1: number; r: number };
@@ -199,6 +199,8 @@ export const COMPOUNDS: Compound[] = [
   { id: "court", fence: { x0: 214, x1: 306, z0: -214, z1: -130 }, gate: { side: "W", at: -172, w: 20 }, land: { x0: 204, x1: 458, z0: -272, z1: -100, r: 16 }, causeway: { x0: 200, x1: 214, z0: -178, z1: -166, r: 3 } },
   // OASIS GRAND CASINO: reclaimed land east of the city shore (the former admin "NEW CASINO" land, enlarged). Draws its own fence, gate and yard (casinoGeo.ts).
   { id: "casino", fence: { x0: 232, x1: 330, z0: 44, z1: 140 }, gate: { side: "W", at: 92, w: 14 }, land: { x0: 222, x1: 340, z0: 34, z1: 150, r: 22 }, causeway: { x0: 224, x1: 234, z0: 88, z1: 96, r: 2 } },
+  // OASIS INTERNATIONAL AIRPORT: reclaimed land north of the city shore, west of the northern bridge (x = 79). Draws its own fence, gate and yard (airportGeo.ts).
+  { id: "airport", fence: { x0: -142, x1: 58, z0: -492, z1: -258 }, gate: { side: "N", at: -42, w: 14 }, land: { x0: -150, x1: 66, z0: -500, z1: -238, r: 22 }, causeway: { x0: -50, x1: -34, z0: -248, z1: -236, r: 2 } },
 ];
 /** Rounded rectangles that must be stamped into the city grid where they overlap it. */
 export const COMPOUND_STAMPS = COMPOUNDS.flatMap(c => [c.land, c.causeway]);
@@ -208,7 +210,7 @@ export function compoundD(x: number, z: number) {
   return m;
 }
 export function compoundTerrain(x: number, z: number): number {
-  const inCourt = (x > 196 && x < 470 && z > -290 && z < -90) || (x > 214 && x < 352 && z > 24 && z < 160);
+  const inCourt = (x > 196 && x < 470 && z > -290 && z < -90) || (x > 214 && x < 352 && z > 24 && z < 160) || (x > -165 && x < 82 && z > -515 && z < -228);
   if (!inCourt && (x < -585 || x > -20 || z < 90 || z > 485)) return 0;
   const d = compoundD(x, z);
   return d < -2 ? 1 : d < 1.5 ? 2 : 0;
@@ -221,7 +223,7 @@ export function compoundHeight(x: number, z: number) {
 export function compoundWalls(): [number, number, number, number][] {
   const out: [number, number, number, number][] = [], t = .25;
   for (const c of COMPOUNDS) {
-    if (c.id === "gov" || c.id === "uni" || c.id === "court" || c.id === "casino") continue;   // Government House and the University draw their own fence, gate and walls (GOV_SOLIDS / UNI_SOLIDS)
+    if (c.id === "gov" || c.id === "uni" || c.id === "court" || c.id === "casino" || c.id === "airport") continue;   // Government House and the University draw their own fence, gate and walls (GOV_SOLIDS / UNI_SOLIDS)
     const F = c.fence, g0 = c.gate.at - c.gate.w / 2, g1 = c.gate.at + c.gate.w / 2, mx = (F.x0 + F.x1) / 2, mz = (F.z0 + F.z1) / 2;
     if (c.gate.side === "E") {
       out.push([mx, F.z0, (F.x1 - F.x0) / 2, t], [mx, F.z1, (F.x1 - F.x0) / 2, t], [F.x0, mz, t, (F.z1 - F.z0) / 2], [F.x1, (F.z0 + g0) / 2, t, (g0 - F.z0) / 2], [F.x1, (g1 + F.z1) / 2, t, (F.z1 - g1) / 2], [F.x1 - 6, g0 - 2.6, 2.2, 1.7]);
