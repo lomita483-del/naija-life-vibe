@@ -17,6 +17,7 @@ import { courtCompound } from "./courtGeo";
 import { policeCompound } from "./policeGeo";
 import { casinoCompound } from "./casinoGeo";
 import { airportCompound } from "./airportGeo";
+import { pollingCompound } from "./pollingGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
@@ -815,6 +816,7 @@ function building(l: MichaelLandmark) {
     case "high_court": courtCompound(f); break;
     case "stadium": stadium(f); break;
     case "airport": airportCompound(f); break;
+    case "polling": pollingCompound(f); break;
     case "seaport": seaport(f); break;
     case "beach": beach(f); break;
     case "island": break;   // OASIS ISLAND is drawn whole by oasisIslandGeo.ts

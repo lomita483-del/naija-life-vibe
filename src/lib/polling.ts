@@ -1,0 +1,34 @@
+import { rp } from "@/lib/civic";
+
+type Msg = { ok?: boolean; message?: string };
+export type EcCareer = { role: string; title: string; rank: number; points: number; salary: number; next_points: number | null };
+export type EcMission = { code: string; title: string; descr: string; reward: number; xp: number; min_minutes: number; done: boolean };
+export type EcReport = { id: string; kind: string; body: string; status: string; reward: number; created_at: string; who?: string };
+export type EcOverview = {
+  voter: { voter_no: string; unit: string; ward: string; registered_at: string; slug: string } | null;
+  official: boolean; admin: boolean; here: string | null;
+  career: EcCareer | null; on_shift: boolean; shift_started: string | null; missions: EcMission[];
+  careers: { role: string; title: string; salary: number }[];
+  party: { id: string; name: string; acronym: string; role: string } | null;
+  parties: { id: string; name: string; acronym: string; color: string; slogan: string; members: number }[];
+  my_reports: EcReport[];
+  stats: { voters: number; unit_voters: number; ballots: number };
+};
+export type EcResult = { id: string; title: string; closed_at: string; result: string | null; total: number; candidates: { name: string; party: string | null; votes: number }[] };
+export const POLLING_UNIT_ID = 9;
+export const ecOverview = () => rp<EcOverview>("ec_overview");
+export const ecResults = () => rp<EcResult[]>("ec_results");
+export const ecReport = (kind: string, body: string) => rp<Msg>("ec_report", { _kind: kind, _body: body });
+export const ecReportsList = () => rp<EcReport[]>("ec_reports_list");
+export const ecReportResolve = (id: string, verified: boolean) => rp<Msg>("ec_report_resolve", { _id: id, _verified: verified });
+export const ecShiftStart = () => rp<Msg>("ec_shift_start");
+export const ecShiftEnd = () => rp<Msg>("ec_shift_end");
+export const ecMission = (code: string) => rp<Msg>("ec_mission_claim", { _code: code });
+export const ecApply = (role: string) => rp<Msg>("role_apply", { _role: role });
+export const voterRegister = () => rp<Msg>("voter_register", { _unit: POLLING_UNIT_ID });
+export const electionList = () => rp<any>("election_list");
+export const electionSchedule = () => rp<any>("election_schedule");
+export const electionVote = (election: string, candidate: string) => rp<Msg>("election_vote", { _election: election, _candidate: candidate });
+export const candidateRegister = (election: string, useParty: boolean) => rp<Msg>("candidate_register", { _election: election, _use_party: useParty });
+export const partyJoin = (id: string) => rp<Msg>("party_join", { _id: id });
+export const electionOpen = (office: string) => rp<Msg>("election_open", { _office: office, _reg_min: 5, _vote_min: 10 });
