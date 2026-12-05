@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { X } from "lucide-react";
 import { rp } from "@/lib/civic";
@@ -27,7 +26,7 @@ export function PoliceLift({ from, onClose, onArrive }: { from: number; onClose:
     }, 800);
   };
   const open = phase === "pick" || phase === "opening";
-  return createPortal(<div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3" onClick={phase === "pick" ? onClose : undefined}>
+  return (<div className="absolute inset-0 z-[90] flex items-center justify-center bg-black/60 p-3" onClick={phase === "pick" ? onClose : undefined}>
     <div className="w-full max-w-sm rounded-3xl bg-[#14284a] p-4 text-white shadow-2xl" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between"><b className="text-sm">Police Personnel Lift</b>{phase === "pick" && <button onClick={onClose}><X size={18} /></button>}</div>
       <div className="mt-3 flex gap-3">
@@ -44,7 +43,7 @@ export function PoliceLift({ from, onClose, onArrive }: { from: number; onClose:
       </div>
       {denied && <p className="mt-3 rounded-xl bg-red-500/20 p-2 text-center text-xs font-bold text-red-200">⛔ {denied}</p>}
       {acc && <p className="mt-2 text-center text-[10px] text-white/40">{acc.member ? `Authorised: ${acc.title ?? "Police"}` : "Public access: ground floor only"}</p>}
-    </div></div>, document.body);
+    </div></div>);
 }
 
 const TABS: Record<string, [string, string][]> = {
@@ -60,7 +59,7 @@ const TABS: Record<string, [string, string][]> = {
 };
 export function PolicePanel({ action, onClose }: { action: PoliceAction; onClose: () => void }) {
   const tabs = TABS[action] ?? TABS.reception!; const [tab, setTab] = useState(tabs[0]![0]);
-  return createPortal(<div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-2 sm:items-center" onClick={onClose}>
+  return (<div className="absolute inset-0 z-[90] flex items-end justify-center bg-black/60 p-2 sm:items-center" onClick={onClose}>
     <div className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-[#eef1f6] text-[#14284a] shadow-2xl" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between bg-[#14284a] px-4 py-3 text-white"><div><div className="text-[10px] tracking-widest text-white/60">NIGERIA POLICE FORCE</div><b className="text-sm">Oasis City Headquarters</b></div><button onClick={onClose}><X size={18} /></button></div>
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
@@ -73,7 +72,7 @@ export function PolicePanel({ action, onClose }: { action: PoliceAction; onClose
         {tab === "reports" && <Reports />}
         {tab === "fleet" && <Fleet />}
         {tab === "ranks" && <Ranks />}
-      </div></div></div>, document.body);
+      </div></div></div>);
 }
 
 function FileForm({ kind, title, hint }: { kind: string; title: string; hint: string }) {

@@ -318,7 +318,7 @@ export function UniInteriorRoom({ plan, title, overview, onFloorClick }: { plan:
   const wallMat = <meshStandardMaterial color={plan.wall} roughness={.8} />;
   return <>
     <mesh position={[0, -.05, 0]} onClick={floor} receiveShadow><boxGeometry args={[w, .1, d]} /><meshStandardMaterial color={plan.floor} roughness={.9} /></mesh>
-    {plan.floors.map((f, i) => <mesh key={"f" + i} position={[f.x, .01, f.z]}><boxGeometry args={[f.w, .03, f.d]} /><meshStandardMaterial color={f.c} roughness={.9} /></mesh>)}
+    {plan.floors.map((f, i) => <mesh key={"f" + i} position={[f.x, .012 + i * .004, f.z]}><boxGeometry args={[f.w, .02, f.d]} /><meshStandardMaterial color={f.c} roughness={.9} /></mesh>)}
     <mesh position={[0, wh / 2, -d / 2 - .15]} castShadow><boxGeometry args={[w + .6, wh, .3]} />{wallMat}</mesh>
     <mesh position={[-w / 2 - .15, wh / 2, 0]} castShadow><boxGeometry args={[.3, wh, d]} />{wallMat}</mesh>
     <mesh position={[w / 2 + .15, wh / 2, 0]} castShadow><boxGeometry args={[.3, wh, d]} />{wallMat}</mesh>
