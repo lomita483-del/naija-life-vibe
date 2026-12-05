@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Scale, X } from "lucide-react";
 import { naira } from "@/lib/civic";
-import { COURT_CATEGORIES, COURT_ROOMS, courtAddWitness, courtAppealDecide, courtAppealFile, courtDocket, courtEvidence, courtFile, courtJudgment, courtProceed, courtRequestHearing, courtSchedule, courtTake, courtWarrantIssue, courtWarrantServe, courtWarrants, type CourtAccess, type CourtCase, type CourtWarrant } from "@/lib/court";
+import { COURT_CATEGORIES, COURT_ROOMS, courtAddWitness, courtAppealDecide, courtAppealFile, courtAiJudge, courtDocket, courtEvidence, courtFile, courtJudgment, courtProceed, courtRequestHearing, courtSchedule, courtTake, courtWarrantIssue, courtWarrantServe, courtWarrants, type CourtAccess, type CourtCase, type CourtWarrant } from "@/lib/court";
 import type { CourtTab } from "@/components/game/courtInteriors";
 
 const box = "w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40";
@@ -94,6 +94,7 @@ function CaseCard({ c, acc, open, toggle, busy, run }: { c: CourtCase; acc: Cour
           {a?.judge && sitting && <>{speak("call", "Call to order")}{speak("request_evidence", "Request evidence")}{speak("question", "Question")}{speak("adjourn", "Adjourn")}{speak("close", "Close hearing")}</>}
           {sitting && <>{speak("introduce", "Introduce")}{speak("represent", "Represent")}{speak("argue", "Argue")}{speak("object", "Object")}{speak("cross", "Cross-examine")}{speak("respond", "Respond")}{speak("testify", "Testify")}{speak("answer", "Answer")}</>}
         </div></div>}
+      {st === "closed_hearing" && <div className="space-y-1 rounded-xl border border-violet-300/30 bg-violet-300/10 p-2"><div className="font-black text-violet-200">⚖️ AI Judge</div><p className="text-[11px] text-white/70">Automated court decision based on the case file, recorded evidence and response opportunity. Cases with no evidence cannot be convicted.</p><button disabled={busy} className="rounded-xl bg-violet-300 px-3 py-2 text-xs font-black text-[#21172f] disabled:opacity-40" onClick={() => void run(() => courtAiJudge(c.id), "AI Judge delivered judgment")}>Let AI Judge decide</button></div>}
       {a?.judge && (sitting || st === "closed_hearing") && <div className="space-y-1 rounded-xl bg-amber-300/10 p-2"><div className="font-black">Deliver judgment</div>
         <div className="flex flex-wrap gap-1">{verdicts.map(v => <button key={v} onClick={() => setVerdict(v)} className={(verdict === v ? btn : ghost)}>{v}</button>)}</div>
         <div className="flex gap-1"><input type="number" min={0} className={box} placeholder="Fine ₦" value={fine || ""} onChange={e => setFine(Math.max(0, Number(e.target.value) || 0))} />{crim ? <input type="number" min={0} className={box} placeholder="Jail min" value={jail || ""} onChange={e => setJail(Math.max(0, Number(e.target.value) || 0))} /> : <input type="number" min={0} className={box} placeholder="Damages ₦" value={dmg || ""} onChange={e => setDmg(Math.max(0, Number(e.target.value) || 0))} />}</div>
