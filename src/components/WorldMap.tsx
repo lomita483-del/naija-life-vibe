@@ -127,6 +127,22 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
   const current=locations.find((l)=>String(l.id)===String(player.location_id)) ?? null;
   const cityId=cityOfLocation(current);
+  const jailed=Boolean(player.jail_until&&new Date(player.jail_until).getTime()>Date.now());
+  // Arrests update the player row server-side; refresh the map immediately and keep sentence expiry in sync.
+  useEffect(()=>{
+    let alive=true;
+    const refresh=async()=>{try{const p=await getMyPlayer();if(alive&&p)onPlayerChange(p);}catch{/* transient realtime/network failure */}};
+    const ch=supabase.channel("jail-watch:"+player.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"id=eq."+player.id},()=>{void refresh();}).subscribe();
+    const timer=window.setInterval(()=>{if(jailed)void refresh();},3000);
+    return()=>{alive=false;window.clearInterval(timer);void supabase.removeChannel(ch);};
+  },[player.id,jailed,onPlayerChange]);
+  useEffect(()=>{
+    if(!jailed||interiorOpen||!locations.length)return;
+    const station=locations.find(l=>String(l.slug)==="michael-police-station");
+    if(!station||String(player.location_id)!==String(station.id))return;
+    setSelected(station);setInteriorLocation(station);setViewMode("ground");setInteriorOpen(true);
+    moveInput.fwd=0;moveInput.turn=0;
+  },[jailed,player.location_id,locations,interiorOpen]);
 
   // Keep the existing database presence row fresh as well as broadcasting live scene presence.
   useEffect(()=>{
@@ -441,7 +457,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {doorPanel&&<UnitPanel code={doorPanel.code} label={doorPanel.label} onClose={()=>setDoorPanel(null)} onEnter={slot=>{const mine=myUnits.current.some(u=>u.building_code===doorPanel.code&&u.slot===slot);setDoorPanel(null);if(mine){window.dispatchEvent(new CustomEvent("lagos-open-home"));return;}setInteriorLocation(unitLocation(doorPanel.code,slot,doorPanel.label) as unknown as Location);setInteriorOpen(true);setInviteOpen(false);}}/>}
     {interiorOpen&&String((interiorLocation as any)?.slug??"").startsWith("unit-")&&createPortal(<button type="button" onClick={()=>setInviteOpen(o=>!o)} className="fixed right-3 top-20 z-[210] rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-black shadow-lg">✉️ Invite</button>,document.body)}
     {inviteOpen&&interiorOpen&&createPortal(<div className="fixed right-3 top-32 z-[210] flex w-60 gap-2 rounded-2xl bg-black/85 p-2"><input value={inviteName} onChange={e=>setInviteName(e.target.value)} placeholder="@username" className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-2 text-xs text-white outline-none"/><button type="button" onClick={()=>{const m=/^unit-(.+)-(\d)$/.exec(String((interiorLocation as any).slug));if(!m)return;void unitInvite(m[1]!,Number(m[2]),inviteName.trim()).then(r=>{toast.success(r.message);setInviteName("");setInviteOpen(false);}).catch(e=>toast.error((e as Error).message));}} className="rounded-lg bg-amber-300 px-3 text-xs font-black text-black">Send</button></div>,document.body)}
-    {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>{if(workLock.on){toast.info("You are on shift. Finish or end your shift before leaving work.");return;}setInteriorOpen(false);}} />}
+    {interiorOpen && interiorLocation && <EnterableInterior player={player} location={interiorLocation} onExit={()=>{if(jailed){toast.error("You cannot leave the holding cell while serving your sentence.");return;}if(workLock.on){toast.info("You are on shift. Finish or end your shift before leaving work.");return;}setInteriorOpen(false);}} />}
     {profile && <div className="absolute inset-0 z-[80] grid place-items-center bg-black/55 p-4" onClick={()=>setProfile(null)}><section onClick={e=>e.stopPropagation()} className="w-full max-w-xs rounded-3xl border border-white/15 bg-[#10231e] p-5 text-white shadow-2xl"><button onClick={()=>setProfile(null)} className="float-right rounded-full bg-white/10 px-2 py-1 text-xs">✕</button><div className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-emerald-300/15 text-2xl">👤</div><h3 className="text-lg font-black">{profile.display_name||profile.username}</h3><p className="text-xs text-white/50">@{profile.username}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Housing tier</span><b className="mt-1 block">{profile.housing_tier??1}</b></div><div className="rounded-xl bg-white/5 p-3"><span className="text-white/40">Status</span><b className="mt-1 block">{profile.online?"Online":"Offline"}</b></div><div className="col-span-2 rounded-xl bg-white/5 p-3"><span className="text-white/40">Title</span><b className="mt-1 block">{profile.title||"Lagos resident"}</b></div></div></section></div>}
   </div>;
 }
