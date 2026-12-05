@@ -56,6 +56,8 @@ export async function getMyPlayer(): Promise<Player | null> {
   if (isGuest()) return guestPlayer();
   const user = await getCurrentUser();
   if (!user) return null;
+  // Synchronize an expired jail sentence and restore the player's pre-arrest location.
+  await (supabase.rpc as any)("sync_jail_state");
   const { data, error } = await (supabase.from("players" as any).select("*").eq("user_id", user.id).maybeSingle() as any);
   if (error) throw error;
   return data;
