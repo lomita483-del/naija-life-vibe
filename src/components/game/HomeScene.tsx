@@ -226,10 +226,12 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const[isEstate,setIsEstate]=useState(false),[expansionOpen,setExpansionOpen]=useState(false),[expanding,setExpanding]=useState(false);
  useEffect(()=>{let alive=true;void getMyHome().then(h=>{
   const home=h.home as any;
-  const t=[home?.name,home?.property_type,home?.neighborhood,home?.zone].join(" ");
-  const estate=/estate/i.test(t),apartment=/apartment/i.test(String(home?.property_type??"")+" "+String(home?.name??""));
+  const district=String(home?.location_slug??"");
+  const buildingType=String(home?.location_building_type??"");
+  const estate=district==="michael-estates"||buildingType==="estate";
+  const apartment=district==="michael-apartments"||buildingType==="apartments";
   const size=estate?Number(home?.interior_size??35):apartment?24:14;
-  if(alive){setIsEstate(estate);setHomeN(size);setHomeSize(size);const floors=estate?3:1;setEstateFloors(floors);setFloorLevel(1);}
+  if(alive){setIsEstate(estate);setHomeN(size);setHomeSize(size);const floors=estate?Number(home?.floors_unlocked??3):1;setEstateFloors(floors);setFloorLevel(1);}
  }).catch(()=>undefined);return()=>{alive=false;};},[housingTier]);
  const[position,setPosition]=useState<[number,number]>([0,1.5]);
  const[now,setNow]=useState(new Date());
