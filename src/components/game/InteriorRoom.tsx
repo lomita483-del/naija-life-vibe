@@ -180,6 +180,7 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,c
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.06,0]} raycast={()=>null}><circleGeometry args={[N*1.7,48]}/><meshStandardMaterial color="#5f8f45" roughness={1}/></mesh>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} raycast={()=>null}><planeGeometry args={[N+3,N+3]}/><meshStandardMaterial color="#8c8a84" roughness={1}/></mesh>
+  {(()=>{const tex=tileTexture().clone();tex.needsUpdate=true;tex.repeat.set(N,N);return <mesh rotation={[-Math.PI/2,0,0]} position={[0,.025,0]} raycast={()=>null}><planeGeometry args={[N,N]}/><meshStandardMaterial map={tex} color={grey} roughness={.48} polygonOffset polygonOffsetFactor={-2}/></mesh>;})()}
   {floor(-7,7,-7,7,grey,"fBase")}{floor(-7,-2.5,-7,-1.5,beige,"fA")}{floor(2.5,7,-7,-1.5,beige,"fB")}{floor(-2.5,2.5,-7,-1.5,grey,"fHall")}
   {floor(-7,2.5,-1.5,7,grey,"fLiving")}{floor(2.5,7,-1.5,2.5,blue,"fBath")}{floor(2.5,7,2.5,7,beige,"fKit")}
   {run("x",-N/2,-N/2,N/2,[],"back")}{run("z",-N/2,-N/2,N/2,[[5.2,6.2]],"left")}{run("z",N/2,-N/2,N/2,[],"right")}
@@ -274,18 +275,34 @@ function Decor({id}:{id:DecorKey}){
 }
 export type Rearrange={picked:string|null;onPick:(id:string|null)=>void};
 
-/** Three-storey estate circulation core. The lift footprint is exactly 2m × 2m; stairs and lift are clickable floor transitions. */
+/** Three-storey estate circulation core. Elevator clear footprint is 2m × 2m; two visible stair flights connect the three storeys. */
 function EstateAccessCore({size,floorLevel,onFloorChange}:{size:number;floorLevel:number;onFloorChange?:(floor:number)=>void}){
- const x=size/2-3.2,z=-size/2+3.2;
- const next=floorLevel===3?1:floorLevel+1;
+ const x=size/2-4.2,z=-size/2+4.2;
+ const up=floorLevel<3?floorLevel+1:3,down=floorLevel>1?floorLevel-1:1;
+ const metal="#858d8a",stone="#b9aa91",gold="#c9a45d";
  return <group position={[x,0,z]}>
-  <mesh position={[0,.035,0]}><boxGeometry args={[2,.07,2]}/><meshStandardMaterial color="#59615d"/></mesh>
-  {[-.94,.94].flatMap(dx=>[-.94,.94].map(dz=><mesh key={dx+":"+dz} position={[dx,1.55,dz]}><boxGeometry args={[.12,3.1,.12]}/><meshStandardMaterial color="#9b9da0" metalness={.45}/></mesh>))}
-  <mesh position={[0,1.55,-1]}><boxGeometry args={[2,3.1,.08]}/><meshStandardMaterial color="#9b9da0" transparent opacity={.28}/></mesh>
-  <mesh position={[0,1.05,1.01]} onClick={e=>{e.stopPropagation();onFloorChange?.(next);}}><boxGeometry args={[1,2.1,.08]}/><meshStandardMaterial color="#c6b58d" metalness={.35}/></mesh>
-  <mesh position={[0,.12,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(next);}}><boxGeometry args={[2, .12, 2]}/><meshBasicMaterial transparent opacity={0}/></mesh>
-  {Array.from({length:12},(_,i)=><mesh key={"step"+i} position={[-3.2+i*.22,.12+i*.22,2.2+i*.24]} rotation={[0,0,-.16]}><boxGeometry args={[1.15,.18,.42]}/><meshStandardMaterial color={i%2?"#9d8b73":"#b6a48b"}/></mesh>)}
-  <mesh position={[-1.9,1.35,3.7]} onClick={e=>{e.stopPropagation();onFloorChange?.(next);}}><boxGeometry args={[2.2,2.7,2.2]}/><meshBasicMaterial transparent opacity={0}/></mesh>
+  {/* 2m × 2m elevator car, landing frame and doors */}
+  <mesh position={[0,.055,0]}><boxGeometry args={[2,.11,2]}/><meshStandardMaterial color="#424c4a" metalness={.45}/></mesh>
+  <mesh position={[0,1.58,-.96]}><boxGeometry args={[2,3.16,.1]}/><meshStandardMaterial color="#64716d" metalness={.55} roughness={.3}/></mesh>
+  {[-.96,.96].map(dx=><mesh key={"lift-side"+dx} position={[dx,1.58,0]}><boxGeometry args={[.1,3.16,2]}/><meshStandardMaterial color={metal} metalness={.5}/></mesh>)}
+  <mesh position={[-.49,1.08,.94]} onClick={e=>{e.stopPropagation();onFloorChange?.(up);}}><boxGeometry args={[.98,2.16,.055]}/><meshStandardMaterial color="#a7b5b1" metalness={.55} roughness={.28}/></mesh>
+  <mesh position={[.49,1.08,.94]} onClick={e=>{e.stopPropagation();onFloorChange?.(up);}}><boxGeometry args={[.98,2.16,.055]}/><meshStandardMaterial color="#a7b5b1" metalness={.55} roughness={.28}/></mesh>
+  <mesh position={[1.18,1.25,.68]} onClick={e=>{e.stopPropagation();onFloorChange?.(up);}}><boxGeometry args={[.12,.42,.08]}/><meshStandardMaterial color={gold} emissive={gold} emissiveIntensity={.25}/></mesh>
+  <Html position={[1.25,1.75,.7]} center distanceFactor={9} occlude={false}><div style={{display:"flex",flexDirection:"column",gap:3,padding:4,borderRadius:7,background:"#111a18ee",border:"1px solid #c9a45d"}}>{[1,2,3].map(n=><button key={n} onClick={e=>{e.stopPropagation();onFloorChange?.(n);}} style={{width:25,height:20,borderRadius:4,fontSize:10,fontWeight:900,color:"#fff",background:floorLevel===n?"#c9a45d":"#34413b"}}>{n===1?"G":n}</button>)}</div></Html>
+  {/* Main stair flight ascending to the next floor: twelve 1m treads and continuous handrails */}
+  <group position={[-2.1,0,1.8]}>
+   {Array.from({length:12},(_,i)=><mesh key={"up-step-"+i} position={[i*.19,.13+i*.235,i*.245]}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
+   {[-.53,.53].map(side=><mesh key={"up-rail-"+side} position={[1.05,1.42,side]} rotation={[0,0,-.86]}><boxGeometry args={[.1,3.55,.1]}/><meshStandardMaterial color={metal} metalness={.55}/></mesh>)}
+   <mesh position={[1.05,1.47,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(up);}}><boxGeometry args={[3.5,2.9,1.25]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
+   <mesh position={[1.25,2.95,0]}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
+  </group>
+  {/* Return stair flight, allowing players to descend one storey */}
+  <group position={[2.1,0,1.8]} rotation={[0,Math.PI,0]}>
+   {Array.from({length:12},(_,i)=><mesh key={"down-step-"+i} position={[i*.19,.13+i*.235,i*.245]}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
+   {[-.53,.53].map(side=><mesh key={"down-rail-"+side} position={[1.05,1.42,side]} rotation={[0,0,-.86]}><boxGeometry args={[.1,3.55,.1]}/><meshStandardMaterial color={metal} metalness={.55}/></mesh>)}
+   <mesh position={[1.05,1.47,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(down);}}><boxGeometry args={[3.5,2.9,1.25]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
+   <mesh position={[1.25,2.95,0]}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
+  </group>
  </group>;
 }
 export function InteriorRoom({ceiling=false,tier,selected,onSelect,onFloorClick,interactive=true,layout="public",placements,rearrange,goneWalls,wallColor,tileColor,estateFloors=1,floorLevel=1,onFloorChange}:{ceiling?:boolean;goneWalls?:string[];wallColor?:string|null;tileColor?:string|null;tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public";placements?:Placements;rearrange?:Rearrange;estateFloors?:number;floorLevel?:number;onFloorChange?:(floor:number)=>void}){
