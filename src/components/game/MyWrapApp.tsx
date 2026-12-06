@@ -154,6 +154,12 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
     }
   };
 
+  useEffect(() => {
+    if (paused || loading || !payload || slides.length < 2) return;
+    const timer = window.setTimeout(() => setIndex(current => current >= slides.length - 1 ? 0 : current + 1), 7600);
+    return () => window.clearTimeout(timer);
+  }, [paused, loading, payload, slides.length, index]);
+
   const active = slides[index];
   const Icon = active?.icon ?? Sparkles;
   const holdStart = () => { holdTimer.current = window.setTimeout(() => setPaused(true), 260); };
@@ -167,7 +173,11 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
     rose: "from-[#55253b] via-[#281a2a] to-[#08090d]",
   };
 
-  return <div className="fixed inset-0 z-[220] flex h-[100dvh] w-screen min-h-0 flex-col overflow-hidden bg-[#050607] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white">
+  return <div className="oasis-wrap fixed inset-0 z-[220] flex h-[100dvh] w-screen min-h-0 flex-col overflow-hidden bg-[#050607] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white">
+    <style>{`@keyframes wrap-drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3%,-2%,0) scale(1.12)}}@keyframes wrap-float{0%,100%{transform:translateY(0);opacity:.2}50%{transform:translateY(-28px);opacity:.8}}@keyframes wrap-rise{from{opacity:0;transform:translateY(32px) scale(.975);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes wrap-reveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes wrap-orbit{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.oasis-wrap *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}`}</style>
+    <div className="pointer-events-none absolute -left-28 top-16 h-80 w-80 rounded-full bg-[#c47b47]/20 blur-[90px]" style={{animation:"wrap-drift 12s ease-in-out infinite"}}/>
+    <div className="pointer-events-none absolute -right-28 bottom-12 h-96 w-96 rounded-full bg-emerald-500/15 blur-[100px]" style={{animation:"wrap-drift 14s ease-in-out -5s infinite"}}/>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">{Array.from({length:18},(_,i)=><span key={i} className="absolute h-1 w-1 rounded-full bg-[#f4d6a1]" style={{left:((i*37)%97)+"%",top:((i*53)%94)+"%",animation:"wrap-float "+(4+(i%5))+"s ease-in-out -"+((i%7)*.7)+"s infinite"}}/>)}</div>
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_22%,rgba(198,112,54,.22),transparent_38%),radial-gradient(ellipse_at_85%_75%,rgba(34,139,106,.18),transparent_40%)]"/>
     <header className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
       <button onClick={onClose} aria-label="Close wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={17}/></button>
@@ -183,7 +193,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
       </div>
       <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3 md:mx-auto md:my-auto md:w-full md:max-w-[460px] md:max-h-[calc(100dvh-100px)]">
         <div
-          className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.7rem] border border-white/15 bg-gradient-to-br ${tone[active.mood] || tone.emerald} shadow-[0_24px_70px_rgba(0,0,0,.55)]`}
+          key={index} className={`wrap-story relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.7rem] border border-white/15 bg-gradient-to-br ${tone[active.mood] || tone.emerald} shadow-[0_24px_70px_rgba(0,0,0,.55)]`}
           onTouchStart={e => { touchStart.current = e.touches[0]?.clientX ?? null; holdStart(); }}
           onTouchEnd={e => { holdEnd(); const end = e.changedTouches[0]?.clientX ?? 0; if (touchStart.current !== null && Math.abs(end - touchStart.current) > 48) { end < touchStart.current ? next() : previous(); } touchStart.current = null; }}
           onMouseDown={holdStart} onMouseUp={holdEnd} onMouseLeave={holdEnd}
@@ -192,8 +202,8 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
           <div className="relative z-10 flex items-center justify-between px-5 pt-5"><span className="text-[9px] font-black tracking-[.2em] text-white/65">{active.eyebrow}</span><button onClick={() => setPaused(v => !v)} className="rounded-full bg-black/20 p-2" aria-label={paused ? "Resume" : "Pause"}>{paused ? <Play size={12}/> : <Pause size={12}/>}</button></div>
           <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-center px-5 py-5" onClick={e => { const rect = e.currentTarget.getBoundingClientRect(); if (e.clientX - rect.left > rect.width * .58) next(); else previous(); }}>
             {index === 0 && <div className="mb-5 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-white/80 bg-white/15 shadow-xl">{payload.player.avatar ? <img src={payload.player.avatar} alt="" className="h-full w-full object-cover"/> : <span className="text-xl font-black">{payload.player.display_name.slice(0,1).toUpperCase()}</span>}</div><div><div className="text-[9px] font-bold tracking-[.16em] text-white/60">PLAYER PROFILE</div><div className="text-sm font-black">{payload.player.display_name}</div><div className="text-[10px] text-white/60">@{payload.player.username}</div></div></div>}
-            <div className="text-[clamp(2rem,8vw,3.1rem)] font-black leading-[.96] tracking-[-.055em]">{active.title}<span className="block bg-gradient-to-r from-white via-[#ffe0b4] to-[#ef9db2] bg-clip-text text-transparent">{active.accent}</span></div>
-            <p className="mt-4 max-w-[28rem] text-[13px] leading-relaxed text-white/75">{active.copy}</p>
+            <div className="wrap-reveal text-[clamp(2rem,8vw,3.1rem)] font-black leading-[.96] tracking-[-.055em]">{active.title}<span className="block bg-gradient-to-r from-white via-[#ffe0b4] to-[#ef9db2] bg-clip-text text-transparent">{active.accent}</span></div>
+            <p className="wrap-reveal mt-4 max-w-[28rem] text-[13px] leading-relaxed text-white/75">{active.copy}</p>
             {active.metric && <div className="mt-7">
               <div className={`break-words text-[clamp(2rem,9vw,3.4rem)] font-black leading-none tracking-[-.05em] ${active.metric.length > 19 ? "text-[clamp(1.35rem,6vw,2rem)]" : ""}`}>{active.metric}</div>
               <div className="mt-2 text-[9px] font-black tracking-[.2em] text-white/55">{active.label}</div>
