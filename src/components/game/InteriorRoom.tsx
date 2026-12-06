@@ -277,7 +277,7 @@ export type Rearrange={picked:string|null;onPick:(id:string|null)=>void};
 
 /** Three-storey estate circulation core. Elevator clear footprint is 2m × 2m; two visible stair flights connect the three storeys. */
 function EstateAccessCore({size,floorLevel,onFloorChange}:{size:number;floorLevel:number;onFloorChange?:(floor:number)=>void}){
- const x=size/2-4.2,z=-size/2+4.2;
+ const x=size/2-6,z=-size/2+6;
  const up=floorLevel<3?floorLevel+1:3,down=floorLevel>1?floorLevel-1:1;
  const metal="#858d8a",stone="#b9aa91",gold="#c9a45d";
  return <group position={[x,0,z]}>
@@ -297,11 +297,11 @@ function EstateAccessCore({size,floorLevel,onFloorChange}:{size:number;floorLeve
    <mesh position={[1.25,2.95,0]}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
   </group>
   {/* Return stair flight, allowing players to descend one storey */}
-  <group position={[2.1,0,1.8]} rotation={[0,Math.PI,0]}>
-   {Array.from({length:12},(_,i)=><mesh key={"down-step-"+i} position={[i*.19,.13+i*.235,i*.245]}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
-   {[-.53,.53].map(side=><mesh key={"down-rail-"+side} position={[1.05,1.42,side]} rotation={[0,0,-.86]}><boxGeometry args={[.1,3.55,.1]}/><meshStandardMaterial color={metal} metalness={.55}/></mesh>)}
+  <group position={[2.1,0,1.8]}>
+   {Array.from({length:12},(_,i)=><mesh key={"down-step-"+i} position={[i*.19,2.82-i*.235,i*.245]}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
+   {[-.53,.53].map(side=><mesh key={"down-rail-"+side} position={[1.05,1.42,side]} rotation={[0,0,.86]}><boxGeometry args={[.1,3.55,.1]}/><meshStandardMaterial color={metal} metalness={.55}/></mesh>)}
    <mesh position={[1.05,1.47,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(down);}}><boxGeometry args={[3.5,2.9,1.25]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
-   <mesh position={[1.25,2.95,0]}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
+   <mesh position={[1.25,.05,0]}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
   </group>
  </group>;
 }
