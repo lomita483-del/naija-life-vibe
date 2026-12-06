@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, ArrowRight, Award, BriefcaseBusiness, CarFront, Check, ChevronLeft, ChevronRight, Clock3, Copy, Crown, House, MapPin, Pause, Play, Share2, Sparkles, Trophy, Wallet, X } from "lucide-react";
+import { Award, BriefcaseBusiness, ChevronLeft, ChevronRight, Clock3, Crown, House, MapPin, Pause, Play, Share2, Sparkles, Trophy, Wallet, X } from "lucide-react";
 
 type WrapPayload = {
   year: number;
@@ -17,14 +17,13 @@ type WrapPayload = {
 };
 
 const naira = (n = 0) => "₦" + Math.round(Number(n) || 0).toLocaleString("en-NG");
-const dateLabel = (v?: string | null) => v ? new Date(v).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : "Your story starts here";
 
 export function MyWrapApp({ onClose }: { onClose: () => void }) {
   const [payload, setPayload] = useState<WrapPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(true);
+  const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
   const touchStart = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
@@ -33,7 +32,7 @@ export function MyWrapApp({ onClose }: { onClose: () => void }) {
     let live = true;
     (async () => {
       try {
-        const { data, error: rpcError } = await supabase.rpc("get_my_year_wrap" as never, { p_year: 2026 } as never);
+        const { data, error: rpcError } = await (supabase.rpc as any)("get_my_year_wrap", { p_year: 2026 });
         if (rpcError) throw rpcError;
         if (live) setPayload(data as unknown as WrapPayload);
       } catch (e) {
@@ -88,6 +87,17 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
       else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 2200); }
     } catch { /* share sheet dismissed */ }
   };
+
+  useEffect(() => {
+    if (paused || loading || !payload || slides.length === 0) return;
+    const timer = window.setInterval(() => {
+      setIndex(current => {
+        if (current >= slides.length - 1) { setPaused(true); return current; }
+        return current + 1;
+      });
+    }, 8200);
+    return () => window.clearInterval(timer);
+  }, [paused, loading, payload, slides.length]);
 
   const active = slides[index];
   const Icon = active?.icon ?? Sparkles;
