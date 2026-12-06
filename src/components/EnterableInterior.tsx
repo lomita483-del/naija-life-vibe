@@ -52,12 +52,43 @@ import { camOrbit, resetOrbit, attachOrbitDrag } from "@/components/world/player
 import { formatNaira } from "@/lib/lagosHustle";
 import { getVenueGroupSessions, startVenueGroupSession, joinVenueGroupSession, completeVenueGroupSession, type VenueGroupSession } from "@/lib/lagosHustle";
 import { getVenueGroupKind, animationForVenueGroup, type VenueGroupKind } from "@/lib/venueActivities";
+import { findInteriorPath, snapInteriorCell } from "@/lib/interiorPathfinding";
 
 const CLUB_DANCERS:Guest[]=[["Tunde","male","#c0392b",-3.4,-1.8],["Ngozi","female","#8e44ad",-2.2,-0.9],["Emeka","male","#2980b9",-1,-2],["Funmi","female","#e67e22",.2,-1.1],["Chidi","male","#16a085",1.4,-1.9],["Amaka","female","#d35400",2.6,-.8],["Bayo","male","#f1c40f",3.5,-1.9],["Zainab","female","#e84393",-3,.6],["Ifeanyi","male","#27ae60",-.6,.9],["Sade","female","#6c5ce7",1.8,.5]].map(([n,g,c,x,z],i)=>({key:"dancer:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"dance"}));
 type Guest = { l?: number; key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string; skin?: string; hair?: string; face?: string; build?: string; worn?: any };
 
 let activeBlocked:((x:number,z:number)=>boolean)|null=null;
 let activeBounds:[number,number,number]|null=null;
+type InteriorCollider={minX:number;maxX:number;minZ:number;maxZ:number};
+let activeMeshColliders:InteriorCollider[]=[];
+function InteriorCollisionRegistry({locationId}:{locationId:string}){
+ const {scene}=useThree();
+ useEffect(()=>{
+  let alive=true;
+  const scan=()=>{
+   if(!alive)return;
+   scene.updateMatrixWorld(true);
+   const colliders:InteriorCollider[]=[];
+   scene.traverse(object=>{
+    const mesh=object as THREE.Mesh;
+    if(!mesh.isMesh||mesh.userData.noWalkBlock||mesh.userData.walkable===true)return;
+    if((mesh.geometry as THREE.BufferGeometry).type!=="BoxGeometry")return;
+    const bounds=new THREE.Box3().setFromObject(mesh);
+    if(!Number.isFinite(bounds.min.x)||!Number.isFinite(bounds.max.x))return;
+    const width=bounds.max.x-bounds.min.x,depth=bounds.max.z-bounds.min.z,height=bounds.max.y-bounds.min.y;
+    if(width<.16||depth<.16||height<.22||bounds.min.y>2.5||bounds.max.y<.18)return;
+    // Ignore ceilings and broad horizontal slabs; retain furniture, columns and wall segments.
+    if(height>2.4&&Math.min(width,depth)>.8)return;
+    if(width>26||depth>26)return;
+    colliders.push({minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z});
+   });
+   activeMeshColliders=colliders;
+  };
+  const first=window.setTimeout(scan,350),late=window.setTimeout(scan,1400);
+  return()=>{alive=false;window.clearTimeout(first);window.clearTimeout(late);activeMeshColliders=[];};
+ },[scene,locationId]);
+ return null;
+}
 const clampForVenue=(kind:VenueGroupKind|null,x:number,z:number,from?:[number,number]):[number,number] =>{
  const c:[number,number]=kind==="football"?clampStadium(x,z):GOV.on?[Math.max(-21.8,Math.min(21.8,x)),Math.max(-21.8,Math.min(16.8,z))]:activeBounds?[Math.max(-activeBounds[0],Math.min(activeBounds[0],x)),Math.max(activeBounds[1],Math.min(activeBounds[2],z))]:clampInterior(x,z);
  if(!activeBlocked||!from||!activeBlocked(c[0],c[1]))return c;
@@ -121,7 +152,7 @@ function FollowOverview({position,kind}:{position:[number,number];kind:VenueGrou
  });
  return <OrbitControls ref={ctl} enablePan={false} minPolarAngle={.45} maxPolarAngle={.95} minDistance={kind==="football"?22:11} maxDistance={kind==="football"?42:22} target={[position[0],0,position[1]]}/>;
 }
-function StickMover({stick,position,onPosition,kind,onWalking,view,target,locked=false}:{target:{current:[number,number]|null};view:"third"|"overview";stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void;locked?:boolean}){
+function StickMover({stick,position,onPosition,kind,onWalking,view,target,route,locked=false}:{target:{current:[number,number]|null};route:{current:[number,number][];destination:[number,number]|null};view:"third"|"overview";stick:StickValue;position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;onWalking:(w:boolean)=>void;locked?:boolean}){
  const{camera}=useThree();
  const keys=useRef(new Set<string>()),cur=useRef<[number,number]>(position),since=useRef(0),walking=useRef(false);
  useEffect(()=>{
@@ -133,25 +164,37 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target,locked
  },[]);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
-  if(locked){keys.current.clear();target.current=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}OWN.on=false;stick.x=0;stick.y=0;return;}
+  if(locked){keys.current.clear();target.current=null;route.current=[];route.destination=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}OWN.on=false;stick.x=0;stick.y=0;return;}
   const K=keys.current;
   const kx=(K.has("d")||K.has("arrowright")?1:0)-(K.has("a")||K.has("arrowleft")?1:0),ky=(K.has("w")||K.has("arrowup")?1:0)-(K.has("s")||K.has("arrowdown")?1:0);
   if(GOV.on&&LIFT.busy){OWN.on=false;target.current=null;cur.current=position;if(walking.current){walking.current=false;onWalking(false);}return;}
   let jx=stick.x,jy=stick.y;if(Math.hypot(jx,jy)<.06){jx=kx;jy=ky;}
   const mag=Math.min(1,Math.hypot(jx,jy));
   const moving=mag>.08;
-  if(moving)target.current=null;
+  if(moving){target.current=null;route.current=[];route.destination=null;}
   if(moving&&SEAT.on){SEAT.on=false;SEAT.y=0;}
   // tapped a spot: walk there at normal speed instead of jumping
   let auto=false,tdx=0,tdz=0,tdist=0;
-  if(!moving&&target.current){tdx=target.current[0]-cur.current[0];tdz=target.current[1]-cur.current[1];tdist=Math.hypot(tdx,tdz);if(tdist<.12)target.current=null;else auto=true;}
+  if(!moving&&target.current){
+   tdx=target.current[0]-cur.current[0];tdz=target.current[1]-cur.current[1];tdist=Math.hypot(tdx,tdz);
+   if(tdist<.14){route.current.shift();target.current=route.current[0]??null;if(!target.current)route.destination=null;}
+   else auto=true;
+  }
   const active=moving||auto;
   if(active!==walking.current){walking.current=active;onWalking(active);}
   if(!active){if(OWN.on){OWN.on=false;onPosition(cur.current);since.current=0;return;}cur.current=position;since.current=0;return;}
   if(auto){
    const step=Math.min(tdist,1.45*(kind==="football"?1.5:1)*dt);
    const nx=clampForVenue(kind,cur.current[0]+tdx/tdist*step,cur.current[1]+tdz/tdist*step,cur.current);
-   if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])<step*.2)target.current=null;   // blocked by a wall or furniture
+   if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])<step*.2){
+     const destination=route.destination;
+     if(destination){
+      const bounds=activeBounds?{xMax:activeBounds[0],zMin:activeBounds[1],zMax:activeBounds[2]}:{xMax:9,zMin:-7,zMax:7};
+      const nextPath=findInteriorPath(cur.current,destination,(x,z)=>!!activeBlocked?.(x,z),bounds);
+      route.current=nextPath??[];target.current=route.current[0]??null;
+      if(!nextPath)route.destination=null;
+     }else target.current=null;
+    }
    if(Math.hypot(nx[0]-cur.current[0],nx[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(nx[0]-cur.current[0],nx[1]-cur.current[1]);IFACE.t=performance.now();}
    cur.current=nx;OWN.x=nx[0];OWN.z=nx[1];OWN.on=true;if(GOV.on)govTrack(nx[0],nx[1]);since.current+=dt;
    if(since.current>.05||!target.current){since.current=0;onPosition(nx);}
@@ -212,17 +255,27 @@ function InteriorXmas({kind,location}:{kind:VenueGroupKind|null;location:Locatio
  const w=b[0]*2,d=b[2]-b[1];
  return <XmasInterior cx={0} cz={(b[1]+b[2])/2} w={w} d={d} h={3.2} night={1} seed={location.slug?.length??1} trees={w*d>150?3:2}/>;
 }
-function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target,jailed=false}:{target:{current:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean;jailed?:boolean}) {
+function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target,route,jailed=false}:{target:{current:[number,number]|null};route:{current:[number,number][];destination:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean;jailed?:boolean}) {
  const xm=useXmas();const[walking,setWalking]=useState(false); const mySpeed=useRef(0); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
- const floorClick=(x:number,z:number)=>{if(onFloorTap())return;if(SEAT.on){SEAT.on=false;SEAT.y=0;}const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];};
+ const floorClick=(x:number,z:number)=>{
+  if(onFloorTap())return;
+  if(SEAT.on){SEAT.on=false;SEAT.y=0;}
+  if(kind==="football"){const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];return;}
+  const snapped=snapInteriorCell(x,z);
+  const bounds=activeBounds?{xMax:activeBounds[0],zMin:activeBounds[1],zMax:activeBounds[2]}:{xMax:9,zMin:-7,zMax:7};
+  const destination=snapped;
+  const path=findInteriorPath(position,destination,(px,pz)=>!!activeBlocked?.(px,pz),bounds);
+  if(path===null){route.current=[];route.destination=null;target.current=null;toast.error("That tile is blocked or there is no open route to it.");return;}
+  route.current=path;route.destination=destination;target.current=path[0]??null;
+ };
  return <>
-  <ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
+  <InteriorCollisionRegistry locationId={location.id}/><ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
   {kind==="football"?<StadiumBowl onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?<ClubRoom overview={view==="overview"} onFloorClick={floorClick}/>:String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom level={GOV.on?GOV.level:0} overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
   <Mover own speedRef={mySpeed} x={position[0]} z={position[1]}><PlayerAvatar3D speedRef={mySpeed} url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></Mover>
   {[...guests,...npcs].filter(g=>!GOV.on||(g.l??0)===GOV.level).map(g=><Mover key={g.key} x={g.x} z={g.z} lvl={g.l??0}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={guests.includes(g)?g.name:""} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
   {xm&&kind!=="football"&&kind!=="gym"&&(!GOV.on||GOV.level===0)&&<InteriorXmas kind={kind} location={location}/>}
-  <StickMover target={target} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking} locked={jailed}/>
+  <StickMover target={target} route={route} view={view} stick={stick} position={position} onPosition={onPosition} kind={kind} onWalking={setWalking} locked={jailed}/>
   {kind!=="football"&&<WallFader position={position}/>}
   {view==="third"?<FollowCam position={position} kind={kind} bnd={String(location.city_id??"")==="michael_city"?michaelInteriorBounds(location):[12.2,-8.6,8.9]}/>:<FollowOverview position={position} kind={kind}/>}
  </>;
@@ -252,6 +305,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const onFloorTap=()=>{const m=camOrbit.moved;camOrbit.moved=false;return m;};
  const positionRef=useRef<[number,number]>(startPos);
  const walkTarget=useRef<[number,number]|null>(null);
+  const walkRoute=useRef<{current:[number,number][];destination:[number,number]|null}>({current:[],destination:null});
  const presenceRef=useRef<any>(null);
  const chatChannelRef=useRef<any>(null);
  positionRef.current=position;
@@ -343,7 +397,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  useEffect(()=>{if(!isGov)return;GOV.level=0;GOV.y=0;let alive=true;const load=()=>void rp<any>("gov_my_access").then(a=>{if(alive&&a)setGovAccess({offices:a.offices??[],role:a.role??null,is_admin:!!a.is_admin});}).catch(()=>undefined);load();const t=window.setInterval(load,20000);return()=>{alive=false;window.clearInterval(t);GOV.on=false;GOV.level=0;GOV.y=0;};},[isGov]);
  const roomHere=isGov?govRoomAt(position[0],position[1],GOV.level):null;
  useEffect(()=>{if(!roomHere)return;setBanner(roomHere);const t=window.setTimeout(()=>setBanner(null),2600);return()=>window.clearTimeout(t);},[roomHere]);
- activeBlocked=isGov?govBlocked:isMichael?(x:number,z:number)=>michaelInteriorBlocked(location,x,z):null;
+ const layoutBlocked=isGov?govBlocked:isMichael?(x:number,z:number)=>michaelInteriorBlocked(location,x,z):()=>false;
+  activeBlocked=isMichael||isGov?layoutBlocked:(x:number,z:number)=>activeMeshColliders.some(r=>x>=r.minX-.36&&x<=r.maxX+.36&&z>=r.minZ-.36&&z<=r.maxZ+.36);
  activeBounds=isMichael?michaelInteriorBounds(location):null;
  const staff:Guest[]=groupKind==="club"?CLUB_DANCERS:isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
@@ -352,7 +407,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const posMap=useRef<Record<string,[number,number]>>({});
  {const m:Record<string,[number,number]>={};guests.forEach(g=>{m[g.key]=[g.x,g.z];});m[player.id]=position;posMap.current=m;}
  const near=guests.filter(g=>Math.hypot(g.x-position[0],g.z-position[1])<2.6);
- const sitAt=(k:SeatKind)=>{const sp=seatSpot(k);OWN.on=false;walkTarget.current=null;SEAT.on=true;SEAT.y=sp.y;IFACE.yaw=sp.yaw;IFACE.t=performance.now();camOrbit.yaw=sp.yaw-Math.PI;camOrbit.zoom=.5;setPosition([sp.x,sp.z]);playEmote("UAL_Sitting_Idle_Loop");};
+ const sitAt=(k:SeatKind)=>{const sp=seatSpot(k);OWN.on=false;walkTarget.current=null;walkRoute.current.current=[];walkRoute.current.destination=null;SEAT.on=true;SEAT.y=sp.y;IFACE.yaw=sp.yaw;IFACE.t=performance.now();camOrbit.yaw=sp.yaw-Math.PI;camOrbit.zoom=.5;setPosition([sp.x,sp.z]);playEmote("UAL_Sitting_Idle_Loop");};
  const standUp=()=>{SEAT.on=false;SEAT.y=0;stopEmote();setPosition([0,17]);};
  const moveBy=(dx:number,dz:number)=>setPosition(([x,z])=>clampForVenue(groupKind,x+dx,z+dz,[x,z]));
  const startGroup=async()=>{if(!groupKind||groupBusy||mySession)return;setGroupBusy(true);try{await startVenueGroupSession(location.id,groupKind);toast.success("Group activity opened. Players inside this venue can join.");await refreshGroupSessions();}catch(error){toast.error(error instanceof Error?error.message:"Could not start the group activity.");}finally{setGroupBusy(false);}};
@@ -363,7 +418,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  // portalled to <body>: the map lives in its own stacking context, which let the game HUD paint over interiors
  return createPortal(<div className="landscape-game-shell interior-game-root fixed inset-0 z-[130] bg-[#101411] text-white">
   <div className="interior-topbar absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#111713]/90 px-2 py-1.5 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1.5 text-[10px] font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-[11px]">{roomName}</b><span className="text-[8px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><div className="flex items-center gap-1"><button onClick={()=>setView(v=>v==="third"?"overview":"third")} aria-label="Switch camera view" className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1.5 text-[9px] font-black"><Eye size={14}/>{view==="third"?"Third person":"Overview"}</button><button onClick={()=>window.dispatchEvent(new CustomEvent("lagos-open-phone"))} aria-label="Open phone" className="rounded-full bg-emerald-400/15 p-1.5 text-emerald-300"><Smartphone size={16}/></button></div></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} jailed={jailed} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} route={walkRoute} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} jailed={jailed} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
   {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {isMichael&&<div className="absolute left-3 top-[4.4rem] z-30"><VenueServices slug={location.slug} label="⭐ Things to do" className="rounded-full bg-amber-400 px-4 py-2 text-xs font-black text-black shadow-xl"/></div>}
   {["michael-movie-theater","michael-nightlife-venue","michael-club-party","michael-uni-auditorium"].includes(location.slug)&&<VenueTicketGate slug={location.slug} title={location.name} onExit={onExit}/>}

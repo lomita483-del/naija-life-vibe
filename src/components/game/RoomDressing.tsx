@@ -69,7 +69,7 @@ function floorTexture(kind: FloorKind, a: string, b: string, w: number, d: numbe
     if (kind === "concrete") { g.strokeStyle = "rgba(0,0,0,.14)"; g.lineWidth = 2; g.strokeRect(1, 1, N - 2, N - 2); }
   }
   const t = new THREE.CanvasTexture(cv);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 3.2, d / 3.2); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 4, d / 4); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
   cache.set(key, t);
   return t;
 }
