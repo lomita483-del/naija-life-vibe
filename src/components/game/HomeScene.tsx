@@ -226,12 +226,16 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const[isEstate,setIsEstate]=useState(false),[expansionOpen,setExpansionOpen]=useState(false),[expanding,setExpanding]=useState(false);
  useEffect(()=>{let alive=true;void getMyHome().then(h=>{
   const home=h.home as any;
-  const district=String(home?.location_slug??"");
-  const buildingType=String(home?.location_building_type??"");
-  const estate=district==="michael-estates"||buildingType==="estate";
-  const apartment=district==="michael-apartments"||buildingType==="apartments";
-  const size=estate?Number(home?.interior_size??35):apartment?24:14;
-  if(alive){setIsEstate(estate);setHomeN(size);setHomeSize(size);const floors=estate?Number(home?.floors_unlocked??3):1;setEstateFloors(floors);setFloorLevel(1);}
+  const district=String(home?.location_slug??"").toLowerCase();
+  const buildingType=String(home?.location_building_type??"").toLowerCase();
+  const propertyType=String(home?.property_type??"").toLowerCase();
+  const estate=district==="michael-estates"||buildingType==="estate"||propertyType==="estate";
+  const apartment=district==="michael-apartments"||buildingType==="apartments"||propertyType==="apartment";
+  const size=estate?Math.max(35,Math.min(60,Number(home?.interior_size??35))):apartment?24:14;
+  // Estate homes always include all three storeys; old records with a stale 1-floor value
+  // must not hide the stair/elevator controls.
+  const floors=estate?3:1;
+  if(alive){setIsEstate(estate);setHomeN(size);setHomeSize(size);setEstateFloors(floors);setFloorLevel(1);}
  }).catch(()=>undefined);return()=>{alive=false;};},[housingTier]);
  const[position,setPosition]=useState<[number,number]>([0,1.5]);
  const[now,setNow]=useState(new Date());
@@ -406,7 +410,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    <button type="button" onClick={arranging?()=>void finishArranging():startArranging} className={"rounded-lg border px-2 py-1.5 text-[9px] font-bold "+(arranging?"border-amber-300 bg-amber-300 text-black":"border-white/20 bg-[#10251d]/85 text-white")}>{arranging?"Done":"Rearrange"}</button>
    <button type="button" onClick={onOpenPhone} className="rounded-lg border border-white/20 bg-[#10251d]/85 px-2 py-1.5 text-[9px] font-bold text-white">Phone</button>
   </div>
-  {isEstate&&estateFloors>=3&&cameraMode!=="Yard"&&<div className="absolute left-1/2 top-10 z-40 flex -translate-x-1/2 gap-1 rounded-xl border border-amber-300/30 bg-[#101a14]/90 p-1 shadow-xl backdrop-blur"><span className="px-1 py-1.5 text-[8px] font-bold text-amber-100">FLOOR</span>{["Ground","1st","2nd"].map((label,i)=><button key={label} onClick={()=>setFloorLevel(i+1)} className={"rounded-lg px-2 py-1.5 text-[9px] font-black "+(floorLevel===i+1?"bg-amber-300 text-black":"bg-white/10 text-white")}>{label}</button>)}</div>}
+  {isEstate&&estateFloors>=3&&cameraMode!=="Yard"&&<div className="pointer-events-auto absolute left-1/2 top-10 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-xl border border-amber-300/40 bg-[#101a14]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="group" aria-label="Estate floor selector"><span className="px-1.5 py-2 text-[9px] font-black tracking-wide text-amber-100">FLOOR</span>{["Ground","1st","2nd"].map((label,i)=><button type="button" key={label} aria-label={"Go to "+label+" floor"} aria-pressed={floorLevel===i+1} onClick={()=>setFloorLevel(i+1)} className={"min-h-10 min-w-12 rounded-lg px-2.5 py-2 text-[10px] font-black active:scale-95 "+(floorLevel===i+1?"bg-amber-300 text-black":"bg-white/10 text-white")}>{label}</button>)}</div>}
 
   {tasksOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-amber-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Daily home goals</b><button onClick={()=>setTasksOpen(false)}>✕</button></div><p className="mb-2 text-[9px] text-white/50">Complete all three to build your daily streak.</p>{taskList.map(([id,label,icon])=><div key={id} className="mb-1 flex items-center gap-2 rounded-xl bg-white/[.06] p-2"><span>{icon}</span><b className="min-w-0 flex-1 text-[10px]">{label}</b><button onClick={()=>toggleTask(id)} className={"rounded-lg px-2 py-1 text-[9px] font-black "+(tasksDone.includes(id)?"bg-emerald-400 text-black":"bg-white/10")}>{tasksDone.includes(id)?"Done ✓":"Claim"}</button></div>)}<div className="mt-2 text-[10px] font-bold text-amber-200">🔥 {streak} day streak</div></div>}
   {activitiesOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-emerald-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Quick activities</b><button onClick={()=>setActivitiesOpen(false)}>✕</button></div>{quickActivities.map(([label,icon,action,duration])=><button key={action} onClick={()=>{onAction(action,label,duration);setActivitiesOpen(false);}} className="mb-1 flex w-full items-center gap-2 rounded-lg bg-white/[.06] px-2 py-1.5 text-left text-[9px] font-bold">{icon} {label}<span className="ml-auto text-emerald-200">Start →</span></button>)}<button onClick={()=>{onOpenNeeds();setActivitiesOpen(false);}} className="mt-1 w-full rounded-xl bg-white/10 p-2 text-[10px] font-bold">Open all needs & activities</button></div>}
