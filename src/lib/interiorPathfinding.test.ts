@@ -15,7 +15,7 @@ describe("interior 1m grid pathfinding", () => {
   });
   it("does not cut diagonally through blocked corners", () => {
     const blocked = (x: number, z: number) => (x === 1 && z === 0) || (x === 0 && z === 1);
-    expect(findInteriorPath([0, 0], [1, 1], blocked, bounds)).toBeNull();
+    expect(findInteriorPath([0, 0], [1, 1], blocked, { xMax: 1, zMin: 0, zMax: 1 })).toBeNull();
   });
   it("uses a doorway gap between wall segments", () => {
     const blocked = (x: number, z: number) => z === 0 && Math.abs(x) >= 2;
