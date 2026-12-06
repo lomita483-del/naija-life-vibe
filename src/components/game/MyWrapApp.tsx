@@ -28,7 +28,7 @@ import { characterUrl } from "@/lib/characters";
 
 type WrapPayload = {
   year: number;
-  player: { id: string; username: string; display_name: string; avatar?: string | null; created_at?: string; balance_at_generation?: number; title?: string | null };
+  player: { id: string; username: string; display_name: string; avatar?: string | null; gender?: string | null; created_at?: string; balance_at_generation?: number; title?: string | null };
   stats: {
     activity_count: number; first_activity_at?: string | null; money_earned: number; money_spent: number;
     homes_owned_now: number; vehicles_owned_now: number; work_shifts_completed: number; work_pay_received: number;
