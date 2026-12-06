@@ -136,7 +136,13 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg "+a.grad}>{a.icon}</button>;})}
           </div>
         </div>}
-        {app==="wrap"?<div className="relative z-20 flex min-h-0 flex-1 flex-col"><MyWrapApp onClose={home}/></div>:app!==null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#f4f5f7] text-[#14181c]">
+        {app === "wrap" ? (
+          <div className="relative z-20 flex min-h-0 flex-1 flex-col">
+            <MyWrapApp onClose={home} />
+          </div>
+        ) : (
+          app !== null && (
+            <div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#f4f5f7] text-[#14181c]">
           <AppBar title={APPS.find(a=>a.id===app)!.label} onBack={home}/>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {app==="bank"&&<BankApp balance={balance} nearby={nearby} onTransfer={onTransfer} preset={payTo} clearPreset={()=>setPayTo(null)}/>}
@@ -167,8 +173,9 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="admin"&&isAdm&&<AdminApp onDone={onClose}/>}
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
-          </div>
-        </div>}
+            </div>
+          )
+        )}
       </>}
 
       {/* home indicator: tap = home, tap again when on home = lock */}
