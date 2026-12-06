@@ -145,6 +145,15 @@ export async function travelTo(locationId: string) {
   return data;
 }
 
+export async function recordWrapCharacterUsage(modelId: string, modelLabel: string) {
+  if (isGuest()) return;
+  const { error } = await (supabase.rpc as any)("log_my_wrap_character", {
+    _model_id: modelId,
+    _model_label: modelLabel,
+  });
+  if (error) throw error;
+}
+
 export async function getAdminRole(): Promise<string> {
   const { data, error } = await (supabase.rpc as any)("admin_actor_role");
   if (error) throw error;
