@@ -151,7 +151,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
     rose: "from-[#55253b] via-[#281a2a] to-[#08090d]",
   };
 
-  return <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#050607] text-white">
+  return <div className="fixed inset-0 z-[220] flex h-[100dvh] w-screen min-h-0 flex-col overflow-hidden bg-[#050607] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white">
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_22%,rgba(198,112,54,.22),transparent_38%),radial-gradient(ellipse_at_85%_75%,rgba(34,139,106,.18),transparent_40%)]"/>
     <header className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
       <button onClick={onClose} aria-label="Close wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={17}/></button>
@@ -165,7 +165,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
       <div className="relative z-20 mx-4 mt-1 flex shrink-0 gap-1">
         {slides.map((_, i) => <button key={i} onClick={() => { setIndex(i); setPaused(true); }} aria-label={`Go to story ${i + 1}`} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"><span className={`block h-full rounded-full transition-all duration-300 ${i <= index ? "bg-white" : "bg-transparent"}`}/></button>)}
       </div>
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3 md:mx-auto md:my-auto md:w-full md:max-w-[460px] md:max-h-[calc(100dvh-100px)]">
         <div
           className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.7rem] border border-white/15 bg-gradient-to-br ${tone[active.mood] || tone.emerald} shadow-[0_24px_70px_rgba(0,0,0,.55)]`}
           onTouchStart={e => { touchStart.current = e.touches[0]?.clientX ?? null; holdStart(); }}
