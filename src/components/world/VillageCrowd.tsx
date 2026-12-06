@@ -9,6 +9,7 @@ import { playerPos } from "./playerPos";
 import { michaelCanStand } from "./michaelCityLayout";
 import { makePoly, polyAt, hash, type Vec } from "./geom";
 import { VIL_BRIDGE, VIL_COMPOUNDS, VIL_PLACES, VIL_ROADS, VIL_SHOPS } from "./village";
+import { MARKET_STALLS } from "./marketGeo";
 
 /**
  * The people of Oasis City Village, built from the game's own character avatars: traders behind shop counters and market
@@ -103,15 +104,17 @@ function buildZones(): Zone[] {
     for (let k = 0; k < 3; k++) nodes.push(<Kid key={"k" + k} cx={s.x} cz={s.z} r={13 + k * 1.6} phase={k * .31} w={who("Child")} />);
     Z.push({ key: "square", x: s.x, z: s.z, r: 130, cost: 11, node: <>{nodes}</> }); }
 
-  // 3. the market: traders behind every stall, buyers haggling, shoppers and hawkers in the aisles
-  { const m = VIL_PLACES.market, cx = (m.x0 + m.x1) / 2, nodes: ReactNode[] = []; let st = 0;
-    for (let x = m.x0 + 8; x < m.x1 - 6; x += 9) for (let z = m.z0 + 8; z < m.z1 - 6; z += 10) {
-      st++; if (st % 3 === 0) continue;
-      nodes.push(st % 2 ? <Hawker key={"t" + st} x={x} z={z - 1.7} rot={0} w={who("Seller")} k={st} /> : <Still key={"t" + st} x={x} z={z - 1.7} rot={0} w={who("Seller")} anim="yes" />);
-      if (st % 2 === 0) nodes.push(<Still key={"b" + st} x={x + .6} z={z + 2.4} rot={Math.PI} w={who("Buyer")} anim="talk" />);
-    }
-    for (let k = 0; k < 3; k++) nodes.push(<PathWalker key={"mw" + k} pts={[[m.x0 + 6, m.z0 + 14 + k * 17], [m.x1 - 6, m.z0 + 14 + k * 17]]} off={0} speed={.8 + k * .2} phase={k * .3} w={who(k % 2 ? "Shopper" : "Passer-by")} anim={k === 1 ? "carry" : "walk"} />);
-    Z.push({ key: "market", x: cx, z: (m.z0 + m.z1) / 2, r: 120, cost: 22, node: <>{nodes}</> }); }
+  // 3. the market square (same compound as the city, drawn rotated 180 degrees: world = centre - local): traders behind every stall, buyers haggling, shoppers in the aisles
+  { const m = VIL_PLACES.market, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2, nodes: ReactNode[] = [];
+    MARKET_STALLS.forEach((s, i) => {
+      if (i % 3 === 2) return;
+      const x = cx - s.lx, z = cz - (s.lz - .35);
+      nodes.push(i % 2 ? <Hawker key={"t" + i} x={x} z={z} rot={Math.PI} w={who("Seller")} k={i + 1} /> : <Still key={"t" + i} x={x} z={z} rot={Math.PI} w={who("Seller")} anim="yes" />);
+      if (i % 2 === 0) nodes.push(<Still key={"b" + i} x={cx - (s.lx + (i % 4 ? .8 : -.8))} z={cz - (s.lz + 2.3)} rot={0} w={who("Buyer")} anim="talk" />);
+    });
+    const aisles: [number, number, number][] = [[-4.6, -26, 26], [-9.8, -26, -8], [-22.6, -8, 8]];
+    aisles.forEach(([lz, x0, x1], k) => nodes.push(<PathWalker key={"mw" + k} pts={[[cx - x0, cz - lz], [cx - x1, cz - lz]]} off={0} speed={.8 + k * .2} phase={k * .3} w={who(k % 2 ? "Shopper" : "Passer-by")} anim={k === 1 ? "carry" : "walk"} />));
+    Z.push({ key: "market", x: cx, z: cz, r: 120, cost: 22, node: <>{nodes}</> }); }
 
   // 4. shop row: a trader behind each counter, a customer at some, a hawker outside
   { const c = VIL_PLACES.commercial, nodes: ReactNode[] = [];

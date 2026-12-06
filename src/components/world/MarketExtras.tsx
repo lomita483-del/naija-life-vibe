@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
-import { MARKET_SIGNS, MARKET_LAMPS, MARKET_STALLS } from "@/components/world/marketGeo";
+import { MARKET_SIGNS, MARKET_LAMPS, MARKET_STALLS, VMARKET_YAW, villageMarketData } from "@/components/world/marketGeo";
+import { VIL_PLACES } from "@/components/world/village";
 import type { UniSign } from "@/components/world/universityGeo";
 
 function signTexture(s: UniSign) {
@@ -21,9 +22,11 @@ function signTexture(s: UniSign) {
 }
 
 /** Dynamic parts of the Market Square compound: lettered signs, street-lamp glow and blue-white security glow at night. */
-export function MarketExtras({ night }: { night: number; lite?: boolean }) {
-  const l = getMichaelLandmark("michael-market-square");
-  const signs = useMemo(() => { const cache = new Map<string, THREE.CanvasTexture>(); return MARKET_SIGNS.map(s => { const k = [s.text, s.sub, s.bg, s.fg, s.w, s.h].join("|"); let tex = cache.get(k); if (!tex) { tex = signTexture(s); cache.set(k, tex); } return { s, tex }; }); }, []);
+export function MarketExtras({ night, village }: { night: number; lite?: boolean; village?: boolean }) {
+  const l = village ? null : getMichaelLandmark("michael-market-square");
+  const vm = village ? villageMarketData() : null, SIGNS = vm ? vm.signs : MARKET_SIGNS, LAMPS = vm ? vm.lamps : MARKET_LAMPS;
+  const org = village ? { cx: (VIL_PLACES.market.x0 + VIL_PLACES.market.x1) / 2, cz: (VIL_PLACES.market.z0 + VIL_PLACES.market.z1) / 2, yaw: VMARKET_YAW } : l ? { cx: l.cx, cz: l.cz, yaw: l.yaw } : null;
+  const signs = useMemo(() => { const cache = new Map<string, THREE.CanvasTexture>(); return SIGNS.map(s => { const k = [s.text, s.sub, s.bg, s.fg, s.w, s.h].join("|"); let tex = cache.get(k); if (!tex) { tex = signTexture(s); cache.set(k, tex); } return { s, tex }; }); }, []);
   useEffect(() => () => { new Set(signs.map(x => x.tex)).forEach(t => t.dispose()); }, [signs]);
   const plates = useMemo(() => {   // stall number plates share one atlas canvas
     const cols = 4, rows = Math.ceil(MARKET_STALLS.length / cols), cw = 256, ch = 80, c = document.createElement("canvas"); c.width = cols * cw; c.height = rows * ch;
@@ -36,14 +39,14 @@ export function MarketExtras({ night }: { night: number; lite?: boolean }) {
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), lampsRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
     const d = new THREE.Object3D();
-    MARKET_LAMPS.forEach(([x, z], i) => { d.position.set(x, 4.8, z); d.updateMatrix(); lampsRef.current?.setMatrixAt(i, d.matrix); });
+    LAMPS.forEach(([x, z], i) => { d.position.set(x, 4.8, z); d.updateMatrix(); lampsRef.current?.setMatrixAt(i, d.matrix); });
     if (lampsRef.current) lampsRef.current.instanceMatrix.needsUpdate = true;
-  }, []);
+  }, [LAMPS]);
   useFrame(() => { if (lampMat.current) lampMat.current.emissiveIntensity = night * 3.4; });
-  if (!l) return null;
-  return <group position={[l.cx, 0, l.cz]} rotation={[0, l.yaw, 0]}>
+  if (!org) return null;
+  return <group position={[org.cx, 0, org.cz]} rotation={[0, org.yaw, 0]}>
     {plates.list.map(({ st, t }) => <mesh key={st.id} position={[st.lx, 2.0, st.lz + 1.58]}><planeGeometry args={[.95, .3]} /><meshBasicMaterial map={t} toneMapped={false} /></mesh>)}
     {signs.map(({ s, tex }, i) => <mesh key={i} position={[s.x, s.y, s.z]} rotation={[0, s.ry, 0]}><planeGeometry args={[s.w, s.h]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>)}
-    <instancedMesh ref={lampsRef} args={[undefined, undefined, MARKET_LAMPS.length]} frustumCulled={false}><sphereGeometry args={[.3, 8, 6]} /><meshStandardMaterial ref={lampMat} color="#f4ead2" emissive="#cfe3ff" emissiveIntensity={0} toneMapped={false} /></instancedMesh>
+    <instancedMesh ref={lampsRef} args={[undefined, undefined, LAMPS.length]} frustumCulled={false}><sphereGeometry args={[.3, 8, 6]} /><meshStandardMaterial ref={lampMat} color="#f4ead2" emissive="#cfe3ff" emissiveIntensity={0} toneMapped={false} /></instancedMesh>
   </group>;
 }

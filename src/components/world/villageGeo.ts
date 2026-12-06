@@ -2,6 +2,8 @@
 // square, shops, family compounds, huts, market, mechanic yard, farms, the refinery and the vegetation. Built into the same chunks as the city.
 import { box, cyl, disc, strip, palm, tree, hex, shade, chunkAt, flag, parkedCar, gable, windows, type RGB } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
+import { marketCompound, VMARKET } from "./marketGeo";
+import type { GF } from "./governmentGeo";
 import { VIL, VIL_BRIDGE, VIL_ROADS, VIL_COMPOUNDS, VIL_SHOPS, VIL_PLACES, REFINERY_TANKS, villageD, villageTerrain, type Compound } from "./village";
 
 /** Signs drawn as floating labels by the scene (text cannot be baked into vertex colours). */
@@ -193,18 +195,24 @@ function compound(c: Compound, i: number) {
 // ---------------------------------------------------------------------------------------------------
 // market, mechanic village, farms
 // ---------------------------------------------------------------------------------------------------
+/** Frame for drawing the Village Market Square compound straight into the village chunks (world = centre - local, i.e. rotated 180 degrees so the gate faces the south road). */
+function marketFrame(cx: number, cz: number): GF {
+  const yaw = Math.PI, at = (lx: number, lz: number): [number, number] => [cx - lx, cz - lz];
+  return {
+    box(lx, lz, w, h, d, col, y0 = 0, top) { const p = at(lx, lz); box(p[0], y0, p[1], w, h, d, yaw, hex(col), top ? hex(top) : undefined); },
+    cyl(lx, lz, r0, r1, h, col, y0 = 0, seg = 12, cap = true) { const p = at(lx, lz); cyl(p[0], y0, p[1], r0, r1, h, seg, hex(col), cap); },
+    slab(lx, lz, w, d, col, y = .02) { const p = at(lx, lz), g = chunkAt(p[0], p[1]), hw = w / 2, hd = d / 2; const P = (a: number, b: number): number[] => [p[0] - a, y, p[1] - b]; g.quad(P(-hw, -hd), P(-hw, hd), P(hw, hd), P(hw, -hd), hex(col)); },
+    gable(lx, lz, w, d, rise, col, y0, over = .3) { const p = at(lx, lz); gable(p[0], y0, p[1], w, d, rise, yaw, hex(col), over); },
+    tree(lx, lz, sc = 1) { const p = at(lx, lz); tree(p[0], p[1], sc, "vmt" + lx + lz); },
+    palm(lx, lz, sc = 1) { const p = at(lx, lz); palm(p[0], p[1], sc, "vmp" + lx + lz); },
+    car(lx, lz, turn, body, stripe) { const p = at(lx, lz); parkedCar(p[0], p[1], yaw + turn, body, stripe); },
+    flag(lx, lz, h = 9) { const p = at(lx, lz); flag(p[0], p[1], h); },
+  };
+}
 function market() {
   const m = VIL_PLACES.market, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2;
-  box(cx, 0, cz, m.x1 - m.x0, .05, m.z1 - m.z0, 0, hex("#c3925a"));
-  const tones = ["#2f6fb0", "#d94f3d", "#f2c230", "#2f9e6a", "#7a4eb0", "#e07b39"];
-  let n = 0;
-  for (let x = m.x0 + 8; x < m.x1 - 6; x += 9) for (let z = m.z0 + 8; z < m.z1 - 6; z += 10) {
-    if (rnd("mk" + n++) < .12) continue;
-    const jx = x + (rnd("mj" + n) - .5) * 2, jz = z + (rnd("mz" + n) - .5) * 2, t = hex(tones[n % tones.length]!);
-    box(jx, 0, jz, 4.4, .95, 2, 0, hex("#8a6a43")); for (const dx of [-2, 2]) for (const dz of [-1.2, 1.2]) cyl(jx + dx, 0, jz + dz, .06, .06, 2.6, 5, hex("#6b5a46"), false);
-    box(jx, 2.6, jz, 5, .1, 3.2, .06, t); box(jx, 1, jz, 3.6, .25, 1.2, 0, hex(["#c0392b", "#e0a43a", "#4c8a4a", "#d9d2b8"][n % 4]!));
-  }
-  VILLAGE_SIGNS.push({ x: cx, y: 7, z: m.z1 - 3, text: "VILLAGE MARKET · FOODSTUFF", tone: "red", big: true });
+  box(cx, 0, cz, m.x1 - m.x0, .02, m.z1 - m.z0, 0, hex("#c3925a"));                 // dusty ground under the whole market zone
+  marketCompound(marketFrame(cx, cz), { fence: false, title: "VILLAGE MARKET SQUARE", out: VMARKET });   // same compound as the city, unfenced; signs/lamps are drawn by MarketExtras
 }
 function mechanic() {
   const m = VIL_PLACES.mechanic, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2;

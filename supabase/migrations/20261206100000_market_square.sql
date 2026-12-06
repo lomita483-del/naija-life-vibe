@@ -564,3 +564,18 @@ do $$ declare f text; begin
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop; end $$;
+
+-- ---------------------------------------------------------------- what a stall is selling (for buyers)
+create or replace function public.mk_stall_view(_id text) returns json language plpgsql security definer set search_path='' as $$
+declare me uuid:=public._rp_me(); s public.mk_stalls;
+begin
+  select * into s from public.mk_stalls where id=_id;
+  if not found then raise exception 'Unknown stall.'; end if;
+  return json_build_object('id',s.id,'label',s.label,'biz_name',s.biz_name,'owner',case when s.owner_id is null then null else public._rp_pname(s.owner_id) end,'mine',s.owner_id=me,'rep',s.rep,
+    'items',case
+      when s.kind='vendor' then (select coalesce(json_agg(json_build_object('good',g.code,'name',g.name,'qty',null,'price',g.retail) order by g.name),'[]'::json) from public.mk_goods g where g.dept='Food court' and g.shop=s.label)
+      when s.owner_id is null then (select coalesce(json_agg(json_build_object('good',g.code,'name',g.name,'qty',null,'price',g.retail) order by g.name),'[]'::json) from public.mk_goods g where g.dept=s.dept)
+      else (select coalesce(json_agg(json_build_object('good',k.good_code,'name',g.name,'qty',k.qty,'price',k.price) order by g.name),'[]'::json) from public.mk_stock k join public.mk_goods g on g.code=k.good_code where k.stall_id=s.id and k.qty>0) end);
+end $$;
+revoke all on function public.mk_stall_view(text) from public, anon;
+grant execute on function public.mk_stall_view(text) to authenticated;

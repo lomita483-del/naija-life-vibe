@@ -1,6 +1,7 @@
 import type { MichaelLandmark, MichaelModel } from "@/components/world/michaelCityLayout";
 import { MC } from "@/components/world/michaelCityMap";
 import { VIL_BRIDGE, VIL_COMPOUNDS, VIL_PLACES, VIL_SHOPS } from "@/components/world/village";
+import { MARKET, MARKET_BLDG, MARKET_DOORS } from "@/components/world/marketGeo";
 
 /**
  * Enterable buildings of Oasis City Village. Each one has a front door on the street, a landmark entry (so the door,
@@ -35,7 +36,10 @@ defs.push(
 );
 const mk = VIL_PLACES.market, sq = VIL_PLACES.square, rf = VIL_PLACES.refinery;
 defs.push(
-  { slug: "village-market", name: "Village Market", icon: "market", model: "market", x: (mk.x0 + mk.x1) / 2, z: (mk.z0 + mk.z1) / 2, w: mk.x1 - mk.x0, d: mk.z1 - mk.z0, height: 4, door: [(mk.x0 + mk.x1) / 2, mk.z1 + 3.5], kind: "landmark", desc: "Open market: yams, tomatoes, fabric, pots and pepper. Bargain hard." },
+  // Village Market Square: the same compound as the city market, unfenced and rotated 180 degrees (world = centre - local), gate on the south side.
+  { slug: "village-market", name: "Village Market", icon: "market", model: "market_square", x: (mk.x0 + mk.x1) / 2, z: (mk.z0 + mk.z1) / 2, w: MARKET.W, d: MARKET.D, height: 4, yaw: Math.PI, door: [(mk.x0 + mk.x1) / 2 - MARKET_DOORS.square[0], (mk.z0 + mk.z1) / 2 - MARKET_DOORS.square[1]], kind: "landmark", desc: "The village's own Market Square: open stalls, a shopping mall, a food court and the market administration. No fence, everyone is welcome." },
+  ...((["admin", "mall", "food"] as const).map(k => { const [bx, bz, bw, bd] = MARKET_BLDG[k], mcx = (mk.x0 + mk.x1) / 2, mcz = (mk.z0 + mk.z1) / 2, nm = k === "admin" ? "Village Market Administration" : k === "mall" ? "Village Shopping Mall" : "Village Food Court";
+    return { slug: "village-market-" + k, name: nm, icon: k === "food" ? "food" : k === "mall" ? "shop" : "office", model: "market_part" as MichaelModel, x: mcx - bx, z: mcz - bz, w: bw, d: bd, height: 9.5, yaw: Math.PI, door: [mcx - MARKET_DOORS[k][0], mcz - MARKET_DOORS[k][1]] as [number, number], kind: "landmark" as const, desc: nm + " inside the Village Market Square." }; })),
   { slug: "village-community-hall", name: "Village Community Hall", icon: "office", model: "office", x: sq.x, z: sq.z, w: 11, d: 11, height: 5, door: [sq.x, sq.z + 9], desc: "The meeting pavilion where elders settle matters and the village gathers." },
   { slug: "village-border-post", name: "Oasis City Village Border Post", icon: "police", model: "police_outpost", x: VIL_BRIDGE.x, z: VIL_BRIDGE.checkpointZ, w: 4.5, d: 9, height: 3.4, door: [VIL_BRIDGE.x, VIL_BRIDGE.checkpointZ + 6.2], desc: "Border checkpoint in the middle of the bridge. Officers check papers." },
   { slug: "village-refinery-office", name: "Village Refinery Office", icon: "office", model: "office", x: (rf.x0 + rf.x1) / 2 - 30, z: rf.z1 - 24, w: 26, d: 18, height: 8, door: [(rf.x0 + rf.x1) / 2 - 30, rf.z1 - 24 + 9 + 3.5], desc: "Administration block of the refinery: permits, shifts and safety briefings." },

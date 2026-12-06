@@ -37,16 +37,33 @@ export const MARKET_STALLS: MarketStall[] = (() => {
 
 const BLUE = "#1f4ea8", NAVY = "#16357a", CREAM = "#efe6d0", CREAM2 = "#d9cfae", WHITE = "#f4f1e6", GLASS = "#4c88b8", GLASS2 = "#2f6490", TEAL = "#1f9a8a", GOLD = "#e5b934",
   PAVE = "#cfc9b8", PAVE2 = "#b9b19c", ASPH = "#3d4146", ASPH2 = "#30343a", LINE = "#f0eee2", LAWN = "#5f9a49", HEDGE = "#356f36", POST = "#3c4248", RED = "#c93a33", WOOD = "#8a6a45", CONC = "#a8aaa8";
-const solid = (x: number, z: number, hx: number, hz: number) => MARKET_SOLIDS.push([x, z, hx, hz]);
+export type MarketOut = { signs: UniSign[]; lamps: [number, number][]; solids: [number, number, number, number][] };
+export type MarketOpts = { fence?: boolean; title?: string; out?: MarketOut };
+/** The Village Market Square (same compound, no perimeter fence, drawn rotated 180 degrees so the gate faces south). Local coordinates; see villageMarketData(). */
+export const VMARKET: MarketOut = { signs: [], lamps: [], solids: [] };
+export const VMARKET_YAW = Math.PI;
+const NOOP_GF: GF = { box() {}, cyl() {}, slab() {}, gable() {}, tree() {}, palm() {}, car() {}, flag() {} };
+let vmBuilt = false;
+/** Signs, lamps and solids of the village market in local coordinates (computed once with a no-op frame so it does not depend on geometry build timing). */
+export function villageMarketData(): MarketOut {
+  if (!vmBuilt) { vmBuilt = true; marketCompound(NOOP_GF, { fence: false, title: "VILLAGE MARKET SQUARE", out: VMARKET }); }
+  return VMARKET;
+}
+/** Village market solids in world coordinates for centre (cx, cz) (yaw 180: world = centre - local). */
+export function villageMarketSolids(cx: number, cz: number): [number, number, number, number][] {
+  return villageMarketData().solids.map(([x, z, hx, hz]) => [cx - x, cz - z, hx, hz] as [number, number, number, number]);
+}
 
-export function marketCompound(f: GF) {
-  MARKET_SIGNS.length = 0; MARKET_LAMPS.length = 0; MARKET_SOLIDS.length = 0;
+export function marketCompound(f: GF, opts: MarketOpts = {}) {
+  const out: MarketOut = opts.out ?? { signs: MARKET_SIGNS, lamps: MARKET_LAMPS, solids: MARKET_SOLIDS }, fenced = opts.fence !== false, title = opts.title ?? "OASIS CITY MARKET SQUARE";
+  out.signs.length = 0; out.lamps.length = 0; out.solids.length = 0;
+  const solid = (x: number, z: number, hx: number, hz: number) => { out.solids.push([x, z, hx, hz]); };
   const B = (x: number, z: number, w: number, h: number, d: number, col: string, y0 = 0, top?: string) => f.box(x, z, w, h, d, col, y0, top);
   const C = (x: number, z: number, r0: number, r1: number, h: number, col: string, y0 = 0, seg = 8, cap = true) => f.cyl(x, z, r0, r1, h, col, y0, seg, cap);
   const S = (x: number, z: number, w: number, d: number, col: string, y = .02) => f.slab(x, z, w, d, col, y);
-  const sign = (x: number, y: number, z: number, w: number, h: number, text: string, bg: string, fg: string, ry = 0, sub?: string) => MARKET_SIGNS.push({ text, ...(sub ? { sub } : {}), x, y, z, w, h, ry, bg, fg });
+  const sign = (x: number, y: number, z: number, w: number, h: number, text: string, bg: string, fg: string, ry = 0, sub?: string) => out.signs.push({ text, ...(sub ? { sub } : {}), x, y, z, w, h, ry, bg, fg });
   const signD = (x: number, y: number, z: number, w: number, h: number, text: string, bg: string, fg: string, sub?: string) => { sign(x, y, z, w, h, text, bg, fg, 0, sub); sign(x, y, z - .06, w, h, text, bg, fg, Math.PI, sub); };
-  const lamp = (x: number, z: number) => { MARKET_LAMPS.push([x, z]); C(x, z, .07, .1, 5, POST, 0, 6, false); B(x, z, .55, .22, .55, "#f6ecc8", 5); };
+  const lamp = (x: number, z: number) => { out.lamps.push([x, z]); C(x, z, .07, .1, 5, POST, 0, 6, false); B(x, z, .55, .22, .55, "#f6ecc8", 5); };
   const palm = (x: number, z: number, s = 1) => { f.palm(x, z, s); solid(x, z, .35, .35); };
   const bench = (x: number, z: number, alongX = true) => { B(x, z, alongX ? 1.8 : .5, .45, alongX ? .5 : 1.8, WOOD, .1); B(x, z + (alongX ? -.2 : 0), alongX ? 1.8 : .1, .5, alongX ? .1 : 1.8, WOOD, .45); solid(x, z, alongX ? .9 : .3, alongX ? .3 : .9); };
   const cctv = (x: number, z: number, h = 4.4) => { C(x, z, .05, .06, h, POST, 0, 6, false); B(x, z, .34, .24, .55, "#1c1f22", h); };
@@ -58,6 +75,7 @@ export function marketCompound(f: GF) {
   };
   const bike = (x: number, z: number, col: string) => { B(x, z, .45, .9, 1.7, col, .15); B(x, z + .55, .5, .1, .4, "#111", 1.0); solid(x, z, .3, .8); };
   const fence = (x0: number, z0: number, x1: number, z1: number) => {
+    if (!fenced) return;
     const L = Math.hypot(x1 - x0, z1 - z0), alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), n = Math.max(1, Math.round(L / 3.5)), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     B(mx, mz, alongX ? L : .4, .6, alongX ? .4 : L, CREAM, 0); B(mx, mz, alongX ? L : .1, .1, alongX ? .1 : L, BLUE, 1.75); B(mx, mz, alongX ? L : .1, .1, alongX ? .1 : L, BLUE, .8);
     const bars = Math.round(L / .8); for (let i = 0; i <= bars; i++) { const t = i / bars; B(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, .06, 1.1, .06, "#2a62c9", .62); }
@@ -82,8 +100,8 @@ export function marketCompound(f: GF) {
   fence(-27.4, 11.4, -3.6, 11.4); fence(-3.6, 11.4, -3.6, 25.3); fence(-3.6, 25.3, 27.4, 25.3);
   for (const x of [-5.6, 5.6]) { B(x, -25.3, 1.7, 5.4, 1.7, CREAM, 0); B(x, -25.3, 1.9, .5, 1.9, BLUE, 5.4); B(x, -25.3, 1.5, 4.5, .1, NAVY, 0); solid(x, -25.3, .85, .85); }
   B(0, -25.3, 12.6, 1.5, 1.2, BLUE, 5.0, BLUE); B(0, -25.3, 13.2, .3, 1.5, GOLD, 6.55);               // arch beam and board
-  sign(0, 5.75, -25.9, 11, 1.35, "OASIS CITY MARKET SQUARE", BLUE, "#ffffff", Math.PI, "Buy · Sell · Trade");
-  sign(0, 5.75, -24.7, 11, 1.35, "OASIS CITY MARKET SQUARE", BLUE, "#ffffff", 0, "Buy · Sell · Trade");
+  sign(0, 5.75, -25.9, 11, 1.35, title, BLUE, "#ffffff", Math.PI, "Buy · Sell · Trade");
+  sign(0, 5.75, -24.7, 11, 1.35, title, BLUE, "#ffffff", 0, "Buy · Sell · Trade");
   B(-9.5, -25.3, 3.4, 3.2, 3.2, CREAM, 0, BLUE); B(-9.5, -25.3, 4.2, .3, 4, BLUE, 3.2); B(-9.5, -23.6, 2.4, 1.2, .1, GLASS2, 1.1); solid(-9.5, -25.3, 1.7, 1.6);   // security checkpoint
   B(9.5, -25.3, 3.4, 3.2, 3.2, CREAM, 0, BLUE); B(9.5, -25.3, 4.2, .3, 4, BLUE, 3.2); B(9.5, -23.6, 2.4, 1.2, .1, GLASS2, 1.1); solid(9.5, -25.3, 1.7, 1.6);        // access control / ticket booth
   sign(-9.5, 3.4, -23.45, 2.8, .6, "SECURITY", NAVY, "#fff"); sign(9.5, 3.4, -23.45, 3, .6, "ACCESS / TICKETS", NAVY, "#fff");

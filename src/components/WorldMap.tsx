@@ -27,6 +27,7 @@ import { getEmote } from "@/lib/emote";
 import { MISSIONS, useMissions, addProgress, claimMission, syncClaimed } from "@/lib/missions";
 import { startDelivery, cancelDelivery, checkDelivery, getDelivery, deliverySubscribe } from "@/lib/delivery";
 import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat } from "@/lib/combat";
+import { MarketPanel } from "@/components/game/MarketUi";
 import { michaelGeoReady, buildMichaelCityGeoAsync } from "@/components/world/michaelCityGeo";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
@@ -84,6 +85,7 @@ export function isEnterableLocation(location:Location|null){
 
 function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLocationId=null,onNearby,onLocations,avatarAnimation}:WorldMapProps){
   const [locations,setLocations]=useState<Location[]>([]);
+  const [mkOut,setMkOut]=useState<string|null>(null);
   const [selected,setSelected]=useState<Location|null>(null);
   const [region,setRegion]=useState("All");
   const [districtsOpen,setDistrictsOpen]=useState(false);
@@ -423,6 +425,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     {<MiniMap {...(embedded===undefined?{}:{embedded})} locations={cityLocations} currentId={player.location_id?String(player.location_id):null} selectedId={selected?String(selected.id):null} busy={moving||traveling} rideMode={rideMode==="walk"||rideMode==="car"?"uber":rideMode} onRideMode={setRideMode}
       onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);try{setNav(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));}catch{/* optional */}}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
 
+    {mkOut&&<MarketPanel tab={mkOut} fixed onClose={()=>setMkOut(null)}/>}
     {mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
       return <button type="button" onClick={()=>{if(isEnterableLocation(l))void enterHere(l);else setSelected(l);}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
         <DoorOpen size={18}/>{isEnterableLocation(l)?"Enter ":here?"At ":""}{isEnterableLocation(l)||here?l.name:l.name+" · tap to travel"}</button>;})()}
@@ -441,6 +444,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
         </div>
 
         {atSelected&&cityId==="michael_city"&&<div className="mb-2 grid"><VenueServices slug={String(selected.slug)} label="⭐ Things to do here" className="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-black shadow-lg"/></div>}
+        {atSelected&&cityId==="michael_city"&&/^(michael|village)-market(-square|-admin|-mall|-food)?$/.test(String(selected.slug))&&<div className="mb-2 grid"><button type="button" onClick={()=>setMkOut("shop")} className="w-full rounded-xl bg-[#1d5fb0] px-4 py-3 text-sm font-black text-white shadow-lg">🛒 Open Market Square</button></div>}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={async()=>{ await handleAction(); }} disabled={traveling || player.is_banned || player.is_frozen || !selected} className="rounded-xl bg-[#1d3935] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
             {primaryLabel}

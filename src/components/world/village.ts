@@ -1,6 +1,7 @@
 // OASIS CITY VILLAGE: a large Nigerian countryside settlement on its own land north of the city, reached by a long bridge from the
 // northern coast road. This file is the shared plan (terrain, roads, collision footprints, district frames); villageGeo.ts draws it.
 import { rnd } from "./geom";
+import { villageMarketSolids } from "./marketGeo";
 
 export type Pt = [number, number];
 /** Village land: a big rounded rectangle with a wobbly coast. z grows southwards, so the city side is z1 (south) and the refinery is far north. */
@@ -147,6 +148,7 @@ export function villageSolids(): [number, number, number, number][] {
   for (const [tx, tz, tr] of REFINERY_TANKS) out.push([tx, tz, tr, tr]);
   out.push([(r.x0 + r.x1) / 2 - 30, r.z1 - 24, 13, 9], [r.x0 + 40, r.z0 + 30, 9, 9]);
   out.push([VIL_PLACES.square.x, VIL_PLACES.square.z, 5.5, 5.5]);   // meeting pavilion
+  { const mk = VIL_PLACES.market; for (const v of villageMarketSolids((mk.x0 + mk.x1) / 2, (mk.z0 + mk.z1) / 2)) out.push(v); }   // village market square stalls, buildings and kiosks
   // checkpoint booths in the median / either side of the bridge lanes
   const gz = VIL_BRIDGE.checkpointZ;
   out.push([X - 1.2, gz, .9, 6], [X + 1.2, gz, .9, 6], [X, gz, 1.2, 4.5]);
