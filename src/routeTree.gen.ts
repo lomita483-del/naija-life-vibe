@@ -14,11 +14,11 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CityRouteImport } from './routes/city'
 import { Route as CreateCharacterRouteImport } from './routes/create-character'
 import { Route as CustomizeRouteImport } from './routes/customize'
-import { Route as LobbyRouteImport } from './routes/lobby'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GameRouteImport } from './routes/game'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as InventoryRouteImport } from './routes/inventory'
+import { Route as LobbyRouteImport } from './routes/lobby'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NightlifeRouteImport } from './routes/nightlife'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -45,11 +45,6 @@ const CreateCharacterRoute = CreateCharacterRouteImport.update({
   path: '/create-character',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LobbyRoute = LobbyRouteImport.update({
-  id: '/lobby',
-  path: '/lobby',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CustomizeRoute = CustomizeRouteImport.update({
   id: '/customize',
   path: '/customize',
@@ -73,6 +68,11 @@ const HomeRoute = HomeRouteImport.update({
 const InventoryRoute = InventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LobbyRoute = LobbyRouteImport.update({
+  id: '/lobby',
+  path: '/lobby',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -107,11 +107,11 @@ export interface FileRoutesByFullPath {
   '/city': typeof CityRoute
   '/create-character': typeof CreateCharacterRoute
   '/customize': typeof CustomizeRoute
-  '/lobby': typeof LobbyRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/game': typeof GameRoute
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
+  '/lobby': typeof LobbyRoute
   '/login': typeof LoginRoute
   '/nightlife': typeof NightlifeRoute
   '/profile': typeof ProfileRoute
@@ -124,11 +124,11 @@ export interface FileRoutesByTo {
   '/city': typeof CityRoute
   '/create-character': typeof CreateCharacterRoute
   '/customize': typeof CustomizeRoute
-  '/lobby': typeof LobbyRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/game': typeof GameRoute
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
+  '/lobby': typeof LobbyRoute
   '/login': typeof LoginRoute
   '/nightlife': typeof NightlifeRoute
   '/profile': typeof ProfileRoute
@@ -142,11 +142,11 @@ export interface FileRoutesById {
   '/city': typeof CityRoute
   '/create-character': typeof CreateCharacterRoute
   '/customize': typeof CustomizeRoute
-  '/lobby': typeof LobbyRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/game': typeof GameRoute
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
+  '/lobby': typeof LobbyRoute
   '/login': typeof LoginRoute
   '/nightlife': typeof NightlifeRoute
   '/profile': typeof ProfileRoute
@@ -161,11 +161,11 @@ export interface FileRouteTypes {
     | '/city'
     | '/create-character'
     | '/customize'
-    | '/lobby'
     | '/forgot-password'
     | '/game'
     | '/home'
     | '/inventory'
+    | '/lobby'
     | '/login'
     | '/nightlife'
     | '/profile'
@@ -178,11 +178,11 @@ export interface FileRouteTypes {
     | '/city'
     | '/create-character'
     | '/customize'
-    | '/lobby'
     | '/forgot-password'
     | '/game'
     | '/home'
     | '/inventory'
+    | '/lobby'
     | '/login'
     | '/nightlife'
     | '/profile'
@@ -195,11 +195,11 @@ export interface FileRouteTypes {
     | '/city'
     | '/create-character'
     | '/customize'
-    | '/lobby'
     | '/forgot-password'
     | '/game'
     | '/home'
     | '/inventory'
+    | '/lobby'
     | '/login'
     | '/nightlife'
     | '/profile'
@@ -213,11 +213,11 @@ export interface RootRouteChildren {
   CityRoute: typeof CityRoute
   CreateCharacterRoute: typeof CreateCharacterRoute
   CustomizeRoute: typeof CustomizeRoute
-  LobbyRoute: typeof LobbyRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GameRoute: typeof GameRoute
   HomeRoute: typeof HomeRoute
   InventoryRoute: typeof InventoryRoute
+  LobbyRoute: typeof LobbyRoute
   LoginRoute: typeof LoginRoute
   NightlifeRoute: typeof NightlifeRoute
   ProfileRoute: typeof ProfileRoute
@@ -255,13 +255,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CreateCharacterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lobby': {
-      id: '/lobby'
-      path: '/lobby'
-      fullPath: '/lobby'
-      preLoaderRoute: typeof LobbyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/customize': {
       id: '/customize'
       path: '/customize'
@@ -295,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/inventory'
       fullPath: '/inventory'
       preLoaderRoute: typeof InventoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lobby': {
+      id: '/lobby'
+      path: '/lobby'
+      fullPath: '/lobby'
+      preLoaderRoute: typeof LobbyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -341,11 +341,11 @@ const rootRouteChildren: RootRouteChildren = {
   CityRoute: CityRoute,
   CreateCharacterRoute: CreateCharacterRoute,
   CustomizeRoute: CustomizeRoute,
-  LobbyRoute: LobbyRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   GameRoute: GameRoute,
   HomeRoute: HomeRoute,
   InventoryRoute: InventoryRoute,
+  LobbyRoute: LobbyRoute,
   LoginRoute: LoginRoute,
   NightlifeRoute: NightlifeRoute,
   ProfileRoute: ProfileRoute,

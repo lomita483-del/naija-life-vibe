@@ -211,16 +211,19 @@ function MessagesApp({player}:{player:Player}){
   const[rows,setRows]=useState<HustleChat[]>([]);
   const[text,setText]=useState("");
   const end=useRef<HTMLDivElement>(null);
-  useEffect(()=>{let alive=true;void loadRecentLagosChat(player.location_id).then(r=>{if(alive)setRows(r);}).catch(()=>{});
+  const[loadError,setLoadError]=useState<string|null>(null);
+  const[reload,setReload]=useState(0);
+  useEffect(()=>{let alive=true;setLoadError(null);void loadRecentLagosChat(player.location_id).then(r=>{if(alive)setRows(r);}).catch(e=>{if(!alive)return;const msg=e instanceof Error?e.message:"Could not load messages";setLoadError(msg);toast.error("Messages: "+msg);});
     const off=subscribeLagosChat(m=>{if(!m.location_id||String(m.location_id)===String(player.location_id))setRows(r=>r.some(x=>x.id===m.id)?r:[...r,m].slice(-80));});
-    return()=>{alive=false;off();};},[player.location_id]);
+    return()=>{alive=false;off();};},[player.location_id,reload]);
   useEffect(()=>{end.current?.scrollIntoView({block:"end"});},[rows.length]);
   const me=String(player.id);
   const name=player.display_name||player.username||"You";
   const send=async()=>{const t=text.trim();if(!t)return;setText("");try{await sendLagosChat(me,name,t,player.location_id);}catch(e){toast.error(e instanceof Error?e.message:"Message failed");setText(t);}};
   return <div className="flex h-full flex-col">
     <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
-      {rows.length===0&&<p className="mt-8 text-center text-xs text-black/40">No messages here yet. Say hello 👋</p>}
+      {loadError&&<div className="mt-6 text-center text-xs text-red-600">Couldn't load messages. <button type="button" onClick={()=>setReload(x=>x+1)} className="font-black underline">Retry</button></div>}
+      {rows.length===0&&!loadError&&<p className="mt-8 text-center text-xs text-black/40">No messages here yet. Say hello 👋</p>}
       {rows.map(m=>{const mine=String(m.player_id)===me;return <div key={m.id} className={"flex "+(mine?"justify-end":"justify-start")}><div className={"max-w-[78%] rounded-2xl px-3 py-2 text-[13px] "+(mine?"rounded-br-md bg-green-500 text-white":"rounded-bl-md bg-white text-[#14181c] shadow-sm")}>{!mine&&<div className="mb-0.5 text-[10px] font-black text-green-700">{m.display_name}</div>}{m.message}</div></div>;})}
       <div ref={end}/>
     </div>

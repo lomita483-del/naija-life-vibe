@@ -31,7 +31,21 @@ export async function bookCityTransport(destinationCityId:"oasis"|"michael_city"
 export async function getLagosLeaderboard(){const{data,error}=await db.rpc("lagos_forbes_leaderboard");if(error)throw error;return(data??[]) as LeaderboardRow[];}
 export async function getLagosBillboards(){const{data,error}=await db.rpc("lagos_hustle_billboards");if(error)throw error;return(data??[]) as Billboard[];}
 export async function sendLagosChat(playerId:string,displayName:string,message:string,locationId?:string|null){const clean=message.trim().slice(0,300);if(!clean)return;const{error}=await db.from("lagos_hustle_chat").insert({player_id:playerId,display_name:displayName,message:clean,location_id:locationId??null});if(error)throw error;}
-export function subscribeLagosChat(onMessage:(message:HustleChat)=>void){const channel=db.channel("lagos-hustle-global-chat");channel.on("postgres_changes",{event:"INSERT",schema:"public",table:"lagos_hustle_chat"},(payload:any)=>onMessage(payload.new as HustleChat));void channel.subscribe();return()=>{void db.removeChannel(channel);};}
+// One shared Realtime channel for chat: several screens (game toasts, phone Messages) listen at once,
+// and adding callbacks to an already-subscribed channel throws in supabase-js.
+const chatListeners=new Set<(message:HustleChat)=>void>();
+let chatChannel:any=null;
+export function subscribeLagosChat(onMessage:(message:HustleChat)=>void){
+  chatListeners.add(onMessage);
+  if(!chatChannel){
+    try{
+      chatChannel=db.channel("lagos-hustle-global-chat-shared");
+      chatChannel.on("postgres_changes",{event:"INSERT",schema:"public",table:"lagos_hustle_chat"},(payload:any)=>{for(const l of [...chatListeners]){try{l(payload.new as HustleChat);}catch(e){console.error("chat listener failed",e);}}});
+      chatChannel.subscribe((status:string)=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat realtime status:",status);});
+    }catch(e){console.error("Chat realtime unavailable",e);chatChannel=null;}
+  }
+  return()=>{chatListeners.delete(onMessage);if(chatListeners.size===0&&chatChannel){const c=chatChannel;chatChannel=null;void db.removeChannel(c).catch(()=>{});}};
+}
 export async function loadRecentLagosChat(locationId?:string|null){let q=db.from("lagos_hustle_chat").select("*").order("created_at",{ascending:false}).limit(60);if(locationId)q=q.eq("location_id",locationId);const{data,error}=await q;if(error)throw error;return((data??[]) as HustleChat[]).reverse();}
 export async function setLagosAutoDebit(enabled:boolean){const{data,error}=await db.rpc("set_lagos_auto_debit",{_enabled:enabled});if(error)throw error;return data as {auto_debit:boolean};}
 export async function transferLagosCash(receiverPlayerId:string,amount:number,kind:"cash"|"airtime"="cash"){const{data,error}=await db.rpc("lagos_hustle_transfer",{_receiver:receiverPlayerId,_amount:Math.floor(amount),_kind:kind});if(error)throw error;return data as {message:string;amount:number};}
