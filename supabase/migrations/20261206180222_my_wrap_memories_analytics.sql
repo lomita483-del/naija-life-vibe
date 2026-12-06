@@ -178,7 +178,7 @@ begin
   else v_identity:='THE NEW CHAPTER';v_identity_reason:='Every legend starts somewhere. This was your beginning.'; end if;
   v_payload:=jsonb_build_object(
     'year',p_year,
-    'player',jsonb_build_object('id',v_player.id,'username',v_player.username,'display_name',coalesce(nullif(v_player.display_name,''),v_player.username),'avatar',v_player.avatar,'created_at',v_player.created_at,'balance_at_generation',v_player.balance,'title',v_player.title),
+    'player',jsonb_build_object('id',v_player.id,'username',v_player.username,'display_name',coalesce(nullif(v_player.display_name,''),v_player.username),'avatar',v_player.avatar,'gender',v_player.gender,'created_at',v_player.created_at,'balance_at_generation',v_player.balance,'title',v_player.title),
     'stats',jsonb_build_object('activity_count',v_activity,'first_activity_at',v_first_activity,'money_earned',v_earned,'money_spent',v_spent,'homes_owned_now',v_homes,'vehicles_owned_now',v_vehicles,'work_shifts_completed',v_shifts,'work_pay_received',v_pay,'achievements_earned',v_achievements,'flights_booked',v_flights,'city_rides_booked',v_trips,'social_posts_created',v_posts,'favourite_activity',v_top_action,'locations_visited',v_unique_locations,'location_visits',v_location_visits,'other_players_met',v_players_met,'events_attended',v_events_attended,'event_tickets',v_event_tickets),
     'identity',jsonb_build_object('title',v_identity,'description',v_identity_reason),
     'memories',jsonb_build_object('top_locations',v_top_locations,'events',v_event_archive,'characters',v_character_archive),
