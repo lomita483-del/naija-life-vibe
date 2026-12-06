@@ -817,7 +817,37 @@ export function roadOnlyRoute(from: [number, number], to: [number, number]): [nu
       if (b2 && b2.length > 1) return b2;
     }
   }
-  return best && best.length > 1 ? best : [from, to];
+  // A disconnected road graph must never turn into a straight-line car route.
+  // If the destination's road is unreachable, drive only as far as the nearest
+  // reachable road endpoint; the passenger can finish the last stretch on foot.
+  if (!best) {
+    const candidates = MC_ROADS
+      .map((r, ri) => ({ ri, near: Math.min(Math.hypot(r.pts[0]![0] - to[0], r.pts[0]![1] - to[1]), Math.hypot(r.pts[r.pts.length - 1]![0] - to[0], r.pts[r.pts.length - 1]![1] - to[1])) }))
+      .filter(v => MC_ROADS[v.ri]!.kind !== "pier")
+      .sort((a, b) => a.near - b.near)
+      .slice(0, 24);
+    let fallbackScore = 1e18;
+    for (const candidate of candidates) {
+      const rc = MC_ROADS[candidate.ri]!;
+      const ends = [
+        { node: rc.a, pts: sub(candidate.ri, 0, 0) },
+        { node: rc.b, pts: sub(candidate.ri, rc.pts.length - 1, rc.pts.length - 1) },
+      ];
+      for (const ao of aOpts) for (const bo of ends) {
+        const mid = nodePath(ao.node, bo.node);
+        if (!mid) continue;
+        const all = dedupe([...ao.pts, ...mid, ...bo.pts]);
+        if (all.length < 2) continue;
+        const last = all[all.length - 1]!;
+        const score = routeLen(all) + Math.hypot(last[0] - to[0], last[1] - to[1]) * 1.35;
+        if (score < fallbackScore) { fallbackScore = score; best = all; }
+      }
+    }
+  }
+  if (best && best.length > 1) return best;
+  // Even a single isolated road segment is safer than inventing a route through buildings.
+  const nextK = A.k < ra.pts.length - 1 ? A.k + 1 : Math.max(0, A.k - 1);
+  return dedupe([ra.pts[A.k]!, ra.pts[nextK]!]);
 }
 
 let wIndex: { w: number; segs: [number, number, number, number][] }[] | null = null;
@@ -891,7 +921,7 @@ function rideSpawn(from: [number, number]): [number, number][] {
     const r = roadOnlyRoute(p, from), l = routeLen(r);
     if (l > 30 && l < 130) return r;
   }
-  const rv = roadOnlyRoute(from, from); return rv.length > 1 ? rv : [[from[0] - 4, from[1]], from];
+  const rv = roadOnlyRoute(from, from); return rv.length > 1 ? rv : [from];
 }
 /**
  * A taxi ride in Oasis City: the car is hailed from along the road, drives up to where the
