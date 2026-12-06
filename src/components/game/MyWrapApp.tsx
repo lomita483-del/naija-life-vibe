@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Award, BriefcaseBusiness, ChevronLeft, ChevronRight, Clock3, Crown, House, MapPin, Pause, Play, Share2, Sparkles, Trophy, Wallet, X } from "lucide-react";
+import {
+  Award,
+  BriefcaseBusiness,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Crown,
+  House,
+  MapPin,
+  Pause,
+  Play,
+  Share2,
+  Sparkles,
+  Trophy,
+  Wallet,
+  X,
+} from "lucide-react";
 
 type WrapPayload = {
   year: number;
