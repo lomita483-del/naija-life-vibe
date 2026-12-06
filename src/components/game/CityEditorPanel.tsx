@@ -143,7 +143,7 @@ function BuiltinRoad({ B, err }: { B: string; err: (e: unknown) => void }) {
 function RoadToolbox({ B, cityId, err, patch }: { B: string; cityId: string; err: (e: unknown) => void; patch: (e: CityEdit, d: any) => Promise<void> }) {
   const ed = useEditor(), [step, setStep] = useState(10), [amt, setAmt] = useState(1), [shift, setShift] = useState(1), [sag, setSag] = useState(20), [rad, setRad] = useState(15);
   const road = ed.edits.find(e => e.kind === "road" && e.id === ed.pinEdit) ?? null;
-  const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === (ed.picked as {id:string}).id) ?? null : null;
+  const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === ed.picked!.id) ?? null : null;
   const mc = ed.mcEdit;
   const pts = (mc !== null ? michaelRoadPts(mc) ?? [] : road?.data.pts ?? []) as P[];
   const set = (n: P[], extra: any = {}) => { if (mc !== null) void setMcRoadPts(mc, n).catch(err); else if (road) void patch(road, { pts: n.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]), ...extra }); };

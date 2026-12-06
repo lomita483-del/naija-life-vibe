@@ -374,7 +374,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   };
   window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
  },[]);
- const nearest =undefined as ((typeof INTERIOR_OBJECTS)[number]&{d:number}|undefined);   // the home is empty: activities live in the Activities menu
+ const nearest:(typeof INTERIOR_OBJECTS)[number]&{d:number}|undefined=undefined;   // the home is empty: activities live in the Activities menu
  const prompt=nearest&&nearest.d<2.6?nearest:null;
  const mode:AvatarMode=rideWalking?"walk":animationForActivity(action?.id);
  useEffect(()=>{const arriving=(e:Event)=>{const d=(e as CustomEvent).detail as {mode?:string}|undefined;setRideMessage(d?.mode==="walk"?"Walking out to your destination…":d?.mode==="car"?"Heading to your car outside…":"Your driver is on the way. Walking out to meet your ride…");setPosition([0,8.7]);setRideWalking(true);const t=window.setTimeout(()=>setRideWalking(false),2600);return()=>window.clearTimeout(t);};window.addEventListener("lagos-ride-arriving",arriving);return()=>window.removeEventListener("lagos-ride-arriving",arriving);},[]);
