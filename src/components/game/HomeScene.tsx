@@ -14,6 +14,7 @@ import { FurnitureShop } from "@/components/game/FurnitureShop";
 import { useCatalog, useOwned, furnitureSell, furnitureSetStored, furnitureBuy, homeStyleGet, homeStyleSet, type Furn } from "@/lib/furniture";
 import { XmasYard, XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, clampItem, clampHome, clampHomeItem, innerWalls as innerWallList, setHomeSize, getHomeSize, placementOf, HOME_DECOR, MOVABLE_LABELS, type InteriorObjectKey, type Placements, type Rearrange } from "@/components/game/InteriorRoom";
+import { findInteriorPath, snapInteriorCell } from "@/lib/interiorPathfinding";
 import { isWorkJob } from "@/lib/lagosHustle";
 import { Joystick, type StickValue } from "@/components/game/Joystick";
 import { joystickSize } from "@/lib/phoneApps";
@@ -79,27 +80,25 @@ const HOME_FACE={yaw:0,t:0};
 /** While set, the avatar uses a piece of furniture: it snaps onto it (seat, bed, shower, toilet) with the right height, facing and pitch instead of standing beside it. */
 const HOME_POSE={on:false,x:0,y:0,z:0,yaw:0,pitch:0};
 const findPath=(from:[number,number],to:[number,number]):[number,number][]=>{
- const N=getHomeSize(),h=N/2-.4,S=.25,W=Math.ceil((2*h)/S)+1;
- const cell=(v:number)=>Math.max(0,Math.min(W-1,Math.round((v+h)/S))),pos=(i:number)=>-h+i*S;
- const free=(i:number,j:number)=>rectFree(pos(i),pos(j));
- let gi=cell(to[0]),gj=cell(to[1]);
- if(!free(gi,gj)){let best:[number,number]|null=null,bd=1e9;for(let a=-8;a<=8;a++)for(let b=-8;b<=8;b++){const i=gi+a,j=gj+b;if(i<0||j<0||i>=W||j>=W||!free(i,j))continue;const d=a*a+b*b;if(d<bd){bd=d;best=[i,j];}}if(!best)return[];[gi,gj]=best;}
- const si=cell(from[0]),sj=cell(from[1]),key=(i:number,j:number)=>i*W+j;
- const g=new Map<number,number>([[key(si,sj),0]]),prev=new Map<number,number>(),open:[number,number,number][]=[[0,si,sj]];
- const hh=(i:number,j:number)=>Math.hypot(i-gi,j-gj);
- let found=false,guard=0;
- while(open.length&&guard++<9000){
-  open.sort((a,b)=>a[0]-b[0]);const[,i,j]=open.shift()!;
-  if(i===gi&&j===gj){found=true;break;}
-  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=W||nj>=W||!free(ni,nj))continue;
-   if(a&&b&&(!free(i+a,j)||!free(i,j+b)))continue;
-   const c=g.get(key(i,j))!+(a&&b?1.414:1);if(c<(g.get(key(ni,nj))??1e9)){g.set(key(ni,nj),c);prev.set(key(ni,nj),key(i,j));open.push([c+hh(ni,nj),ni,nj]);}}
+ const N=getHomeSize(),h=N/2-.4;
+ const bounds={xMax:h,zMin:-h,zMax:h};
+ const blocked=(x:number,z:number)=>!rectFree(x,z);
+ const goal=snapInteriorCell(...clampHome(to[0],to[1]));
+ const direct=findInteriorPath(from,goal,blocked,bounds);
+ if(direct!==null)return direct;
+ // If a player taps furniture, choose the nearest reachable 1m tile beside it.
+ let best:[number,number][]|null=null,bestDistance=Infinity;
+ for(let radius=1;radius<=4&&!best;radius++){
+  for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
+   const candidate:[number,number]=[goal[0]+dx,goal[1]+dz];
+   const path=findInteriorPath(from,candidate,blocked,bounds);
+   if(path===null)continue;
+   const distance=dx*dx+dz*dz;
+   if(distance<bestDistance){bestDistance=distance;best=path;}
+  }
  }
- if(!found)return[];
- const out:[number,number][]=[];let k=key(gi,gj);
- while(k!==key(si,sj)){out.push([pos(Math.floor(k/W)),pos(k%W)]);const pk=prev.get(k);if(pk===undefined)break;k=pk;}
- out.reverse();
- return out.filter((p,i)=>{if(i===0||i===out.length-1)return true;const a=out[i-1],b=out[i+1];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6;});
+ return best??[];
 };
 const walkTo=(from:[number,number],to:[number,number])=>{HOME_PATH=findPath(from,clampHome(to[0],to[1]));};
 function HomePathMover({position,setPosition}:{position:[number,number];setPosition:(p:[number,number])=>void}){
