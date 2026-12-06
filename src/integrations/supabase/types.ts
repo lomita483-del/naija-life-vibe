@@ -24,6 +24,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           auth_email: string
           created_at?: string
@@ -53,6 +54,7 @@ export type Database = {
           reward_title: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -77,16 +79,17 @@ export type Database = {
           event_type: string
           expires_at: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           multiplier: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
           expires_at: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           multiplier?: number
           title: string
         }
@@ -95,7 +98,7 @@ export type Database = {
           event_type?: string
           expires_at?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           multiplier?: number
           title?: string
         }
@@ -107,17 +110,18 @@ export type Database = {
           actor_role: string
           actor_user_id: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           target_id: string | null
           target_type: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_role: string
           actor_user_id: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_id?: string | null
           target_type?: string | null
@@ -127,7 +131,7 @@ export type Database = {
           actor_role?: string
           actor_user_id?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_id?: string | null
           target_type?: string | null
@@ -148,6 +152,7 @@ export type Database = {
           starts_at: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           audience?: string
@@ -189,29 +194,30 @@ export type Database = {
           category: string
           created_at: string
           description: string
-          employees: Json
+          employees: NonNullable<Json>
           expenses: number
           id: string
           location_id: string | null
           name: string
           open: boolean
           owner_player_id: string | null
-          prices: Json
+          prices: NonNullable<Json>
           revenue: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
           description?: string
-          employees?: Json
+          employees?: NonNullable<Json>
           expenses?: number
           id?: string
           location_id?: string | null
           name: string
           open?: boolean
           owner_player_id?: string | null
-          prices?: Json
+          prices?: NonNullable<Json>
           revenue?: number
           updated_at?: string
         }
@@ -219,14 +225,14 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
-          employees?: Json
+          employees?: NonNullable<Json>
           expenses?: number
           id?: string
           location_id?: string | null
           name?: string
           open?: boolean
           owner_player_id?: string | null
-          prices?: Json
+          prices?: NonNullable<Json>
           revenue?: number
           updated_at?: string
         }
@@ -249,7 +255,7 @@ export type Database = {
       }
       admin_events: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           created_by: string
           description: string
@@ -262,8 +268,9 @@ export type Database = {
           starts_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           created_by: string
           description?: string
@@ -277,7 +284,7 @@ export type Database = {
           status?: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           created_by?: string
           description?: string
@@ -309,10 +316,11 @@ export type Database = {
           hourly: boolean
           id: string
           name: string
-          requirements: Json
+          requirements: NonNullable<Json>
           salary: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category?: string
@@ -321,7 +329,7 @@ export type Database = {
           hourly?: boolean
           id?: string
           name: string
-          requirements?: Json
+          requirements?: NonNullable<Json>
           salary?: number
           updated_at?: string
         }
@@ -333,7 +341,7 @@ export type Database = {
           hourly?: boolean
           id?: string
           name?: string
-          requirements?: Json
+          requirements?: NonNullable<Json>
           salary?: number
           updated_at?: string
         }
@@ -345,7 +353,7 @@ export type Database = {
           category: string
           created_at: string
           description: string
-          evidence: Json
+          evidence: NonNullable<Json>
           id: string
           reported_player_id: string | null
           reporter_user_id: string
@@ -353,12 +361,13 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           category: string
           created_at?: string
           description: string
-          evidence?: Json
+          evidence?: NonNullable<Json>
           id?: string
           reported_player_id?: string | null
           reporter_user_id: string
@@ -371,7 +380,7 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
-          evidence?: Json
+          evidence?: NonNullable<Json>
           id?: string
           reported_player_id?: string | null
           reporter_user_id?: string
@@ -396,6 +405,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           staff_role: string
@@ -413,15 +423,16 @@ export type Database = {
       admin_system_events: {
         Row: {
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           message: string
           severity: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           message: string
           severity?: string
@@ -429,7 +440,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           message?: string
           severity?: string
@@ -442,6 +453,7 @@ export type Database = {
           balance: number
           id: number
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           id?: number
@@ -461,6 +473,7 @@ export type Database = {
           meta: Json | null
           who: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -479,6 +492,460 @@ export type Database = {
         }
         Relationships: []
       }
+      air_audit: {
+        Row: {
+          action: string
+          at: string
+          detail: string | null
+          id: number
+          player_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          at?: string
+          detail?: string | null
+          id?: number
+          player_id?: string | null
+        }
+        Update: {
+          action?: string
+          at?: string
+          detail?: string | null
+          id?: number
+          player_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_audit_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      air_boarding_passes: {
+        Row: {
+          booking_id: string
+          code: string
+          gate: string
+          issued_at: string
+          seat: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          code: string
+          gate: string
+          issued_at?: string
+          seat: string
+        }
+        Update: {
+          booking_id?: string
+          code?: string
+          gate?: string
+          issued_at?: string
+          seat?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_boarding_passes_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "air_bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      air_bookings: {
+        Row: {
+          class: string
+          created_at: string
+          flight_id: string
+          id: string
+          player_id: string
+          price: number
+          ref: string
+          seat: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          class?: string
+          created_at?: string
+          flight_id: string
+          id?: string
+          player_id: string
+          price: number
+          ref: string
+          seat: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          class?: string
+          created_at?: string
+          flight_id?: string
+          id?: string
+          player_id?: string
+          price?: number
+          ref?: string
+          seat?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_bookings_flight_id_fkey"
+            columns: ["flight_id"]
+            isOneToOne: false
+            referencedRelation: "air_flights"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "air_bookings_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      air_checkins: {
+        Row: {
+          bags: number
+          booking_id: string
+          checked_in_at: string
+          fee: number
+          immigration_ok: boolean
+          player_id: string
+          security_ok: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          bags?: number
+          booking_id: string
+          checked_in_at?: string
+          fee?: number
+          immigration_ok?: boolean
+          player_id: string
+          security_ok?: boolean
+        }
+        Update: {
+          bags?: number
+          booking_id?: string
+          checked_in_at?: string
+          fee?: number
+          immigration_ok?: boolean
+          player_id?: string
+          security_ok?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_checkins_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "air_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "air_checkins_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      air_destinations: {
+        Row: {
+          base_price: number
+          city: string
+          code: string
+          country: string
+          created_at: string
+          duration_min: number
+          enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          base_price?: number
+          city: string
+          code: string
+          country?: string
+          created_at?: string
+          duration_min?: number
+          enabled?: boolean
+        }
+        Update: {
+          base_price?: number
+          city?: string
+          code?: string
+          country?: string
+          created_at?: string
+          duration_min?: number
+          enabled?: boolean
+        }
+        Relationships: []
+      }
+      air_flights: {
+        Row: {
+          capacity: number
+          created_at: string
+          created_by: string | null
+          delay_min: number
+          depart_at: string
+          dest_code: string
+          flight_no: string
+          gate: string
+          id: string
+          price: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          capacity?: number
+          created_at?: string
+          created_by?: string | null
+          delay_min?: number
+          depart_at: string
+          dest_code: string
+          flight_no: string
+          gate?: string
+          id?: string
+          price: number
+          status?: string
+        }
+        Update: {
+          capacity?: number
+          created_at?: string
+          created_by?: string | null
+          delay_min?: number
+          depart_at?: string
+          dest_code?: string
+          flight_no?: string
+          gate?: string
+          id?: string
+          price?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_flights_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "air_flights_dest_code_fkey"
+            columns: ["dest_code"]
+            isOneToOne: false
+            referencedRelation: "air_destinations"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      air_luggage: {
+        Row: {
+          booking_id: string
+          id: string
+          status: string
+          tag: string
+          weight_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          id?: string
+          status?: string
+          tag: string
+          weight_kg: number
+        }
+        Update: {
+          booking_id?: string
+          id?: string
+          status?: string
+          tag?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_luggage_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "air_bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      air_mission_log: {
+        Row: {
+          claimed_at: string
+          id: string
+          mission_code: string
+          player_id: string
+          reward: number
+          shift_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          id?: string
+          mission_code: string
+          player_id: string
+          reward: number
+          shift_id: string
+          xp: number
+        }
+        Update: {
+          claimed_at?: string
+          id?: string
+          mission_code?: string
+          player_id?: string
+          reward?: number
+          shift_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_mission_log_mission_code_fkey"
+            columns: ["mission_code"]
+            isOneToOne: false
+            referencedRelation: "air_missions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "air_mission_log_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "air_mission_log_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "air_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      air_missions: {
+        Row: {
+          code: string
+          descr: string
+          min_minutes: number
+          reward: number
+          role: string
+          title: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          descr: string
+          min_minutes?: number
+          reward: number
+          role: string
+          title: string
+          xp: number
+        }
+        Update: {
+          code?: string
+          descr?: string
+          min_minutes?: number
+          reward?: number
+          role?: string
+          title?: string
+          xp?: number
+        }
+        Relationships: []
+      }
+      air_shifts: {
+        Row: {
+          ended_at: string | null
+          id: string
+          minutes: number | null
+          pay: number | null
+          player_id: string
+          role: string
+          started_at: string
+          xp: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          minutes?: number | null
+          pay?: number | null
+          player_id: string
+          role: string
+          started_at?: string
+          xp?: number | null
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          minutes?: number | null
+          pay?: number | null
+          player_id?: string
+          role?: string
+          started_at?: string
+          xp?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_shifts_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      air_shop_items: {
+        Row: {
+          code: string
+          hunger: number
+          item_id: string | null
+          kind: string
+          name: string
+          price: number
+          shop: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          hunger?: number
+          item_id?: string | null
+          kind: string
+          name: string
+          price: number
+          shop: string
+        }
+        Update: {
+          code?: string
+          hunger?: number
+          item_id?: string | null
+          kind?: string
+          name?: string
+          price?: number
+          shop?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "air_shop_items_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       association_members: {
         Row: {
           association_id: string
@@ -486,6 +953,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           association_id: string
           joined_at?: string
@@ -517,6 +985,7 @@ export type Database = {
           perk_level: number
           vault_balance: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -544,6 +1013,7 @@ export type Database = {
           player_id: string
           rent_until: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           house_code: string
@@ -588,6 +1058,7 @@ export type Database = {
           rent_price: number
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           area: string
           bedrooms: number
@@ -615,6 +1086,7 @@ export type Database = {
           balance: number
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           player_id: string
@@ -640,6 +1112,7 @@ export type Database = {
           user_id: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
           season_id: string
           tier_unlocked?: number
@@ -665,6 +1138,7 @@ export type Database = {
           message: string | null
           owner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -697,6 +1171,7 @@ export type Database = {
           x: number
           z: number
         }
+        ComputedFields: never
         Insert: {
           building_slug: string
           created_at?: string
@@ -737,6 +1212,7 @@ export type Database = {
           sort: number
           top_speed: number
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           file: string
@@ -770,6 +1246,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -788,11 +1265,70 @@ export type Database = {
         }
         Relationships: []
       }
+      city_edits: {
+        Row: {
+          city: string
+          created_at: string
+          created_by: string | null
+          data: NonNullable<Json>
+          id: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string
+          created_at?: string
+          created_by?: string | null
+          data?: NonNullable<Json>
+          id?: string
+          kind: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          created_by?: string | null
+          data?: NonNullable<Json>
+          id?: string
+          kind?: string
+        }
+        Relationships: []
+      }
+      city_furn_overrides: {
+        Row: {
+          building: string
+          key: string
+          rot: number
+          updated_at: string
+          updated_by: string | null
+          x: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          building: string
+          key: string
+          rot?: number
+          updated_at?: string
+          updated_by?: string | null
+          x: number
+          z: number
+        }
+        Update: {
+          building?: string
+          key?: string
+          rot?: number
+          updated_at?: string
+          updated_by?: string | null
+          x?: number
+          z?: number
+        }
+        Relationships: []
+      }
       city_npcs: {
         Row: {
           avatar: string | null
           created_at: string
-          dialogue: Json
+          dialogue: NonNullable<Json>
           enabled: boolean
           gender: string
           id: string
@@ -800,12 +1336,13 @@ export type Database = {
           name: string
           personality: string
           role: string
-          schedule: Json
+          schedule: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           created_at?: string
-          dialogue?: Json
+          dialogue?: NonNullable<Json>
           enabled?: boolean
           gender?: string
           id?: string
@@ -813,12 +1350,12 @@ export type Database = {
           name: string
           personality?: string
           role: string
-          schedule?: Json
+          schedule?: NonNullable<Json>
         }
         Update: {
           avatar?: string | null
           created_at?: string
-          dialogue?: Json
+          dialogue?: NonNullable<Json>
           enabled?: boolean
           gender?: string
           id?: string
@@ -826,7 +1363,7 @@ export type Database = {
           name?: string
           personality?: string
           role?: string
-          schedule?: Json
+          schedule?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -853,6 +1390,7 @@ export type Database = {
           request_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           destination_city_id: string
@@ -917,6 +1455,7 @@ export type Database = {
           status: string
           vote_ends: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           created_at?: string
@@ -956,6 +1495,34 @@ export type Database = {
           },
         ]
       }
+      clothing_catalog: {
+        Row: {
+          enabled: boolean
+          gender: string
+          id: string
+          name: string
+          price: number
+          slot: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          gender?: string
+          id: string
+          name: string
+          price: number
+          slot: string
+        }
+        Update: {
+          enabled?: boolean
+          gender?: string
+          id?: string
+          name?: string
+          price?: number
+          slot?: string
+        }
+        Relationships: []
+      }
       club_bottles: {
         Row: {
           icon: string
@@ -965,6 +1532,7 @@ export type Database = {
           sort: number
           tier: number
         }
+        ComputedFields: never
         Insert: {
           icon: string
           id: string
@@ -988,6 +1556,7 @@ export type Database = {
           last_at: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           last_at: string
           player_id: string
@@ -1017,6 +1586,7 @@ export type Database = {
           pos_y: number
           value: number
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           claimed_by?: string | null
@@ -1072,6 +1642,7 @@ export type Database = {
           x: number | null
           z: number | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           club_slug: string
@@ -1122,6 +1693,7 @@ export type Database = {
           started_at: string
           track_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           started_at?: string
@@ -1140,6 +1712,7 @@ export type Database = {
           side: string
           voter_id: string
         }
+        ComputedFields: never
         Insert: {
           showdown_id: string
           side: string
@@ -1182,6 +1755,7 @@ export type Database = {
           votes_c: number
           votes_o: number
         }
+        ComputedFields: never
         Insert: {
           challenger_id: string
           challenger_name: string
@@ -1236,6 +1810,7 @@ export type Database = {
           title: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           created_at?: string
@@ -1265,6 +1840,7 @@ export type Database = {
           name: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           funds?: number
@@ -1304,6 +1880,7 @@ export type Database = {
           salary: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           joined_at?: string
@@ -1337,6 +1914,62 @@ export type Database = {
           },
         ]
       }
+      court_warrants: {
+        Row: {
+          created_at: string
+          id: string
+          issued_by: string | null
+          reason: string
+          served_at: string | null
+          served_by: string | null
+          status: string
+          target: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          issued_by?: string | null
+          reason: string
+          served_at?: string | null
+          served_by?: string | null
+          status?: string
+          target: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          issued_by?: string | null
+          reason?: string
+          served_at?: string | null
+          served_by?: string | null
+          status?: string
+          target?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "court_warrants_issued_by_fkey"
+            columns: ["issued_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "court_warrants_served_by_fkey"
+            columns: ["served_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "court_warrants_target_fkey"
+            columns: ["target"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crime_incidents: {
         Row: {
           arrested: boolean
@@ -1351,6 +1984,7 @@ export type Database = {
           severity: number
           suspect_player_id: string
         }
+        ComputedFields: never
         Insert: {
           arrested?: boolean
           created_at?: string
@@ -1394,6 +2028,64 @@ export type Database = {
           },
         ]
       }
+      economy_policy: {
+        Row: {
+          business_tax: number
+          id: number
+          income_tax: number
+          sales_tax: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_tax?: number
+          id?: number
+          income_tax?: number
+          sales_tax?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_tax?: number
+          id?: number
+          income_tax?: number
+          sales_tax?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "economy_policy_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      economy_tax_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          id: number
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: number
+          kind: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: number
+          kind?: string
+        }
+        Relationships: []
+      }
       economy_transactions: {
         Row: {
           actor_user_id: string | null
@@ -1403,9 +2095,10 @@ export type Database = {
           created_at: string
           id: string
           kind: string
-          metadata: Json
+          metadata: NonNullable<Json>
           player_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           amount: number
@@ -1414,7 +2107,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           player_id?: string | null
         }
         Update: {
@@ -1425,7 +2118,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           player_id?: string | null
         }
         Relationships: [
@@ -1448,6 +2141,7 @@ export type Database = {
           status: string
           trigger: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -1484,6 +2178,7 @@ export type Database = {
           unit_id: number
           voter_id: string
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           created_at?: string
@@ -1530,6 +2225,7 @@ export type Database = {
           player_id: string
           votes: number
         }
+        ComputedFields: never
         Insert: {
           election_id: string
           id?: string
@@ -1568,12 +2264,65 @@ export type Database = {
           },
         ]
       }
+      election_reports: {
+        Row: {
+          body: string
+          closed_at: string | null
+          created_at: string
+          handled_by: string | null
+          id: string
+          kind: string
+          player_id: string
+          reward: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          closed_at?: string | null
+          created_at?: string
+          handled_by?: string | null
+          id?: string
+          kind: string
+          player_id: string
+          reward?: number
+          status?: string
+        }
+        Update: {
+          body?: string
+          closed_at?: string | null
+          created_at?: string
+          handled_by?: string | null
+          id?: string
+          kind?: string
+          player_id?: string
+          reward?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "election_reports_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "election_reports_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       election_votes: {
         Row: {
           created_at: string
           election_id: string
           voter_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           election_id: string
@@ -1603,6 +2352,7 @@ export type Database = {
           season_number: number
           votes_count: number
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           created_at?: string
@@ -1637,6 +2387,7 @@ export type Database = {
           size_w: number
           sort: number
         }
+        ComputedFields: never
         Insert: {
           category: string
           color?: string
@@ -1678,6 +2429,7 @@ export type Database = {
           reward: number
           score: number
         }
+        ComputedFields: never
         Insert: {
           game: string
           id?: string
@@ -1711,15 +2463,16 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           category?: string
           description?: string
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           category?: string
@@ -1727,7 +2480,7 @@ export type Database = {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1740,6 +2493,7 @@ export type Database = {
           id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           author_title: string
@@ -1766,6 +2520,688 @@ export type Database = {
           },
         ]
       }
+      gov_applications: {
+        Row: {
+          created_at: string
+          decided_by: string | null
+          id: string
+          letter: string
+          ministry: string
+          note: string | null
+          player_id: string
+          position: string
+          ref: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_by?: string | null
+          id?: string
+          letter?: string
+          ministry: string
+          note?: string | null
+          player_id: string
+          position: string
+          ref: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          decided_by?: string | null
+          id?: string
+          letter?: string
+          ministry?: string
+          note?: string | null
+          player_id?: string
+          position?: string
+          ref?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_applications_ministry_fkey"
+            columns: ["ministry"]
+            isOneToOne: false
+            referencedRelation: "gov_ministries"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "gov_applications_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_applications_position_fkey"
+            columns: ["position"]
+            isOneToOne: false
+            referencedRelation: "gov_positions"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      gov_audit: {
+        Row: {
+          action: string
+          actor: string | null
+          at: string
+          detail: NonNullable<Json>
+          id: number
+          ref: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          at?: string
+          detail?: NonNullable<Json>
+          id?: number
+          ref?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          detail?: NonNullable<Json>
+          id?: number
+          ref?: string | null
+        }
+        Relationships: []
+      }
+      gov_bids: {
+        Row: {
+          at: string
+          bidder: string
+          company: string
+          id: string
+          note: string | null
+          quote: number
+          tender: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          bidder: string
+          company: string
+          id?: string
+          note?: string | null
+          quote: number
+          tender: string
+        }
+        Update: {
+          at?: string
+          bidder?: string
+          company?: string
+          id?: string
+          note?: string | null
+          quote?: number
+          tender?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_bids_bidder_fkey"
+            columns: ["bidder"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_bids_tender_fkey"
+            columns: ["tender"]
+            isOneToOne: false
+            referencedRelation: "gov_tenders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_budget_cycles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          id: string
+          ref: string
+          status: string
+          submitted_at: string | null
+          vacant_assembly: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          id?: string
+          ref: string
+          status?: string
+          submitted_at?: string | null
+          vacant_assembly?: boolean
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          id?: string
+          ref?: string
+          status?: string
+          submitted_at?: string | null
+          vacant_assembly?: boolean
+        }
+        Relationships: []
+      }
+      gov_budget_lines: {
+        Row: {
+          cycle: string
+          ministry: string
+          note: string | null
+          requested: number
+          requested_by: string | null
+          reviewed: number | null
+          reviewed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cycle: string
+          ministry: string
+          note?: string | null
+          requested: number
+          requested_by?: string | null
+          reviewed?: number | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          cycle?: string
+          ministry?: string
+          note?: string | null
+          requested?: number
+          requested_by?: string | null
+          reviewed?: number | null
+          reviewed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_budget_lines_cycle_fkey"
+            columns: ["cycle"]
+            isOneToOne: false
+            referencedRelation: "gov_budget_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_budget_lines_ministry_fkey"
+            columns: ["ministry"]
+            isOneToOne: false
+            referencedRelation: "gov_ministries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      gov_budget_votes: {
+        Row: {
+          at: string
+          cycle: string
+          senator: string
+          yes: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          cycle: string
+          senator: string
+          yes: boolean
+        }
+        Update: {
+          at?: string
+          cycle?: string
+          senator?: string
+          yes?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_budget_votes_cycle_fkey"
+            columns: ["cycle"]
+            isOneToOne: false
+            referencedRelation: "gov_budget_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_budget_votes_senator_fkey"
+            columns: ["senator"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_categories: {
+        Row: {
+          base_cost: number
+          build_min: number
+          code: string
+          label: string
+          ministry: string
+          site_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_cost: number
+          build_min: number
+          code: string
+          label: string
+          ministry: string
+          site_kind: string
+        }
+        Update: {
+          base_cost?: number
+          build_min?: number
+          code?: string
+          label?: string
+          ministry?: string
+          site_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_categories_ministry_fkey"
+            columns: ["ministry"]
+            isOneToOne: false
+            referencedRelation: "gov_ministries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      gov_companies: {
+        Row: {
+          at: string
+          name: string
+          owner: string
+          reg_no: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          name: string
+          owner: string
+          reg_no: string
+        }
+        Update: {
+          at?: string
+          name?: string
+          owner?: string
+          reg_no?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_companies_owner_fkey"
+            columns: ["owner"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_desk_activities: {
+        Row: {
+          activity_code: string
+          activity_name: string
+          building: string
+          court_zone: string | null
+          created_at: string
+          department: string
+          description: string
+          desk_code: string
+          desk_name: string
+          enabled: boolean
+          energy_cost: number
+          id: string
+          office_code: string | null
+          skill_reward: number
+        }
+        ComputedFields: never
+        Insert: {
+          activity_code: string
+          activity_name: string
+          building: string
+          court_zone?: string | null
+          created_at?: string
+          department: string
+          description?: string
+          desk_code: string
+          desk_name: string
+          enabled?: boolean
+          energy_cost?: number
+          id?: string
+          office_code?: string | null
+          skill_reward?: number
+        }
+        Update: {
+          activity_code?: string
+          activity_name?: string
+          building?: string
+          court_zone?: string | null
+          created_at?: string
+          department?: string
+          description?: string
+          desk_code?: string
+          desk_name?: string
+          enabled?: boolean
+          energy_cost?: number
+          id?: string
+          office_code?: string | null
+          skill_reward?: number
+        }
+        Relationships: []
+      }
+      gov_desk_activity_log: {
+        Row: {
+          activity_code: string
+          activity_id: string
+          building: string
+          completed_at: string
+          desk_code: string
+          id: number
+          player_id: string
+          skill_reward: number
+        }
+        ComputedFields: never
+        Insert: {
+          activity_code: string
+          activity_id: string
+          building: string
+          completed_at?: string
+          desk_code: string
+          id?: never
+          player_id: string
+          skill_reward?: number
+        }
+        Update: {
+          activity_code?: string
+          activity_id?: string
+          building?: string
+          completed_at?: string
+          desk_code?: string
+          id?: never
+          player_id?: string
+          skill_reward?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_desk_activity_log_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "gov_desk_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_desk_activity_log_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_documents: {
+        Row: {
+          at: string
+          body: string
+          id: string
+          is_public: boolean
+          issued_by: string | null
+          kind: string
+          recipient: string | null
+          ref: string
+          signature: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          body: string
+          id?: string
+          is_public?: boolean
+          issued_by?: string | null
+          kind: string
+          recipient?: string | null
+          ref: string
+          signature: string
+          title: string
+        }
+        Update: {
+          at?: string
+          body?: string
+          id?: string
+          is_public?: boolean
+          issued_by?: string | null
+          kind?: string
+          recipient?: string | null
+          ref?: string
+          signature?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_documents_issued_by_fkey"
+            columns: ["issued_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_documents_recipient_fkey"
+            columns: ["recipient"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_emergencies: {
+        Row: {
+          actions: NonNullable<Json>
+          closed_at: string | null
+          created_at: string
+          declared_by: string | null
+          description: string
+          fund: number
+          id: string
+          kind: string
+          ref: string
+          severity: number
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          actions?: NonNullable<Json>
+          closed_at?: string | null
+          created_at?: string
+          declared_by?: string | null
+          description?: string
+          fund?: number
+          id?: string
+          kind: string
+          ref: string
+          severity: number
+          status?: string
+          title: string
+        }
+        Update: {
+          actions?: NonNullable<Json>
+          closed_at?: string | null
+          created_at?: string
+          declared_by?: string | null
+          description?: string
+          fund?: number
+          id?: string
+          kind?: string
+          ref?: string
+          severity?: number
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      gov_employees: {
+        Row: {
+          attendance: number
+          emp_no: string
+          hired_at: string
+          hired_by: string | null
+          last_shift: string | null
+          ministry: string | null
+          owed: number
+          player_id: string
+          position: string
+          rank: number
+          salary: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance?: number
+          emp_no: string
+          hired_at?: string
+          hired_by?: string | null
+          last_shift?: string | null
+          ministry?: string | null
+          owed?: number
+          player_id: string
+          position: string
+          rank?: number
+          salary?: number
+          status?: string
+        }
+        Update: {
+          attendance?: number
+          emp_no?: string
+          hired_at?: string
+          hired_by?: string | null
+          last_shift?: string | null
+          ministry?: string | null
+          owed?: number
+          player_id?: string
+          position?: string
+          rank?: number
+          salary?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_employees_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_evaluations: {
+        Row: {
+          at: string
+          evaluator: string | null
+          id: number
+          ministry: string
+          note: string | null
+          score: number
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          evaluator?: string | null
+          id?: number
+          ministry: string
+          note?: string | null
+          score: number
+        }
+        Update: {
+          at?: string
+          evaluator?: string | null
+          id?: number
+          ministry?: string
+          note?: string | null
+          score?: number
+        }
+        Relationships: []
+      }
+      gov_event_att: {
+        Row: {
+          at: string
+          event: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          event: string
+          player_id: string
+        }
+        Update: {
+          at?: string
+          event?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_event_att_event_fkey"
+            columns: ["event"]
+            isOneToOne: false
+            referencedRelation: "gov_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_event_att_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_events: {
+        Row: {
+          at: string
+          host: string | null
+          id: string
+          kind: string
+          note: string | null
+          ref: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          at: string
+          host?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          ref: string
+          status?: string
+          title: string
+        }
+        Update: {
+          at?: string
+          host?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          ref?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_events_host_fkey"
+            columns: ["host"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gov_holders: {
         Row: {
           id: string
@@ -1776,6 +3212,7 @@ export type Database = {
           source: string
           until: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           office: string
@@ -1811,6 +3248,342 @@ export type Database = {
           },
         ]
       }
+      gov_investigations: {
+        Row: {
+          case_id: string | null
+          closed_note: string | null
+          created_at: string
+          evidence: NonNullable<Json>
+          id: string
+          kind: string
+          opened_by: string | null
+          ref: string
+          status: string
+          subject: string
+          summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_id?: string | null
+          closed_note?: string | null
+          created_at?: string
+          evidence?: NonNullable<Json>
+          id?: string
+          kind: string
+          opened_by?: string | null
+          ref: string
+          status?: string
+          subject: string
+          summary: string
+        }
+        Update: {
+          case_id?: string | null
+          closed_note?: string | null
+          created_at?: string
+          evidence?: NonNullable<Json>
+          id?: string
+          kind?: string
+          opened_by?: string | null
+          ref?: string
+          status?: string
+          subject?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_investigations_subject_fkey"
+            columns: ["subject"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_invoices: {
+        Row: {
+          amount: number
+          id: string
+          milestone: number
+          paid_at: string | null
+          paid_ref: string | null
+          penalty: number
+          project: string
+          ref: string
+          status: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          id?: string
+          milestone: number
+          paid_at?: string | null
+          paid_ref?: string | null
+          penalty?: number
+          project: string
+          ref: string
+          status?: string
+          submitted_at?: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          milestone?: number
+          paid_at?: string | null
+          paid_ref?: string | null
+          penalty?: number
+          project?: string
+          ref?: string
+          status?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_invoices_project_fkey"
+            columns: ["project"]
+            isOneToOne: false
+            referencedRelation: "gov_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_ledger: {
+        Row: {
+          at: string
+          balance: number
+          delta: number
+          id: number
+          ref: string | null
+          src: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          balance: number
+          delta: number
+          id?: number
+          ref?: string | null
+          src?: string
+        }
+        Update: {
+          at?: string
+          balance?: number
+          delta?: number
+          id?: number
+          ref?: string | null
+          src?: string
+        }
+        Relationships: []
+      }
+      gov_meeting_att: {
+        Row: {
+          joined_at: string
+          meeting: string
+          player_id: string
+          seat: number
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          meeting: string
+          player_id: string
+          seat: number
+        }
+        Update: {
+          joined_at?: string
+          meeting?: string
+          player_id?: string
+          seat?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_meeting_att_meeting_fkey"
+            columns: ["meeting"]
+            isOneToOne: false
+            referencedRelation: "gov_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_meeting_att_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_meetings: {
+        Row: {
+          agenda: NonNullable<Json>
+          created_at: string
+          ended_at: string | null
+          host: string | null
+          id: string
+          invited: string[]
+          kind: string
+          minutes: string
+          ref: string
+          starts_at: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          agenda?: NonNullable<Json>
+          created_at?: string
+          ended_at?: string | null
+          host?: string | null
+          id?: string
+          invited?: string[]
+          kind?: string
+          minutes?: string
+          ref: string
+          starts_at: string
+          status?: string
+          title: string
+        }
+        Update: {
+          agenda?: NonNullable<Json>
+          created_at?: string
+          ended_at?: string | null
+          host?: string | null
+          id?: string
+          invited?: string[]
+          kind?: string
+          minutes?: string
+          ref?: string
+          starts_at?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_meetings_host_fkey"
+            columns: ["host"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_ministries: {
+        Row: {
+          budget: number
+          code: string
+          duties: string
+          name: string
+          office_code: string
+          perm_sec: string | null
+          reserved: number
+          sort: number
+          spent: number
+        }
+        ComputedFields: never
+        Insert: {
+          budget?: number
+          code: string
+          duties?: string
+          name: string
+          office_code: string
+          perm_sec?: string | null
+          reserved?: number
+          sort?: number
+          spent?: number
+        }
+        Update: {
+          budget?: number
+          code?: string
+          duties?: string
+          name?: string
+          office_code?: string
+          perm_sec?: string | null
+          reserved?: number
+          sort?: number
+          spent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_ministries_perm_sec_fkey"
+            columns: ["perm_sec"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_motion_votes: {
+        Row: {
+          motion: string
+          player_id: string
+          yes: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          motion: string
+          player_id: string
+          yes: boolean
+        }
+        Update: {
+          motion?: string
+          player_id?: string
+          yes?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_motion_votes_motion_fkey"
+            columns: ["motion"]
+            isOneToOne: false
+            referencedRelation: "gov_motions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_motion_votes_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_motions: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          id: string
+          meeting: string
+          proposed_by: string | null
+          status: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          meeting: string
+          proposed_by?: string | null
+          status?: string
+          text: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          meeting?: string
+          proposed_by?: string | null
+          status?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_motions_meeting_fkey"
+            columns: ["meeting"]
+            isOneToOne: false
+            referencedRelation: "gov_meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gov_offices: {
         Row: {
           appointed_by: string | null
@@ -1822,6 +3595,7 @@ export type Database = {
           term_days: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           appointed_by?: string | null
           code: string
@@ -1844,12 +3618,67 @@ export type Database = {
         }
         Relationships: []
       }
+      gov_petitions: {
+        Row: {
+          body: string
+          created_at: string
+          dept: string
+          handled_by: string | null
+          history: NonNullable<Json>
+          id: string
+          player_id: string
+          ref: string | null
+          reply: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          dept: string
+          handled_by?: string | null
+          history?: NonNullable<Json>
+          id?: string
+          player_id: string
+          ref?: string | null
+          reply?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          dept?: string
+          handled_by?: string | null
+          history?: NonNullable<Json>
+          id?: string
+          player_id?: string
+          ref?: string | null
+          reply?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_petitions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gov_policy: {
         Row: {
           key: string
           until: string | null
           val: number
         }
+        ComputedFields: never
         Insert: {
           key: string
           until?: string | null
@@ -1862,11 +3691,255 @@ export type Database = {
         }
         Relationships: []
       }
+      gov_positions: {
+        Row: {
+          cap: number
+          code: string
+          min_corp: number
+          ministry: string | null
+          qual: string
+          rank: number
+          salary: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          cap?: number
+          code: string
+          min_corp?: number
+          ministry?: string | null
+          qual?: string
+          rank: number
+          salary: number
+          title: string
+        }
+        Update: {
+          cap?: number
+          code?: string
+          min_corp?: number
+          ministry?: string | null
+          qual?: string
+          rank?: number
+          salary?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_positions_ministry_fkey"
+            columns: ["ministry"]
+            isOneToOne: false
+            referencedRelation: "gov_ministries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      gov_projects: {
+        Row: {
+          approved_by: string | null
+          category: string
+          commissioned_at: string | null
+          company: string | null
+          contract_amount: number | null
+          contractor: string | null
+          created_at: string
+          deadline_at: string | null
+          description: string
+          est_cost: number
+          finance_by: string | null
+          id: string
+          ministry: string
+          note: string | null
+          paid: number
+          progress: number
+          proposer: string | null
+          ref: string
+          scale: number
+          site: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          category: string
+          commissioned_at?: string | null
+          company?: string | null
+          contract_amount?: number | null
+          contractor?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          description?: string
+          est_cost: number
+          finance_by?: string | null
+          id?: string
+          ministry: string
+          note?: string | null
+          paid?: number
+          progress?: number
+          proposer?: string | null
+          ref: string
+          scale?: number
+          site: string
+          status?: string
+          title: string
+        }
+        Update: {
+          approved_by?: string | null
+          category?: string
+          commissioned_at?: string | null
+          company?: string | null
+          contract_amount?: number | null
+          contractor?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          description?: string
+          est_cost?: number
+          finance_by?: string | null
+          id?: string
+          ministry?: string
+          note?: string | null
+          paid?: number
+          progress?: number
+          proposer?: string | null
+          ref?: string
+          scale?: number
+          site?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_projects_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "gov_categories"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "gov_projects_contractor_fkey"
+            columns: ["contractor"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_projects_ministry_fkey"
+            columns: ["ministry"]
+            isOneToOne: false
+            referencedRelation: "gov_ministries"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "gov_projects_proposer_fkey"
+            columns: ["proposer"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_projects_site_fkey"
+            columns: ["site"]
+            isOneToOne: false
+            referencedRelation: "gov_sites"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      gov_shifts: {
+        Row: {
+          at: string
+          id: number
+          paid: number
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: number
+          paid?: number
+          player_id: string
+        }
+        Update: {
+          at?: string
+          id?: number
+          paid?: number
+          player_id?: string
+        }
+        Relationships: []
+      }
+      gov_sites: {
+        Row: {
+          code: string
+          kind: string
+          label: string
+          road_idx: number | null
+          x: number
+          yaw: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          kind: string
+          label: string
+          road_idx?: number | null
+          x?: number
+          yaw?: number
+          z?: number
+        }
+        Update: {
+          code?: string
+          kind?: string
+          label?: string
+          road_idx?: number | null
+          x?: number
+          yaw?: number
+          z?: number
+        }
+        Relationships: []
+      }
+      gov_tenders: {
+        Row: {
+          closes_at: string
+          created_at: string
+          created_by: string | null
+          id: string
+          project: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          closes_at: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          project: string
+          status?: string
+        }
+        Update: {
+          closes_at?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          project?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_tenders_project_fkey"
+            columns: ["project"]
+            isOneToOne: true
+            referencedRelation: "gov_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gov_treasury: {
         Row: {
           balance: number
           id: number
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           id?: number
@@ -1874,6 +3947,43 @@ export type Database = {
         Update: {
           balance?: number
           id?: number
+        }
+        Relationships: []
+      }
+      gov_txn: {
+        Row: {
+          amount: number
+          at: string
+          by_player: string | null
+          kind: string
+          ministry: string | null
+          note: string | null
+          project: string | null
+          ref: string
+          to_player: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          at?: string
+          by_player?: string | null
+          kind: string
+          ministry?: string | null
+          note?: string | null
+          project?: string | null
+          ref: string
+          to_player?: string | null
+        }
+        Update: {
+          amount?: number
+          at?: string
+          by_player?: string | null
+          kind?: string
+          ministry?: string | null
+          note?: string | null
+          project?: string | null
+          ref?: string
+          to_player?: string | null
         }
         Relationships: []
       }
@@ -1891,6 +4001,7 @@ export type Database = {
           tier: string
           value_reason: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -1930,6 +4041,7 @@ export type Database = {
           quantity: number
           rotation: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1967,6 +4079,809 @@ export type Database = {
           },
         ]
       }
+      home_layout: {
+        Row: {
+          placements: NonNullable<Json>
+          player_id: string
+          updated_at: string
+          walls: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          placements?: NonNullable<Json>
+          player_id: string
+          updated_at?: string
+          walls?: NonNullable<Json>
+        }
+        Update: {
+          placements?: NonNullable<Json>
+          player_id?: string
+          updated_at?: string
+          walls?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_layout_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_access_log: {
+        Row: {
+          at: string
+          id: number
+          patient: string
+          staff: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: number
+          patient: string
+          staff: string
+        }
+        Update: {
+          at?: string
+          id?: number
+          patient?: string
+          staff?: string
+        }
+        Relationships: []
+      }
+      hosp_admissions: {
+        Row: {
+          admitted_at: string
+          bed: number
+          discharged_at: string | null
+          doctor: string
+          hp_in: number | null
+          id: string
+          notes: NonNullable<Json>
+          patient: string
+          reason: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          admitted_at?: string
+          bed: number
+          discharged_at?: string | null
+          doctor: string
+          hp_in?: number | null
+          id?: string
+          notes?: NonNullable<Json>
+          patient: string
+          reason?: string
+          status?: string
+        }
+        Update: {
+          admitted_at?: string
+          bed?: number
+          discharged_at?: string | null
+          doctor?: string
+          hp_in?: number | null
+          id?: string
+          notes?: NonNullable<Json>
+          patient?: string
+          reason?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_admissions_bed_fkey"
+            columns: ["bed"]
+            isOneToOne: false
+            referencedRelation: "hosp_beds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hosp_admissions_patient_fkey"
+            columns: ["patient"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_ambulance: {
+        Row: {
+          arrived_at: string | null
+          created_at: string
+          eta_s: number
+          id: string
+          note: string
+          player_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          arrived_at?: string | null
+          created_at?: string
+          eta_s: number
+          id?: string
+          note?: string
+          player_id: string
+          status?: string
+        }
+        Update: {
+          arrived_at?: string | null
+          created_at?: string
+          eta_s?: number
+          id?: string
+          note?: string
+          player_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_ambulance_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_applications: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          note: string
+          player_id: string
+          position: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          note?: string
+          player_id: string
+          position: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          note?: string
+          player_id?: string
+          position?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_applications_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hosp_applications_position_fkey"
+            columns: ["position"]
+            isOneToOne: false
+            referencedRelation: "hosp_positions"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      hosp_appointments: {
+        Row: {
+          created_at: string
+          dept: string
+          id: string
+          player_id: string
+          slot: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dept: string
+          id?: string
+          player_id: string
+          slot: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          dept?: string
+          id?: string
+          player_id?: string
+          slot?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_appointments_dept_fkey"
+            columns: ["dept"]
+            isOneToOne: false
+            referencedRelation: "hosp_departments"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "hosp_appointments_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_beds: {
+        Row: {
+          id: number
+          label: string
+          ward: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          label: string
+          ward: string
+        }
+        Update: {
+          id?: number
+          label?: string
+          ward?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_beds_ward_fkey"
+            columns: ["ward"]
+            isOneToOne: false
+            referencedRelation: "hosp_wards"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      hosp_departments: {
+        Row: {
+          code: string
+          name: string
+          queue: boolean
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          name: string
+          queue?: boolean
+          sort?: number
+        }
+        Update: {
+          code?: string
+          name?: string
+          queue?: boolean
+          sort?: number
+        }
+        Relationships: []
+      }
+      hosp_drugs: {
+        Row: {
+          code: string
+          hp: number
+          name: string
+          price: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          hp?: number
+          name: string
+          price: number
+        }
+        Update: {
+          code?: string
+          hp?: number
+          name?: string
+          price?: number
+        }
+        Relationships: []
+      }
+      hosp_invoices: {
+        Row: {
+          admission: string | null
+          ambulance: string | null
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          label: string
+          order_id: string | null
+          paid_at: string | null
+          patient: string
+          ref: string
+          rx_id: string | null
+          status: string
+          visit: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admission?: string | null
+          ambulance?: string | null
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          label: string
+          order_id?: string | null
+          paid_at?: string | null
+          patient: string
+          ref: string
+          rx_id?: string | null
+          status?: string
+          visit?: string | null
+        }
+        Update: {
+          admission?: string | null
+          ambulance?: string | null
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          label?: string
+          order_id?: string | null
+          paid_at?: string | null
+          patient?: string
+          ref?: string
+          rx_id?: string | null
+          status?: string
+          visit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_invoices_patient_fkey"
+            columns: ["patient"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_orders: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          done_by: string | null
+          id: string
+          kind: string
+          ordered_by: string
+          patient: string
+          result: string | null
+          status: string
+          test: string
+          visit: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          kind: string
+          ordered_by: string
+          patient: string
+          result?: string | null
+          status?: string
+          test: string
+          visit: string
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          kind?: string
+          ordered_by?: string
+          patient?: string
+          result?: string | null
+          status?: string
+          test?: string
+          visit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_orders_test_fkey"
+            columns: ["test"]
+            isOneToOne: false
+            referencedRelation: "hosp_tests"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "hosp_orders_visit_fkey"
+            columns: ["visit"]
+            isOneToOne: false
+            referencedRelation: "hosp_visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_patients: {
+        Row: {
+          allergies: string
+          blood: string | null
+          contact: string
+          patient_no: string
+          player_id: string
+          registered_at: string
+          registered_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          allergies?: string
+          blood?: string | null
+          contact?: string
+          patient_no: string
+          player_id: string
+          registered_at?: string
+          registered_by?: string | null
+        }
+        Update: {
+          allergies?: string
+          blood?: string | null
+          contact?: string
+          patient_no?: string
+          player_id?: string
+          registered_at?: string
+          registered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_patients_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_positions: {
+        Row: {
+          clin: boolean
+          code: string
+          dept: string
+          medrank: number
+          prereq_from: string[]
+          prereq_shifts: number
+          req: string
+          salary: number
+          shift: string
+          single: boolean
+          sort: number
+          title: string
+          ward: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          clin?: boolean
+          code: string
+          dept: string
+          medrank?: number
+          prereq_from?: string[]
+          prereq_shifts?: number
+          req: string
+          salary: number
+          shift: string
+          single?: boolean
+          sort?: number
+          title: string
+          ward?: boolean
+        }
+        Update: {
+          clin?: boolean
+          code?: string
+          dept?: string
+          medrank?: number
+          prereq_from?: string[]
+          prereq_shifts?: number
+          req?: string
+          salary?: number
+          shift?: string
+          single?: boolean
+          sort?: number
+          title?: string
+          ward?: boolean
+        }
+        Relationships: []
+      }
+      hosp_queue: {
+        Row: {
+          called_at: string | null
+          complaint: string
+          created_at: string
+          dept: string
+          doctor: string | null
+          id: string
+          player_id: string
+          priority: number
+          status: string
+          ticket: number
+        }
+        ComputedFields: never
+        Insert: {
+          called_at?: string | null
+          complaint?: string
+          created_at?: string
+          dept: string
+          doctor?: string | null
+          id?: string
+          player_id: string
+          priority?: number
+          status?: string
+          ticket: number
+        }
+        Update: {
+          called_at?: string | null
+          complaint?: string
+          created_at?: string
+          dept?: string
+          doctor?: string | null
+          id?: string
+          player_id?: string
+          priority?: number
+          status?: string
+          ticket?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_queue_dept_fkey"
+            columns: ["dept"]
+            isOneToOne: false
+            referencedRelation: "hosp_departments"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "hosp_queue_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_rx: {
+        Row: {
+          created_at: string
+          dispensed_at: string | null
+          dispensed_by: string | null
+          doctor: string
+          dosage: string
+          drug: string
+          id: string
+          patient: string
+          qty: number
+          status: string
+          visit: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dispensed_at?: string | null
+          dispensed_by?: string | null
+          doctor: string
+          dosage?: string
+          drug: string
+          id?: string
+          patient: string
+          qty?: number
+          status?: string
+          visit: string
+        }
+        Update: {
+          created_at?: string
+          dispensed_at?: string | null
+          dispensed_by?: string | null
+          doctor?: string
+          dosage?: string
+          drug?: string
+          id?: string
+          patient?: string
+          qty?: number
+          status?: string
+          visit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_rx_drug_fkey"
+            columns: ["drug"]
+            isOneToOne: false
+            referencedRelation: "hosp_drugs"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "hosp_rx_visit_fkey"
+            columns: ["visit"]
+            isOneToOne: false
+            referencedRelation: "hosp_visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_shifts: {
+        Row: {
+          at: string
+          id: string
+          paid: number
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: string
+          paid?: number
+          player_id: string
+        }
+        Update: {
+          at?: string
+          id?: string
+          paid?: number
+          player_id?: string
+        }
+        Relationships: []
+      }
+      hosp_staff: {
+        Row: {
+          attendance: number
+          emp_no: string
+          hired_at: string
+          last_shift: string | null
+          owed: number
+          player_id: string
+          position: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance?: number
+          emp_no: string
+          hired_at?: string
+          last_shift?: string | null
+          owed?: number
+          player_id: string
+          position: string
+          status?: string
+        }
+        Update: {
+          attendance?: number
+          emp_no?: string
+          hired_at?: string
+          last_shift?: string | null
+          owed?: number
+          player_id?: string
+          position?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_staff_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hosp_staff_position_fkey"
+            columns: ["position"]
+            isOneToOne: false
+            referencedRelation: "hosp_positions"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      hosp_tests: {
+        Row: {
+          code: string
+          kind: string
+          name: string
+          price: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          kind: string
+          name: string
+          price: number
+        }
+        Update: {
+          code?: string
+          kind?: string
+          name?: string
+          price?: number
+        }
+        Relationships: []
+      }
+      hosp_visits: {
+        Row: {
+          complaint: string
+          created_at: string
+          diagnosis: string
+          doctor: string
+          findings: string
+          hp_after: number | null
+          hp_before: number | null
+          id: string
+          notes: string
+          patient: string
+          referral: string
+          service: string
+        }
+        ComputedFields: never
+        Insert: {
+          complaint?: string
+          created_at?: string
+          diagnosis?: string
+          doctor: string
+          findings?: string
+          hp_after?: number | null
+          hp_before?: number | null
+          id?: string
+          notes?: string
+          patient: string
+          referral?: string
+          service: string
+        }
+        Update: {
+          complaint?: string
+          created_at?: string
+          diagnosis?: string
+          doctor?: string
+          findings?: string
+          hp_after?: number | null
+          hp_before?: number | null
+          id?: string
+          notes?: string
+          patient?: string
+          referral?: string
+          service?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hosp_visits_patient_fkey"
+            columns: ["patient"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hosp_wards: {
+        Row: {
+          code: string
+          name: string
+          rate: number
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          name: string
+          rate: number
+          sort: number
+        }
+        Update: {
+          code?: string
+          name?: string
+          rate?: number
+          sort?: number
+        }
+        Relationships: []
+      }
       houses: {
         Row: {
           capacity: number
@@ -1987,6 +4902,7 @@ export type Database = {
           weekly_rent: number
           zone: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number
           created_at?: string
@@ -2044,6 +4960,7 @@ export type Database = {
           quantity: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2089,6 +5006,7 @@ export type Database = {
           price: number
           stackable: boolean
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -2127,6 +5045,7 @@ export type Database = {
           slot_no: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           display_name: string
           gender: string
@@ -2175,6 +5094,7 @@ export type Database = {
           title: string
           tone: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -2216,6 +5136,7 @@ export type Database = {
           message: string
           player_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name: string
@@ -2256,6 +5177,7 @@ export type Database = {
           ready_at: string
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           player_id: string
@@ -2287,6 +5209,7 @@ export type Database = {
           player_id: string
           upkeep: number
         }
+        ComputedFields: never
         Insert: {
           capital?: number
           enabled?: boolean
@@ -2342,6 +5265,7 @@ export type Database = {
           tech_skill: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_event?: string | null
           auto_debit?: boolean
@@ -2417,6 +5341,7 @@ export type Database = {
           receiver_player_id: string
           sender_player_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -2457,6 +5382,7 @@ export type Database = {
           ready_at: string
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           player_id: string
@@ -2486,6 +5412,7 @@ export type Database = {
           id: number
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           finished_at?: string
@@ -2517,6 +5444,7 @@ export type Database = {
           ready_at: string
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           cooldown_until?: string
@@ -2550,6 +5478,7 @@ export type Database = {
           usd_qty: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           btc_qty?: number
           updated_at?: string
@@ -2574,6 +5503,7 @@ export type Database = {
           side: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           asset: string
           created_at?: string
@@ -2601,6 +5531,7 @@ export type Database = {
           rewarded_at: string | null
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           joined_at?: string
           player_id: string
@@ -2641,6 +5572,7 @@ export type Database = {
           ready_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           activity_kind: string
           completed_at?: string | null
@@ -2688,6 +5620,7 @@ export type Database = {
           jail_reduction_percent: number
           service_name: string
         }
+        ComputedFields: never
         Insert: {
           case_id: string
           created_at?: string
@@ -2728,6 +5661,7 @@ export type Database = {
           player_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_fine?: number
@@ -2783,6 +5717,7 @@ export type Database = {
           starter_vehicle_value: number
           weekly_debt_payment: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -2817,7 +5752,7 @@ export type Database = {
       }
       locations: {
         Row: {
-          activity_config: Json
+          activity_config: NonNullable<Json>
           city_id: string
           closing_hour: number
           created_at: string
@@ -2834,8 +5769,9 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          activity_config?: Json
+          activity_config?: NonNullable<Json>
           city_id?: string
           closing_hour?: number
           created_at?: string
@@ -2853,7 +5789,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          activity_config?: Json
+          activity_config?: NonNullable<Json>
           city_id?: string
           closing_hour?: number
           created_at?: string
@@ -2883,6 +5819,7 @@ export type Database = {
           player_id: string
           player_name: string
         }
+        ComputedFields: never
         Insert: {
           city_id?: string
           created_at?: string
@@ -2913,6 +5850,33 @@ export type Database = {
           },
         ]
       }
+      mission_claims: {
+        Row: {
+          claimed_at: string
+          mission_id: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          mission_id: string
+          player_id: string
+        }
+        Update: {
+          claimed_at?: string
+          mission_id?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mission_claims_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nightlife_actions: {
         Row: {
           action_type: string
@@ -2923,6 +5887,7 @@ export type Database = {
           location_id: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           amount?: number
@@ -2967,6 +5932,7 @@ export type Database = {
           name: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           condition?: number
           created_at?: string
@@ -3003,6 +5969,7 @@ export type Database = {
           status: string
           to_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -3049,6 +6016,7 @@ export type Database = {
           name: string
           slogan: string
         }
+        ComputedFields: never
         Insert: {
           acronym: string
           chairman?: string | null
@@ -3086,6 +6054,7 @@ export type Database = {
           player_id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           joined_at?: string
           party_id: string
@@ -3115,12 +6084,65 @@ export type Database = {
           },
         ]
       }
+      pd_reports: {
+        Row: {
+          body: string
+          closed_at: string | null
+          created_at: string
+          handled_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          player_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          closed_at?: string | null
+          created_at?: string
+          handled_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          player_id: string
+          status?: string
+        }
+        Update: {
+          body?: string
+          closed_at?: string | null
+          created_at?: string
+          handled_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          player_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pd_reports_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pd_reports_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_achievements: {
         Row: {
           earned_at: string
           key: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           earned_at?: string
           key: string
@@ -3148,6 +6170,7 @@ export type Database = {
           id: number
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           at?: string
@@ -3178,6 +6201,7 @@ export type Database = {
           speed: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           fly?: boolean
           levitate?: boolean
@@ -3210,6 +6234,7 @@ export type Database = {
           id: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           car_id: string
@@ -3247,18 +6272,22 @@ export type Database = {
           id: string
           item_id: string
           player_id: string
+          stored: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           item_id: string
           player_id: string
+          stored?: boolean
         }
         Update: {
           created_at?: string
           id?: string
           item_id?: string
           player_id?: string
+          stored?: boolean
         }
         Relationships: [
           {
@@ -3277,6 +6306,36 @@ export type Database = {
           },
         ]
       }
+      player_home_style: {
+        Row: {
+          player_id: string
+          tile_color: string | null
+          updated_at: string
+          wall_color: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          player_id: string
+          tile_color?: string | null
+          updated_at?: string
+          wall_color?: string | null
+        }
+        Update: {
+          player_id?: string
+          tile_color?: string | null
+          updated_at?: string
+          wall_color?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_home_style_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_homes: {
         Row: {
           created_at: string
@@ -3287,6 +6346,7 @@ export type Database = {
           player_id: string
           rent_paid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           free_reason?: string | null
@@ -3338,6 +6398,7 @@ export type Database = {
           work_date: string
           workplace_location_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ended_at?: string | null
           home_location_id?: string | null
@@ -3405,6 +6466,7 @@ export type Database = {
           skipped_on: string | null
           workplace_location_id: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           base_pay: number
@@ -3456,6 +6518,7 @@ export type Database = {
           player_id: string
           rent_expires_at: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           created_at?: string
@@ -3500,6 +6563,7 @@ export type Database = {
           phone_number: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           battery?: number
           created_at?: string
@@ -3536,12 +6600,13 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           last_seen_at?: string
           location_id?: string | null
           online?: boolean
           player_id: string
-          session_id: string
+          session_id?: string
           updated_at?: string
           user_id?: string | null
         }
@@ -3584,6 +6649,7 @@ export type Database = {
           user_high: string
           user_low: string
         }
+        ComputedFields: never
         Insert: {
           affinity?: number
           created_at?: string
@@ -3638,6 +6704,7 @@ export type Database = {
           balance: number
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           accrued_at?: string
           balance?: number
@@ -3653,6 +6720,67 @@ export type Database = {
             foreignKeyName: "player_savings_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_skills: {
+        Row: {
+          player_id: string
+          skill: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          player_id: string
+          skill: string
+          xp?: number
+        }
+        Update: {
+          player_id?: string
+          skill?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_skills_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_wardrobe: {
+        Row: {
+          acquired_at: string
+          item_id: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          item_id: string
+          player_id: string
+        }
+        Update: {
+          acquired_at?: string
+          item_id?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_wardrobe_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "clothing_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_wardrobe_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
             referencedRelation: "players"
             referencedColumns: ["id"]
           },
@@ -3681,6 +6809,7 @@ export type Database = {
           is_admin: boolean
           is_banned: boolean
           is_frozen: boolean
+          jail_return_location_id: string | null
           jail_until: string | null
           laptop_item_id: string | null
           location_id: string
@@ -3705,7 +6834,9 @@ export type Database = {
           username: string
           vehicle_item_id: string | null
           wanted_level: number
+          worn: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           avatar: string
           background?: string
@@ -3728,6 +6859,7 @@ export type Database = {
           is_admin?: boolean
           is_banned?: boolean
           is_frozen?: boolean
+          jail_return_location_id?: string | null
           jail_until?: string | null
           laptop_item_id?: string | null
           location_id: string
@@ -3752,6 +6884,7 @@ export type Database = {
           username: string
           vehicle_item_id?: string | null
           wanted_level?: number
+          worn?: NonNullable<Json>
         }
         Update: {
           avatar?: string
@@ -3775,6 +6908,7 @@ export type Database = {
           is_admin?: boolean
           is_banned?: boolean
           is_frozen?: boolean
+          jail_return_location_id?: string | null
           jail_until?: string | null
           laptop_item_id?: string | null
           location_id?: string
@@ -3799,8 +6933,16 @@ export type Database = {
           username?: string
           vehicle_item_id?: string | null
           wanted_level?: number
+          worn?: NonNullable<Json>
         }
         Relationships: [
+          {
+            foreignKeyName: "players_jail_return_location_id_fkey"
+            columns: ["jail_return_location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "players_location_id_fkey"
             columns: ["location_id"]
@@ -3826,6 +6968,7 @@ export type Database = {
           location_id: string | null
           reporter_player_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -3873,6 +7016,7 @@ export type Database = {
           slug: string
           ward: string
         }
+        ComputedFields: never
         Insert: {
           id: number
           name: string
@@ -3899,6 +7043,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar: string
           created_at?: string
@@ -3925,49 +7070,98 @@ export type Database = {
       }
       rp_cases: {
         Row: {
+          appeal_reason: string | null
+          appeal_state: string | null
+          appealed_at: string | null
+          case_no: string | null
+          category: string | null
+          court_room: string | null
+          court_state: string | null
           created_at: string
           defendant: string
+          description: string | null
+          evidence: NonNullable<Json>
           fine: number
+          hearing_at: string | null
           id: string
           jail_minutes: number
           judge: string | null
+          judgment: string | null
           kind: string
           lawyer: string | null
           officer: string | null
+          plaintiff: string | null
+          proceedings: NonNullable<Json>
+          prosecutor: string | null
           ruled_at: string | null
           status: string
+          summoned_at: string | null
           title: string
           verdict: string | null
+          witnesses: string[]
         }
+        ComputedFields: never
         Insert: {
+          appeal_reason?: string | null
+          appeal_state?: string | null
+          appealed_at?: string | null
+          case_no?: string | null
+          category?: string | null
+          court_room?: string | null
+          court_state?: string | null
           created_at?: string
           defendant: string
+          description?: string | null
+          evidence?: NonNullable<Json>
           fine?: number
+          hearing_at?: string | null
           id?: string
           jail_minutes?: number
           judge?: string | null
+          judgment?: string | null
           kind: string
           lawyer?: string | null
           officer?: string | null
+          plaintiff?: string | null
+          proceedings?: NonNullable<Json>
+          prosecutor?: string | null
           ruled_at?: string | null
           status?: string
+          summoned_at?: string | null
           title: string
           verdict?: string | null
+          witnesses?: string[]
         }
         Update: {
+          appeal_reason?: string | null
+          appeal_state?: string | null
+          appealed_at?: string | null
+          case_no?: string | null
+          category?: string | null
+          court_room?: string | null
+          court_state?: string | null
           created_at?: string
           defendant?: string
+          description?: string | null
+          evidence?: NonNullable<Json>
           fine?: number
+          hearing_at?: string | null
           id?: string
           jail_minutes?: number
           judge?: string | null
+          judgment?: string | null
           kind?: string
           lawyer?: string | null
           officer?: string | null
+          plaintiff?: string | null
+          proceedings?: NonNullable<Json>
+          prosecutor?: string | null
           ruled_at?: string | null
           status?: string
+          summoned_at?: string | null
           title?: string
           verdict?: string | null
+          witnesses?: string[]
         }
         Relationships: [
           {
@@ -3998,6 +7192,20 @@ export type Database = {
             referencedRelation: "players"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "rp_cases_plaintiff_fkey"
+            columns: ["plaintiff"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_cases_prosecutor_fkey"
+            columns: ["prosecutor"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
         ]
       }
       rp_cooldown: {
@@ -4006,6 +7214,7 @@ export type Database = {
           player_id: string
           until: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           player_id: string
@@ -4033,6 +7242,7 @@ export type Database = {
           risk: number
           wanted: number
         }
+        ComputedFields: never
         Insert: {
           descr: string
           efcc?: number
@@ -4074,6 +7284,7 @@ export type Database = {
           status: string
           winner: string | null
         }
+        ComputedFields: never
         Insert: {
           challenger: string
           created_at?: string
@@ -4120,6 +7331,7 @@ export type Database = {
           since: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           a: string
           affection?: number
@@ -4162,6 +7374,7 @@ export type Database = {
           status: string
           to_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_id: string
@@ -4203,6 +7416,7 @@ export type Database = {
           player_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -4239,6 +7453,7 @@ export type Database = {
           school_points: number
           wanted_touched: string
         }
+        ComputedFields: never
         Insert: {
           community_points?: number
           created_at?: string
@@ -4279,6 +7494,7 @@ export type Database = {
           salary: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           min_points?: number | null
           rank_level: number
@@ -4304,6 +7520,7 @@ export type Database = {
           role: string
           since: string
         }
+        ComputedFields: never
         Insert: {
           last_salary?: string
           player_id: string
@@ -4330,6 +7547,60 @@ export type Database = {
           },
         ]
       }
+      server_limits: {
+        Row: {
+          capacity: number
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          capacity?: number
+          id?: number
+        }
+        Update: {
+          capacity?: number
+          id?: number
+        }
+        Relationships: []
+      }
+      server_queue: {
+        Row: {
+          joined_at: string
+          last_seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      server_slots: {
+        Row: {
+          joined_at: string
+          last_seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       social_post_comments: {
         Row: {
           content: string
@@ -4339,6 +7610,7 @@ export type Database = {
           user_id: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -4371,6 +7643,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -4397,6 +7670,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -4429,6 +7703,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           clout_points?: number
@@ -4464,6 +7739,7 @@ export type Database = {
           player_id: string
           stake: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4508,6 +7784,8 @@ export type Database = {
           cheer_away: number
           cheer_home: number
           created_at: string
+          duration_s: number
+          goals: NonNullable<Json>
           hg: number | null
           home: string
           id: string
@@ -4515,14 +7793,21 @@ export type Database = {
           odds_away: number
           odds_draw: number
           odds_home: number
+          res_ag: number | null
+          res_hg: number | null
+          seed: number
           status: string
+          ticket_price: number
         }
+        ComputedFields: never
         Insert: {
           ag?: number | null
           away: string
           cheer_away?: number
           cheer_home?: number
           created_at?: string
+          duration_s?: number
+          goals?: NonNullable<Json>
           hg?: number | null
           home: string
           id?: string
@@ -4530,7 +7815,11 @@ export type Database = {
           odds_away: number
           odds_draw: number
           odds_home: number
+          res_ag?: number | null
+          res_hg?: number | null
+          seed?: number
           status?: string
+          ticket_price?: number
         }
         Update: {
           ag?: number | null
@@ -4538,6 +7827,8 @@ export type Database = {
           cheer_away?: number
           cheer_home?: number
           created_at?: string
+          duration_s?: number
+          goals?: NonNullable<Json>
           hg?: number | null
           home?: string
           id?: string
@@ -4545,9 +7836,83 @@ export type Database = {
           odds_away?: number
           odds_draw?: number
           odds_home?: number
+          res_ag?: number | null
+          res_hg?: number | null
+          seed?: number
           status?: string
+          ticket_price?: number
         }
         Relationships: []
+      }
+      stadium_tickets: {
+        Row: {
+          created_at: string
+          id: string
+          match_id: string
+          player_id: string
+          price: number
+          tier: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          match_id: string
+          player_id: string
+          price: number
+          tier?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          match_id?: string
+          player_id?: string
+          price?: number
+          tier?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stadium_tickets_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "stadium_matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stadium_tickets_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      street_deliveries: {
+        Row: {
+          last_paid_at: string
+          player_id: string
+          total_done: number
+        }
+        ComputedFields: never
+        Insert: {
+          last_paid_at?: string
+          player_id: string
+          total_done?: number
+        }
+        Update: {
+          last_paid_at?: string
+          player_id?: string
+          total_done?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "street_deliveries_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       trades: {
         Row: {
@@ -4561,6 +7926,7 @@ export type Database = {
           seller_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           created_at?: string
@@ -4602,6 +7968,7 @@ export type Database = {
           sender_id: string | null
           transaction_type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -4629,6 +7996,7 @@ export type Database = {
           rent_until: string | null
           slot: number
         }
+        ComputedFields: never
         Insert: {
           area: string
           building_code: string
@@ -4662,6 +8030,7 @@ export type Database = {
           guest_player_id: string
           slot: number
         }
+        ComputedFields: never
         Insert: {
           building_code: string
           expires_at?: string
@@ -4694,6 +8063,7 @@ export type Database = {
           visitor_id: string
           visitor_name: string
         }
+        ComputedFields: never
         Insert: {
           building_code: string
           created_at?: string
@@ -4729,16 +8099,17 @@ export type Database = {
           name: string
           passage: string
           perk: string
-          questions: Json
+          questions: NonNullable<Json>
           tuition: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           degree: string
           name: string
           passage: string
           perk: string
-          questions: Json
+          questions: NonNullable<Json>
           tuition: number
         }
         Update: {
@@ -4747,7 +8118,7 @@ export type Database = {
           name?: string
           passage?: string
           perk?: string
-          questions?: Json
+          questions?: NonNullable<Json>
           tuition?: number
         }
         Relationships: []
@@ -4765,6 +8136,7 @@ export type Database = {
           semester: number
           studied: boolean
         }
+        ComputedFields: never
         Insert: {
           correct: number
           created_at?: string
@@ -4817,6 +8189,7 @@ export type Database = {
           tuition_paid: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attended?: number[]
           cgpa?: number | null
@@ -4875,6 +8248,7 @@ export type Database = {
           unlocked_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_id: string
           progress?: number
@@ -4906,9 +8280,10 @@ export type Database = {
           placed_x: number
           placed_y: number
           rotation: number
-          stat_bonus: Json
+          stat_bonus: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4917,7 +8292,7 @@ export type Database = {
           placed_x?: number
           placed_y?: number
           rotation?: number
-          stat_bonus?: Json
+          stat_bonus?: NonNullable<Json>
           user_id: string
         }
         Update: {
@@ -4928,7 +8303,7 @@ export type Database = {
           placed_x?: number
           placed_y?: number
           rotation?: number
-          stat_bonus?: Json
+          stat_bonus?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -4943,6 +8318,7 @@ export type Database = {
           quantity: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acquired_at?: string
           id?: string
@@ -4970,6 +8346,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4997,6 +8374,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bladder?: number
           energy?: number
@@ -5023,6 +8401,141 @@ export type Database = {
         }
         Relationships: []
       }
+      venue_services: {
+        Row: {
+          cooldown_s: number
+          cost: number
+          descr: string
+          energy: number
+          fun: number
+          game: boolean
+          health: number
+          hunger: number
+          hygiene: number
+          icon: string
+          min_level: number
+          name: string
+          reward_max: number
+          reward_min: number
+          sid: string
+          skill: string | null
+          skill_xp: number
+          slug: string
+          social: number
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          cooldown_s?: number
+          cost?: number
+          descr?: string
+          energy?: number
+          fun?: number
+          game?: boolean
+          health?: number
+          hunger?: number
+          hygiene?: number
+          icon?: string
+          min_level?: number
+          name: string
+          reward_max?: number
+          reward_min?: number
+          sid: string
+          skill?: string | null
+          skill_xp?: number
+          slug: string
+          social?: number
+          sort?: number
+        }
+        Update: {
+          cooldown_s?: number
+          cost?: number
+          descr?: string
+          energy?: number
+          fun?: number
+          game?: boolean
+          health?: number
+          hunger?: number
+          hygiene?: number
+          icon?: string
+          min_level?: number
+          name?: string
+          reward_max?: number
+          reward_min?: number
+          sid?: string
+          skill?: string | null
+          skill_xp?: number
+          slug?: string
+          social?: number
+          sort?: number
+        }
+        Relationships: []
+      }
+      venue_ticket_types: {
+        Row: {
+          name: string
+          price: number
+          slug: string
+          valid_minutes: number
+        }
+        ComputedFields: never
+        Insert: {
+          name: string
+          price: number
+          slug: string
+          valid_minutes?: number
+        }
+        Update: {
+          name?: string
+          price?: number
+          slug?: string
+          valid_minutes?: number
+        }
+        Relationships: []
+      }
+      venue_tickets: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          player_id: string
+          price: number
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          player_id: string
+          price: number
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          player_id?: string
+          price?: number
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_tickets_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venue_tickets_slug_fkey"
+            columns: ["slug"]
+            isOneToOne: false
+            referencedRelation: "venue_ticket_types"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       virtual_store_orders: {
         Row: {
           created_at: string
@@ -5032,6 +8545,7 @@ export type Database = {
           payment_mode: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           game_naira: number
@@ -5057,6 +8571,7 @@ export type Database = {
           unit_id: number
           voter_no: string
         }
+        ComputedFields: never
         Insert: {
           player_id: string
           registered_at?: string
@@ -5091,17 +8606,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _air_audit: {
+        Args: { _a: string; _d: string; _pid: string }
+        Returns: undefined
+      }
+      _air_mgr: { Args: { _min: number; _pid: string }; Returns: boolean }
+      _air_mult: { Args: { _class: string }; Returns: number }
       _announce: {
         Args: { _body: string; _pid: string; _title: string }
         Returns: undefined
       }
       _auction_player: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           pid: string
           uid: string
         }[]
       }
+      _can_handle_dept: {
+        Args: { _dept: string; _pid: string }
+        Returns: boolean
+      }
+      _can_set_economy: { Args: { _pid: string }; Returns: boolean }
+      _ce_admin: { Args: Record<PropertyKey, never>; Returns: string }
       _club_hype: {
         Args: {
           _amount: number
@@ -5117,6 +8644,14 @@ export type Database = {
         Returns: undefined
       }
       _company_of: { Args: { _pid: string }; Returns: string }
+      _court_log: {
+        Args: { _act: string; _id: string; _text: string; _who: string }
+        Returns: undefined
+      }
+      _court_note: {
+        Args: { _body: string; _pid: string; _title: string }
+        Returns: undefined
+      }
       _credit: {
         Args: {
           _amount: number
@@ -5127,10 +8662,104 @@ export type Database = {
         }
         Returns: undefined
       }
-      _election_tick: { Args: never; Returns: undefined }
+      _dept_office: { Args: { _dept: string }; Returns: string }
+      _ec_official: { Args: { _pid: string }; Returns: boolean }
+      _election_auto: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _election_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _gov_audit: {
+        Args: { _action: string; _actor: string; _detail?: Json; _ref?: string }
+        Returns: undefined
+      }
+      _gov_audit_reader: { Args: { _pid: string }; Returns: boolean }
+      _gov_avail: { Args: { _m: string }; Returns: number }
+      _gov_budget_enact: {
+        Args: { _c: string; _vacant: boolean }
+        Returns: undefined
+      }
+      _gov_deny: {
+        Args: { _action: string; _actor: string; _why: string }
+        Returns: Json
+      }
+      _gov_doc: {
+        Args: {
+          _body: string
+          _by: string
+          _kind: string
+          _public: boolean
+          _title: string
+          _to: string
+        }
+        Returns: string
+      }
+      _gov_em_auth: { Args: { _pid: string }; Returns: boolean }
+      _gov_empno: { Args: Record<PropertyKey, never>; Returns: string }
+      _gov_exec: { Args: { _pid: string }; Returns: boolean }
+      _gov_investigator: { Args: { _pid: string }; Returns: boolean }
+      _gov_may: { Args: { _m: string; _pid: string }; Returns: boolean }
+      _gov_min: { Args: { _m: string; _pid: string }; Returns: boolean }
+      _gov_motion_close: {
+        Args: { _by: string; _t: string }
+        Returns: undefined
+      }
+      _gov_note: {
+        Args: { _b: string; _pid: string; _t: string }
+        Returns: undefined
+      }
+      _gov_official: { Args: { _pid: string }; Returns: boolean }
+      _gov_ok: {
+        Args: { _action: string; _me: string; _reg: boolean }
+        Returns: boolean
+      }
+      _gov_ref: { Args: { _p: string }; Returns: string }
+      _gov_spend: {
+        Args: {
+          _actor: string
+          _amt: number
+          _from_reserved?: boolean
+          _kind: string
+          _ministry: string
+          _note: string
+          _project: string
+          _to: string
+        }
+        Returns: string
+      }
+      _gov_staff: { Args: { _pid: string }; Returns: boolean }
+      _h_admin: { Args: { _pid: string }; Returns: boolean }
+      _h_autoreg: { Args: { _by: string; _pid: string }; Returns: string }
+      _h_clin: { Args: { _pid: string }; Returns: boolean }
+      _h_has: { Args: { _codes: string[]; _pid: string }; Returns: boolean }
+      _h_here: { Args: { _pid: string }; Returns: undefined }
+      _h_hire: { Args: { _pid: string; _pos: string }; Returns: undefined }
+      _h_inv: {
+        Args: {
+          _adm?: string
+          _amb?: string
+          _amt: number
+          _by: string
+          _kind: string
+          _label: string
+          _order?: string
+          _pat: string
+          _rx?: string
+          _visit?: string
+        }
+        Returns: string
+      }
+      _h_md: { Args: { _pid: string }; Returns: boolean }
+      _h_name: { Args: { _pid: string }; Returns: string }
+      _h_owed: { Args: { _pid: string }; Returns: number }
+      _h_paid: { Args: { _col: string; _id: string }; Returns: boolean }
+      _h_points: { Args: { _n: number; _pid: string }; Returns: undefined }
+      _h_pos: { Args: { _pid: string }; Returns: string }
+      _h_reg: { Args: { _pid: string }; Returns: string }
       _is_admin_pid: { Args: { _pid: string }; Returns: boolean }
-      _is_game_admin: { Args: never; Returns: boolean }
-      _match_tick: { Args: never; Returns: undefined }
+      _is_game_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _match_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _need_kind: {
+        Args: { _kinds: string[]; _what: string }
+        Returns: undefined
+      }
       _notify: {
         Args: { _body: string; _pid: string; _title: string }
         Returns: undefined
@@ -5138,6 +8767,8 @@ export type Database = {
       _office: { Args: { _office: string; _pid: string }; Returns: boolean }
       _party_of: { Args: { _pid: string }; Returns: string }
       _party_role: { Args: { _pid: string }; Returns: string }
+      _pd_floor_min: { Args: { _floor: number }; Returns: number }
+      _pd_rank: { Args: { _pid: string }; Returns: number }
       _player_at: {
         Args: { _slug: string }
         Returns: {
@@ -5164,7 +8795,7 @@ export type Database = {
       _rp_credit: { Args: { _amt: number; _pid: string }; Returns: undefined }
       _rp_free: { Args: { _pid: string }; Returns: undefined }
       _rp_hurt: { Args: { _dmg: number; _pid: string }; Returns: undefined }
-      _rp_me: { Args: never; Returns: string }
+      _rp_me: { Args: Record<PropertyKey, never>; Returns: string }
       _rp_need_at: {
         Args: { _pid: string; _slug: string; _what: string }
         Returns: undefined
@@ -5180,6 +8811,11 @@ export type Database = {
       _rp_slug: { Args: { _pid: string }; Returns: string }
       _rp_wanted: { Args: { _delta: number; _pid: string }; Returns: undefined }
       _savings_accrue: { Args: { _pid: string }; Returns: number }
+      _skill_lvl: { Args: { _xp: number }; Returns: number }
+      _tax_collect: {
+        Args: { _amt: number; _kind: string }
+        Returns: undefined
+      }
       _top_title: { Args: { _pid: string }; Returns: string }
       _tre_take: { Args: { _amt: number }; Returns: number }
       _treasury_add: { Args: { _amt: number }; Returns: undefined }
@@ -5206,14 +8842,15 @@ export type Database = {
         Args: { _mode: string; _until: string }
         Returns: boolean
       }
-      _unit_me: { Args: never; Returns: string }
+      _unit_has_any: { Args: { _pid: string }; Returns: boolean }
+      _unit_me: { Args: Record<PropertyKey, never>; Returns: string }
       _unit_price: { Args: { _area: string; _what: string }; Returns: number }
       _wallet_credit: {
         Args: { _amount: number; _kind: string; _meta: Json; _who: string }
         Returns: undefined
       }
-      achievements_list: { Args: never; Returns: Json }
-      admin_actor_role: { Args: never; Returns: string }
+      achievements_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_actor_role: { Args: Record<PropertyKey, never>; Returns: string }
       admin_building_item_add: {
         Args: { _item: string; _slug: string; _x: number; _z: number }
         Returns: string
@@ -5230,7 +8867,10 @@ export type Database = {
       }
       admin_club_play: { Args: { _id: string }; Returns: undefined }
       admin_club_remove_track: { Args: { _id: string }; Returns: undefined }
-      admin_console_snapshot: { Args: never; Returns: Json }
+      admin_console_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_find_players: { Args: { _q: string }; Returns: Json }
       admin_furniture_upsert: {
         Args: {
@@ -5246,6 +8886,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_goto_city: { Args: { _city: string }; Returns: Json }
       admin_gov_set: {
         Args: { _office: string; _player: string }
         Returns: undefined
@@ -5276,18 +8917,68 @@ export type Database = {
         Returns: undefined
       }
       admin_treasury_add: { Args: { _amt: number }; Returns: undefined }
-      admin_wallet_get: { Args: never; Returns: Json }
+      admin_wallet_get: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_wallet_withdraw: { Args: { _amount: number }; Returns: Json }
+      air_admin_appoint: {
+        Args: { _rank: number; _role: string; _target: string }
+        Returns: Json
+      }
+      air_admin_destination: {
+        Args: {
+          _city: string
+          _code: string
+          _country: string
+          _enabled: boolean
+          _minutes: number
+          _price: number
+        }
+        Returns: Json
+      }
+      air_admin_flight: {
+        Args: {
+          _capacity: number
+          _depart_in_min: number
+          _dest: string
+          _gate: string
+          _price: number
+        }
+        Returns: Json
+      }
+      air_board_flight: { Args: { _booking: string }; Returns: Json }
+      air_book: {
+        Args: { _class: string; _flight: string; _seat: string }
+        Returns: Json
+      }
+      air_cancel: { Args: { _booking: string }; Returns: Json }
+      air_check_in: { Args: { _bags: number; _booking: string }; Returns: Json }
+      air_flight_status: {
+        Args: {
+          _delay: number
+          _flight: string
+          _gate: string
+          _status: string
+        }
+        Returns: Json
+      }
+      air_mission_claim: { Args: { _code: string }; Returns: Json }
+      air_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      air_reschedule: {
+        Args: { _booking: string; _new_flight: string }
+        Returns: Json
+      }
+      air_shift_end: { Args: Record<PropertyKey, never>; Returns: Json }
+      air_shift_start: { Args: Record<PropertyKey, never>; Returns: Json }
+      air_shop_buy: { Args: { _code: string }; Returns: Json }
       assert_player_playable: {
         Args: { _player_id: string }
         Returns: undefined
       }
       attempt_crime: { Args: { _crime_type: string }; Returns: Json }
       auction_buy: { Args: { _code: string }; Returns: Json }
-      auction_list: { Args: never; Returns: Json }
+      auction_list: { Args: Record<PropertyKey, never>; Returns: Json }
       auction_rent: { Args: { _code: string }; Returns: Json }
-      bail_pay: { Args: never; Returns: Json }
-      bank_overview: { Args: never; Returns: Json }
+      bail_pay: { Args: Record<PropertyKey, never>; Returns: Json }
+      bank_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       bank_savings_move: {
         Args: { _amount: number; _deposit: boolean }
         Returns: Json
@@ -5315,21 +9006,43 @@ export type Database = {
         Returns: Json
       }
       car_buy: { Args: { _id: string }; Returns: Json }
-      car_catalog_list: { Args: never; Returns: Json }
+      car_catalog_list: { Args: Record<PropertyKey, never>; Returns: Json }
       car_set_active: { Args: { _id: string }; Returns: Json }
       case_hire_lawyer: {
         Args: { _id: string; _lawyer: string }
         Returns: Json
       }
-      case_mine: { Args: never; Returns: Json }
+      case_mine: { Args: Record<PropertyKey, never>; Returns: Json }
       case_pay: { Args: { _id: string }; Returns: Json }
       case_plea: { Args: { _id: string }; Returns: Json }
       casino_play: {
         Args: { _bet: number; _game: string; _pick: string }
         Returns: Json
       }
+      city_edit_delete: { Args: { _id: string }; Returns: boolean }
+      city_edit_list: { Args: { _city?: string }; Returns: Json }
+      city_edit_save: {
+        Args: { _city?: string; _data: Json; _id: string; _kind: string }
+        Returns: string
+      }
+      city_furn_list: { Args: { _building: string }; Returns: Json }
+      city_furn_reset: {
+        Args: { _building: string; _key?: string }
+        Returns: boolean
+      }
+      city_furn_set: {
+        Args: {
+          _building: string
+          _key: string
+          _rot: number
+          _x: number
+          _z: number
+        }
+        Returns: boolean
+      }
+      city_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       claim_club_drop: { Args: { _drop_id: string }; Returns: Json }
-      club_bottles_list: { Args: never; Returns: Json }
+      club_bottles_list: { Args: Record<PropertyKey, never>; Returns: Json }
       club_buy_drink: {
         Args: { _slug: string; _target: string; _x: number; _z: number }
         Returns: Json
@@ -5346,7 +9059,7 @@ export type Database = {
         }
         Returns: Json
       }
-      club_playlist: { Args: never; Returns: Json }
+      club_playlist: { Args: Record<PropertyKey, never>; Returns: Json }
       club_showdown_challenge: {
         Args: { _slug: string; _target: string }
         Returns: Json
@@ -5369,12 +9082,12 @@ export type Database = {
         }
         Returns: Json
       }
-      community_service: { Args: never; Returns: Json }
+      community_service: { Args: Record<PropertyKey, never>; Returns: Json }
       company_cash: {
         Args: { _amount: number; _deposit: boolean }
         Returns: Json
       }
-      company_collect: { Args: never; Returns: Json }
+      company_collect: { Args: Record<PropertyKey, never>; Returns: Json }
       company_found: {
         Args: { _industry: string; _name: string }
         Returns: Json
@@ -5388,8 +9101,66 @@ export type Database = {
         Args: { _accept: boolean; _company_id: string }
         Returns: Json
       }
-      company_status: { Args: never; Returns: Json }
-      company_upgrade: { Args: never; Returns: Json }
+      company_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      company_upgrade: { Args: Record<PropertyKey, never>; Returns: Json }
+      court_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      court_add_witness: { Args: { _id: string; _name: string }; Returns: Json }
+      court_ai_judge: { Args: { _id: string }; Returns: Json }
+      court_appeal_decide: {
+        Args: { _id: string; _overturn: boolean; _text: string }
+        Returns: Json
+      }
+      court_appeal_file: {
+        Args: { _id: string; _reason: string }
+        Returns: Json
+      }
+      court_arrest_report: {
+        Args: {
+          _category: string
+          _description: string
+          _name: string
+          _title: string
+        }
+        Returns: Json
+      }
+      court_docket: { Args: Record<PropertyKey, never>; Returns: Json }
+      court_evidence: { Args: { _id: string; _text: string }; Returns: Json }
+      court_file: {
+        Args: {
+          _category: string
+          _defendant: string
+          _description: string
+          _title: string
+        }
+        Returns: Json
+      }
+      court_judgment: {
+        Args: {
+          _damages: number
+          _fine: number
+          _id: string
+          _jail: number
+          _text: string
+          _verdict: string
+        }
+        Returns: Json
+      }
+      court_proceed: {
+        Args: { _act: string; _id: string; _text: string }
+        Returns: Json
+      }
+      court_request_hearing: { Args: { _id: string }; Returns: Json }
+      court_schedule: {
+        Args: { _id: string; _mins: number; _room: string }
+        Returns: Json
+      }
+      court_take: { Args: { _as: string; _id: string }; Returns: Json }
+      court_warrant_issue: {
+        Args: { _name: string; _reason: string }
+        Returns: Json
+      }
+      court_warrant_serve: { Args: { _id: string }; Returns: Json }
+      court_warrants: { Args: Record<PropertyKey, never>; Returns: Json }
       create_player_character: {
         Args: {
           _avatar: string
@@ -5420,6 +9191,7 @@ export type Database = {
           is_admin: boolean
           is_banned: boolean
           is_frozen: boolean
+          jail_return_location_id: string | null
           jail_until: string | null
           laptop_item_id: string | null
           location_id: string
@@ -5444,6 +9216,7 @@ export type Database = {
           username: string
           vehicle_item_id: string | null
           wanted_level: number
+          worn: NonNullable<Json>
         }
         SetofOptions: {
           from: "*"
@@ -5452,8 +9225,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      crime_bribe: { Args: never; Returns: Json }
-      crime_catalog: { Args: never; Returns: Json }
+      crime_bribe: { Args: Record<PropertyKey, never>; Returns: Json }
+      crime_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       crime_commit: { Args: { _kind: string }; Returns: Json }
       doctor_treat: {
         Args: { _service: string; _target: string }
@@ -5463,36 +9236,273 @@ export type Database = {
         Args: { _stake: number; _target: string }
         Returns: undefined
       }
-      duel_inbox: { Args: never; Returns: Json }
+      duel_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
       duel_respond: { Args: { _accept: boolean; _id: string }; Returns: Json }
-      election_list: { Args: never; Returns: Json }
+      ec_mission_claim: { Args: { _code: string }; Returns: Json }
+      ec_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      ec_report: { Args: { _body: string; _kind: string }; Returns: Json }
+      ec_report_resolve: {
+        Args: { _id: string; _verified: boolean }
+        Returns: Json
+      }
+      ec_reports_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      ec_results: { Args: Record<PropertyKey, never>; Returns: Json }
+      ec_shift_end: { Args: Record<PropertyKey, never>; Returns: Json }
+      ec_shift_start: { Args: Record<PropertyKey, never>; Returns: Json }
+      economy_policy_get: { Args: Record<PropertyKey, never>; Returns: Json }
+      economy_policy_set: {
+        Args: { _business: number; _income: number; _sales: number }
+        Returns: Json
+      }
+      economy_treasury_grant: {
+        Args: { _amount: number; _reason?: string; _username: string }
+        Returns: Json
+      }
+      election_list: { Args: Record<PropertyKey, never>; Returns: Json }
       election_open: {
         Args: { _office: string; _reg_min: number; _vote_min: number }
         Returns: Json
       }
+      election_schedule: { Args: Record<PropertyKey, never>; Returns: Json }
       election_vote: {
         Args: { _candidate: string; _election: string }
         Returns: Json
       }
-      ensure_lagos_system_rows: { Args: never; Returns: undefined }
-      ensure_starter_home: { Args: never; Returns: undefined }
+      ensure_lagos_system_rows: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      ensure_starter_home: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       furniture_buy: { Args: { _item: string }; Returns: Json }
-      furniture_catalog_list: { Args: never; Returns: Json }
-      furniture_mine: { Args: never; Returns: Json }
-      game_state: { Args: never; Returns: Json }
+      furniture_catalog_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      furniture_mine: { Args: Record<PropertyKey, never>; Returns: Json }
+      furniture_sell: { Args: { _id: string }; Returns: Json }
+      furniture_set_stored: {
+        Args: { _id: string; _stored: boolean }
+        Returns: undefined
+      }
+      game_state: { Args: Record<PropertyKey, never>; Returns: Json }
       game_submit: { Args: { _game: string; _score: number }; Returns: Json }
-      get_lagos_hustle_state: { Args: never; Returns: Json }
-      get_my_account_identity: { Args: never; Returns: Json }
-      get_my_home: { Args: never; Returns: Json }
-      get_my_life_identity: { Args: never; Returns: Json }
-      get_my_life_status: { Args: never; Returns: Json }
-      get_public_game_settings: { Args: never; Returns: Json }
+      get_lagos_hustle_state: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_my_account_identity: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_my_home: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_life_identity: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_life_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_public_game_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       gov_announce: {
         Args: { _body: string; _title: string }
         Returns: undefined
       }
-      gov_overview: { Args: never; Returns: Json }
+      gov_application_decide: {
+        Args: { _action: string; _id: string; _note: string }
+        Returns: Json
+      }
+      gov_applications_list: { Args: { _ministry?: string }; Returns: Json }
+      gov_apply: {
+        Args: { _letter: string; _ministry: string; _position: string }
+        Returns: Json
+      }
+      gov_appoint: { Args: { _office: string; _target: string }; Returns: Json }
+      gov_audit_list: { Args: { _limit?: number }; Returns: Json }
+      gov_bid: {
+        Args: { _note: string; _project: string; _quote: number }
+        Returns: Json
+      }
+      gov_bids_list: { Args: { _project: string }; Returns: Json }
+      gov_budget_enact_vacant: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      gov_budget_request: {
+        Args: { _amount: number; _ministry: string; _note: string }
+        Returns: Json
+      }
+      gov_budget_review: {
+        Args: { _amount: number; _ministry: string; _note: string }
+        Returns: Json
+      }
+      gov_budget_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_budget_submit: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_budget_vote: { Args: { _yes: boolean }; Returns: Json }
+      gov_cabinet_seats: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_clock_in: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_company_register: { Args: { _name: string }; Returns: Json }
+      gov_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_delegate: { Args: { _hours: number }; Returns: Json }
+      gov_document_issue: {
+        Args: {
+          _body: string
+          _kind: string
+          _public: boolean
+          _title: string
+          _to: string
+        }
+        Returns: Json
+      }
+      gov_documents_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_emergency_action: {
+        Args: { _agency: string; _directive: string; _id: string }
+        Returns: Json
+      }
+      gov_emergency_close: { Args: { _id: string }; Returns: Json }
+      gov_emergency_declare: {
+        Args: { _desc: string; _kind: string; _sev: number; _title: string }
+        Returns: Json
+      }
+      gov_emergency_fund: { Args: { _amt: number; _id: string }; Returns: Json }
+      gov_emergency_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_employees_list: { Args: { _ministry: string }; Returns: Json }
+      gov_evaluate: {
+        Args: { _ministry: string; _note: string; _score: number }
+        Returns: Json
+      }
+      gov_event_attend: { Args: { _id: string }; Returns: Json }
+      gov_event_schedule: {
+        Args: { _kind: string; _mins: number; _note: string; _title: string }
+        Returns: Json
+      }
+      gov_event_set: { Args: { _id: string; _status: string }; Returns: Json }
+      gov_events_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_investigation_close: {
+        Args: { _id: string; _note: string }
+        Returns: Json
+      }
+      gov_investigation_evidence: {
+        Args: { _id: string; _text: string }
+        Returns: Json
+      }
+      gov_investigation_open: {
+        Args: { _kind: string; _subject: string; _summary: string }
+        Returns: Json
+      }
+      gov_investigation_refer: { Args: { _id: string }; Returns: Json }
+      gov_investigation_respond: {
+        Args: { _id: string; _text: string }
+        Returns: Json
+      }
+      gov_investigations_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      gov_invoice_pay: { Args: { _invoice: string }; Returns: Json }
+      gov_invoice_submit: {
+        Args: { _id: string; _milestone: number }
+        Returns: Json
+      }
+      gov_ledger_list: { Args: { _limit?: number }; Returns: Json }
+      gov_meeting_create: {
+        Args: {
+          _agenda: string
+          _invitees: string[]
+          _kind: string
+          _mins: number
+          _title: string
+        }
+        Returns: Json
+      }
+      gov_meeting_end: { Args: { _id: string }; Returns: Json }
+      gov_meeting_join: { Args: { _id: string; _seat: number }; Returns: Json }
+      gov_meeting_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_meeting_minutes: {
+        Args: { _id: string; _text: string }
+        Returns: Json
+      }
+      gov_meeting_motion: {
+        Args: { _id: string; _text: string }
+        Returns: Json
+      }
+      gov_meeting_start: { Args: { _id: string }; Returns: Json }
+      gov_meeting_vote: {
+        Args: { _motion: string; _yes: boolean }
+        Returns: Json
+      }
+      gov_motion_close: { Args: { _motion: string }; Returns: Json }
+      gov_my_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_my_card: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_performance: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_petition_resolve: {
+        Args: { _id: string; _reply: string; _status: string }
+        Returns: undefined
+      }
+      gov_petition_submit: {
+        Args: { _body: string; _dept: string; _title: string }
+        Returns: Json
+      }
+      gov_petitions_list: { Args: { _dept?: string }; Returns: Json }
+      gov_player_lookup: { Args: { _q: string }; Returns: Json }
+      gov_press_statement: {
+        Args: { _body: string; _title: string }
+        Returns: Json
+      }
+      gov_project_approve: {
+        Args: { _id: string; _note: string; _ok: boolean }
+        Returns: Json
+      }
+      gov_project_cancel: {
+        Args: { _id: string; _reason: string }
+        Returns: Json
+      }
+      gov_project_finance: {
+        Args: { _id: string; _note: string; _ok: boolean }
+        Returns: Json
+      }
+      gov_project_inspect: {
+        Args: { _id: string; _note: string; _pass: boolean }
+        Returns: Json
+      }
+      gov_project_propose: {
+        Args: {
+          _category: string
+          _desc: string
+          _scale: number
+          _site: string
+          _title: string
+        }
+        Returns: Json
+      }
+      gov_project_work: { Args: { _id: string }; Returns: Json }
+      gov_projects_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_promote: {
+        Args: { _note: string; _player: string; _position: string }
+        Returns: Json
+      }
+      gov_remove: {
+        Args: { _office: string; _reason: string; _target: string }
+        Returns: Json
+      }
       gov_resign: { Args: { _office: string }; Returns: undefined }
+      gov_set_permsec: {
+        Args: { _ministry: string; _target: string }
+        Returns: Json
+      }
+      gov_sites_free: { Args: { _category: string }; Returns: Json }
+      gov_tender_award: {
+        Args: { _bid: string; _project: string; _why: string }
+        Returns: Json
+      }
+      gov_tender_open: { Args: { _id: string; _mins: number }; Returns: Json }
+      gov_terminate: {
+        Args: { _player: string; _reason: string }
+        Returns: Json
+      }
+      gov_vacancies: { Args: Record<PropertyKey, never>; Returns: Json }
+      gov_world_sites: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -5504,12 +9514,116 @@ export type Database = {
         Args: { _case_id: string; _tier: string }
         Returns: Json
       }
-      hospital_emergency: { Args: never; Returns: Json }
-      hospital_insure: { Args: never; Returns: Json }
-      hospital_menu: { Args: never; Returns: Json }
+      home_layout_get: { Args: Record<PropertyKey, never>; Returns: Json }
+      home_layout_save: {
+        Args: { _placements: Json; _walls: Json }
+        Returns: undefined
+      }
+      home_style_get: { Args: Record<PropertyKey, never>; Returns: Json }
+      home_style_set: { Args: { _tile: string; _wall: string }; Returns: Json }
+      hosp_admit: {
+        Args: { _patient: string; _reason: string; _ward: string }
+        Returns: Json
+      }
+      hosp_ambulance_arrive: { Args: { _id: string }; Returns: Json }
+      hosp_ambulance_cancel: { Args: { _id: string }; Returns: Json }
+      hosp_ambulance_request: { Args: { _note?: string }; Returns: Json }
+      hosp_ambulance_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_applications_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      hosp_apply: { Args: { _note?: string; _position: string }; Returns: Json }
+      hosp_appt_cancel: { Args: { _id: string }; Returns: Json }
+      hosp_appt_staff: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_appt_taken: { Args: { _dept: string }; Returns: Json }
+      hosp_book: { Args: { _dept: string; _slot: string }; Returns: Json }
+      hosp_clock_in: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_consult: {
+        Args: {
+          _complaint: string
+          _diagnosis: string
+          _findings: string
+          _notes?: string
+          _patient: string
+          _referral?: string
+          _service: string
+        }
+        Returns: Json
+      }
+      hosp_desk_lookup: { Args: { _q: string }; Returns: Json }
+      hosp_discharge: { Args: { _adm: string }; Returns: Json }
+      hosp_dismiss: { Args: { _pid: string }; Returns: Json }
+      hosp_dispense: { Args: { _rx: string }; Returns: Json }
+      hosp_er_arrive: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_jobs: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_my_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_my_record: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_order_test: {
+        Args: { _test: string; _visit: string }
+        Returns: Json
+      }
+      hosp_orders_pending: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_patient_record: { Args: { _pid: string }; Returns: Json }
+      hosp_pay: { Args: { _invoice: string }; Returns: Json }
+      hosp_pay_all: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_prescribe: {
+        Args: { _dosage: string; _drug: string; _qty?: number; _visit: string }
+        Returns: Json
+      }
+      hosp_queue_call: { Args: { _dept?: string }; Returns: Json }
+      hosp_queue_cancel: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_queue_join: {
+        Args: { _complaint?: string; _dept: string }
+        Returns: Json
+      }
+      hosp_queue_list: { Args: { _dept?: string }; Returns: Json }
+      hosp_register: {
+        Args: {
+          _allergies?: string
+          _blood?: string
+          _contact?: string
+          _target?: string
+        }
+        Returns: Json
+      }
+      hosp_register_user: {
+        Args: {
+          _allergies?: string
+          _blood?: string
+          _contact?: string
+          _username: string
+        }
+        Returns: Json
+      }
+      hosp_resign: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_result_enter: {
+        Args: { _order: string; _result: string }
+        Returns: Json
+      }
+      hosp_review: {
+        Args: { _app: string; _approve: boolean; _note?: string }
+        Returns: Json
+      }
+      hosp_rx_pending: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_staff_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      hosp_staff_set: {
+        Args: { _pid: string; _position: string }
+        Returns: Json
+      }
+      hosp_triage: {
+        Args: { _complaint?: string; _level: number; _patient: string }
+        Returns: Json
+      }
+      hosp_ward_note: { Args: { _adm: string; _note: string }; Returns: Json }
+      hosp_wards_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      hospital_emergency: { Args: Record<PropertyKey, never>; Returns: Json }
+      hospital_insure: { Args: Record<PropertyKey, never>; Returns: Json }
+      hospital_menu: { Args: Record<PropertyKey, never>; Returns: Json }
       hospital_treat: { Args: { _service: string }; Returns: Json }
       initialize_lagos_hustle: { Args: { _background: string }; Returns: Json }
-      judge_cases: { Args: never; Returns: Json }
+      judge_cases: { Args: Record<PropertyKey, never>; Returns: Json }
       judge_rule: {
         Args: { _fine: number; _id: string; _jail: number; _verdict: string }
         Returns: Json
@@ -5523,7 +9637,7 @@ export type Database = {
         Returns: Json
       }
       lagos_catalog: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           description: string
           item_id: string
@@ -5546,10 +9660,10 @@ export type Database = {
         }
         Returns: Json
       }
-      lagos_current_prices: { Args: never; Returns: Json }
+      lagos_current_prices: { Args: Record<PropertyKey, never>; Returns: Json }
       lagos_equip_item: { Args: { _inventory_id: string }; Returns: Json }
       lagos_forbes_leaderboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           background: string
           balance: number
@@ -5576,8 +9690,14 @@ export type Database = {
         Args: { _action: string }
         Returns: Json
       }
-      lagos_hustle_cancel_home_action: { Args: never; Returns: Json }
-      lagos_hustle_cancel_work_shift: { Args: never; Returns: Json }
+      lagos_hustle_cancel_home_action: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      lagos_hustle_cancel_work_shift: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       lagos_hustle_complete_venue_activity: {
         Args: { _action: string }
         Returns: Json
@@ -5590,9 +9710,12 @@ export type Database = {
         Args: { _location_id: string; _mode: string }
         Returns: Json
       }
-      lagos_hustle_work_status: { Args: never; Returns: Json }
+      lagos_hustle_work_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       lagos_inventory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           description: string
           id: string
@@ -5610,9 +9733,9 @@ export type Database = {
       }
       lagos_job_end_shift: { Args: { _early?: boolean }; Returns: Json }
       lagos_job_interaction: { Args: { _choice: string }; Returns: Json }
-      lagos_job_skip_today: { Args: never; Returns: Json }
-      lagos_job_start_shift: { Args: never; Returns: Json }
-      lagos_job_status: { Args: never; Returns: Json }
+      lagos_job_skip_today: { Args: Record<PropertyKey, never>; Returns: Json }
+      lagos_job_start_shift: { Args: Record<PropertyKey, never>; Returns: Json }
+      lagos_job_status: { Args: Record<PropertyKey, never>; Returns: Json }
       lagos_like_post: { Args: { _post: string }; Returns: Json }
       lagos_location_roster: {
         Args: { _location: string }
@@ -5639,12 +9762,15 @@ export type Database = {
         Args: { _location: string; _online?: boolean }
         Returns: Json
       }
-      lagos_random_background: { Args: never; Returns: string }
+      lagos_random_background: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       lagos_resolve_trade: {
         Args: { _accept: boolean; _trade: string }
         Returns: Json
       }
-      lagos_return_home: { Args: never; Returns: Json }
+      lagos_return_home: { Args: Record<PropertyKey, never>; Returns: Json }
       lagos_simulate_store: { Args: { _pack: string }; Returns: Json }
       lagos_social_post: {
         Args: { _content: string }
@@ -5670,7 +9796,7 @@ export type Database = {
         Args: { _asset: string; _quantity: number; _side: string }
         Returns: Json
       }
-      lagos_trade_account: { Args: never; Returns: Json }
+      lagos_trade_account: { Args: Record<PropertyKey, never>; Returns: Json }
       lagos_transfer_cash: {
         Args: { _amount: number; _kind?: string; _receiver: string }
         Returns: Json
@@ -5689,11 +9815,11 @@ export type Database = {
         Args: { _kind: string; _location_id: string }
         Returns: Json
       }
-      lawyers_list: { Args: never; Returns: Json }
+      lawyers_list: { Args: Record<PropertyKey, never>; Returns: Json }
       license_buy: { Args: { _kind: string }; Returns: Json }
       love_activity: { Args: { _kind: string }; Returns: Json }
-      love_end: { Args: never; Returns: Json }
-      love_overview: { Args: never; Returns: Json }
+      love_end: { Args: Record<PropertyKey, never>; Returns: Json }
+      love_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       love_request: {
         Args: { _kind: string; _target: string }
         Returns: undefined
@@ -5704,6 +9830,8 @@ export type Database = {
         Returns: undefined
       }
       minister_action: { Args: { _kind: string }; Returns: Json }
+      mission_claim: { Args: { _mission: string }; Returns: Json }
+      mission_claimed: { Args: Record<PropertyKey, never>; Returns: string[] }
       move_home_item: {
         Args: {
           _furniture_id: string
@@ -5713,14 +9841,14 @@ export type Database = {
         }
         Returns: boolean
       }
-      my_active_car: { Args: never; Returns: Json }
-      my_boost: { Args: never; Returns: Json }
+      my_active_car: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_boost: { Args: Record<PropertyKey, never>; Returns: Json }
       nightlife_action: { Args: { _action: string }; Returns: Json }
       npc_dialogue: {
         Args: { _action: string; _npc_id: string }
         Returns: Json
       }
-      p2p_inbox: { Args: never; Returns: Json }
+      p2p_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
       p2p_request: {
         Args: { _amt: number; _note: string; _target: string }
         Returns: undefined
@@ -5737,8 +9865,8 @@ export type Database = {
       party_donate: { Args: { _amt: number }; Returns: undefined }
       party_join: { Args: { _id: string }; Returns: undefined }
       party_kick: { Args: { _target: string }; Returns: undefined }
-      party_leave: { Args: never; Returns: undefined }
-      party_list: { Args: never; Returns: Json }
+      party_leave: { Args: Record<PropertyKey, never>; Returns: undefined }
+      party_list: { Args: Record<PropertyKey, never>; Returns: Json }
       party_members_list: { Args: { _id: string }; Returns: Json }
       party_pay: { Args: { _amt: number; _target: string }; Returns: undefined }
       party_set_role: {
@@ -5746,7 +9874,21 @@ export type Database = {
         Returns: undefined
       }
       pay_legal_fine: { Args: { _case_id: string }; Returns: boolean }
-      pay_weekly_rent: { Args: never; Returns: Json }
+      pay_weekly_rent: { Args: Record<PropertyKey, never>; Returns: Json }
+      pd_file_report: { Args: { _body: string; _kind: string }; Returns: Json }
+      pd_fleet_checkout: { Args: { _id: string }; Returns: Json }
+      pd_fleet_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      pd_fleet_return: { Args: Record<PropertyKey, never>; Returns: Json }
+      pd_promote: { Args: { _rank: number; _target: string }; Returns: Json }
+      pd_report_close: {
+        Args: { _id: string; _note: string }
+        Returns: undefined
+      }
+      pd_reports_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      perform_gov_desk_activity: {
+        Args: { _activity_id: string }
+        Returns: Json
+      }
       pharmacy_buy: { Args: { _item: string }; Returns: Json }
       player_search: { Args: { _q: string }; Returns: Json }
       police_arrest: {
@@ -5757,11 +9899,13 @@ export type Database = {
         Args: { _amount: number; _reason: string; _target: string }
         Returns: Json
       }
-      police_patrol: { Args: never; Returns: Json }
+      police_hq_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      police_lift: { Args: { _floor: number }; Returns: Json }
+      police_patrol: { Args: Record<PropertyKey, never>; Returns: Json }
       police_release: { Args: { _target: string }; Returns: undefined }
       police_report: { Args: { _desc: string; _target: string }; Returns: Json }
-      police_wanted_list: { Args: never; Returns: Json }
-      polling_units_list: { Args: never; Returns: Json }
+      police_wanted_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      polling_units_list: { Args: Record<PropertyKey, never>; Returns: Json }
       pres_appoint: {
         Args: { _office: string; _target: string }
         Returns: Json
@@ -5775,7 +9919,7 @@ export type Database = {
       pres_set_policy: { Args: { _key: string; _val: number }; Returns: Json }
       rel_end: { Args: { _id: string }; Returns: Json }
       rel_hangout: { Args: { _id: string }; Returns: Json }
-      rel_list: { Args: never; Returns: Json }
+      rel_list: { Args: Record<PropertyKey, never>; Returns: Json }
       rel_request: { Args: { _kind: string; _username: string }; Returns: Json }
       rel_respond: { Args: { _accept: boolean; _id: string }; Returns: Json }
       rent_house: { Args: { _house_id: string }; Returns: Json }
@@ -5790,21 +9934,31 @@ export type Database = {
         Args: { _rank: number; _role: string; _target: string }
         Returns: undefined
       }
-      role_claim_salary: { Args: never; Returns: Json }
-      role_defs: { Args: never; Returns: Json }
-      role_quit: { Args: never; Returns: undefined }
-      rp_inbox: { Args: never; Returns: Json }
-      rp_inbox_clear: { Args: never; Returns: undefined }
-      rp_leaderboard: { Args: never; Returns: Json }
-      rp_players_here: { Args: never; Returns: Json }
-      rp_status: { Args: never; Returns: Json }
+      role_claim_salary: { Args: Record<PropertyKey, never>; Returns: Json }
+      role_defs: { Args: Record<PropertyKey, never>; Returns: Json }
+      role_quit: { Args: Record<PropertyKey, never>; Returns: undefined }
+      rp_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
+      rp_inbox_clear: { Args: Record<PropertyKey, never>; Returns: undefined }
+      rp_leaderboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      rp_players_here: { Args: Record<PropertyKey, never>; Returns: Json }
+      rp_status: { Args: Record<PropertyKey, never>; Returns: Json }
       school_do: { Args: { _kind: string }; Returns: Json }
+      server_join: { Args: Record<PropertyKey, never>; Returns: Json }
+      server_leave: { Args: Record<PropertyKey, never>; Returns: undefined }
+      server_time: { Args: Record<PropertyKey, never>; Returns: number }
+      spawn_without_home: { Args: Record<PropertyKey, never>; Returns: Json }
       stadium_bet: {
         Args: { _match: string; _pick: string; _stake: number }
         Returns: Json
       }
+      stadium_buy_ticket: {
+        Args: { _match: string; _tier?: string }
+        Returns: Json
+      }
       stadium_cheer: { Args: { _match: string; _team: string }; Returns: Json }
-      stadium_overview: { Args: never; Returns: Json }
+      stadium_match_plan: { Args: { _match: string }; Returns: Json }
+      stadium_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      street_delivery_complete: { Args: { _distance: number }; Returns: Json }
       submit_player_report: {
         Args: {
           _category: string
@@ -5814,7 +9968,8 @@ export type Database = {
         }
         Returns: string
       }
-      tick_lagos_hustle: { Args: never; Returns: Json }
+      sync_jail_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      tick_lagos_hustle: { Args: Record<PropertyKey, never>; Returns: Json }
       toggle_lagos_generator: { Args: { _on: boolean }; Returns: Json }
       touch_presence: { Args: { _session_id: string }; Returns: boolean }
       travel_to_location: {
@@ -5841,6 +9996,7 @@ export type Database = {
           is_admin: boolean
           is_banned: boolean
           is_frozen: boolean
+          jail_return_location_id: string | null
           jail_until: string | null
           laptop_item_id: string | null
           location_id: string
@@ -5865,6 +10021,7 @@ export type Database = {
           username: string
           vehicle_item_id: string | null
           wanted_level: number
+          worn: NonNullable<Json>
         }
         SetofOptions: {
           from: "*"
@@ -5878,8 +10035,11 @@ export type Database = {
         Returns: Json
       }
       unit_buy_building: { Args: { _code: string }; Returns: Json }
-      unit_buy_interior: { Args: { _code: string; _slot: number }; Returns: Json }
-      unit_dues: { Args: never; Returns: Json }
+      unit_buy_interior: {
+        Args: { _code: string; _slot: number }
+        Returns: Json
+      }
+      unit_dues: { Args: Record<PropertyKey, never>; Returns: Json }
       unit_enter: { Args: { _code: string; _slot: number }; Returns: Json }
       unit_invite: {
         Args: { _code: string; _slot: number; _username: string }
@@ -5890,7 +10050,7 @@ export type Database = {
       unit_market: { Args: { _area: string }; Returns: Json }
       unit_panel: { Args: { _code: string }; Returns: Json }
       unit_pay_dues: { Args: { _code: string; _slot: number }; Returns: Json }
-      unit_pending_knocks: { Args: never; Returns: Json }
+      unit_pending_knocks: { Args: Record<PropertyKey, never>; Returns: Json }
       unit_rent_interior: {
         Args: { _code: string; _slot: number }
         Returns: Json
@@ -5899,17 +10059,26 @@ export type Database = {
         Args: { _accept: boolean; _id: string }
         Returns: undefined
       }
-      university_attend_lecture: { Args: never; Returns: Json }
-      university_bukka_meal: { Args: never; Returns: Json }
-      university_catalog: { Args: never; Returns: Json }
-      university_exam_start: { Args: never; Returns: Json }
+      university_attend_lecture: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      university_bukka_meal: { Args: Record<PropertyKey, never>; Returns: Json }
+      university_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
+      university_exam_start: { Args: Record<PropertyKey, never>; Returns: Json }
       university_exam_submit: { Args: { _answers: number[] }; Returns: Json }
-      university_matriculate: { Args: never; Returns: Json }
-      university_pay_tuition: { Args: never; Returns: Json }
+      university_matriculate: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      university_pay_tuition: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       university_register: { Args: { _major: string }; Returns: Json }
-      university_resit: { Args: never; Returns: Json }
-      university_status: { Args: never; Returns: Json }
-      university_study: { Args: never; Returns: Json }
+      university_resit: { Args: Record<PropertyKey, never>; Returns: Json }
+      university_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      university_study: { Args: Record<PropertyKey, never>; Returns: Json }
       update_character_look: {
         Args: {
           _build: string
@@ -5944,6 +10113,7 @@ export type Database = {
           is_admin: boolean
           is_banned: boolean
           is_frozen: boolean
+          jail_return_location_id: string | null
           jail_until: string | null
           laptop_item_id: string | null
           location_id: string
@@ -5968,6 +10138,7 @@ export type Database = {
           username: string
           vehicle_item_id: string | null
           wanted_level: number
+          worn: NonNullable<Json>
         }
         SetofOptions: {
           from: "*"
@@ -6006,6 +10177,7 @@ export type Database = {
           is_admin: boolean
           is_banned: boolean
           is_frozen: boolean
+          jail_return_location_id: string | null
           jail_until: string | null
           laptop_item_id: string | null
           location_id: string
@@ -6030,6 +10202,7 @@ export type Database = {
           username: string
           vehicle_item_id: string | null
           wanted_level: number
+          worn: NonNullable<Json>
         }
         SetofOptions: {
           from: "*"
@@ -6039,11 +10212,22 @@ export type Database = {
         }
       }
       username_available: { Args: { _username: string }; Returns: boolean }
+      venue_catalog: { Args: { _slug: string }; Returns: Json }
+      venue_do: {
+        Args: { _score?: number; _sid: string; _slug: string }
+        Returns: Json
+      }
+      venue_ticket_buy: { Args: { _slug: string }; Returns: Json }
+      venue_ticket_status: { Args: { _slug: string }; Returns: Json }
       verify_recovery_email: {
         Args: { _recovery_email: string; _username: string }
         Returns: boolean
       }
       voter_register: { Args: { _unit: number }; Returns: Json }
+      wardrobe_buy: { Args: { _item: string }; Returns: Json }
+      wardrobe_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
+      wardrobe_mine: { Args: Record<PropertyKey, never>; Returns: Json }
+      wardrobe_wear: { Args: { _item: string; _slot: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator" | "player"
