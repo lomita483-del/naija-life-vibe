@@ -174,6 +174,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
             </div>
+          </div>
           )
         )}
       </>}
