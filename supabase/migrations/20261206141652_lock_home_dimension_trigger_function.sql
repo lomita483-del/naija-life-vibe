@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.set_player_home_dimensions() FROM PUBLIC, anon, authenticated;
