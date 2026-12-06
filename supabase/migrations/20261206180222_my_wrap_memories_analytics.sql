@@ -36,6 +36,13 @@ alter table public.player_location_visits enable row level security;
 alter table public.player_encounters enable row level security;
 alter table public.player_character_usage enable row level security;
 revoke all on public.player_location_visits, public.player_encounters, public.player_character_usage from anon, authenticated;
+create policy "Players can read own wrap location visits" on public.player_location_visits for select to authenticated
+using (exists(select 1 from public.players p where p.id=player_location_visits.player_id and p.user_id=(select auth.uid())));
+create policy "Players can read own wrap encounters" on public.player_encounters for select to authenticated
+using (exists(select 1 from public.players p where p.id=player_encounters.player_id and p.user_id=(select auth.uid())));
+create policy "Players can read own wrap character usage" on public.player_character_usage for select to authenticated
+using (exists(select 1 from public.players p where p.id=player_character_usage.player_id and p.user_id=(select auth.uid())));
+revoke all on public.player_location_visits, public.player_encounters, public.player_character_usage from anon, authenticated;
 
 create or replace function public.capture_wrap_presence()
 returns trigger language plpgsql security definer set search_path = '' as $$
