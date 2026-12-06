@@ -75,7 +75,7 @@ export function MyWrapApp({ onClose }: { onClose: () => void }) {
   const share = async () => {
     if (!payload) return;
     const s = payload.stats;
-    const text = `MY OASIS CITY WRAPPED 2026 ✨
+    const shareText = `MY OASIS CITY WRAPPED 2026 ✨
 ${payload.player.display_name} · ${payload.identity.title}
 ${s.activity_count.toLocaleString("en-NG")} recorded activities
 ${naira(s.money_earned)} recorded money in
@@ -83,21 +83,60 @@ ${s.homes_owned_now} homes · ${s.vehicles_owned_now} vehicles
 ${s.achievements_earned} achievements unlocked
 This was my year in OASIS CITY. #OasisCityWrapped`;
     try {
-      if (navigator.share) await navigator.share({ title: "My OASIS CITY Wrapped 2026", text });
-      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 2200); }
-    } catch { /* share sheet dismissed */ }
-  };
-
-  useEffect(() => {
-    if (paused || loading || !payload || slides.length === 0) return;
-    const timer = window.setInterval(() => {
-      setIndex(current => {
-        if (current >= slides.length - 1) { setPaused(true); return current; }
-        return current + 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not prepare your share card.");
+      const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+      bg.addColorStop(0, "#123b30"); bg.addColorStop(.52, "#171d25"); bg.addColorStop(1, "#351f2b");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1350);
+      const glow = ctx.createRadialGradient(870, 190, 10, 870, 190, 570);
+      glow.addColorStop(0, "rgba(240,190,124,.32)"); glow.addColorStop(1, "rgba(240,190,124,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, 1080, 850);
+      ctx.strokeStyle = "rgba(245,218,169,.32)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(38, 38, 1004, 1274, 42); ctx.stroke();
+      ctx.fillStyle = "#f2d39b"; ctx.font = "bold 30px Arial"; ctx.fillText("OASIS CITY", 90, 120);
+      ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.font = "bold 20px Arial"; ctx.fillText("MY WRAP OF THE YEAR · 2026", 90, 164);
+      ctx.fillStyle = "#fff"; ctx.font = "900 74px Arial"; ctx.fillText("WHAT A LIFE,", 90, 340);
+      ctx.fillStyle = "#f2c6a2"; ctx.font = "900 70px Arial";
+      const playerName = payload.player.display_name.toUpperCase();
+      ctx.fillText(playerName.length > 19 ? playerName.slice(0, 18) + "…" : playerName, 90, 425);
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.font = "26px Arial"; ctx.fillText("YOUR YEAR. YOUR CITY. YOUR STORY.", 90, 482);
+      const cards = [
+        ["RECORDED ACTIVITIES", s.activity_count.toLocaleString("en-NG")],
+        ["MONEY IN", naira(s.money_earned)],
+        ["HOMES OWNED", String(s.homes_owned_now)],
+        ["VEHICLES OWNED", String(s.vehicles_owned_now)],
+      ];
+      cards.forEach((card, i) => {
+        const x = 90 + (i % 2) * 455, y = 570 + Math.floor(i / 2) * 225;
+        ctx.fillStyle = "rgba(255,255,255,.085)"; ctx.beginPath(); ctx.roundRect(x, y, 410, 178, 28); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.58)"; ctx.font = "bold 18px Arial"; ctx.fillText(card[0], x + 28, y + 48);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 48px Arial"; ctx.fillText(card[1].length > 15 ? card[1].slice(0, 14) + "…" : card[1], x + 28, y + 118);
       });
-    }, 8200);
-    return () => window.clearInterval(timer);
-  }, [paused, loading, payload, slides.length]);
+      ctx.fillStyle = "#f2d39b"; ctx.font = "bold 31px Arial"; ctx.fillText(payload.identity.title, 90, 1090);
+      ctx.fillStyle = "rgba(255,255,255,.68)"; ctx.font = "24px Arial";
+      ctx.fillText("Thank you for making OASIS CITY part of your story.", 90, 1150);
+      ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.font = "bold 18px Arial"; ctx.fillText("#OasisCityWrapped", 90, 1240);
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Could not export your share card.");
+      const file = new File([blob], "oasis-city-wrapped-2026.png", { type: "image/png" });
+      if (navigator.share && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: "My OASIS CITY Wrapped 2026", text: shareText, files: [file] });
+      } else if (navigator.share) {
+        await navigator.share({ title: "My OASIS CITY Wrapped 2026", text: shareText });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a"); link.href = url; link.download = file.name; link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setCopied(true); window.setTimeout(() => setCopied(false), 2200);
+      }
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      setError(e instanceof Error ? e.message : "Your share card could not be created.");
+    }
+  };
 
   const active = slides[index];
   const Icon = active?.icon ?? Sparkles;
