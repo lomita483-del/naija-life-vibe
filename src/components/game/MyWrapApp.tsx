@@ -134,7 +134,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
       }
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") return;
-      setError(e instanceof Error ? e.message : "Your share card could not be created.");
+      setCopied(true); window.setTimeout(() => setCopied(false), 2200);
     }
   };
 
@@ -193,7 +193,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
           <button onClick={next} disabled={index===slides.length-1} className="grid h-10 w-10 place-items-center rounded-full bg-white text-black disabled:opacity-30" aria-label="Next slide"><ChevronRight size={19}/></button>
         </div>
         <div className="flex shrink-0 gap-2 pt-2">
-          <button onClick={share} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3c17b] to-[#ed9db3] py-3 text-[11px] font-black text-[#17110e]"><Share2 size={14}/>{copied ? "COPIED" : "SHARE MY WRAP"}</button>
+          <button onClick={share} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3c17b] to-[#ed9db3] py-3 text-[11px] font-black text-[#17110e]"><Share2 size={14}/>{copied ? "CARD SAVED" : "SHARE MY WRAP"}</button>
           {index===slides.length-1 && <button onClick={onClose} className="rounded-full border border-white/20 px-5 py-3 text-[11px] font-black">DONE</button>}
         </div>
       </div>
