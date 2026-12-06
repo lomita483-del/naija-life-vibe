@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, type Player } from "@/lib/game";
-import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi, Shirt } from "lucide-react";
+import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi, Shirt, Sparkles } from "lucide-react";
 import { WardrobePanel } from "@/components/game/Wardrobe";
 import { toast } from "sonner";
 import { ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
@@ -25,11 +25,13 @@ import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
+import { MyWrapApp } from "@/components/game/MyWrapApp";
 
-type AppId="wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office";
+type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
+  {id:"wrap",label:"My Wrap 2026",icon:<Sparkles size={26}/>,grad:"from-amber-200 via-rose-300 to-emerald-500"},
   {id:"profile",label:"Profile Settings",icon:<UserRoundCog size={27}/>,grad:"from-violet-500 to-fuchsia-700"},
   {id:"wardrobe",label:"Wardrobe",icon:<Shirt size={26}/>,grad:"from-pink-500 to-violet-600"},
   {id:"jobs",label:"Jobs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
@@ -110,6 +112,13 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
         <span className="mt-auto pb-5 text-xs font-semibold text-white/80">Tap to unlock</span>
       </button>:<>
         {app===null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pt-6 [-webkit-overflow-scrolling:touch]" style={{touchAction:"pan-y"}}>
+          <button type="button" onClick={()=>setApp("wrap")} className="group relative mb-4 w-full overflow-hidden rounded-[1.55rem] border border-[#f3d69a]/45 bg-gradient-to-br from-[#162d27] via-[#182126] to-[#41272b] p-4 text-left shadow-[0_14px_36px_rgba(0,0,0,.28)]">
+            <span className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border border-[#f5d89c]/20"/><span className="pointer-events-none absolute -right-2 -top-3 h-24 w-24 rounded-full border border-[#f5d89c]/15"/>
+            <span className="relative flex items-center justify-between"><span className="rounded-full bg-[#f3d69a]/15 px-2.5 py-1 text-[8px] font-black tracking-[.2em] text-[#f5d89c]">OASIS CITY · 2026</span><Sparkles size={18} className="text-[#f5d89c]"/></span>
+            <span className="relative mt-3 block text-[21px] font-black leading-tight text-white">MY WRAP OF THE YEAR</span>
+            <span className="relative mt-1 block text-[10px] text-white/65">Your story. Your milestones. Your year in the city.</span>
+            <span className="relative mt-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f3d49a] to-[#eaa3b5] px-4 py-2 text-[9px] font-black tracking-wider text-[#17110e]">REVEAL MY YEAR <ChevronRight size={13}/></span>
+          </button>
           <div className="mb-4 rounded-[1.6rem] border border-white/25 bg-white/25 p-3 shadow-xl">
             <button type="button" onClick={()=>setApp("profile")} className="flex w-full items-center gap-3 text-left">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-700 text-white shadow-lg ring-1 ring-white/30"><UserRoundCog size={29}/></span>
@@ -127,7 +136,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg "+a.grad}>{a.icon}</button>;})}
           </div>
         </div>}
-        {app!==null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#f4f5f7] text-[#14181c]">
+        {app==="wrap"?<div className="relative z-20 flex min-h-0 flex-1 flex-col"><MyWrapApp onClose={home}/></div>:app!==null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#f4f5f7] text-[#14181c]">
           <AppBar title={APPS.find(a=>a.id===app)!.label} onBack={home}/>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {app==="bank"&&<BankApp balance={balance} nearby={nearby} onTransfer={onTransfer} preset={payTo} clearPreset={()=>setPayTo(null)}/>}
