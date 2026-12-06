@@ -186,6 +186,12 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,c
   {run("x",N/2,-N/2,N/2,[],"front")}{mk(-N/2,1.1,5.7,.06,2.2,1,"entry-door","#70472f")}{mk(-N/2,2.7,5.7,.12,.6,1,"entry-lintel")}
   {innerWalls(N).filter(w=>!gone?.includes(w.id)).map(w=>{const id="iw:"+w.id,pl=placements?.[id]??{x:w.x,z:w.z,rot:w.rot},on=rearrange?.picked===id;
    return <mesh key={id} position={[pl.x,H/2,pl.z]} rotation={[0,pl.rot,0]} castShadow receiveShadow {...(rearrange?{onClick:(e:any)=>{e.stopPropagation();rearrange.onPick(id);}}:{})}><boxGeometry args={[w.len,H,T]}/><meshStandardMaterial color={on?"#f5b041":navy} emissive={on?"#7a4a00":"#000000"} roughness={.9}/></mesh>;})}
+  {/* Every internal doorway uses a one-metre leaf in a one-metre wall opening. */}
+  {[
+   [-2.5*s,1.1,-4.4*s,0], [2.5*s,1.1,-4.4*s,0],
+   [-4.9*s,1.1,-1.5*s,Math.PI/2], [0,1.1,-1.5*s,Math.PI/2], [4.9*s,1.1,-1.5*s,Math.PI/2],
+   [2.5*s,1.1,.4*s,0], [2.5*s,1.1,4.6*s,0]
+  ].map(([x,y,z,rot],i)=><mesh key={"inner-door-"+i} position={[x,y,z]} rotation={[0,rot,0]}><boxGeometry args={[1,2.2,.055]}/><meshStandardMaterial color="#70472f" roughness={.8}/></mesh>)}
   {ceiling&&<mesh position={[0,H,0]} rotation={[Math.PI/2,0,0]} raycast={()=>null}><planeGeometry args={[N+.5,N+.5]}/><meshStandardMaterial color="#f2eee4" roughness={.9}/></mesh>}
  {[-.5,.5].flatMap(fx=>[-.5,.5].map(fz=><pointLight key={fx+":"+fz} position={[fx*N*.6,2.7,fz*N*.6]} intensity={.45} distance={N*.8} color="#ffe9c4"/>))}
  </group>;
