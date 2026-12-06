@@ -36,11 +36,11 @@ export const HOME_DECOR:{id:DecorKey;label:string;icon:string;position:[number,n
 export const MOVABLE_LABELS:Record<string,{label:string;icon:string}>={...Object.fromEntries(INTERIOR_OBJECTS.map(o=>[o.id,{label:o.label.split(" · ")[0]!,icon:o.icon}])),...Object.fromEntries(HOME_DECOR.map(d=>[d.id,{label:d.label,icon:d.icon}]))};
 export const defaultPlacement=(id:string):Placement=>{const o=INTERIOR_OBJECTS.find(x=>x.id===id)??HOME_DECOR.find(x=>x.id===id);return {x:o?.position[0]??0,z:o?.position[2]??0,rot:0};};
 export type WallSeg={id:string;x:number;z:number;rot:number;len:number};
-const WALL_T=.2;
+const WALL_T=.12;
 const segsOf=(axis:"x"|"z",fixed:number,from:number,to:number,gaps:[number,number][],key:string,s:number):WallSeg[]=>{
  const f=fixed*s,a0=from*s-WALL_T/2,b0=to*s+WALL_T/2,out:WallSeg[]=[];let cur=a0;
- const g=gaps.map(([x,y])=>[x*s,y*s] as [number,number]).sort((p,q)=>p[0]-q[0]);
- const seg=(u:number,v:number,i:number)=>{if(v-u<.05)return;const n=Math.max(1,Math.round(v-u)),l=(v-u)/n;for(let c=0;c<n;c++){const m=u+l*(c+.5);out.push(axis==="z"?{id:key+i+"_"+c,x:f,z:m,rot:Math.PI/2,len:l}:{id:key+i+"_"+c,x:m,z:f,rot:0,len:l});}};
+ const g=gaps.map(([x,y])=>{const centre=(x+y)/2*s;return [centre-.5,centre+.5] as [number,number];}).sort((p,q)=>p[0]-q[0]);
+ const seg=(u:number,v:number,i:number)=>{if(v-u<.05)return;const n=Math.max(1,Math.ceil(v-u-1e-6)),l=(v-u)/n;for(let c=0;c<n;c++){const m=u+l*(c+.5);out.push(axis==="z"?{id:key+i+"_"+c,x:f,z:m,rot:Math.PI/2,len:l}:{id:key+i+"_"+c,x:m,z:f,rot:0,len:l});}};
  g.forEach(([u,v],i)=>{seg(cur,u,i);cur=v;});seg(cur,b0,99);
  return out;
 };
@@ -162,28 +162,28 @@ function tileTexture(){
  return tileTex;
 }
 function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,ceiling=false}:{ceiling?:boolean;size?:number;placements?:Placements;rearrange?:Rearrange;gone?:string[];wallColor?:string|null;tileColor?:string|null}){
- const N=size,s=N/14,navy=wallColor||"#1d2742",H=3,T=.2;
+ const N=size,s=N/14,navy=wallColor||"#1d2742",H=3,T=.12;
  const mk=(x:number,y:number,z:number,w:number,h:number,d:number,key:string,color=navy)=><mesh key={key} position={[x,y,z]} receiveShadow castShadow><boxGeometry args={[w,h,d]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>;
  // wall run along z (fixed x) or along x (fixed z); `gaps` are door openings. Run ends overlap the walls they meet so corners are closed.
  const run=(axis:"x"|"z",fixed:number,from:number,to:number,gaps:[number,number][],k:string)=>{
-  const f=fixed*s,a0=from*s-T/2,b0=to*s+T/2,out:JSX.Element[]=[];let cur=a0;
-  const g=[...gaps].map(([x,y])=>[x*s,y*s] as [number,number]).sort((p,q)=>p[0]-q[0]);
-  const seg=(u:number,v:number,i:number)=>{if(v-u<.05)return;const m=(u+v)/2,l=v-u;out.push(axis==="z"?mk(f,H/2,m,T,H,l,k+i):mk(m,H/2,f,l,H,T,k+i));};
+  const f=fixed,a0=from-T/2,b0=to+T/2,out:JSX.Element[]=[];let cur=a0;
+  const g=[...gaps].map(([x,y])=>{const centre=(x+y)/2;return [centre-.5,centre+.5] as [number,number];}).sort((p,q)=>p[0]-q[0]);
+  const seg=(u:number,v:number,i:number)=>{if(v-u<.05)return;const n=Math.max(1,Math.ceil(v-u-1e-6)),l=(v-u)/n;for(let j=0;j<n;j++){const m=u+l*(j+.5);out.push(axis==="z"?mk(f,H/2,m,T,H,l,k+i+"_"+j):mk(m,H/2,f,l,H,T,k+i+"_"+j));}};
   g.forEach(([u,v],i)=>{seg(cur,u,i);cur=v;});seg(cur,b0,99);
   return out;
  };
  const floor=(x1:number,x2:number,z1:number,z2:number,color:string,k:string)=>{
-  const w=(x2-x1)*s,d=(z2-z1)*s,tex=tileTexture().clone();tex.needsUpdate=true;tex.repeat.set(w/1.2,d/1.2);
+  const w=(x2-x1)*s,d=(z2-z1)*s,tex=tileTexture().clone();tex.needsUpdate=true;tex.repeat.set(w,d);
   return <mesh key={k} rotation={[-Math.PI/2,0,0]} position={[(x1+x2)/2*s,.03,(z1+z2)/2*s]} raycast={()=>null}><planeGeometry args={[w,d]}/><meshStandardMaterial map={tex} color={color} roughness={.45} polygonOffset polygonOffsetFactor={-2}/></mesh>;
  };
  const beige=tileColor||"#e6d6b8",grey=tileColor||"#d3d6db",blue=tileColor||"#9cc7e6";
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.06,0]} raycast={()=>null}><circleGeometry args={[N*1.7,48]}/><meshStandardMaterial color="#5f8f45" roughness={1}/></mesh>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} raycast={()=>null}><planeGeometry args={[N+3,N+3]}/><meshStandardMaterial color="#8c8a84" roughness={1}/></mesh>
-  {floor(-7,-2.5,-7,-1.5,beige,"fA")}{floor(2.5,7,-7,-1.5,beige,"fB")}{floor(-2.5,2.5,-7,-1.5,grey,"fHall")}
+  {floor(-N/2,N/2,-N/2,N/2,grey,"fBase")}{floor(-7,-2.5,-7,-1.5,beige,"fA")}{floor(2.5,7,-7,-1.5,beige,"fB")}{floor(-2.5,2.5,-7,-1.5,grey,"fHall")}
   {floor(-7,2.5,-1.5,7,grey,"fLiving")}{floor(2.5,7,-1.5,2.5,blue,"fBath")}{floor(2.5,7,2.5,7,beige,"fKit")}
-  {run("x",-7,-7,7,[],"back")}{run("z",-7,-7,7,[[5.0,6.4]],"left")}{run("z",7,-7,7,[],"right")}
-  {run("x",7,-7,7,[],"front")}{mk(-7*s,2.7,5.7*s,T,.6,1.4*s,"lintel")}
+  {run("x",-N/2,-N/2,N/2,[],"back")}{run("z",-N/2,-N/2,N/2,[[5.2,6.2]],"left")}{run("z",N/2,-N/2,N/2,[],"right")}
+  {run("x",N/2,-N/2,N/2,[],"front")}{mk(-N/2,1.1,5.7,.06,2.2,1,"entry-door","#70472f")}{mk(-N/2,2.7,5.7,.12,.6,1,"entry-lintel")}
   {innerWalls(N).filter(w=>!gone?.includes(w.id)).map(w=>{const id="iw:"+w.id,pl=placements?.[id]??{x:w.x,z:w.z,rot:w.rot},on=rearrange?.picked===id;
    return <mesh key={id} position={[pl.x,H/2,pl.z]} rotation={[0,pl.rot,0]} castShadow receiveShadow {...(rearrange?{onClick:(e:any)=>{e.stopPropagation();rearrange.onPick(id);}}:{})}><boxGeometry args={[w.len,H,T]}/><meshStandardMaterial color={on?"#f5b041":navy} emissive={on?"#7a4a00":"#000000"} roughness={.9}/></mesh>;})}
   {ceiling&&<mesh position={[0,H,0]} rotation={[Math.PI/2,0,0]} raycast={()=>null}><planeGeometry args={[N+.5,N+.5]}/><meshStandardMaterial color="#f2eee4" roughness={.9}/></mesh>}
@@ -268,11 +268,25 @@ function Decor({id}:{id:DecorKey}){
 }
 export type Rearrange={picked:string|null;onPick:(id:string|null)=>void};
 
-export function InteriorRoom({ceiling=false,tier,selected,onSelect,onFloorClick,interactive=true,layout="public",placements,rearrange,goneWalls,wallColor,tileColor}:{ceiling?:boolean;goneWalls?:string[];wallColor?:string|null;tileColor?:string|null;tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public";placements?:Placements;rearrange?:Rearrange}){
+/** Three-storey estate circulation core. The lift footprint is exactly 2m × 2m; stairs and lift are clickable floor transitions. */
+function EstateAccessCore({size,floorLevel,onFloorChange}:{size:number;floorLevel:number;onFloorChange?:(floor:number)=>void}){
+ const x=size/2-3.2,z=-size/2+3.2;
+ const next=floorLevel===3?1:floorLevel+1;
+ return <group position={[x,0,z]}>
+  <mesh position={[0,.035,0]}><boxGeometry args={[2,.07,2]}/><meshStandardMaterial color="#59615d"/></mesh>
+  {[-.94,.94].flatMap(dx=>[-.94,.94].map(dz=><mesh key={dx+":"+dz} position={[dx,1.55,dz]}><boxGeometry args={[.12,3.1,.12]}/><meshStandardMaterial color="#9b9da0" metalness={.45}/></mesh>))}
+  <mesh position={[0,1.55,-1]}><boxGeometry args={[2,3.1,.08]}/><meshStandardMaterial color="#9b9da0" transparent opacity={.28}/></mesh>
+  <mesh position={[0,1.05,1.01]} onClick={e=>{e.stopPropagation();onFloorChange?.(next);}}><boxGeometry args={[1,2.1,.08]}/><meshStandardMaterial color="#c6b58d" metalness={.35}/></mesh>
+  <mesh position={[0,.12,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(next);}}><boxGeometry args={[2, .12, 2]}/><meshBasicMaterial transparent opacity={0}/></mesh>
+  {Array.from({length:12},(_,i)=><mesh key={"step"+i} position={[-3.2+i*.22,.12+i*.22,2.2+i*.24]} rotation={[0,0,-.16]}><boxGeometry args={[1.15,.18,.42]}/><meshStandardMaterial color={i%2?"#9d8b73":"#b6a48b"}/></mesh>)}
+  <mesh position={[-1.9,1.35,3.7]} onClick={e=>{e.stopPropagation();onFloorChange?.(next);}}><boxGeometry args={[2.2,2.7,2.2]}/><meshBasicMaterial transparent opacity={0}/></mesh>
+ </group>;
+}
+export function InteriorRoom({ceiling=false,tier,selected,onSelect,onFloorClick,interactive=true,layout="public",placements,rearrange,goneWalls,wallColor,tileColor,estateFloors=1,floorLevel=1,onFloorChange}:{ceiling?:boolean;goneWalls?:string[];wallColor?:string|null;tileColor?:string|null;tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public";placements?:Placements;rearrange?:Rearrange;estateFloors?:number;floorLevel?:number;onFloorChange?:(floor:number)=>void}){
  const home=layout==="home";
  const objects=home?[] as typeof INTERIOR_OBJECTS:INTERIOR_OBJECTS.map(o=>({...o,position:PUBLIC_INTERIOR_POSITIONS[o.id],rot:0}));
  const ring=(id:string)=>rearrange?.picked===id;
- return <group>{home?<><mesh rotation={[-Math.PI/2,0,0]} position={[0,.01,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[HOME_N,HOME_N]}/><meshStandardMaterial color="#b49a78" roughness={.9}/></mesh><EmptyHomeShell ceiling={ceiling} size={HOME_N} {...(placements?{placements}:{})} {...(rearrange?{rearrange}:{})} gone={goneWalls} wallColor={wallColor??null} tileColor={tileColor??null}/></>:<Shell tier={tier} layout={layout} {...(onFloorClick?{onFloorClick}:{})}/>}
+ return <group>{home?<><mesh rotation={[-Math.PI/2,0,0]} position={[0,.01,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[HOME_N,HOME_N]}/><meshStandardMaterial color="#b49a78" roughness={.9}/></mesh><EmptyHomeShell ceiling={ceiling} size={HOME_N} {...(placements?{placements}:{})} {...(rearrange?{rearrange}:{})} gone={goneWalls} wallColor={wallColor??null} tileColor={tileColor??null}/>{estateFloors>=3&&<EstateAccessCore size={HOME_N} floorLevel={floorLevel} onFloorChange={onFloorChange}/>}</>:<Shell tier={tier} layout={layout} {...(onFloorClick?{onFloorClick}:{})}/>}
   {objects.map(o=><group key={o.id} rotation={[0,o.rot,0]} position={[o.position[0],0,o.position[2]]}><Furniture item={{...o,position:[0,0,0]}} {...(onSelect?{onSelect}:{})} active={rearrange?ring(o.id):selected===o.id} interactive={interactive&&!rearrange}/>{rearrange&&<mesh position={[0,1,0]} onClick={e=>{e.stopPropagation();rearrange.onPick(o.id);}}><boxGeometry args={[2.6,2.2,2.6]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}</group>)}
   {false&&HOME_DECOR.map(d=>{const p=placementOf(placements,d.id);return <group key={d.id} position={[p.x,0,p.z]} rotation={[0,p.rot,0]}><Decor id={d.id}/>{ring(d.id)&&<mesh position={[0,.06,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.4,1.6,32]}/><meshBasicMaterial color="#f5cb6b"/></mesh>}{rearrange&&<mesh position={[0,d.id==="rug"?.1:1,0]} onClick={e=>{e.stopPropagation();rearrange.onPick(d.id);}}><boxGeometry args={d.id==="rug"?[4.8,.2,3.2]:[3.2,2.2,2.4]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}</group>;})}
  </group>;
