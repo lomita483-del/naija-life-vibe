@@ -263,7 +263,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
   if(kind==="football"){const c=clampForVenue(kind,x,z,position);target.current=[c[0],c[1]];return;}
   const snapped=snapInteriorCell(x,z);
   const bounds=activeBounds?{xMax:activeBounds[0],zMin:activeBounds[1],zMax:activeBounds[2]}:{xMax:9,zMin:-7,zMax:7};
-  const destination=snapInteriorCell(...clampForVenue(kind,snapped[0],snapped[1],position));
+  const destination=snapped;
   const path=findInteriorPath(position,destination,(px,pz)=>!!activeBlocked?.(px,pz),bounds);
   if(path===null){route.current=[];route.destination=null;target.current=null;toast.error("That tile is blocked or there is no open route to it.");return;}
   route.current=path;route.destination=destination;target.current=path[0]??null;
@@ -398,7 +398,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const roomHere=isGov?govRoomAt(position[0],position[1],GOV.level):null;
  useEffect(()=>{if(!roomHere)return;setBanner(roomHere);const t=window.setTimeout(()=>setBanner(null),2600);return()=>window.clearTimeout(t);},[roomHere]);
  const layoutBlocked=isGov?govBlocked:isMichael?(x:number,z:number)=>michaelInteriorBlocked(location,x,z):()=>false;
-  activeBlocked=(x:number,z:number)=>layoutBlocked(x,z)||activeMeshColliders.some(r=>x>=r.minX-.36&&x<=r.maxX+.36&&z>=r.minZ-.36&&z<=r.maxZ+.36);
+  activeBlocked=isMichael||isGov?layoutBlocked:(x:number,z:number)=>activeMeshColliders.some(r=>x>=r.minX-.36&&x<=r.maxX+.36&&z>=r.minZ-.36&&z<=r.maxZ+.36);
  activeBounds=isMichael?michaelInteriorBounds(location):null;
  const staff:Guest[]=groupKind==="club"?CLUB_DANCERS:isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
