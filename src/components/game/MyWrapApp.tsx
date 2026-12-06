@@ -156,7 +156,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
 
   useEffect(() => {
     if (paused || loading || !payload || slides.length < 2) return;
-    const timer = window.setTimeout(() => setIndex(current => current >= slides.length - 1 ? 0 : current + 1), 7600);
+    const timer = window.setTimeout(() => setIndex(current => { if (current >= slides.length - 1) { setPaused(true); return current; } return current + 1; }), 7600);
     return () => window.clearTimeout(timer);
   }, [paused, loading, payload, slides.length, index]);
 
