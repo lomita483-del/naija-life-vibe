@@ -114,11 +114,11 @@ function HomePathMover({position,setPosition}:{position:[number,number];setPosit
  });
  return null;
 }
-const wallRects=(x:number,z:number,rot:number,len:number,t=.2):Rect[]=>{const q=Math.abs(Math.sin(rot))>.7;return[{cx:x,cz:z,hx:q?t/2:len/2,hz:q?len/2:t/2}];};
+const wallRects=(x:number,z:number,rot:number,len:number,t=.12):Rect[]=>{const q=Math.abs(Math.sin(rot))>.7;return[{cx:x,cz:z,hx:q?t/2:len/2,hz:q?len/2:t/2}];};
 type CamMode="Third"|"Above"|"Inside"|"Eyes"|"Yard";
 /** Camera for the player's room. Above = high and slightly tilted over the whole room, Inside = front-on view into the room,
  * Eyes = first person at head height, looking where you walk. */
-function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number];facing:{current:number}}){
+function RoomCamera({mode,position,facing,floorLevel=1}:{mode:CamMode;position:[number,number];facing:{current:number};floorLevel?:number}){
  const{camera}=useThree();
  const ctl=useRef<any>(null);
  const head=useRef<[number,number]>([position[0],position[1]]);
@@ -128,26 +128,27 @@ function RoomCamera({mode,position,facing}:{mode:CamMode;position:[number,number
  useEffect(()=>{
   const c=camera as THREE.PerspectiveCamera;
   if(mode==="Third"){head.current=[position[0],position[1]];c.fov=58;c.near=.1;c.updateProjectionMatrix();return;}
-  if(mode==="Above")camera.position.set(0,getHomeSize()+9,getHomeSize()*.36);
+  const floorY=(floorLevel-1)*3.2;
+  if(mode==="Above")camera.position.set(0,getHomeSize()+9+floorY,getHomeSize()*.36);
   else if(mode==="Yard")camera.position.set(0,31,18);
-  else if(mode==="Inside")camera.position.set(0,9.5,16);
+  else if(mode==="Inside")camera.position.set(0,9.5+floorY,16);
   c.fov=mode==="Eyes"?72:mode==="Yard"?50:44;c.near=.1;c.updateProjectionMatrix();
-  if(ctl.current){ctl.current.target.set(0,mode==="Yard"?0:mode==="Above"?0:1,mode==="Yard"?6:0);ctl.current.update();}
+  if(ctl.current){ctl.current.target.set(0,mode==="Yard"?0:floorY+(mode==="Above"?0:1),mode==="Yard"?6:0);ctl.current.update();}
   if(mode==="Eyes"){head.current=[position[0],position[1]];}
- },[mode]);// eslint-disable-line react-hooks/exhaustive-deps
+ },[mode,floorLevel]);// eslint-disable-line react-hooks/exhaustive-deps
  useFrame((_,dt)=>{
   if(mode==="Third"){
    head.current[0]=THREE.MathUtils.damp(head.current[0],position[0],9,dt);head.current[1]=THREE.MathUtils.damp(head.current[1],position[1],9,dt);
    const hd=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=4.6*z*Math.cos(camOrbit.pitch*.7),h=2.4*z+Math.sin(camOrbit.pitch)*4.6*z;
    const[cx,cz]=clampHome(head.current[0]-Math.sin(hd)*back,head.current[1]-Math.cos(hd)*back);
-   camera.position.set(cx,Math.min(h,2.8),cz);camera.lookAt(head.current[0]+Math.sin(hd)*1.6,1.35,head.current[1]+Math.cos(hd)*1.6);
+   const floorY=(floorLevel-1)*3.2;camera.position.set(cx,Math.min(h,2.8)+floorY,cz);camera.lookAt(head.current[0]+Math.sin(hd)*1.6,1.35+floorY,head.current[1]+Math.cos(hd)*1.6);
    return;
   }
   if(mode!=="Eyes")return;
   head.current[0]=THREE.MathUtils.damp(head.current[0],position[0],7,dt);
   head.current[1]=THREE.MathUtils.damp(head.current[1],position[1],7,dt);
   const f=facing.current,[x,z]=head.current;
-  camera.position.set(x,1.65,z);camera.lookAt(x+Math.sin(f)*4,1.45,z+Math.cos(f)*4);
+  const floorY=(floorLevel-1)*3.2;camera.position.set(x,1.65+floorY,z);camera.lookAt(x+Math.sin(f)*4,1.45+floorY,z+Math.cos(f)*4);
  });
  if(mode==="Eyes"||mode==="Third")return null;
  return <OrbitControls ref={ctl} enablePan={false} enableZoom minDistance={mode==="Yard"?18:mode==="Above"?6:5} maxDistance={mode==="Yard"?38:mode==="Above"?80:34} minPolarAngle={mode==="Above"||mode==="Yard"?.05:.35} maxPolarAngle={mode==="Above"||mode==="Yard"?1.1:1.45}/>;
@@ -205,21 +206,31 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
  </group>;
 }
 
-function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing,placements,rearrange,onMoveItem}:{wallColor:string|null;tileColor:string|null;elevOf:(pid:string)=>number;onInteract:(pid:string)=>void;goneWalls:string[];extras:{pid:string;item:Furn}[];placements:Placements;rearrange:Rearrange|undefined;onMoveItem:(x:number,z:number)=>void;player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number}}){
+function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing,placements,rearrange,onMoveItem,floorLevel,estateFloors,onFloorChange}:{wallColor:string|null;tileColor:string|null;elevOf:(pid:string)=>number;onInteract:(pid:string)=>void;goneWalls:string[];extras:{pid:string;item:Furn}[];placements:Placements;rearrange:Rearrange|undefined;onMoveItem:(x:number,z:number)=>void;player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number};floorLevel:number;estateFloors:number;onFloorChange:(floor:number)=>void}){
  const xm=useXmas();
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
-  <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
-  <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
-  {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
-  {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={3} night={1} seed={2} trees={2}/>}
-  <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
-  <RoomCamera mode={cameraMode} position={position} facing={facing}/>
+  <group position={[0,(floorLevel-1)*3.2,0]}>
+   <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
+   <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} estateFloors={estateFloors} floorLevel={floorLevel} onFloorChange={onFloorChange} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
+   {extras.map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}
+   {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={3} night={1} seed={2} trees={2}/>}
+   <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
+  </group>
+  <RoomCamera mode={cameraMode} position={position} facing={facing} floorLevel={floorLevel}/>
  </>;
 }
 
 export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPhone,onOpenNeeds,onAction,action,progress,onCancel}:{player:Player;housingTier:number;state:HustleState|null;balance:number;mood:number;onExit:()=>void;onOpenPhone:()=>void;onOpenNeeds:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:Activity|null;progress:number;onCancel:()=>void}){
  const[homeN,setHomeN]=useState(14);setHomeSize(homeN);
- useEffect(()=>{let alive=true;void getMyHome().then(h=>{const t=[h.home?.name,h.home?.property_type,h.home?.neighborhood,h.home?.zone].join(" ");if(alive)setHomeN(/estate/i.test(t)||housingTier>=4?18:14);}).catch(()=>undefined);return()=>{alive=false;};},[housingTier]);
+ const[estateFloors,setEstateFloors]=useState(1),[floorLevel,setFloorLevel]=useState(1);
+ const[isEstate,setIsEstate]=useState(false),[expansionOpen,setExpansionOpen]=useState(false),[expanding,setExpanding]=useState(false);
+ useEffect(()=>{let alive=true;void getMyHome().then(h=>{
+  const home=h.home as any;
+  const t=[home?.name,home?.property_type,home?.neighborhood,home?.zone].join(" ");
+  const estate=/estate/i.test(t),apartment=/apartment/i.test(String(home?.property_type??"")+" "+String(home?.name??""));
+  const size=estate?Number(home?.interior_size??35):apartment?24:14;
+  if(alive){setIsEstate(estate);setHomeN(size);setHomeSize(size);const floors=estate?3:1;setEstateFloors(floors);setFloorLevel(1);}
+ }).catch(()=>undefined);return()=>{alive=false;};},[housingTier]);
  const[position,setPosition]=useState<[number,number]>([0,1.5]);
  const[now,setNow]=useState(new Date());
  const[tasksOpen,setTasksOpen]=useState(false),[activitiesOpen,setActivitiesOpen]=useState(false);
@@ -387,14 +398,18 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    {[["Hunger","🍲",state?.hunger],["Energy","⚡",state?.energy],["Hygiene","🧼",state?.hygiene],["Fun","🎮",state?.fun],["Health","❤️",state?.health]].map(([label,icon,value])=><button key={String(label)} onClick={onOpenNeeds} className="flex w-[76px] items-center gap-1 text-left"><span className="w-3 text-[9px]">{icon}</span><span className="h-1 flex-1 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-emerald-400" style={{width:Math.max(0,Math.min(100,Number(value??75)))+"%"}}/></span></button>)}
   </div>
   <div className="home-quick-actions absolute right-2 top-12 z-30 flex flex-col gap-1">
+   {isEstate&&<button onClick={()=>setExpansionOpen(v=>!v)} className="rounded-lg border border-amber-300/40 bg-[#172018]/90 px-2 py-1.5 text-[9px] font-black text-amber-200">Expand {homeN}×{homeN}</button>}
+
    <button onClick={()=>{setTasksOpen(v=>!v);setActivitiesOpen(false);}} className="rounded-lg border border-amber-300/30 bg-[#172018]/85 px-2 py-1.5 text-[9px] font-bold text-amber-200">Tasks {tasksDone.length}/3</button>
    <button onClick={()=>{setActivitiesOpen(v=>!v);setTasksOpen(false);}} className="rounded-lg border border-emerald-300/30 bg-[#10251d]/85 px-2 py-1.5 text-[9px] font-bold text-emerald-200">Activities</button>
    <button type="button" onClick={arranging?()=>void finishArranging():startArranging} className={"rounded-lg border px-2 py-1.5 text-[9px] font-bold "+(arranging?"border-amber-300 bg-amber-300 text-black":"border-white/20 bg-[#10251d]/85 text-white")}>{arranging?"Done":"Rearrange"}</button>
    <button type="button" onClick={onOpenPhone} className="rounded-lg border border-white/20 bg-[#10251d]/85 px-2 py-1.5 text-[9px] font-bold text-white">Phone</button>
   </div>
+  {isEstate&&estateFloors>=3&&cameraMode!=="Yard"&&<div className="absolute left-1/2 top-10 z-40 flex -translate-x-1/2 gap-1 rounded-xl border border-amber-300/30 bg-[#101a14]/90 p-1 shadow-xl backdrop-blur"><span className="px-1 py-1.5 text-[8px] font-bold text-amber-100">FLOOR</span>{["Ground","1st","2nd"].map((label,i)=><button key={label} onClick={()=>setFloorLevel(i+1)} className={"rounded-lg px-2 py-1.5 text-[9px] font-black "+(floorLevel===i+1?"bg-amber-300 text-black":"bg-white/10 text-white")}>{label}</button>)}</div>}
+  {expansionOpen&&isEstate&&<div className="absolute right-3 top-[8.8rem] z-50 w-[min(300px,calc(100%-24px))] rounded-2xl border border-amber-300/30 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs text-amber-100">Estate expansion</b><button onClick={()=>setExpansionOpen(false)}>✕</button></div><p className="mb-2 text-[9px] text-white/65">Current size: {homeN}m × {homeN}m. Each upgrade adds 5m to both sides. Cost: ₦4,000 per additional square metre. Your estate already includes Ground, 1st and 2nd floors.</p>{[35,40,45,50,55,60].filter(n=>n>homeN).map(n=>{const cost=(n*n-homeN*homeN)*4000;return <button key={n} disabled={expanding||balance<cost} onClick={()=>void(async()=>{setExpanding(true);try{const{data,error}=await(typedSupabase as any).rpc("expand_estate_interior",{_new_size:n});if(error)throw error;setHomeN(Number(data?.new_size??n));setHomeSize(Number(data?.new_size??n));setExpansionOpen(false);window.dispatchEvent(new CustomEvent("lagos-refresh-player"));toast.success("Estate expanded to "+n+"×"+n+". Paid "+formatNaira(Number(data?.cost??cost))+".");}catch(e){toast.error((e as Error).message);}finally{setExpanding(false);}})()} className="mb-1 flex w-full items-center justify-between rounded-lg bg-white/[.07] px-2 py-2 text-left text-[10px] font-bold disabled:opacity-35"><span>{n}m × {n}m</span><span className="text-amber-200">{formatNaira(cost)}</span></button>;})}<p className="mt-1 text-[8px] text-white/40">Expansion is permanent and paid from your in-game balance.</p></div>}
   {tasksOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-amber-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Daily home goals</b><button onClick={()=>setTasksOpen(false)}>✕</button></div><p className="mb-2 text-[9px] text-white/50">Complete all three to build your daily streak.</p>{taskList.map(([id,label,icon])=><div key={id} className="mb-1 flex items-center gap-2 rounded-xl bg-white/[.06] p-2"><span>{icon}</span><b className="min-w-0 flex-1 text-[10px]">{label}</b><button onClick={()=>toggleTask(id)} className={"rounded-lg px-2 py-1 text-[9px] font-black "+(tasksDone.includes(id)?"bg-emerald-400 text-black":"bg-white/10")}>{tasksDone.includes(id)?"Done ✓":"Claim"}</button></div>)}<div className="mt-2 text-[10px] font-bold text-amber-200">🔥 {streak} day streak</div></div>}
   {activitiesOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-emerald-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Quick activities</b><button onClick={()=>setActivitiesOpen(false)}>✕</button></div>{quickActivities.map(([label,icon,action,duration])=><button key={action} onClick={()=>{onAction(action,label,duration);setActivitiesOpen(false);}} className="mb-1 flex w-full items-center gap-2 rounded-lg bg-white/[.06] px-2 py-1.5 text-left text-[9px] font-bold">{icon} {label}<span className="ml-auto text-emerald-200">Start →</span></button>)}<button onClick={()=>{onOpenNeeds();setActivitiesOpen(false);}} className="mt-1 w-full rounded-xl bg-white/10 p-2 text-[10px] font-bold">Open all needs & activities</button></div>}
-  <div className="absolute inset-0"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,getHomeSize()+7,getHomeSize()*.34],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld wallColor={styleDraft.wall} tileColor={styleDraft.tile} elevOf={elevOf} onInteract={id=>{if(!id.startsWith("cart:"))setInteractId(id);}} goneWalls={goneWalls} extras={extras} player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=placementOf(placements,id);walkTo(position,[o.x+(o.x>0?-1.4:1.4),o.z+1.2]);}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing} placements={placements} rearrange={arranging?{picked,onPick:setPicked}:undefined} onMoveItem={(x,z)=>{if(picked)moveItem(picked,p=>({...p,x,z}));}}/><HomePathMover position={position} setPosition={setPosition}/><HomeStickMover stick={stick} mode={cameraMode} position={position} setPosition={setPosition} facing={facing}/></Canvas></div>
+  <div className="absolute inset-0"><Canvas shadows={!lite} dpr={lite?[1,1]:[1,1.35]} camera={{position:[0,getHomeSize()+7,getHomeSize()*.34],fov:44,near:.1}} onPointerMissed={e=>{if(e.type==="click")setSelected(null);}}><HomeWorld floorLevel={floorLevel} estateFloors={estateFloors} onFloorChange={setFloorLevel} wallColor={styleDraft.wall} tileColor={styleDraft.tile} elevOf={elevOf} onInteract={id=>{if(!id.startsWith("cart:"))setInteractId(id);}} goneWalls={goneWalls} extras={extras} player={player} tier={housingTier} position={position} setPosition={setPosition} selected={selected} setSelected={id=>{setSelected(id);if(id){const o=placementOf(placements,id);walkTo(position,[o.x+(o.x>0?-1.4:1.4),o.z+1.2]);}}} cameraMode={cameraMode} lite={lite} animation={mode} facing={facing} placements={placements} rearrange={arranging?{picked,onPick:setPicked}:undefined} onMoveItem={(x,z)=>{if(picked)moveItem(picked,p=>({...p,x,z}));}}/><HomePathMover position={position} setPosition={setPosition}/><HomeStickMover stick={stick} mode={cameraMode} position={position} setPosition={setPosition} facing={facing}/></Canvas></div>
   {!arranging&&<div className="absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 z-30"><Joystick value={stick} size={72}/></div>}
   {arranging&&<div className="absolute inset-x-3 bottom-3 z-40 max-h-[42vh] overflow-y-auto rounded-2xl border border-amber-300/30 bg-[#101a14]/95 p-3 shadow-2xl">
    <div className="mb-2 flex items-center justify-between"><b className="text-xs text-amber-200">{picked?(picked.startsWith("iw:")?"🧱 Moving inner wall":(picked.startsWith("pf:")||picked.startsWith("cart:"))?`${extras.find(e=>e.pid===picked)?.item.icon??""} Moving ${extras.find(e=>e.pid===picked)?.item.name??"item"}`:`${MOVABLE_LABELS[picked]?.icon??""} Moving ${MOVABLE_LABELS[picked]?.label??picked}`):"Tap furniture or an inner wall 🧱 to pick it up"}</b><div className="flex gap-1">{(cart.length>0||styleCost>0)&&<button onClick={cancelChanges} className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-bold">Cancel</button>}<button disabled={committing} onClick={()=>void finishArranging()} className="rounded-lg bg-amber-300 px-3 py-1 text-[10px] font-black text-black disabled:opacity-50">{committing?"Paying…":cartCost>0?"Done · pay "+formatNaira(cartWithTax):"Done"}</button></div></div>{(cart.length>0||styleCost>0)&&<p className="mb-2 rounded-lg bg-amber-300/10 p-2 text-[10px] text-amber-100">🛒 In your cart: {cart.length} item{cart.length===1?"":"s"}{styleCost>0?" + redecoration":""} · {formatNaira(cartCost)}{stylePrices.tax>0?" + "+stylePrices.tax+"% tax":""}. You are only charged when you press Done.</p>}
