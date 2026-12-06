@@ -1,0 +1,154 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { ArrowLeft, ArrowRight, Award, BriefcaseBusiness, CarFront, Check, ChevronLeft, ChevronRight, Clock3, Copy, Crown, House, MapPin, Pause, Play, Share2, Sparkles, Trophy, Wallet, X } from "lucide-react";
+
+type WrapPayload = {
+  year: number;
+  player: { id: string; username: string; display_name: string; avatar?: string | null; created_at?: string; balance_at_generation?: number; title?: string | null };
+  stats: {
+    activity_count: number; first_activity_at?: string | null; money_earned: number; money_spent: number;
+    homes_owned_now: number; vehicles_owned_now: number; work_shifts_completed: number; work_pay_received: number;
+    achievements_earned: number; flights_booked: number; city_rides_booked: number; social_posts_created: number;
+    favourite_activity?: string | null;
+  };
+  identity: { title: string; description: string };
+  data_coverage: { activity_tracking_available: boolean; note: string };
+  generated_at: string;
+};
+
+const naira = (n = 0) => "₦" + Math.round(Number(n) || 0).toLocaleString("en-NG");
+const dateLabel = (v?: string | null) => v ? new Date(v).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : "Your story starts here";
+
+export function MyWrapApp({ onClose }: { onClose: () => void }) {
+  const [payload, setPayload] = useState<WrapPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const touchStart = useRef<number | null>(null);
+  const holdTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const { data, error: rpcError } = await supabase.rpc("get_my_year_wrap" as never, { p_year: 2026 } as never);
+        if (rpcError) throw rpcError;
+        if (live) setPayload(data as unknown as WrapPayload);
+      } catch (e) {
+        if (live) setError(e instanceof Error ? e.message : "Your wrap could not be loaded.");
+      } finally { if (live) setLoading(false); }
+    })();
+    return () => { live = false; };
+  }, []);
+
+  const slides = useMemo(() => {
+    if (!payload) return [];
+    const s = payload.stats;
+    const name = payload.player.display_name || payload.player.username;
+    return [
+      { eyebrow: "OASIS CITY · WRAPPED 2026", title: "What a life,", accent: name.toUpperCase() + ".", copy: "Your 2026 in OASIS CITY. From the day you landed to everything you did.", metric: "", label: "", icon: Sparkles, mood: "sunset", foot: "Tap to move on. Hold to pause." },
+      { eyebrow: "THE CITY REMEMBERS", title: "You showed up.", accent: s.activity_count.toLocaleString("en-NG") + " times.", copy: s.activity_count ? "Every little action helped write your story this year." : "Your next chapter is waiting. We couldn't find recorded activity for this edition.", metric: s.activity_count.toLocaleString("en-NG"), label: "RECORDED GAME ACTIVITIES", icon: Clock3, mood: "emerald" , foot: "Every number comes from recorded game activity."},
+      { eyebrow: "THE MONEY MOVED", title: "Your hustle", accent: "had a rhythm.", copy: "The money you earned and spent across the city.", metric: naira(s.money_earned), label: "RECORDED MONEY IN", secondary: naira(s.money_spent), secondaryLabel: "RECORDED MONEY OUT", icon: Wallet, mood: "gold", foot: "Based on recorded economy transactions in 2026." },
+      { eyebrow: "A PLACE TO CALL YOURS", title: "Building a life,", accent: "one key at a time.", copy: "Your current property and vehicle collection.", metric: String(s.homes_owned_now), label: "HOMES OWNED NOW", secondary: String(s.vehicles_owned_now), secondaryLabel: "VEHICLES OWNED NOW", icon: House, mood: "blue", foot: "These are current holdings, not a count of purchases made during 2026." },
+      { eyebrow: "WORK. GROW. REPEAT.", title: "The work", accent: "behind the wins.", copy: "Your recorded career activity and the pay it brought in.", metric: String(s.work_shifts_completed), label: "COMPLETED SHIFTS", secondary: naira(s.work_pay_received), secondaryLabel: "RECORDED SHIFT PAY", icon: BriefcaseBusiness, mood: "purple", foot: "Only completed work shifts with recorded payouts are included." },
+      { eyebrow: "OUT THERE, LIVING", title: "The city", accent: "was your playground.", copy: "Trips, flights and moments shared with the community.", metric: String(s.flights_booked), label: "FLIGHTS BOOKED", secondary: String(s.city_rides_booked), secondaryLabel: "CITY RIDES BOOKED", tertiary: String(s.social_posts_created), tertiaryLabel: "SOCIAL POSTS", icon: MapPin, mood: "rose", foot: "Counts reflect bookings and posts recorded in 2026." },
+      { eyebrow: "THE LITTLE WINS ADD UP", title: "You unlocked", accent: "new milestones.", copy: "Achievements officially recorded on your profile.", metric: String(s.achievements_earned), label: "ACHIEVEMENTS EARNED", icon: Trophy, mood: "gold", foot: "No milestone is added unless the game recorded it." },
+      { eyebrow: "YOUR 2026 IDENTITY", title: payload.identity.title, accent: "THIS WAS YOUR ENERGY.", copy: payload.identity.description, metric: payload.identity.title, label: "YOUR YEARLY TITLE", icon: Crown, mood: "emerald", foot: "Your identity is calculated from your recorded activity." },
+      { eyebrow: "THE NEXT CHAPTER", title: "The city is", accent: "still yours.", copy: "Thank you for making OASIS CITY part of your story. More streets, more memories, more life ahead.", metric: "2026", label: "A YEAR TO REMEMBER", icon: Award, mood: "sunset", foot: "OASIS CITY · LIVE. WORK. HUSTLE. ENJOY." },
+    ];
+  }, [payload]);
+
+  const next = useCallback(() => setIndex(i => Math.min(i + 1, slides.length - 1)), [slides.length]);
+  const previous = useCallback(() => setIndex(i => Math.max(0, i - 1)), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); next(); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); previous(); }
+      if (e.key === " ") { e.preventDefault(); setPaused(v => !v); }
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, previous, onClose]);
+
+  const share = async () => {
+    if (!payload) return;
+    const s = payload.stats;
+    const text = `MY OASIS CITY WRAPPED 2026 ✨
+${payload.player.display_name} · ${payload.identity.title}
+${s.activity_count.toLocaleString("en-NG")} recorded activities
+${naira(s.money_earned)} recorded money in
+${s.homes_owned_now} homes · ${s.vehicles_owned_now} vehicles
+${s.achievements_earned} achievements unlocked
+This was my year in OASIS CITY. #OasisCityWrapped`;
+    try {
+      if (navigator.share) await navigator.share({ title: "My OASIS CITY Wrapped 2026", text });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 2200); }
+    } catch { /* share sheet dismissed */ }
+  };
+
+  const active = slides[index];
+  const Icon = active?.icon ?? Sparkles;
+  const holdStart = () => { holdTimer.current = window.setTimeout(() => setPaused(true), 260); };
+  const holdEnd = () => { if (holdTimer.current) window.clearTimeout(holdTimer.current); };
+  const tone: Record<string, string> = {
+    sunset: "from-[#4c241c] via-[#201827] to-[#08090d]",
+    emerald: "from-[#063b31] via-[#102b2c] to-[#08090d]",
+    gold: "from-[#59401c] via-[#272018] to-[#08090d]",
+    blue: "from-[#172f50] via-[#1c2037] to-[#08090d]",
+    purple: "from-[#3c205b] via-[#21172f] to-[#08090d]",
+    rose: "from-[#55253b] via-[#281a2a] to-[#08090d]",
+  };
+
+  return <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#050607] text-white">
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_22%,rgba(198,112,54,.22),transparent_38%),radial-gradient(ellipse_at_85%_75%,rgba(34,139,106,.18),transparent_40%)]"/>
+    <header className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
+      <button onClick={onClose} aria-label="Close wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={17}/></button>
+      <div className="text-center"><div className="text-[10px] font-black tracking-[.24em] text-white">OASIS CITY</div><div className="text-[8px] font-bold tracking-[.3em] text-emerald-200">MY WRAP OF THE YEAR</div></div>
+      <button onClick={share} disabled={!payload} aria-label="Share wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 disabled:opacity-40"><Share2 size={16}/></button>
+    </header>
+
+    {loading ? <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4"><div className="h-12 w-12 animate-spin rounded-full border-2 border-white/15 border-t-emerald-300"/><p className="text-xs font-bold tracking-[.2em] text-white/60">GATHERING YOUR YEAR…</p></div>
+    : error ? <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-7 text-center"><Sparkles className="mb-4 text-emerald-200" size={34}/><h2 className="text-xl font-black">Your story is waiting.</h2><p className="mt-2 text-xs leading-5 text-white/60">{error}</p><button onClick={onClose} className="mt-6 rounded-full bg-white px-6 py-3 text-xs font-black text-black">CLOSE</button></div>
+    : payload && active ? <>
+      <div className="relative z-20 mx-4 mt-1 flex shrink-0 gap-1">
+        {slides.map((_, i) => <button key={i} onClick={() => { setIndex(i); setPaused(true); }} aria-label={`Go to story ${i + 1}`} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"><span className={`block h-full rounded-full transition-all duration-300 ${i <= index ? "bg-white" : "bg-transparent"}`}/></button>)}
+      </div>
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3">
+        <div
+          className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.7rem] border border-white/15 bg-gradient-to-br ${tone[active.mood] || tone.emerald} shadow-[0_24px_70px_rgba(0,0,0,.55)]`}
+          onTouchStart={e => { touchStart.current = e.touches[0]?.clientX ?? null; holdStart(); }}
+          onTouchEnd={e => { holdEnd(); const end = e.changedTouches[0]?.clientX ?? 0; if (touchStart.current !== null && Math.abs(end - touchStart.current) > 48) { end < touchStart.current ? next() : previous(); } touchStart.current = null; }}
+          onMouseDown={holdStart} onMouseUp={holdEnd} onMouseLeave={holdEnd}
+        >
+          <div className="pointer-events-none absolute -right-16 top-20 h-64 w-64 rounded-full border border-white/10"/><div className="pointer-events-none absolute -right-8 top-28 h-48 w-48 rounded-full border border-white/10"/><div className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-white/[.035] blur-2xl"/>
+          <div className="relative z-10 flex items-center justify-between px-5 pt-5"><span className="text-[9px] font-black tracking-[.2em] text-white/65">{active.eyebrow}</span><button onClick={() => setPaused(v => !v)} className="rounded-full bg-black/20 p-2" aria-label={paused ? "Resume" : "Pause"}>{paused ? <Play size={12}/> : <Pause size={12}/>}</button></div>
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-center px-5 py-5" onClick={e => { const rect = e.currentTarget.getBoundingClientRect(); if (e.clientX - rect.left > rect.width * .58) next(); else previous(); }}>
+            {index === 0 && <div className="mb-5 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-white/80 bg-white/15 shadow-xl">{payload.player.avatar ? <img src={payload.player.avatar} alt="" className="h-full w-full object-cover"/> : <span className="text-xl font-black">{payload.player.display_name.slice(0,1).toUpperCase()}</span>}</div><div><div className="text-[9px] font-bold tracking-[.16em] text-white/60">PLAYER PROFILE</div><div className="text-sm font-black">{payload.player.display_name}</div><div className="text-[10px] text-white/60">@{payload.player.username}</div></div></div>}
+            <div className="text-[clamp(2rem,8vw,3.1rem)] font-black leading-[.96] tracking-[-.055em]">{active.title}<span className="block bg-gradient-to-r from-white via-[#ffe0b4] to-[#ef9db2] bg-clip-text text-transparent">{active.accent}</span></div>
+            <p className="mt-4 max-w-[28rem] text-[13px] leading-relaxed text-white/75">{active.copy}</p>
+            {active.metric && <div className="mt-7">
+              <div className={`break-words text-[clamp(2rem,9vw,3.4rem)] font-black leading-none tracking-[-.05em] ${active.metric.length > 19 ? "text-[clamp(1.35rem,6vw,2rem)]" : ""}`}>{active.metric}</div>
+              <div className="mt-2 text-[9px] font-black tracking-[.2em] text-white/55">{active.label}</div>
+              {(active as any).secondary && <div className="mt-5 flex gap-5"><div><div className="text-xl font-black">{(active as any).secondary}</div><div className="mt-1 text-[8px] font-black tracking-[.15em] text-white/50">{(active as any).secondaryLabel}</div></div>{(active as any).tertiary && <div><div className="text-xl font-black">{(active as any).tertiary}</div><div className="mt-1 text-[8px] font-black tracking-[.15em] text-white/50">{(active as any).tertiaryLabel}</div></div>}</div>}
+            </div>}
+            <div className="mt-7 flex items-center gap-2 text-white/45"><Icon size={15}/><span className="text-[9px] font-bold tracking-[.14em]">{active.foot}</span></div>
+          </div>
+          <div className="relative z-10 flex items-center justify-between px-5 pb-5"><span className="text-[9px] font-black tracking-[.25em] text-white/40">OASIS CITY · {payload.year}</span><span className="text-[9px] text-white/45">{String(index + 1).padStart(2,"0")} / {String(slides.length).padStart(2,"0")}</span></div>
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-3 px-1 pt-3">
+          <button onClick={previous} disabled={index===0} className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/5 disabled:opacity-20" aria-label="Previous slide"><ChevronLeft size={19}/></button>
+          <div className="flex-1 text-center text-[9px] text-white/40">TAP RIGHT TO CONTINUE · HOLD TO PAUSE</div>
+          <button onClick={next} disabled={index===slides.length-1} className="grid h-10 w-10 place-items-center rounded-full bg-white text-black disabled:opacity-30" aria-label="Next slide"><ChevronRight size={19}/></button>
+        </div>
+        <div className="flex shrink-0 gap-2 pt-2">
+          <button onClick={share} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3c17b] to-[#ed9db3] py-3 text-[11px] font-black text-[#17110e]"><Share2 size={14}/>{copied ? "COPIED" : "SHARE MY WRAP"}</button>
+          {index===slides.length-1 && <button onClick={onClose} className="rounded-full border border-white/20 px-5 py-3 text-[11px] font-black">DONE</button>}
+        </div>
+      </div>
+    </> : null}
+    <footer className="relative z-20 flex shrink-0 justify-center pb-2 pt-1"><span className="h-1 w-24 rounded-full bg-white/65"/></footer>
+  </div>;
+}
