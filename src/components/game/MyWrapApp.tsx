@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Award,
@@ -21,6 +22,8 @@ import {
   MapPinned,
   Volume2,
   VolumeX,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D } from "@/components/game/PlayerAvatar3D";
@@ -95,6 +98,7 @@ export function MyWrapApp({ onClose }: { onClose: () => void }) {
   const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const touchStart = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
@@ -142,11 +146,11 @@ export function MyWrapApp({ onClose }: { onClose: () => void }) {
       if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); next(); }
       if (e.key === "ArrowLeft") { e.preventDefault(); previous(); }
       if (e.key === " ") { e.preventDefault(); setPaused(v => !v); }
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") { if (expanded) setExpanded(false); else onClose(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next, previous, onClose]);
+  }, [next, previous, onClose, expanded]);
 
   const share = async () => {
     if (!payload) return;
@@ -247,6 +251,13 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
   useEffect(() => { if (soundEnabled && index > 0) playCinematicChime(); }, [index, soundEnabled, playCinematicChime]);
   useEffect(() => () => { if (audioRef.current) void audioRef.current.close(); }, []);
 
+  useEffect(() => {
+    if (!expanded) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [expanded]);
+
   const active = slides[index];
   const Icon = active?.icon ?? Sparkles;
   const holdStart = () => { holdTimer.current = window.setTimeout(() => setPaused(true), 260); };
@@ -260,16 +271,17 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
     rose: "from-[#55253b] via-[#281a2a] to-[#08090d]",
   };
 
-  return <div className="oasis-wrap fixed inset-0 z-[220] flex h-[100dvh] w-screen min-h-0 flex-col overflow-hidden bg-[#050607] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white">
+  const wrapView = <div className={`oasis-wrap ${expanded ? "fixed inset-0 z-[99999] h-[100dvh] w-screen" : "relative h-full w-full"} flex min-h-0 flex-col overflow-hidden bg-[#050607] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white`} style={expanded ? { minHeight: "100vh", minHeight: "100dvh" } : undefined}>
     <style>{`@keyframes wrap-drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3%,-2%,0) scale(1.12)}}@keyframes wrap-float{0%,100%{transform:translateY(0);opacity:.2}50%{transform:translateY(-28px);opacity:.8}}@keyframes wrap-rise{from{opacity:0;transform:translateY(32px) scale(.975);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes wrap-reveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes wrap-orbit{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.oasis-wrap *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}`}</style>
     <div className="pointer-events-none absolute -left-28 top-16 h-80 w-80 rounded-full bg-[#c47b47]/20 blur-[90px]" style={{animation:"wrap-drift 12s ease-in-out infinite"}}/>
     <div className="pointer-events-none absolute -right-28 bottom-12 h-96 w-96 rounded-full bg-emerald-500/15 blur-[100px]" style={{animation:"wrap-drift 14s ease-in-out -5s infinite"}}/>
     <div className="pointer-events-none absolute inset-0 overflow-hidden">{Array.from({length:18},(_,i)=><span key={i} className="absolute h-1 w-1 rounded-full bg-[#f4d6a1]" style={{left:((i*37)%97)+"%",top:((i*53)%94)+"%",animation:"wrap-float "+(4+(i%5))+"s ease-in-out -"+((i%7)*.7)+"s infinite"}}/>)}</div>
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_22%,rgba(198,112,54,.22),transparent_38%),radial-gradient(ellipse_at_85%_75%,rgba(34,139,106,.18),transparent_40%)]"/>
     <header className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
-      <button onClick={onClose} aria-label="Close wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={17}/></button>
+      <button onClick={() => expanded ? setExpanded(false) : onClose()} aria-label={expanded ? "Return to smartphone" : "Close wrap"} className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={17}/></button>
       <div className="text-center"><div className="text-[10px] font-black tracking-[.24em] text-white">OASIS CITY</div><div className="text-[8px] font-bold tracking-[.3em] text-emerald-200">MY WRAP OF THE YEAR</div></div>
       <div className="flex items-center gap-2">
+        <button onClick={() => setExpanded(v => !v)} aria-label={expanded ? "Exit full screen" : "View full screen"} title={expanded ? "Return to smartphone" : "Expand to full screen"} className="grid h-9 w-9 place-items-center rounded-full bg-white/10">{expanded ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button>
         <button onClick={toggleSound} aria-label={soundEnabled ? "Mute story sounds" : "Enable story sounds"} className={`grid h-9 w-9 place-items-center rounded-full ${soundEnabled ? "bg-[#f3d69a] text-[#19130e]" : "bg-white/10"}`}>{soundEnabled ? <Volume2 size={16}/> : <VolumeX size={16}/>}</button>
         <button onClick={share} disabled={!payload} aria-label="Share wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 disabled:opacity-40"><Share2 size={16}/></button>
       </div>
@@ -281,7 +293,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
       <div className="relative z-20 mx-4 mt-1 flex shrink-0 gap-1.5">
         {slides.map((_, i) => <button key={i} onClick={() => { setIndex(i); setPaused(true); }} aria-label={`Go to story ${i + 1}`} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20"><span key={`${i}-${index}-${paused}`} className="block h-full rounded-full" style={i < index ? {background:"#f3d69a",width:"100%"} : i === index ? {background:"#fff",animation:paused?"none":"wrap-progress 7.6s linear forwards"} : {width:0}}/></button>)}
       </div>
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3 md:mx-auto md:my-auto md:w-full md:max-w-[460px] md:max-h-[calc(100dvh-100px)]">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3 md:mx-auto md:my-auto md:w-full ${expanded ? "md:max-w-none md:max-h-none" : "md:max-w-[460px] md:max-h-[calc(100dvh-100px)]"}">
         <div
           key={index} className={`wrap-story relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.7rem] border border-white/15 bg-gradient-to-br ${tone[active.mood] || tone.emerald} shadow-[0_24px_70px_rgba(0,0,0,.55)]`}
           onTouchStart={e => { touchStart.current = e.touches[0]?.clientX ?? null; holdStart(); }}
@@ -320,6 +332,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
         </div>
       </div>
     </> : null}
-    <footer className="relative z-20 flex shrink-0 justify-center pb-2 pt-1"><span className="h-1 w-24 rounded-full bg-white/65"/></footer>
+    <footer className={`relative z-20 flex shrink-0 justify-center pb-2 pt-1 ${expanded ? "hidden" : ""}`}><span className="h-1 w-24 rounded-full bg-white/65"/></footer>
   </div>;
+  return expanded ? createPortal(wrapView, document.body) : wrapView;
 }
