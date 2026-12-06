@@ -61,6 +61,7 @@ export function UnitPanel({ code, label, onClose, onEnter }: { code: string; lab
       <div className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-[#10141a] p-4 text-white shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between"><h2 className="text-sm font-black">🚪 {label} · 5 private interiors</h2>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full bg-white/10"><X size={16} /></button></div>
+        <div className="mt-2 rounded-lg border border-amber-300/15 bg-amber-300/5 p-2 text-[10px] text-amber-100/80">{code.startsWith("est-") ? "Estate home · 35×35m starting size · expandable up to 60×60m · Ground, 1st and 2nd floors with stairs and a 2×2m elevator." : "Residential home · fixed 14×14m · one floor · not expandable."}</div>
         <div className="mt-3 space-y-2">
           {!data && !err && <p className="text-xs text-white/60">Loading…</p>}
           {err && <p className="rounded-lg bg-red-400/10 p-2 text-xs text-red-200">{err}</p>}
