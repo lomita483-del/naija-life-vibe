@@ -7,7 +7,7 @@ import { unitBuyInterior, unitDues, unitMarket, unitPayDues, unitRent, type Due,
 export type Office = "reception" | "buy" | "rent_estate" | "rent_res" | "dues";
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 const OFFICES: [Office, string, string][] = [
-  ["buy", "🏛️ Office 1 · Buy a building", "Own a whole estate or residential house (all 5 interiors) in one purchase."],
+  ["buy", "🏛️ Office 1 · Buy a home", "Choose one private home in the mapped Estate or Residential Area. Estate homes include a 35×35m expandable, three-floor interior; residential homes are fixed at 14×14m."],
   ["rent_estate", "🏘️ Office 2 · Rent in the Estate", "Rent one private interior inside an estate house."],
   ["rent_res", "🏠 Office 3 · Rent in the Residential Area", "Rent one private interior inside a residential house."],
   ["dues", "🧾 Office 4 · Pay rent & dues", "Pay upcoming rent and extend your stay."],
@@ -48,7 +48,7 @@ function Market({ office, busy, run }: { office: Office; busy: string; run: Run 
   const buying = office === "buy";
   return <div className="mt-3 space-y-2">
     {buying && <div className="grid grid-cols-2 gap-2">{(["estate", "residential"] as const).map(a => <button key={a} onClick={() => setArea(a)} className={"rounded-lg py-2 text-xs font-black " + (area === a ? "bg-amber-300 text-black" : "bg-white/10")}>{a === "estate" ? "Estate" : "Residential"}</button>)}</div>}
-    {m && <p className="text-[11px] text-white/60">{buying ? `Buy one interior: ${naira(Math.round(m.buy_price / 5))}. You can rent or buy only one interior in total.` : `Rent per interior: ${naira(m.rent_price)} for 30 days.`}</p>}
+    {m && <p className="text-[11px] text-white/60">{buying ? `Buy one private home: ${naira(Math.round(m.buy_price / 5))}. Estate: 35×35m, expandable, Ground + 1st + 2nd floors. Residential: 14×14m, fixed.` : `Rent one private home for 30 days: ${naira(m.rent_price)}. Estate homes open at 35×35m with three floors; residential homes stay 14×14m.`}</p>}
     {!m && !err && <p className="text-xs text-white/60">Loading…</p>}
     {err && <p className="rounded-lg bg-red-400/10 p-2 text-xs text-red-200">{err}</p>}
     {m?.buildings.map(b => <div key={b.code} className="rounded-xl border border-white/10 bg-white/5 p-3">
