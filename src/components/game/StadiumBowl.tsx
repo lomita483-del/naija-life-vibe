@@ -324,7 +324,7 @@ function Crowd({ seats }: { seats: It[] }) {
   const bodies = useRef<THREE.InstancedMesh>(null), heads = useRef<THREE.InstancedMesh>(null);
   const S = useMemo(() => {
     const out: { x: number; y: number; z: number; ry: number; h: number; ph: number; c: number }[] = [];
-    seats.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453; const f = h - Math.floor(h); if (f < .42) out.push({ x: s.x, y: s.y, z: s.z, ry: s.ry, h: f, ph: (f * 97) % 6.28, c: Math.floor(f * 1000) % 7 }); });
+    seats.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453; const f = h - Math.floor(h); if (f < .42) out.push({ x: s.x, y: s.y, z: s.z, ry: s.ry ?? 0, h: f, ph: (f * 97) % 6.28, c: Math.floor(f * 1000) % 7 }); });
     return out;
   }, [seats]);
   const st = useMemo(() => ({ key: "", on: 0, o: new THREE.Object3D(), c: new THREE.Color(), tint: ["#d62828", "#1d4f9f", "#f2c230", "#ffffff", "#2a9d8f", "#222222", "#e76f51"] }), []);

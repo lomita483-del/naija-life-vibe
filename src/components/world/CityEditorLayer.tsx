@@ -244,7 +244,7 @@ function RoadPicker({ cityId, surfaceY }: { cityId: string; surfaceY: (x: number
     } else { const h = nearestBuiltinRoad(x, z); if (h && (!best || h.d < best.d)) best = { d: h.d, run: () => { setPinEdit(null); setPicked({ kind: "mc", i: h.i }); const pts = (michaelRoadPts(h.i) ?? []) as P[]; let mx = 0; for (let k = 1; k < pts.length; k++) mx = Math.max(mx, Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1])); if (pts.length > 1 && mx > 16) void setMcRoadPts(h.i, resamplePts(pts, 12)).catch(() => undefined); setMcEdit(h.i); toast.success("Road selected: drag the pins, tap the line to add one"); } }; }
     if (best && best.d < 12) best.run(); else toast.message("No road near that spot");
   };
-  const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === ed.picked!.id) : null;
+  const edge = ed.picked?.kind === "edge" ? EDGES.find(e => e.id === (ed.picked as {id:string}).id) : null;
   const mc = ed.picked?.kind === "mc" ? michaelRoadPts(ed.picked.i) : null;
   const line = edge ? edge.pts : mc;
   return <group>

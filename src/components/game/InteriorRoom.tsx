@@ -166,7 +166,7 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,c
  const mk=(x:number,y:number,z:number,w:number,h:number,d:number,key:string,color=navy)=><mesh key={key} position={[x,y,z]} receiveShadow castShadow><boxGeometry args={[w,h,d]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>;
  // wall run along z (fixed x) or along x (fixed z); `gaps` are door openings. Run ends overlap the walls they meet so corners are closed.
  const run=(axis:"x"|"z",fixed:number,from:number,to:number,gaps:[number,number][],k:string)=>{
-  const f=fixed*s,a0=from*s-T/2,b0=to*s+T/2,out:JSX.Element[]=[];let cur=a0;
+  const f=fixed*s,a0=from*s-T/2,b0=to*s+T/2,out:React.ReactElement[]=[];let cur=a0;
   const g=[...gaps].map(([x,y])=>[x*s,y*s] as [number,number]).sort((p,q)=>p[0]-q[0]);
   const seg=(u:number,v:number,i:number)=>{if(v-u<.05)return;const m=(u+v)/2,l=v-u;out.push(axis==="z"?mk(f,H/2,m,T,H,l,k+i):mk(m,H/2,f,l,H,T,k+i));};
   g.forEach(([u,v],i)=>{seg(cur,u,i);cur=v;});seg(cur,b0,99);
@@ -273,7 +273,7 @@ export function InteriorRoom({ceiling=false,tier,selected,onSelect,onFloorClick,
  const objects=home?[] as typeof INTERIOR_OBJECTS:INTERIOR_OBJECTS.map(o=>({...o,position:PUBLIC_INTERIOR_POSITIONS[o.id],rot:0}));
  const ring=(id:string)=>rearrange?.picked===id;
  return <group>{home?<><mesh rotation={[-Math.PI/2,0,0]} position={[0,.01,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><planeGeometry args={[HOME_N,HOME_N]}/><meshStandardMaterial color="#b49a78" roughness={.9}/></mesh><EmptyHomeShell ceiling={ceiling} size={HOME_N} {...(placements?{placements}:{})} {...(rearrange?{rearrange}:{})} gone={goneWalls} wallColor={wallColor??null} tileColor={tileColor??null}/></>:<Shell tier={tier} layout={layout} {...(onFloorClick?{onFloorClick}:{})}/>}
-  {objects.map(o=><group key={o.id} rotation={[0,o.rot,0]} position={[o.position[0],0,o.position[2]]}><Furniture item={{...o,position:[0,0,0]}} {...(onSelect?{onSelect}:{})} active={rearrange?ring(o.id):selected===o.id} interactive={interactive&&!rearrange}/>{rearrange&&<mesh position={[0,1,0]} onClick={e=>{e.stopPropagation();rearrange.onPick(o.id);}}><boxGeometry args={[2.6,2.2,2.6]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}</group>)}
+  {objects.map(o=><group key={o.id} rotation={[0,(o as {rot?:number}).rot??0,0]} position={[o.position[0],0,o.position[2]]}><Furniture item={{...o,position:[0,0,0]}} {...(onSelect?{onSelect}:{})} active={rearrange?ring(o.id):selected===o.id} interactive={interactive&&!rearrange}/>{rearrange&&<mesh position={[0,1,0]} onClick={e=>{e.stopPropagation();rearrange.onPick(o.id);}}><boxGeometry args={[2.6,2.2,2.6]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}</group>)}
   {false&&HOME_DECOR.map(d=>{const p=placementOf(placements,d.id);return <group key={d.id} position={[p.x,0,p.z]} rotation={[0,p.rot,0]}><Decor id={d.id}/>{ring(d.id)&&<mesh position={[0,.06,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.4,1.6,32]}/><meshBasicMaterial color="#f5cb6b"/></mesh>}{rearrange&&<mesh position={[0,d.id==="rug"?.1:1,0]} onClick={e=>{e.stopPropagation();rearrange.onPick(d.id);}}><boxGeometry args={d.id==="rug"?[4.8,.2,3.2]:[3.2,2.2,2.4]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}</group>;})}
  </group>;
 }

@@ -156,8 +156,8 @@ export class RetargetRig {
     clip.tracks.forEach(t => {
       const dot = t.name.lastIndexOf("."); const nm = t.name.slice(0, dot), prop = t.name.slice(dot + 1);
       const node = nodes.get(nm); if (!node) return;
-      if (prop === "quaternion") tracks.push({ node, it: (t as THREE.QuaternionKeyframeTrack).createInterpolant() });
-      else if (prop === "position" && classify(nm)?.part === "hips") posTracks.set(node, (t as THREE.VectorKeyframeTrack).createInterpolant());
+      if (prop === "quaternion") tracks.push({ node, it: (t as any).createInterpolant() });
+      else if (prop === "position" && classify(nm)?.part === "hips") posTracks.set(node, (t as any).createInterpolant());
     });
     const frames = Math.max(2, Math.round(clip.duration * FPS));
     const nb = this.idx.length;

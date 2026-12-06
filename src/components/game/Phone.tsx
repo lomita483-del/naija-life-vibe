@@ -301,7 +301,7 @@ function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null
   if(!atTerminal){toast.info("Travel to "+terminal.name+" before booking.");onShowOnMap(String(terminal.id));return;}
   setBusy(true);
   try{
-   const result=await bookCityTransport(destination,mode);
+   const result=await bookCityTransport(destination as "oasis"|"michael_city",mode);
    const updated=await getMyPlayer();
    if(!updated)throw new Error("Your character could not be refreshed after booking.");
    toast.success("Ticket booked · "+destinationName,{description:formatNaira(Number(result.fare))+" · "+result.eta_minutes+" min"});
