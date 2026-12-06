@@ -37,7 +37,7 @@ export function EstateNameSign({ night }: { night: number }) {
     <mesh position={[0, 2.05, .47]}><planeGeometry args={[8.05, 1.42]} /><meshBasicMaterial map={texture} toneMapped={false} /></mesh>
     <group>
       <mesh position={[0, 3.67, .36]}><boxGeometry args={[9.65,.09,.12]} /><meshStandardMaterial ref={neon} color="#70e8d0" emissive="#20f5cf" emissiveIntensity={0} toneMapped={false} /></mesh>
-      <mesh position={[0, .43, .36]}><boxGeometry args={[9.65,.09,.12]}><meshStandardMaterial color="#70e8d0" emissive="#20f5cf" emissiveIntensity={0} toneMapped={false} /></boxGeometry></mesh>
+      <mesh position={[0, .43, .36]}><boxGeometry args={[9.65,.09,.12]} /><meshStandardMaterial color="#70e8d0" emissive="#20f5cf" emissiveIntensity={night*4.5} toneMapped={false} /></mesh>
       <mesh position={[-4.78,2.05,.36]}><boxGeometry args={[.09,3.32,.12]} /><meshStandardMaterial color="#70e8d0" emissive="#20f5cf" emissiveIntensity={night*4.5} toneMapped={false} /></mesh>
       <mesh position={[4.78,2.05,.36]}><boxGeometry args={[.09,3.32,.12]} /><meshStandardMaterial color="#70e8d0" emissive="#20f5cf" emissiveIntensity={night*4.5} toneMapped={false} /></mesh>
     </group>
