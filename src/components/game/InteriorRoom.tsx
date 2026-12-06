@@ -162,7 +162,7 @@ function tileTexture(){
  return tileTex;
 }
 function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,ceiling=false}:{ceiling?:boolean;size?:number;placements?:Placements;rearrange?:Rearrange;gone?:string[];wallColor?:string|null;tileColor?:string|null}){
- const N=size,s=N/14,navy=wallColor||"#1d2742",H=3,T=.12;
+ const N=size,s=N/14,navy=wallColor||"#d9d8d1",H=3,T=.12;
  const mk=(x:number,y:number,z:number,w:number,h:number,d:number,key:string,color=navy)=><mesh key={key} position={[x,y,z]} receiveShadow castShadow><boxGeometry args={[w,h,d]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>;
  // wall run along z (fixed x) or along x (fixed z); `gaps` are door openings. Run ends overlap the walls they meet so corners are closed.
  const run=(axis:"x"|"z",fixed:number,from:number,to:number,gaps:[number,number][],k:string)=>{
