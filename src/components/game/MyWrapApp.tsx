@@ -16,7 +16,15 @@ import {
   Trophy,
   Wallet,
   X,
+  Users,
+  CalendarDays,
+  MapPinned,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { Canvas } from "@react-three/fiber";
+import { PlayerAvatar3D } from "@/components/game/PlayerAvatar3D";
+import { characterUrl } from "@/lib/characters";
 
 type WrapPayload = {
   year: number;
@@ -26,6 +34,13 @@ type WrapPayload = {
     homes_owned_now: number; vehicles_owned_now: number; work_shifts_completed: number; work_pay_received: number;
     achievements_earned: number; flights_booked: number; city_rides_booked: number; social_posts_created: number;
     favourite_activity?: string | null;
+    locations_visited?: number; location_visits?: number; other_players_met?: number;
+    events_attended?: number; event_tickets?: number;
+  };
+  memories?: {
+    top_locations?: { location_id: string; name: string; visits: number; first_visited_at: string; last_visited_at: string }[];
+    events?: { title: string; kind: string; at: string; source: string }[];
+    characters?: { id: string; name: string; uses: number }[];
   };
   identity: { title: string; description: string };
   data_coverage: { activity_tracking_available: boolean; note: string };
@@ -34,6 +49,44 @@ type WrapPayload = {
 
 const naira = (n = 0) => "₦" + Math.round(Number(n) || 0).toLocaleString("en-NG");
 
+function CountUp({ value, duration = 1550 }: { value: string; duration?: number }) {
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    const match = value.match(/^([^0-9]*)([0-9,]+)(.*)$/);
+    if (!match) { setShown(value); return; }
+    const prefix = match[1] ?? "", suffix = match[3] ?? "";
+    const target = Number((match[2] ?? "0").replace(/,/g, ""));
+    if (!Number.isFinite(target)) { setShown(value); return; }
+    let frame = 0;
+    const frames = Math.max(30, Math.round(duration / 24));
+    setShown(prefix + "0" + suffix);
+    const timer = window.setInterval(() => {
+      frame += 1;
+      const eased = 1 - Math.pow(1 - Math.min(frame / frames, 1), 4);
+      const current = Math.round(target * eased);
+      setShown(prefix + current.toLocaleString("en-NG") + suffix);
+      if (frame >= frames) { setShown(value); window.clearInterval(timer); }
+    }, duration / frames);
+    return () => window.clearInterval(timer);
+  }, [value, duration]);
+  return <span>{shown}</span>;
+}
+
+function Typewriter({ text, speed = 19 }: { text: string; speed?: number }) {
+  const [shown, setShown] = useState("");
+  useEffect(() => {
+    setShown("");
+    let index = 0;
+    const timer = window.setInterval(() => {
+      index += 1;
+      setShown(text.slice(0, index));
+      if (index >= text.length) window.clearInterval(timer);
+    }, speed);
+    return () => window.clearInterval(timer);
+  }, [text, speed]);
+  return <span>{shown}<span className="ml-0.5 inline-block h-[.9em] w-[2px] translate-y-[2px] animate-pulse bg-[#f3d69a]"/></span>;
+}
+
 export function MyWrapApp({ onClose }: { onClose: () => void }) {
   const [payload, setPayload] = useState<WrapPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,6 +94,8 @@ export function MyWrapApp({ onClose }: { onClose: () => void }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const audioRef = useRef<AudioContext | null>(null);
   const touchStart = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
 
