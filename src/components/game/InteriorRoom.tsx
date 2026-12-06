@@ -291,17 +291,17 @@ function EstateAccessCore({size,floorLevel,onFloorChange}:{size:number;floorLeve
   <Html position={[1.25,1.75,.7]} center distanceFactor={9} occlude={false}><div style={{display:"flex",flexDirection:"column",gap:3,padding:4,borderRadius:7,background:"#111a18ee",border:"1px solid #c9a45d"}}>{[1,2,3].map(n=><button key={n} onClick={e=>{e.stopPropagation();onFloorChange?.(n);}} style={{width:25,height:20,borderRadius:4,fontSize:10,fontWeight:900,color:"#fff",background:floorLevel===n?"#c9a45d":"#34413b"}}>{n===1?"G":n}</button>)}</div></Html>
   {/* Main stair flight ascending to the next floor: twelve 1m treads and continuous handrails */}
   <group position={[-2.1,0,1.8]}>
-   {Array.from({length:12},(_,i)=><mesh key={"up-step-"+i} position={[i*.19,.13+i*.235,i*.245]}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
+   {Array.from({length:12},(_,i)=><mesh key={"up-step-"+i} position={[i*.19,.13+i*.235,i*.245]} onClick={e=>{e.stopPropagation();onFloorChange?.(up);}} onPointerOver={()=>{document.body.style.cursor="pointer";}} onPointerOut={()=>{document.body.style.cursor="";}}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
    {[-.53,.53].map(side=><mesh key={"up-rail-"+side} position={[1.05,1.42,side]} rotation={[0,0,-.86]}><boxGeometry args={[.1,3.55,.1]}/><meshStandardMaterial color={metal} metalness={.55}/></mesh>)}
    <mesh position={[1.05,1.47,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(up);}}><boxGeometry args={[3.5,2.9,1.25]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
-   <mesh position={[1.25,2.95,0]}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
+   <mesh position={[1.25,2.95,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(up);}} onPointerOver={()=>{document.body.style.cursor="pointer";}} onPointerOut={()=>{document.body.style.cursor="";}}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
   </group>
   {/* Return stair flight, allowing players to descend one storey */}
   <group position={[2.1,0,1.8]}>
-   {Array.from({length:12},(_,i)=><mesh key={"down-step-"+i} position={[i*.19,2.82-i*.235,i*.245]}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
+   {Array.from({length:12},(_,i)=><mesh key={"down-step-"+i} position={[i*.19,2.82-i*.235,i*.245]} onClick={e=>{e.stopPropagation();onFloorChange?.(down);}} onPointerOver={()=>{document.body.style.cursor="pointer";}} onPointerOut={()=>{document.body.style.cursor="";}}><boxGeometry args={[1.05,.22,.42]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>)}
    {[-.53,.53].map(side=><mesh key={"down-rail-"+side} position={[1.05,1.42,side]} rotation={[0,0,.86]}><boxGeometry args={[.1,3.55,.1]}/><meshStandardMaterial color={metal} metalness={.55}/></mesh>)}
    <mesh position={[1.05,1.47,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(down);}}><boxGeometry args={[3.5,2.9,1.25]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
-   <mesh position={[1.25,.05,0]}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
+   <mesh position={[1.25,.05,0]} onClick={e=>{e.stopPropagation();onFloorChange?.(down);}} onPointerOver={()=>{document.body.style.cursor="pointer";}} onPointerOut={()=>{document.body.style.cursor="";}}><boxGeometry args={[1.6,.12,1.5]}/><meshStandardMaterial color={stone}/></mesh>
   </group>
  </group>;
 }
