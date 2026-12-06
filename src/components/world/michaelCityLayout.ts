@@ -730,22 +730,9 @@ function nearestNode(p: [number, number]) {
 }
 /** Drivable polyline (world points) from one world point to another, along the roads. */
 export function michaelRoute(from: [number, number], to: [number, number]): [number, number][] {
-  const { adj, nodes } = roadGraph();
-  const a = nearestNode(from), b = nearestNode(to);
-  const dist = new Map<number, number>([[a, 0]]), prev = new Map<number, { n: number; road: number; rev: boolean }>();
-  const open = new Set<number>([a]);
-  while (open.size) {
-    let u = -1, du = 1e18; for (const n of open) { const d = dist.get(n)!; if (d < du) { du = d; u = n; } }
-    open.delete(u); if (u === b) break;
-    for (const e of adj.get(u) ?? []) { const nd = du + e.len; if (nd < (dist.get(e.to) ?? 1e18)) { dist.set(e.to, nd); prev.set(e.to, { n: u, road: e.road, rev: e.rev }); open.add(e.to); } }
-  }
-  const path: [number, number][] = [];
-  if (b !== a && !prev.has(b)) return [from, to];
-  let cur = b; const segs: [number, number][][] = [];
-  while (cur !== a) { const p = prev.get(cur)!; const pts = MC_ROADS[p.road]!.pts.map(q => [q[0], q[1]] as [number, number]); segs.push(p.rev ? pts.reverse() : pts); cur = p.n; }
-  segs.reverse().forEach(s => s.forEach(pt => path.push(pt)));
-  if (!path.length) path.push(nodes[a]!);
-  return [from, ...path, to];
+  // Share the same road-only router used by booked rides. Never draw a direct
+  // pickup-to-destination segment through buildings when graph nodes are disconnected.
+  return roadOnlyRoute(from, to);
 }
 export function michaelRouteSeconds(from: [number, number], to: [number, number], mode: string): number {
   const r = michaelRoute(from, to); let len = 0;
