@@ -180,7 +180,7 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,c
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.06,0]} raycast={()=>null}><circleGeometry args={[N*1.7,48]}/><meshStandardMaterial color="#5f8f45" roughness={1}/></mesh>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} raycast={()=>null}><planeGeometry args={[N+3,N+3]}/><meshStandardMaterial color="#8c8a84" roughness={1}/></mesh>
-  {floor(-N/2,N/2,-N/2,N/2,grey,"fBase")}{floor(-7,-2.5,-7,-1.5,beige,"fA")}{floor(2.5,7,-7,-1.5,beige,"fB")}{floor(-2.5,2.5,-7,-1.5,grey,"fHall")}
+  {floor(-7,7,-7,7,grey,"fBase")}{floor(-7,-2.5,-7,-1.5,beige,"fA")}{floor(2.5,7,-7,-1.5,beige,"fB")}{floor(-2.5,2.5,-7,-1.5,grey,"fHall")}
   {floor(-7,2.5,-1.5,7,grey,"fLiving")}{floor(2.5,7,-1.5,2.5,blue,"fBath")}{floor(2.5,7,2.5,7,beige,"fKit")}
   {run("x",-N/2,-N/2,N/2,[],"back")}{run("z",-N/2,-N/2,N/2,[[5.2,6.2]],"left")}{run("z",N/2,-N/2,N/2,[],"right")}
   {run("x",N/2,-N/2,N/2,[],"front")}{mk(-N/2,1.1,5.7,.06,2.2,1,"entry-door","#70472f")}{mk(-N/2,2.7,5.7,.12,.6,1,"entry-lintel")}
@@ -188,9 +188,9 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,c
    return <mesh key={id} position={[pl.x,H/2,pl.z]} rotation={[0,pl.rot,0]} castShadow receiveShadow {...(rearrange?{onClick:(e:any)=>{e.stopPropagation();rearrange.onPick(id);}}:{})}><boxGeometry args={[w.len,H,T]}/><meshStandardMaterial color={on?"#f5b041":navy} emissive={on?"#7a4a00":"#000000"} roughness={.9}/></mesh>;})}
   {/* Every internal doorway uses a one-metre leaf in a one-metre wall opening. */}
   {[
-   [-2.5*s,1.1,-4.4*s,0], [2.5*s,1.1,-4.4*s,0],
-   [-4.9*s,1.1,-1.5*s,Math.PI/2], [0,1.1,-1.5*s,Math.PI/2], [4.9*s,1.1,-1.5*s,Math.PI/2],
-   [2.5*s,1.1,.4*s,0], [2.5*s,1.1,4.6*s,0]
+   [-2.5*s,1.1,-4.4*s,Math.PI/2], [2.5*s,1.1,-4.4*s,Math.PI/2],
+   [-4.9*s,1.1,-1.5*s,0], [0,1.1,-1.5*s,0], [4.9*s,1.1,-1.5*s,0],
+   [2.5*s,1.1,.4*s,Math.PI/2], [2.5*s,1.1,4.6*s,Math.PI/2]
   ].map(([x,y,z,rot],i)=><mesh key={"inner-door-"+i} position={[x,y,z]} rotation={[0,rot,0]}><boxGeometry args={[1,2.2,.055]}/><meshStandardMaterial color="#70472f" roughness={.8}/></mesh>)}
   {ceiling&&<mesh position={[0,H,0]} rotation={[Math.PI/2,0,0]} raycast={()=>null}><planeGeometry args={[N+.5,N+.5]}/><meshStandardMaterial color="#f2eee4" roughness={.9}/></mesh>}
  {[-.5,.5].flatMap(fx=>[-.5,.5].map(fz=><pointLight key={fx+":"+fz} position={[fx*N*.6,2.7,fz*N*.6]} intensity={.45} distance={N*.8} color="#ffe9c4"/>))}
