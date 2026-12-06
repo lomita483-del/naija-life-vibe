@@ -220,6 +220,33 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
     return () => window.clearTimeout(timer);
   }, [paused, loading, payload, slides.length, index]);
 
+  const playCinematicChime = useCallback(() => {
+    try {
+      const Ctx = window.AudioContext;
+      if (!Ctx) return;
+      const ctx = audioRef.current ?? (audioRef.current = new Ctx());
+      if (ctx.state === "suspended") void ctx.resume();
+      [523.25, 659.25, 783.99].forEach((frequency, i) => {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = ctx.currentTime + i * 0.095;
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.045, start + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.48);
+        oscillator.connect(gain); gain.connect(ctx.destination);
+        oscillator.start(start); oscillator.stop(start + 0.5);
+      });
+    } catch { /* optional audio must never block the story */ }
+  }, []);
+  const toggleSound = () => {
+    if (!soundEnabled) { playCinematicChime(); setSoundEnabled(true); }
+    else setSoundEnabled(false);
+  };
+  useEffect(() => { if (soundEnabled && index > 0) playCinematicChime(); }, [index, soundEnabled, playCinematicChime]);
+  useEffect(() => () => { if (audioRef.current) void audioRef.current.close(); }, []);
+
   const active = slides[index];
   const Icon = active?.icon ?? Sparkles;
   const holdStart = () => { holdTimer.current = window.setTimeout(() => setPaused(true), 260); };
@@ -242,7 +269,10 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
     <header className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
       <button onClick={onClose} aria-label="Close wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={17}/></button>
       <div className="text-center"><div className="text-[10px] font-black tracking-[.24em] text-white">OASIS CITY</div><div className="text-[8px] font-bold tracking-[.3em] text-emerald-200">MY WRAP OF THE YEAR</div></div>
-      <button onClick={share} disabled={!payload} aria-label="Share wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 disabled:opacity-40"><Share2 size={16}/></button>
+      <div className="flex items-center gap-2">
+        <button onClick={toggleSound} aria-label={soundEnabled ? "Mute story sounds" : "Enable story sounds"} className={`grid h-9 w-9 place-items-center rounded-full ${soundEnabled ? "bg-[#f3d69a] text-[#19130e]" : "bg-white/10"}`}>{soundEnabled ? <Volume2 size={16}/> : <VolumeX size={16}/>}</button>
+        <button onClick={share} disabled={!payload} aria-label="Share wrap" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 disabled:opacity-40"><Share2 size={16}/></button>
+      </div>
     </header>
 
     {loading ? <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4"><div className="h-12 w-12 animate-spin rounded-full border-2 border-white/15 border-t-emerald-300"/><p className="text-xs font-bold tracking-[.2em] text-white/60">GATHERING YOUR YEAR…</p></div>
