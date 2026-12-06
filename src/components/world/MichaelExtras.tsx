@@ -7,7 +7,8 @@ import { playerPos } from "./playerPos";
 import { VIL_COMPOUNDS } from "./village";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
 import { ISLANDS, LAVA_R, islandHeight, islandD, islandWalkable, islandSlope, flatness } from "./islands";
-import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, marketGrid, type MichaelLandmark } from "./michaelCityLayout";
+import { MARKET_STALLS } from "./marketGeo";
+import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, type MichaelLandmark } from "./michaelCityLayout";
 
 // ---------------------------------------------------------------------------------------------------
 // Electric (LED) billboards by the roadside
@@ -125,21 +126,16 @@ export function MichaelMarketCrowd({ lite }: { lite: boolean }) {
   }, [lm]);
   const plan = useMemo(() => {
     if (!lm) return null;
-    const g = marketGrid(lm.slotW, lm.slotD), sellers: { lx: number; lz: number }[] = [], buyers: { lx: number; lz: number }[] = [];
-    for (let i = 0; i < g.n; i++) {
-      const lx = g.x0 + (i % g.per) * g.dx, lz = g.z0 + Math.floor(i / g.per) * g.dz;
-      sellers.push({ lx, lz: lz - 1.75 });
-      if (i % 2 === 0) buyers.push({ lx: lx + (i % 4 ? .8 : -.8), lz: lz + 2.4 });
-    }
-    const aisles: number[] = []; for (let r = 0; r <= g.rows; r++) aisles.push(g.z0 + r * g.dz - g.dz / 2 + (r === g.rows ? g.dz * .35 : 0));
-    return { g, sellers, buyers, aisles, half: lm.slotW / 2 - 3 };
+    const sellers = MARKET_STALLS.map(st => ({ lx: st.lx, lz: st.lz - .35 })), buyers = MARKET_STALLS.filter((_, i) => i % 2 === 0).map((st, i) => ({ lx: st.lx + (i % 2 ? .8 : -.8), lz: st.lz + 2.3 }));
+    const aisles = [{ z: -15, x0: -26, x1: -8 }, { z: -9.8, x0: -26, x1: -8 }, { z: -4.6, x0: -26, x1: 26 }, { z: -15, x0: 8, x1: 18 }, { z: -9.8, x0: 8, x1: 18 }, { z: -22.6, x0: -8, x1: 8 }, { z: 6, x0: -4, x1: 8 }];
+    return { sellers, buyers, aisles };
   }, [lm]);
   if (!lm || !plan || !near) return null;
-  const nS = lite ? 5 : 10, nB = lite ? 3 : 7, nW = lite ? 3 : 9;
+  const nS = lite ? 6 : 14, nB = lite ? 4 : 9, nW = lite ? 4 : 12;
   return <>
     {plan.sellers.filter((_, i) => i % Math.ceil(plan.sellers.length / nS) === 0).slice(0, nS).map((s, i) => <Standing key={"s" + i} lm={lm} lx={s.lx} lz={s.lz} facing={0} i={i} name="Seller" />)}
     {plan.buyers.slice(0, nB).map((b, i) => <Standing key={"b" + i} lm={lm} lx={b.lx} lz={b.lz} facing={Math.PI} i={i + 5} name="Buyer" />)}
-    {Array.from({ length: nW }, (_, i) => <Walker key={"w" + i} lm={lm} z={plan.aisles[i % plan.aisles.length]!} x0={-plan.half} x1={plan.half} phase={(i * .37) % 1} speed={.9 + (i % 3) * .25} i={i + 9} name={i % 3 ? "Shopper" : "Passer-by"} />)}
+    {Array.from({ length: nW }, (_, i) => { const a = plan.aisles[i % plan.aisles.length]!; return <Walker key={"w" + i} lm={lm} z={a.z} x0={a.x0} x1={a.x1} phase={(i * .37) % 1} speed={.9 + (i % 3) * .25} i={i + 9} name={i % 3 ? "Shopper" : "Passer-by"} />; })}
   </>;
 }
 

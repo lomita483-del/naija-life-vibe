@@ -16,6 +16,7 @@ import { POLICE_SOLIDS, POLICE, POLICE_DOORS } from "./policeGeo";
 import { CASINO_SOLIDS, CASINO, CASINO_DOOR } from "./casinoGeo";
 import { AIRPORT_SOLIDS, AIRPORT, AIRPORT_DOOR } from "./airportGeo";
 import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
+import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids } from "./village";
@@ -35,7 +36,7 @@ export type MichaelDistrict =
   | "Beachfront District" | "Harbour District" | "Village District";
 
 export type MichaelModel =
-  | "airport" | "polling" | "stadium" | "seaport" | "beach" | "island" | "roundabout" | "estates" | "residential" | "park"
+  | "airport" | "polling" | "market_square" | "market_part" | "stadium" | "seaport" | "beach" | "island" | "roundabout" | "estates" | "residential" | "park"
   | "campus" | "campus_part" | "high_court" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
   | "government" | "city_hall" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
   | "market" | "food_stalls" | "black_market" | "retail" | "boutique" | "dealership" | "grocery" | "convenience"
@@ -79,6 +80,11 @@ const MC_SLOTS: Record<string, McSlot> = {
   "michael-airport": { parcel: 4, cx: -42, cz: -370, w: AIRPORT.W, d: AIRPORT.D, side: "S" },
   // OASIS CITY POLLING UNIT: the Civic Green strip between the northern road and the arterial (no parcel is reused)
   "michael-polling-unit": { parcel: -1, cx: 18, cz: -216, w: POLLING.W, d: POLLING.D, side: "S" },
+  // OASIS CITY MARKET SQUARE: the old plot (parcel 37 stays reserved) grew into the free block between the northern highway and the east street; the three buildings are enterable parts
+  "michael-market-square": { parcel: 37, cx: MARKET.CX, cz: MARKET.CZ, w: MARKET.W, d: MARKET.D, side: "S" },
+  "michael-market-admin": { parcel: -1, cx: MARKET.CX + MARKET_BLDG.admin[0], cz: MARKET.CZ + MARKET_BLDG.admin[1], w: MARKET_BLDG.admin[2], d: MARKET_BLDG.admin[3], side: "S" },
+  "michael-market-mall": { parcel: -1, cx: MARKET.CX + MARKET_BLDG.mall[0], cz: MARKET.CZ + MARKET_BLDG.mall[1], w: MARKET_BLDG.mall[2], d: MARKET_BLDG.mall[3], side: "S" },
+  "michael-market-food": { parcel: -1, cx: MARKET.CX + MARKET_BLDG.food[0], cz: MARKET.CZ + MARKET_BLDG.food[1], w: MARKET_BLDG.food[2], d: MARKET_BLDG.food[3], side: "S" },
   "michael-police": { parcel: 25, cx: 137, cz: -53, w: 15, d: 12, side: "S" },
   // Oasis City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
   "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
@@ -378,7 +384,10 @@ const META: Record<string, Meta> = {
   "michael-police": M("Police", "Security District", "police", "landmark", "police_outpost", 5, 14, 14),
   "michael-efcc-office": M("EFCC Office", "Security District", "efcc", "landmark", "efcc", 14, 14, 28),
   "michael-groceries-stores": M("Groceries Stores", "Commercial District", "grocery", "landmark", "grocery", 6, 36, 14),
-  "michael-market-square": M("Market Square", "Market District", "market", "landmark", "market", 4, 36, 40),
+  "michael-market-square": M("Market Square", "Market District", "market", "landmark", "market_square", 8, 40, 20),
+  "michael-market-admin": M("Market Administration", "Market District", "office", "landmark", "market_part", 8, 16, 10),
+  "michael-market-mall": M("Shopping Mall", "Market District", "retail", "landmark", "market_part", 9, 16, 14),
+  "michael-market-food": M("Food Court", "Market District", "food", "landmark", "market_part", 5, 11, 9),
   "michael-food-stalls": M("Food Stalls", "Market District", "food", "landmark", "food_stalls", 3, 16, 50),
   "michael-transit-hub": M("Transit Hub", "Transport District", "bus", "terminal", "transit", 9, 46, 24),
   "michael-movie-theater": M("Movie Theater", "Entertainment District", "cinema", "landmark", "cinema", 11, 20, 28),
@@ -406,7 +415,7 @@ const META: Record<string, Meta> = {
   "michael-beach": M("Beach", "Beachfront District", "beach", "recreation", "beach", 3, 120, 22),
 };
 /** Models that fill the whole plot instead of one building with a forecourt. */
-const OPEN_PLOT = new Set<MichaelModel>(["campus", "high_court", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "polling", "busstop", "carpark", "police_station", "casino"]);
+const OPEN_PLOT = new Set<MichaelModel>(["campus", "high_court", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "stadium", "airport", "polling", "market_square", "market_part", "busstop", "carpark", "police_station", "casino"]);
 const YAW: Record<string, number> = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
 
 function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
@@ -430,7 +439,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-polling-unit": [18 + POLLING_DOOR[0], -216 + POLLING_DOOR[1]], "michael-airport": [-42 + AIRPORT_DOOR[0], -370 + AIRPORT_DOOR[1]], "michael-casino": [281 + CASINO_DOOR[0], 92 + CASINO_DOOR[1]], "michael-police-station": [156.5 + POLICE_DOORS.hq[0], -37 + POLICE_DOORS.hq[1]], "michael-police": [156.5 + POLICE_DOORS.garage[0], -37 + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-market-square": [MARKET.CX + MARKET_DOORS.square[0], MARKET.CZ + MARKET_DOORS.square[1]], "michael-market-admin": [MARKET.CX + MARKET_DOORS.admin[0], MARKET.CZ + MARKET_DOORS.admin[1]], "michael-market-mall": [MARKET.CX + MARKET_DOORS.mall[0], MARKET.CZ + MARKET_DOORS.mall[1]], "michael-market-food": [MARKET.CX + MARKET_DOORS.food[0], MARKET.CZ + MARKET_DOORS.food[1]], "michael-polling-unit": [18 + POLLING_DOOR[0], -216 + POLLING_DOOR[1]], "michael-airport": [-42 + AIRPORT_DOOR[0], -370 + AIRPORT_DOOR[1]], "michael-casino": [281 + CASINO_DOOR[0], 92 + CASINO_DOOR[1]], "michael-police-station": [156.5 + POLICE_DOORS.hq[0], -37 + POLICE_DOORS.hq[1]], "michael-police": [156.5 + POLICE_DOORS.garage[0], -37 + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS.admin![1], 205 - UNI_DOORS.admin![0]], "michael-high-court": [260 - COURT_DOORS.main![1], -172 + COURT_DOORS.main![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {
@@ -594,6 +603,8 @@ export function michaelSolids(): [number, number, number, number][] {
     if (l.kind === "recreation" || l.model === "roundabout" || l.model === "estates" || l.model === "residential" || l.model === "busstop") continue;
     if (l.model === "stadium") { for (const [lx, lz, hx, hz] of STADIUM_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") continue;
+    if (l.model === "market_part") continue;
+    if (l.model === "market_square") { for (const [lx, lz, hx, hz] of MARKET_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.model === "polling") { for (const [lx, lz, hx, hz] of POLLING_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.model === "airport") { for (const [lx, lz, hx, hz] of AIRPORT_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.slug === "michael-government") {

@@ -10,7 +10,7 @@ export type P = { x: number; y: number; z: number; c?: number };
 export type It = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number; c?: string };
 const SNOW = "#f6f9fc";
 /** Models whose plot is open ground (no main building to put a roof on). */
-export const OPEN_MODELS = new Set<string>(["casino", "campus", "high_court", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "police_station", "stadium", "airport", "polling", "busstop", "carpark"]);
+export const OPEN_MODELS = new Set<string>(["casino", "campus", "high_court", "market", "food_stalls", "black_market", "park", "beach", "island", "estates", "residential", "roundabout", "seaport", "police_station", "stadium", "airport", "polling", "market_square", "market_part", "busstop", "carpark"]);
 
 /** Instanced shapes (snow piles, bows, gifts...). */
 export function Inst({ items, geo = "box", color = SNOW, rough = 1, emissive, tone = true }: { items: It[]; geo?: "box" | "sphere" | "cone" | "cyl" | "oct"; color?: string; rough?: number; emissive?: number; tone?: boolean }) {
