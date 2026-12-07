@@ -11,7 +11,7 @@ export type MarketStall = { id: string; lx: number; lz: number; dept: string; la
 /** The stall whose counter the player is standing at (within r metres), for the outdoor "browse this stall" prompt. city: centre of the city compound (yaw 0); village: centre of the village compound (rotated 180). */
 export function nearestMarketStall(x: number, z: number, city: { cx: number; cz: number } | null, village: { cx: number; cz: number } | null, r = 3.4): { id: string; label: string; dept: string } | null {
   let best: { id: string; label: string; dept: string } | null = null, bd = r;
-  for (const st of MARKET_STALLS) {
+  for (const st of city ? [...MARKET_STALLS, ...MARKET_ANNEX_STALLS] : MARKET_STALLS) {
     if (city) { const d = Math.hypot(x - (city.cx + st.lx), z - (city.cz + st.lz + 1.6)); if (d < bd) { bd = d; best = { id: st.id, label: st.label, dept: st.dept }; } }
     if (village) { const d = Math.hypot(x - (village.cx - st.lx), z - (village.cz - (st.lz + 1.6))); if (d < bd) { bd = d; best = { id: "V" + st.id, label: st.label, dept: st.dept }; } }
   }
@@ -43,11 +43,23 @@ export const MARKET_STALLS: MarketStall[] = (() => {
   let q = 0; for (const z of rows) for (const x of [10.6, 15.2]) add(x, z, 3, q++);
   return out;
 })();
+/** West Market Yard (city only): 12 more numbered stalls (S21-S32) spread over the free land west of the main block, generously spaced. */
+export const MARKET_ANNEX_STALLS: MarketStall[] = (() => {
+  const rows: [number, string, string][][] = [
+    [[-56, "Food & groceries", "Garri & beans"], [-48.5, "Food & groceries", "Palm oil & spices"], [-41, "Food & groceries", "Poultry & eggs"], [-33.5, "Food & groceries", "Bread & snacks"]],
+    [[-56, "Food & groceries", "Yam & cassava"], [-48.5, "Household & general", "Mats & bedding"], [-41, "Household & general", "Cookware"], [-33.5, "Household & general", "Soap & detergents"]],
+    [[-56, "Clothing & fashion", "Ankara & lace"], [-48.5, "Clothing & fashion", "Second-hand wear"], [-41, "Electronics", "Solar & inverters"], [-33.5, "Electronics", "Cables & chargers"]],
+  ];
+  const zs = [-19, -12.5, -6], out: MarketStall[] = []; let n = 21;
+  rows.forEach((r, ri) => r.forEach(([lx, dept, label]) => { out.push({ id: "S" + n, lx, lz: zs[ri]!, dept, label, col: CANOPY[(n + ri) % CANOPY.length]! }); n++; }));
+  return out;
+})();
+
 
 const BLUE = "#1f4ea8", NAVY = "#16357a", CREAM = "#efe6d0", CREAM2 = "#d9cfae", WHITE = "#f4f1e6", GLASS = "#4c88b8", GLASS2 = "#2f6490", TEAL = "#1f9a8a", GOLD = "#e5b934",
   PAVE = "#cfc9b8", PAVE2 = "#b9b19c", ASPH = "#3d4146", ASPH2 = "#30343a", LINE = "#f0eee2", LAWN = "#5f9a49", HEDGE = "#356f36", POST = "#3c4248", RED = "#c93a33", WOOD = "#8a6a45", CONC = "#a8aaa8";
 export type MarketOut = { signs: UniSign[]; lamps: [number, number][]; solids: [number, number, number, number][] };
-export type MarketOpts = { fence?: boolean; title?: string; out?: MarketOut };
+export type MarketOpts = { fence?: boolean; title?: string; out?: MarketOut; annex?: boolean };
 /** The Village Market Square (same compound, no perimeter fence, drawn rotated 180 degrees so the gate faces south). Local coordinates; see villageMarketData(). */
 export const VMARKET: MarketOut = { signs: [], lamps: [], solids: [] };
 export const VMARKET_YAW = Math.PI;
@@ -64,7 +76,7 @@ export function villageMarketSolids(cx: number, cz: number): [number, number, nu
 }
 
 export function marketCompound(f: GF, opts: MarketOpts = {}) {
-  const out: MarketOut = opts.out ?? { signs: MARKET_SIGNS, lamps: MARKET_LAMPS, solids: MARKET_SOLIDS }, fenced = opts.fence !== false, title = opts.title ?? "OASIS CITY MARKET SQUARE";
+  const out: MarketOut = opts.out ?? { signs: MARKET_SIGNS, lamps: MARKET_LAMPS, solids: MARKET_SOLIDS }, fenced = opts.fence !== false, annex = opts.annex === true, title = opts.title ?? "OASIS CITY MARKET SQUARE";
   out.signs.length = 0; out.lamps.length = 0; out.solids.length = 0;
   const solid = (x: number, z: number, hx: number, hz: number) => { out.solids.push([x, z, hx, hz]); };
   const B = (x: number, z: number, w: number, h: number, d: number, col: string, y0 = 0, top?: string) => f.box(x, z, w, h, d, col, y0, top);
@@ -105,7 +117,8 @@ export function marketCompound(f: GF, opts: MarketOpts = {}) {
 
   // ================================================================ PERIMETER + GATE
   fence(-27.4, -25.3, -17.5, -25.3); fence(-14.5, -25.3, -5.6, -25.3); fence(5.6, -25.3, 14.5, -25.3); fence(17.5, -25.3, 27.4, -25.3);
-  fence(-27.4, -25.3, -27.4, 11.4); fence(27.4, -25.3, 27.4, 11.4);
+  if (annex) { fence(-27.4, 4.4, -27.4, 11.4); fence(-61.4, -25.3, -27.4, -25.3); fence(-61.4, -25.3, -61.4, 4.4); fence(-61.4, 4.4, -27.4, 4.4); } else fence(-27.4, -25.3, -27.4, 11.4);
+  fence(27.4, -25.3, 27.4, 11.4);
   fence(-27.4, 11.4, -3.6, 11.4); fence(-3.6, 11.4, -3.6, 25.3); fence(-3.6, 25.3, 27.4, 25.3);
   for (const x of [-5.6, 5.6]) { B(x, -25.3, 1.7, 5.4, 1.7, CREAM, 0); B(x, -25.3, 1.9, .5, 1.9, BLUE, 5.4); B(x, -25.3, 1.5, 4.5, .1, NAVY, 0); solid(x, -25.3, .85, .85); }
   B(0, -25.3, 12.6, 1.5, 1.2, BLUE, 5.0, BLUE); B(0, -25.3, 13.2, .3, 1.5, GOLD, 6.55);               // arch beam and board
@@ -127,7 +140,7 @@ export function marketCompound(f: GF, opts: MarketOpts = {}) {
   for (const [x, z, a] of [[-7.4, -16, true], [7.4, -16, true], [-7.4, -2.5, true], [7.4, -2.5, true]] as [number, number, boolean][]) bench(x, z, a);
 
   // ================================================================ STALLS
-  for (const st of MARKET_STALLS) {
+  for (const st of annex ? [...MARKET_STALLS, ...MARKET_ANNEX_STALLS] : MARKET_STALLS) {
     const { lx, lz, col } = st, dept = DEPTS.find(d => d[0] === st.dept)!;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(lx + sx * 1.55, lz + sz * 1.2, .07, .07, 2.5, WOOD, 0, 5, false);
     B(lx, lz, 3.7, .12, 3.0, col, 2.5, col); B(lx, lz + 1.5, 3.7, .38, .1, "#ffffff", 2.15, "#ffffff");
@@ -142,6 +155,16 @@ export function marketCompound(f: GF, opts: MarketOpts = {}) {
   signD(-17.3, 3.3, -21.7, 13, 1.0, "FOOD & GROCERIES  ·  HOUSEHOLD", "#2f7a3a", "#fff");
   signD(12.9, 3.3, -21.7, 8, 1.0, "ELECTRONICS", BLUE, "#fff");
   signD(0, 3.3, -21.7, 7, 1.0, "CLOTHING & FASHION", "#a43c78", "#fff");
+  if (annex) {
+    S(-44.5, -10.4, 34, 29.4, PAVE, .03);                                       // paved yard
+    for (const z of [-15.75, -9.25]) B(-44.5, z, 31, .02, .12, LINE, .07);       // aisle centre lines
+    signD(-45, 3.4, -23.6, 22, 1.0, "WEST MARKET YARD  ·  FOOD · HOUSEHOLD · FASHION · ELECTRONICS", BLUE, "#fff");
+    for (const x of [-58.5, -51, -43, -35]) palm(x, -23.6, .9);
+    for (const x of [-58.5, -31.5]) palm(x, 2.9, .9);
+    bench(-50, 2.7); bench(-38, 2.7);
+    for (const [x, z] of [[-52.25, -15.75], [-37.25, -15.75], [-44.75, -9.25], [-52.25, -2.75], [-37.25, -2.75]] as [number, number][]) lamp(x, z);
+    for (const [x, z] of [[-59.8, -10], [-59.8, -2]] as [number, number][]) B(x, z, .7, .6, .7, "#d6543f", .02);   // litter bins along the west fence
+  }
 
   // ================================================================ TRANSPORT (east strip)
   for (let i = 0; i < 6; i++) { const z = -22 + i * 2.9; B(24.8, z, 4.6, .02, .1, LINE, .08); f.car(25.4, z + 1.45, Math.PI / 2, ["#e9e9e4", "#2f2f35", "#7a2a2a", "#d6d2c4", "#2f4a7a", "#caa24a"][i]!); solid(25.4, z + 1.45, 2.3, 1.1); }
@@ -200,7 +223,7 @@ export function marketCompound(f: GF, opts: MarketOpts = {}) {
   B(24.2, -23.8, 5, 3.4, 2.2, CREAM, 0, BLUE); B(24.2, -23.8, 5.6, .3, 2.8, BLUE, 3.4); B(23.2, -22.65, .9, 2.2, .1, "#183a52", 0); B(25.2, -22.65, .9, 2.2, .1, "#183a52", 0); solid(24.2, -23.8, 2.5, 1.1); sign(24.2, 2.7, -22.5, 3, .5, "PUBLIC TOILETS", BLUE, "#fff", 0);
   bin(-26.4, -3); bin(26.4, -5.5, "#c0392b"); bin(-26.4, -19.6); bin(20.4, -18);
   for (const x of [-26, -22, 21.6, 26]) palm(x, -23.2, .9);
-  for (const [x, z] of [[-26.2, -9], [-26.2, 1], [-1.2, -23], [1.2, -23], [20, -3.2]] as [number, number][]) palm(x, z, .85);
+  for (const [x, z] of [[-26.2, -9], [-26.2, 1], [-1.2, -23], [1.2, -23], [20, -3.2]] as [number, number][]) { if (annex && x < -20) continue; palm(x, z, .85); }
   for (const x of [-20, -8, 8, 20]) f.tree(x, -3.2, .7);
   for (const [x, z] of [[-14, -23.4], [14, -23.4], [-14, -3.4], [3, -3.4], [20.5, -21], [20.5, -9], [-26.4, -13], [20, 8], [24, 22]] as [number, number][]) lamp(x, z);
   

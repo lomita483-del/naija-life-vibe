@@ -818,7 +818,7 @@ function building(l: MichaelLandmark) {
     case "stadium": stadium(f); break;
     case "airport": airportCompound(f); break;
     case "polling": pollingCompound(f); break;
-    case "market_square": marketCompound(f); break;
+    case "market_square": marketCompound(f, { annex: true }); break;
     case "market_part": break;   // drawn by marketCompound()
     case "seaport": seaport(f); break;
     case "beach": beach(f); break;

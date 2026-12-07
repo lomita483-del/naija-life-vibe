@@ -7,7 +7,7 @@ import { playerPos } from "./playerPos";
 import { VIL_COMPOUNDS } from "./village";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
 import { ISLANDS, LAVA_R, islandHeight, islandD, islandWalkable, islandSlope, flatness } from "./islands";
-import { MARKET_STALLS } from "./marketGeo";
+import { MARKET_STALLS, MARKET_ANNEX_STALLS } from "./marketGeo";
 import { michaelStarterHomes, michaelEstateHomes, MC_ROADS, michaelCanStand, michaelTerrain, michaelWorldPoint, getMichaelLandmark, landmarkAt, type MichaelLandmark } from "./michaelCityLayout";
 
 // ---------------------------------------------------------------------------------------------------
@@ -126,8 +126,8 @@ export function MichaelMarketCrowd({ lite }: { lite: boolean }) {
   }, [lm]);
   const plan = useMemo(() => {
     if (!lm) return null;
-    const sellers = MARKET_STALLS.map(st => ({ lx: st.lx, lz: st.lz - .35 })), buyers = MARKET_STALLS.filter((_, i) => i % 2 === 0).map((st, i) => ({ lx: st.lx + (i % 2 ? .8 : -.8), lz: st.lz + 2.3 }));
-    const aisles = [{ z: -15, x0: -26, x1: -8 }, { z: -9.8, x0: -26, x1: -8 }, { z: -4.6, x0: -26, x1: 26 }, { z: -15, x0: 8, x1: 18 }, { z: -9.8, x0: 8, x1: 18 }, { z: -22.6, x0: -8, x1: 8 }, { z: 6, x0: -4, x1: 8 }];
+    const ALL = [...MARKET_STALLS, ...MARKET_ANNEX_STALLS], sellers = ALL.map(st => ({ lx: st.lx, lz: st.lz - .35 })), buyers = ALL.filter((_, i) => i % 2 === 0).map((st, i) => ({ lx: st.lx + (i % 2 ? .8 : -.8), lz: st.lz + 2.3 }));
+    const aisles = [{ z: -15, x0: -26, x1: -8 }, { z: -9.8, x0: -26, x1: -8 }, { z: -4.6, x0: -26, x1: 26 }, { z: -15, x0: 8, x1: 18 }, { z: -9.8, x0: 8, x1: 18 }, { z: -22.6, x0: -8, x1: 8 }, { z: 6, x0: -4, x1: 8 }, { z: -9.2, x0: -58, x1: -30 }, { z: -15.8, x0: -58, x1: -30 }];
     return { sellers, buyers, aisles };
   }, [lm]);
   if (!lm || !plan || !near) return null;

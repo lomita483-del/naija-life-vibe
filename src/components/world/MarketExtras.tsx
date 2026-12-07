@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
-import { MARKET_SIGNS, MARKET_LAMPS, MARKET_STALLS, VMARKET_YAW, villageMarketData } from "@/components/world/marketGeo";
+import { MARKET_SIGNS, MARKET_LAMPS, MARKET_STALLS, MARKET_ANNEX_STALLS, VMARKET_YAW, villageMarketData } from "@/components/world/marketGeo";
 import { VIL_PLACES } from "@/components/world/village";
 import type { UniSign } from "@/components/world/universityGeo";
 
@@ -29,12 +29,13 @@ export function MarketExtras({ night, village }: { night: number; lite?: boolean
   const signs = useMemo(() => { const cache = new Map<string, THREE.CanvasTexture>(); return SIGNS.map(s => { const k = [s.text, s.sub, s.bg, s.fg, s.w, s.h].join("|"); let tex = cache.get(k); if (!tex) { tex = signTexture(s); cache.set(k, tex); } return { s, tex }; }); }, []);
   useEffect(() => () => { new Set(signs.map(x => x.tex)).forEach(t => t.dispose()); }, [signs]);
   const plates = useMemo(() => {   // stall number plates share one atlas canvas
-    const cols = 4, rows = Math.ceil(MARKET_STALLS.length / cols), cw = 256, ch = 80, c = document.createElement("canvas"); c.width = cols * cw; c.height = rows * ch;
+    const ST = village ? MARKET_STALLS : [...MARKET_STALLS, ...MARKET_ANNEX_STALLS];
+    const cols = 4, rows = Math.ceil(ST.length / cols), cw = 256, ch = 80, c = document.createElement("canvas"); c.width = cols * cw; c.height = rows * ch;
     const g = c.getContext("2d")!; g.textAlign = "center"; g.textBaseline = "middle";
-    MARKET_STALLS.forEach((st, i) => { const x = (i % cols) * cw, y = Math.floor(i / cols) * ch; g.fillStyle = "#16357a"; g.fillRect(x, y, cw, ch); g.strokeStyle = "#e5b934"; g.lineWidth = 5; g.strokeRect(x + 3, y + 3, cw - 6, ch - 6); g.fillStyle = "#fff"; g.font = "800 44px system-ui, Arial, sans-serif"; g.fillText(st.id, x + cw / 2, y + ch / 2 + 2); });
+    ST.forEach((st, i) => { const x = (i % cols) * cw, y = Math.floor(i / cols) * ch; g.fillStyle = "#16357a"; g.fillRect(x, y, cw, ch); g.strokeStyle = "#e5b934"; g.lineWidth = 5; g.strokeRect(x + 3, y + 3, cw - 6, ch - 6); g.fillStyle = "#fff"; g.font = "800 44px system-ui, Arial, sans-serif"; g.fillText(st.id, x + cw / 2, y + ch / 2 + 2); });
     const base = new THREE.CanvasTexture(c); base.colorSpace = THREE.SRGBColorSpace;
-    return { base, list: MARKET_STALLS.map((st, i) => { const t = base.clone(); t.needsUpdate = true; t.repeat.set(1 / cols, 1 / rows); t.offset.set((i % cols) / cols, 1 - (Math.floor(i / cols) + 1) / rows); return { st, t }; }) };
-  }, []);
+    return { base, list: ST.map((st, i) => { const t = base.clone(); t.needsUpdate = true; t.repeat.set(1 / cols, 1 / rows); t.offset.set((i % cols) / cols, 1 - (Math.floor(i / cols) + 1) / rows); return { st, t }; }) };
+  }, [village]);
   useEffect(() => () => { plates.list.forEach(p => p.t.dispose()); plates.base.dispose(); }, [plates]);
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), lampsRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
