@@ -5877,6 +5877,348 @@ export type Database = {
           },
         ]
       }
+      mk_complaints: {
+        Row: {
+          body: string
+          closed_at: string | null
+          created_at: string
+          handled_by: string | null
+          id: string
+          player_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          closed_at?: string | null
+          created_at?: string
+          handled_by?: string | null
+          id?: string
+          player_id: string
+          status?: string
+        }
+        Update: {
+          body?: string
+          closed_at?: string | null
+          created_at?: string
+          handled_by?: string | null
+          id?: string
+          player_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_complaints_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mk_complaints_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mk_goods: {
+        Row: {
+          code: string
+          dept: string
+          hunger: number
+          item_id: string | null
+          kind: string
+          name: string
+          retail: number
+          shop: string | null
+          wholesale: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          dept: string
+          hunger?: number
+          item_id?: string | null
+          kind: string
+          name: string
+          retail: number
+          shop?: string | null
+          wholesale: number
+        }
+        Update: {
+          code?: string
+          dept?: string
+          hunger?: number
+          item_id?: string | null
+          kind?: string
+          name?: string
+          retail?: number
+          shop?: string | null
+          wholesale?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_goods_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mk_log: {
+        Row: {
+          amount: number
+          created_at: string
+          id: number
+          kind: string
+          note: string | null
+          player_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: number
+          kind: string
+          note?: string | null
+          player_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: number
+          kind?: string
+          note?: string | null
+          player_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_log_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mk_orders: {
+        Row: {
+          created_at: string
+          dest: string
+          done_at: string | null
+          id: string
+          rep: number
+          reward: number
+          status: string
+          taken_at: string | null
+          taken_by: string | null
+          title: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dest: string
+          done_at?: string | null
+          id?: string
+          rep: number
+          reward: number
+          status?: string
+          taken_at?: string | null
+          taken_by?: string | null
+          title: string
+          xp: number
+        }
+        Update: {
+          created_at?: string
+          dest?: string
+          done_at?: string | null
+          id?: string
+          rep?: number
+          reward?: number
+          status?: string
+          taken_at?: string | null
+          taken_by?: string | null
+          title?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_orders_taken_by_fkey"
+            columns: ["taken_by"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mk_permits: {
+        Row: {
+          expires_at: string
+          kind: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          kind: string
+          player_id: string
+        }
+        Update: {
+          expires_at?: string
+          kind?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_permits_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mk_profile: {
+        Row: {
+          player_id: string
+          rep: number
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          player_id: string
+          rep?: number
+          xp?: number
+        }
+        Update: {
+          player_id?: string
+          rep?: number
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_profile_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mk_stalls: {
+        Row: {
+          assistant_id: string | null
+          biz_name: string | null
+          buy_price: number | null
+          cash: number
+          dept: string
+          floor: number
+          id: string
+          kind: string
+          label: string
+          last_tick: string | null
+          owner_id: string | null
+          region: string
+          rent: number
+          rented_until: string | null
+          rep: number
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          assistant_id?: string | null
+          biz_name?: string | null
+          buy_price?: number | null
+          cash?: number
+          dept: string
+          floor?: number
+          id: string
+          kind: string
+          label: string
+          last_tick?: string | null
+          owner_id?: string | null
+          region?: string
+          rent?: number
+          rented_until?: string | null
+          rep?: number
+          xp?: number
+        }
+        Update: {
+          assistant_id?: string | null
+          biz_name?: string | null
+          buy_price?: number | null
+          cash?: number
+          dept?: string
+          floor?: number
+          id?: string
+          kind?: string
+          label?: string
+          last_tick?: string | null
+          owner_id?: string | null
+          region?: string
+          rent?: number
+          rented_until?: string | null
+          rep?: number
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_stalls_assistant_id_fkey"
+            columns: ["assistant_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mk_stalls_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mk_stock: {
+        Row: {
+          good_code: string
+          price: number
+          qty: number
+          stall_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          good_code: string
+          price: number
+          qty?: number
+          stall_id: string
+        }
+        Update: {
+          good_code?: string
+          price?: number
+          qty?: number
+          stall_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_stock_good_code_fkey"
+            columns: ["good_code"]
+            isOneToOne: false
+            referencedRelation: "mk_goods"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "mk_stock_stall_id_fkey"
+            columns: ["stall_id"]
+            isOneToOne: false
+            referencedRelation: "mk_stalls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nightlife_actions: {
         Row: {
           action_type: string
@@ -6266,6 +6608,95 @@ export type Database = {
           },
         ]
       }
+      player_character_usage: {
+        Row: {
+          first_used_at: string
+          id: number
+          last_used_at: string
+          model_id: string
+          model_label: string
+          player_id: string
+          uses_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          first_used_at?: string
+          id?: number
+          last_used_at?: string
+          model_id: string
+          model_label: string
+          player_id: string
+          uses_count?: number
+        }
+        Update: {
+          first_used_at?: string
+          id?: number
+          last_used_at?: string
+          model_id?: string
+          model_label?: string
+          player_id?: string
+          uses_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_character_usage_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_encounters: {
+        Row: {
+          id: number
+          location_id: string
+          met_at: string
+          met_year: number
+          other_player_id: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          location_id: string
+          met_at?: string
+          met_year: number
+          other_player_id: string
+          player_id: string
+        }
+        Update: {
+          id?: number
+          location_id?: string
+          met_at?: string
+          met_year?: number
+          other_player_id?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_encounters_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_encounters_other_player_id_fkey"
+            columns: ["other_player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_encounters_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_furniture: {
         Row: {
           created_at: string
@@ -6339,9 +6770,11 @@ export type Database = {
       player_homes: {
         Row: {
           created_at: string
+          floors_unlocked: number
           free_reason: string | null
           house_id: string
           id: string
+          interior_size: number
           is_primary: boolean
           player_id: string
           rent_paid_until: string | null
@@ -6349,18 +6782,22 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          floors_unlocked?: number
           free_reason?: string | null
           house_id: string
           id?: string
+          interior_size?: number
           is_primary?: boolean
           player_id: string
           rent_paid_until?: string | null
         }
         Update: {
           created_at?: string
+          floors_unlocked?: number
           free_reason?: string | null
           house_id?: string
           id?: string
+          interior_size?: number
           is_primary?: boolean
           player_id?: string
           rent_paid_until?: string | null
@@ -6549,6 +6986,43 @@ export type Database = {
             foreignKeyName: "player_life_origins_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_location_visits: {
+        Row: {
+          id: number
+          location_id: string
+          player_id: string
+          visited_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          location_id: string
+          player_id: string
+          visited_at?: string
+        }
+        Update: {
+          id?: number
+          location_id?: string
+          player_id?: string
+          visited_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_location_visits_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_location_visits_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
             referencedRelation: "players"
             referencedColumns: ["id"]
           },
@@ -6779,6 +7253,39 @@ export type Database = {
           },
           {
             foreignKeyName: "player_wardrobe_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_year_wraps: {
+        Row: {
+          generated_at: string
+          id: string
+          payload: NonNullable<Json>
+          player_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          generated_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          player_id: string
+          year: number
+        }
+        Update: {
+          generated_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          player_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_year_wraps_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"
@@ -8756,6 +9263,33 @@ export type Database = {
       _is_admin_pid: { Args: { _pid: string }; Returns: boolean }
       _is_game_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       _match_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _mk_at: { Args: { _pid: string }; Returns: undefined }
+      _mk_expire: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _mk_give: {
+        Args: {
+          _g: Omit<
+            Database["public"]["Tables"]["mk_goods"]["Row"],
+            Database["public"]["Tables"]["mk_goods"]["ComputedFields"]
+          >
+          _pid: string
+          _qty: number
+        }
+        Returns: string
+      }
+      _mk_log: {
+        Args: { _amt: number; _kind: string; _note: string; _pid: string }
+        Returns: undefined
+      }
+      _mk_mgr: { Args: { _pid: string }; Returns: boolean }
+      _mk_orders_roll: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _mk_permit: { Args: { _kind: string; _pid: string }; Returns: boolean }
+      _mk_profile_add: {
+        Args: { _pid: string; _rep: number; _xp: number }
+        Returns: undefined
+      }
+      _mk_reg_of: { Args: { _pid: string }; Returns: string }
+      _mk_same: { Args: { _pid: string; _reg: string }; Returns: undefined }
+      _mk_tick: { Args: { _id: string }; Returns: undefined }
       _need_kind: {
         Args: { _kinds: string[]; _what: string }
         Returns: undefined
@@ -8845,6 +9379,16 @@ export type Database = {
       _unit_has_any: { Args: { _pid: string }; Returns: boolean }
       _unit_me: { Args: Record<PropertyKey, never>; Returns: string }
       _unit_price: { Args: { _area: string; _what: string }; Returns: number }
+      _unit_sync_player_home: {
+        Args: {
+          _code: string
+          _mode: string
+          _player_id: string
+          _rent_until: string
+          _slot: number
+        }
+        Returns: string
+      }
       _wallet_credit: {
         Args: { _amount: number; _kind: string; _meta: Json; _who: string }
         Returns: undefined
@@ -9276,6 +9820,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      expand_estate_interior: { Args: { _new_size: number }; Returns: Json }
       furniture_buy: { Args: { _item: string }; Returns: Json }
       furniture_catalog_list: {
         Args: Record<PropertyKey, never>
@@ -9300,6 +9845,7 @@ export type Database = {
       get_my_home: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_life_identity: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_life_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_year_wrap: { Args: { p_year?: number }; Returns: Json }
       get_public_game_settings: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -9817,6 +10363,10 @@ export type Database = {
       }
       lawyers_list: { Args: Record<PropertyKey, never>; Returns: Json }
       license_buy: { Args: { _kind: string }; Returns: Json }
+      log_my_wrap_character: {
+        Args: { _model_id: string; _model_label: string }
+        Returns: undefined
+      }
       love_activity: { Args: { _kind: string }; Returns: Json }
       love_end: { Args: Record<PropertyKey, never>; Returns: Json }
       love_overview: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -9832,6 +10382,39 @@ export type Database = {
       minister_action: { Args: { _kind: string }; Returns: Json }
       mission_claim: { Args: { _mission: string }; Returns: Json }
       mission_claimed: { Args: Record<PropertyKey, never>; Returns: string[] }
+      mk_admin_evict: { Args: { _id: string }; Returns: Json }
+      mk_admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      mk_admin_set_rent: { Args: { _id: string; _rent: number }; Returns: Json }
+      mk_assistant_apply: { Args: { _id: string }; Returns: Json }
+      mk_assistant_end: { Args: { _id: string }; Returns: Json }
+      mk_buy: {
+        Args: { _good: string; _qty: number; _stall: string }
+        Returns: Json
+      }
+      mk_collect: { Args: { _id: string }; Returns: Json }
+      mk_complaint: { Args: { _body: string }; Returns: Json }
+      mk_complaint_resolve: { Args: { _id: string }; Returns: Json }
+      mk_mission_claim: { Args: { _code: string }; Returns: Json }
+      mk_order_deliver: { Args: { _id: string }; Returns: Json }
+      mk_order_take: { Args: { _id: string }; Returns: Json }
+      mk_orders_refresh: { Args: Record<PropertyKey, never>; Returns: Json }
+      mk_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      mk_permit_buy: { Args: { _kind: string }; Returns: Json }
+      mk_shift_end: { Args: Record<PropertyKey, never>; Returns: Json }
+      mk_shift_start: { Args: Record<PropertyKey, never>; Returns: Json }
+      mk_stall_price: {
+        Args: { _good: string; _id: string; _price: number }
+        Returns: Json
+      }
+      mk_stall_release: { Args: { _id: string }; Returns: Json }
+      mk_stall_rename: { Args: { _id: string; _name: string }; Returns: Json }
+      mk_stall_rent: { Args: { _days: number; _id: string }; Returns: Json }
+      mk_stall_stock: {
+        Args: { _good: string; _id: string; _qty: number }
+        Returns: Json
+      }
+      mk_stall_view: { Args: { _id: string }; Returns: Json }
+      mk_unit_buy: { Args: { _id: string }; Returns: Json }
       move_home_item: {
         Args: {
           _furniture_id: string
@@ -10211,6 +10794,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      updates_feed: { Args: Record<PropertyKey, never>; Returns: Json }
       username_available: { Args: { _username: string }; Returns: boolean }
       venue_catalog: { Args: { _slug: string }; Returns: Json }
       venue_do: {
