@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import * as M from "@/lib/market";
@@ -14,7 +14,7 @@ const left = (iso?: string | null) => { if (!iso) return "—"; if (iso.startsWi
 const PERMITS: [keyof M.MkOverview["prices"], string, string][] = [["trader", "Trader permit", "Rent and run an open stall, order wholesale stock."], ["retailer", "Retailer permit", "Rent or buy a shop in the Shopping Mall."], ["wholesaler", "Wholesaler permit", "15% off every wholesale order."]];
 
 /** Market Square screens: shop at stalls, food court, mall units, your own business, permits, market jobs and the administration office. All actions are server RPCs. */
-export function MarketPanel({ tab: start, onClose, fixed }: { tab: string; onClose: () => void; fixed?: boolean }) {
+export function MarketPanel({ tab: start, onClose, fixed, stall }: { tab: string; onClose: () => void; fixed?: boolean; stall?: string }) {
   const [tab, setTab] = useState<Tab>((TABS.some(t => t[0] === start) ? start : "shop") as Tab);
   const [d, setD] = useState<M.MkOverview | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -26,7 +26,7 @@ export function MarketPanel({ tab: start, onClose, fixed }: { tab: string; onClo
     try { const r = await fn() as { message?: string } | undefined; toast.success(ok ?? r?.message ?? "Done"); await load(); } catch (e) { toast.error(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
   const tabs = TABS.filter(([k]) => k !== "office" || d?.manager || d?.here?.endsWith("market-admin"));
-  const ctx = { d: d as M.MkOverview, act, busy };
+  const ctx = { d: d as M.MkOverview, act, busy, stall };
   return (<div className={(fixed ? "fixed" : "absolute") + " inset-0 z-[90] flex items-end justify-center bg-black/65 p-2 sm:items-center"} onClick={onClose}>
     <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0d1620]/95 text-white shadow-2xl backdrop-blur" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between bg-gradient-to-r from-[#12356b] via-[#1d5fb0] to-[#c9731c] px-4 py-3">
@@ -48,13 +48,15 @@ export function MarketPanel({ tab: start, onClose, fixed }: { tab: string; onClo
       </div>
     </div></div>);
 }
-type Ctx = { d: M.MkOverview; act: (fn: () => Promise<unknown>, ok?: string) => Promise<void>; busy: boolean };
+type Ctx = { d: M.MkOverview; act: (fn: () => Promise<unknown>, ok?: string) => Promise<void>; busy: boolean; stall?: string };
 
-function Browse({ d, act, busy, kinds, title }: Ctx & { kinds: string[]; title: string }) {
+function Browse({ d, act, busy, kinds, title, stall }: Ctx & { kinds: string[]; title: string }) {
   const list = d.stalls.filter(s => kinds.includes(s.kind) && s.region === d.region);
   const [sel, setSel] = useState<string | null>(null), [v, setV] = useState<M.MkView | null>(null), [q, setQ] = useState(1);
   const dep = [...new Set(list.map(s => s.dept))];
+  const first = useRef(true);
   const open = async (id: string) => { setSel(id); setV(null); try { setV(await M.mkView(id)); } catch (e) { toast.error(e instanceof Error ? e.message : "Could not open the stall."); } };
+  useEffect(() => { if (stall && first.current) { first.current = false; void open(stall); } }, [stall]); // eslint-disable-line react-hooks/exhaustive-deps
   const buy = async (good: string) => { await act(() => M.mkBuy(sel!, good, q)); if (sel) { try { setV(await M.mkView(sel)); } catch { /* keep the old view */ } } };
   return <>
     <p className="text-[11px] font-black uppercase tracking-wide text-white/60">{title}</p>

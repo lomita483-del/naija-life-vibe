@@ -28,6 +28,8 @@ import { MISSIONS, useMissions, addProgress, claimMission, syncClaimed } from "@
 import { startDelivery, cancelDelivery, checkDelivery, getDelivery, deliverySubscribe } from "@/lib/delivery";
 import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat } from "@/lib/combat";
 import { MarketPanel } from "@/components/game/MarketUi";
+import { nearestMarketStall } from "@/components/world/marketGeo";
+import { VIL_PLACES } from "@/components/world/village";
 import { michaelGeoReady, buildMichaelCityGeoAsync } from "@/components/world/michaelCityGeo";
 import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/components/world/michaelCityLayout";
 
@@ -86,6 +88,8 @@ export function isEnterableLocation(location:Location|null){
 function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLocationId=null,onNearby,onLocations,avatarAnimation}:WorldMapProps){
   const [locations,setLocations]=useState<Location[]>([]);
   const [mkOut,setMkOut]=useState<string|null>(null);
+  const [mkStall,setMkStall]=useState<string|null>(null);
+  const [nearStall,setNearStall]=useState<{id:string;label:string;dept:string}|null>(null);
   const [selected,setSelected]=useState<Location|null>(null);
   const [region,setRegion]=useState("All");
   const [districtsOpen,setDistrictsOpen]=useState(false);
@@ -215,6 +219,15 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   },[mode,interiorOpen]);
   // which building door (if any) is within reach
   const doors=useMemo(()=>cityLocations.map(l=>({id:String(l.id),p:locationPoint(l) as [number,number]})),[cityLocations]);
+  useEffect(()=>{
+    if(mode!=="ground"||moving||driving||cityId!=="michael_city"){setNearStall(null);return;}
+    const t=window.setInterval(()=>{
+      const lm=getMichaelLandmark("michael-market-square"),m=VIL_PLACES.market;
+      const s=nearestMarketStall(playerPos.x,playerPos.z,lm?{cx:lm.cx,cz:lm.cz}:null,{cx:(m.x0+m.x1)/2,cz:(m.z0+m.z1)/2});
+      setNearStall(p=>(p?.id===s?.id?p:s));
+    },350);
+    return()=>window.clearInterval(t);
+  },[mode,moving,driving,cityId]);
   useEffect(()=>{
     if(moving||driving){setNearDoor(null);return;}
     const t=window.setInterval(()=>{const d=nearestDoor(playerPos.x,playerPos.z,doors,5.5);setNearDoor(d?d.id:null);
@@ -426,6 +439,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       onSelect={(l)=>{setSelected(l);const p=locationPoint(l);setCameraTarget(p);try{setNav(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));}catch{/* optional */}}} onBook={(l,m)=>{setRideMode(m);setSelected(l);void travel(l,m);}}/>}
 
     {mkOut&&<MarketPanel tab={mkOut} fixed onClose={()=>setMkOut(null)}/>}
+    {mkStall&&<MarketPanel tab="shop" stall={mkStall} fixed onClose={()=>setMkStall(null)}/>}
+    {mode==="ground" && nearStall && !moving && !driving && !mkStall && <button type="button" onClick={()=>setMkStall(nearStall.id)} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#c9731c] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(21rem+env(safe-area-inset-bottom))]":"bottom-40")}>🛒 {nearStall.dept} · stall {nearStall.id.replace(/^V/,"")} · Browse</button>}
     {mode==="ground" && nearDoor && !moving && !driving && (()=>{const l=locations.find(x=>String(x.id)===nearDoor);if(!l)return null;const here=String(l.id)===String(player.location_id);
       return <button type="button" onClick={()=>{if(isEnterableLocation(l))void enterHere(l);else setSelected(l);}} className={"absolute left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-white bg-[#1d3935] px-5 py-3 text-sm font-black text-white shadow-2xl "+(embedded?"bottom-[calc(17.5rem+env(safe-area-inset-bottom))]":"bottom-24")}>
         <DoorOpen size={18}/>{isEnterableLocation(l)?"Enter ":here?"At ":""}{isEnterableLocation(l)||here?l.name:l.name+" · tap to travel"}</button>;})()}

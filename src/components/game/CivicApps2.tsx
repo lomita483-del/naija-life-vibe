@@ -85,8 +85,8 @@ function Units() {
 }
 function Elections() {
   const { data: e, act, busy } = useRp<any>("election_list", undefined, 5000);
+  const sch = useRp<any>("election_schedule", undefined, 30000).data;   // hook must run before the early return below (changing hook count crashed the app)
   if (!e) return <p className="p-6 text-center text-xs text-black/50">Loading…</p>;
-  const sch = useRp<any>("election_schedule", undefined, 30000).data;
   const when = (d: string) => new Date(d).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return <>{!e.registered && <Card className="bg-amber-50 text-xs font-bold">Register as a voter in “Polling units” first.</Card>}
     {sch && <Card><H>How to run for office</H><p className="text-xs">1. Register as a voter. 2. When an election opens, press <b>Run</b> within the {sch.reg_days}-day sign-up window. 3. Voting then runs for {sch.vote_days} days. 4. Winners serve {sch.term_days} days. A new election opens automatically {sch.lead_days} days before a term ends (or straight away if the seat is vacant).</p>

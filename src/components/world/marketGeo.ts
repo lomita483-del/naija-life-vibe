@@ -8,6 +8,15 @@ import type { UniSign } from "./universityGeo";
 
 export const MARKET = { W: 55, D: 51, CX: -94.5, CZ: 40.5 };
 export type MarketStall = { id: string; lx: number; lz: number; dept: string; label: string; col: string };
+/** The stall whose counter the player is standing at (within r metres), for the outdoor "browse this stall" prompt. city: centre of the city compound (yaw 0); village: centre of the village compound (rotated 180). */
+export function nearestMarketStall(x: number, z: number, city: { cx: number; cz: number } | null, village: { cx: number; cz: number } | null, r = 3.4): { id: string; label: string; dept: string } | null {
+  let best: { id: string; label: string; dept: string } | null = null, bd = r;
+  for (const st of MARKET_STALLS) {
+    if (city) { const d = Math.hypot(x - (city.cx + st.lx), z - (city.cz + st.lz + 1.6)); if (d < bd) { bd = d; best = { id: st.id, label: st.label, dept: st.dept }; } }
+    if (village) { const d = Math.hypot(x - (village.cx - st.lx), z - (village.cz - (st.lz + 1.6))); if (d < bd) { bd = d; best = { id: "V" + st.id, label: st.label, dept: st.dept }; } }
+  }
+  return best;
+}
 export const MARKET_SIGNS: UniSign[] = [];
 export const MARKET_LAMPS: [number, number][] = [];
 /** Plot-local solids [cx, cz, halfX, halfZ]. */

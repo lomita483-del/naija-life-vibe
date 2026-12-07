@@ -36,7 +36,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"wardrobe",label:"Wardrobe",icon:<Shirt size={26}/>,grad:"from-pink-500 to-violet-600"},
   {id:"jobs",label:"Jobs",icon:<Briefcase size={26}/>,grad:"from-amber-400 to-orange-600"},
   {id:"bank",label:"NairaBank",icon:<Banknote size={26}/>,grad:"from-emerald-400 to-emerald-700"},
-  {id:"messages",label:"Messages",icon:<MessageCircle size={26}/>,grad:"from-lime-400 to-green-600"},
+  {id:"messages",label:"Updates",icon:<MessageCircle size={26}/>,grad:"from-lime-400 to-green-600"},
   {id:"gram",label:"Hustle-Gram",icon:<Radio size={26}/>,grad:"from-fuchsia-500 to-orange-400"},
   {id:"maps",label:"Maps",icon:<MapPin size={26}/>,grad:"from-sky-400 to-blue-600"},
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
@@ -79,6 +79,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));setNav(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));}catch{/* optional */}};
   const[locked,setLocked]=useState(true);
   const[app,setApp]=useState<AppId|null>(null);
+  const[unread,clearUnread]=useUpdatesUnread(true);
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
   const[gpsTarget,setGpsTarget]=useState<Location|null>(null);
   const time=now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit",hour12:!loadSettings().clock24});
@@ -126,14 +127,14 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
               <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-black text-violet-800">OPEN</span>
             </button>
           </div>
-          <div className="grid grid-cols-4 gap-x-3 gap-y-5">
-            {APPS.filter(a=>a.id!=="profile"&&(a.id!=="admin"||isAdm)&&(a.id!=="office"||isOfficial||isAdm)).map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1.5">
-              <span className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 "+a.grad}>{a.icon}</span>
-              <span className="text-[10.5px] font-medium text-white drop-shadow">{a.label}</span>
+          <div className="grid grid-cols-5 gap-x-2 gap-y-3.5">
+            {APPS.filter(a=>a.id!=="profile"&&(a.id!=="admin"||isAdm)&&(a.id!=="office"||isOfficial||isAdm)).map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1">
+              <span className={"relative grid h-[42px] w-[42px] place-items-center rounded-[.85rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 [&_svg]:h-[20px] [&_svg]:w-[20px] "+a.grad}>{a.icon}{a.id==="messages"&&unread>0&&<span className="absolute -right-1 -top-1 grid min-w-[16px] place-items-center rounded-full bg-red-500 px-1 text-[9px] font-black text-white">{unread>9?"9+":unread}</span>}</span>
+              <span className="max-w-full truncate text-[9px] font-medium leading-tight text-white drop-shadow">{a.label}</span>
             </button>)}
           </div>
           <div className="mb-5 mt-6 flex shrink-0 justify-around rounded-[2rem] bg-black/25 p-3">
-            {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"grid h-[58px] w-[58px] place-items-center rounded-[1.05rem] bg-gradient-to-br text-white shadow-lg "+a.grad}>{a.icon}</button>;})}
+            {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"relative grid h-[42px] w-[42px] place-items-center rounded-[.85rem] bg-gradient-to-br text-white shadow-lg [&_svg]:h-[20px] [&_svg]:w-[20px] "+a.grad}>{a.icon}{id==="messages"&&unread>0&&<span className="absolute -right-1 -top-1 grid min-w-[16px] place-items-center rounded-full bg-red-500 px-1 text-[9px] font-black text-white">{unread>9?"9+":unread}</span>}</button>;})}
           </div>
         </div>}
         {app === "wrap" ? (
@@ -146,7 +147,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
           <AppBar title={APPS.find(a=>a.id===app)!.label} onBack={home}/>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {app==="bank"&&<BankApp balance={balance} nearby={nearby} onTransfer={onTransfer} preset={payTo} clearPreset={()=>setPayTo(null)}/>}
-            {app==="messages"&&<MessagesApp player={player}/>}
+            {app==="messages"&&<UpdatesApp onSeen={clearUnread}/>}
             {app==="gram"&&<div className="p-3"><SocialFeed/></div>}
             {app==="maps"&&<MapsApp locations={locations} here={here??null} markedId={gpsTarget?.id??null} onMark={l=>{setGpsTarget(l);markLoc(l);}} onRide={()=>setApp("rides")}/>}
             {app==="rides"&&<RidesApp locations={locations} here={here??null} initialDest={gpsTarget} onBooked={onClose}/>}
@@ -224,28 +225,38 @@ function BankApp({balance,nearby,onTransfer,preset,clearPreset}:{balance:number;
   </>;
 }
 
-function MessagesApp({player}:{player:Player}){
-  const[rows,setRows]=useState<HustleChat[]>([]);
-  const[text,setText]=useState("");
-  const end=useRef<HTMLDivElement>(null);
-  const[loadError,setLoadError]=useState<string|null>(null);
-  const[reload,setReload]=useState(0);
-  useEffect(()=>{let alive=true;setLoadError(null);void loadRecentLagosChat(player.location_id).then(r=>{if(alive)setRows(r);}).catch(e=>{if(!alive)return;const msg=e instanceof Error?e.message:"Could not load messages";setLoadError(msg);toast.error("Messages: "+msg);});
-    const off=subscribeLagosChat(m=>{if(!m.location_id||String(m.location_id)===String(player.location_id))setRows(r=>r.some(x=>x.id===m.id)?r:[...r,m].slice(-80));});
-    return()=>{alive=false;off();};},[player.location_id,reload]);
-  useEffect(()=>{end.current?.scrollIntoView({block:"end"});},[rows.length]);
-  const me=String(player.id);
-  const name=player.display_name||player.username||"You";
-  const send=async()=>{const t=text.trim();if(!t)return;setText("");try{await sendLagosChat(me,name,t,player.location_id);}catch(e){toast.error(e instanceof Error?e.message:"Message failed");setText(t);}};
+type UpdateItem={id:string;kind:"system"|"government"|"server"|"broadcast";title:string;body:string;at:string};
+const UPD_KINDS:[string,string,string][]=[["all","All",""],["server","Server","bg-red-500"],["system","System","bg-slate-500"],["government","Government","bg-emerald-600"],["broadcast","Broadcast","bg-amber-500"]];
+const UPD_SEEN="oasis-updates-seen";
+const readSeen=()=>{try{return Number(localStorage.getItem(UPD_SEEN)||0);}catch{return 0;}};
+const markSeen=()=>{try{localStorage.setItem(UPD_SEEN,String(Date.now()));}catch{/* storage blocked */}};
+/** Count of updates newer than the last time the Updates app was opened (for the icon badge). */
+function useUpdatesUnread(active:boolean){
+  const[n,setN]=useState(0);
+  useEffect(()=>{if(!active)return;let alive=true;const run=()=>{void rp<UpdateItem[]>("updates_feed").then(r=>{if(!alive)return;const seen=readSeen();setN(r.filter(x=>new Date(x.at).getTime()>seen).length);}).catch(()=>{});};run();const t=window.setInterval(run,30000);return()=>{alive=false;window.clearInterval(t);};},[active]);
+  return [n,()=>{markSeen();setN(0);}] as const;
+}
+function UpdatesApp({onSeen}:{onSeen:()=>void}){
+  const[rows,setRows]=useState<UpdateItem[]|null>(null);
+  const[tab,setTab]=useState("all");
+  const[open,setOpen]=useState<string|null>(null);
+  const[err,setErr]=useState<string|null>(null);
+  const[seen]=useState(readSeen);
+  const load=()=>{setErr(null);void rp<UpdateItem[]>("updates_feed").then(setRows).catch(e=>setErr(e instanceof Error?e.message:"Could not load updates"));};
+  useEffect(()=>{load();const t=window.setInterval(load,20000);markSeen();onSeen();return()=>window.clearInterval(t);},[]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const list=(rows??[]).filter(r=>tab==="all"||r.kind===tab);
+  const dot=(k:string)=>UPD_KINDS.find(x=>x[0]===k)?.[2]||"bg-slate-400";
   return <div className="flex h-full flex-col">
-    <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
-      {loadError&&<div className="mt-6 text-center text-xs text-red-600">Couldn't load messages. <button type="button" onClick={()=>setReload(x=>x+1)} className="font-black underline">Retry</button></div>}
-      {rows.length===0&&!loadError&&<p className="mt-8 text-center text-xs text-black/40">No messages here yet. Say hello 👋</p>}
-      {rows.map(m=>{const mine=String(m.player_id)===me;return <div key={m.id} className={"flex "+(mine?"justify-end":"justify-start")}><div className={"max-w-[78%] rounded-2xl px-3 py-2 text-[13px] "+(mine?"rounded-br-md bg-green-500 text-white":"rounded-bl-md bg-white text-[#14181c] shadow-sm")}>{!mine&&<div className="mb-0.5 text-[10px] font-black text-green-700">{m.display_name}</div>}{m.message}</div></div>;})}
-      <div ref={end}/>
-    </div>
-    <form onSubmit={e=>{e.preventDefault();void send();}} className="flex gap-2 border-t border-black/5 bg-white p-2"><input value={text} onChange={e=>setText(e.target.value)} maxLength={300} placeholder="iMessage" className="min-w-0 flex-1 rounded-full bg-black/5 px-4 py-2 text-sm outline-none"/><button type="submit" aria-label="Send" className="grid h-9 w-9 place-items-center rounded-full bg-green-500 text-white"><Send size={15}/></button></form>
-  </div>;
+    <div className="flex gap-1 overflow-x-auto bg-white px-2 py-2">{UPD_KINDS.map(([k,l])=><button key={k} type="button" onClick={()=>setTab(k)} className={"shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black "+(tab===k?"bg-black text-white":"bg-black/5 text-black/70")}>{l}</button>)}</div>
+    <div className="flex-1 space-y-2 overflow-y-auto p-3">
+      {err&&<div className="mt-6 text-center text-xs text-red-600">{err} <button type="button" onClick={load} className="font-black underline">Retry</button></div>}
+      {!rows&&!err&&<p className="mt-8 text-center text-xs text-black/40">Loading updates…</p>}
+      {rows&&list.length===0&&<p className="mt-8 text-center text-xs text-black/40">No updates here yet.</p>}
+      {list.map(u=>{const isNew=new Date(u.at).getTime()>seen,o=open===u.id;return <button key={u.id} type="button" onClick={()=>setOpen(o?null:u.id)} className="block w-full rounded-2xl bg-white p-3 text-left shadow-sm">
+        <div className="flex items-center gap-2"><span className={"h-2.5 w-2.5 shrink-0 rounded-full "+dot(u.kind)}/><b className="min-w-0 flex-1 truncate text-[13px]">{u.title}</b>{isNew&&<span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-black text-white">NEW</span>}</div>
+        <div className="mt-0.5 flex justify-between text-[10px] text-black/45"><span className="font-bold uppercase">{u.kind}</span><span>{new Date(u.at).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>
+        <p className={"mt-1.5 whitespace-pre-wrap text-xs text-black/75 "+(o?"":"line-clamp-2")}>{u.body}</p></button>;})}
+    </div></div>;
 }
 
 function MapsApp({locations:allLocations,here,markedId,onMark,onRide}:{locations:Location[];here:Location|null;markedId:string|null;onMark:(location:Location)=>void;onRide:()=>void}){
