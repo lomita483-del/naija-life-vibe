@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Mic, Send, Banknote, Search, UserPlus, X, Reply } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { naira, refreshPlayer } from "@/lib/civic";
 import { dmAdd, dmFind, dmList, dmMe, dmPrefs, dmRemove, dmSend, dmSimRegister, dmThread, type DmChat, type DmFound, type DmMe, type DmMsg } from "@/lib/messenger";
 
+/** Calls `fn` the moment any message involving me is inserted/updated (Realtime, filtered by RLS), with a slow poll as a safety net. */
+function useLiveMessages(fn: () => void, fallbackMs = 20000) {
+  const ref = useRef(fn); ref.current = fn;
+  useEffect(() => {
+    const ch = supabase.channel("dm-" + Math.random().toString(36).slice(2)).on("postgres_changes", { event: "*", schema: "public", table: "dm_msgs" }, () => ref.current()).subscribe();
+    const t = window.setInterval(() => ref.current(), fallbackMs);
+    return () => { window.clearInterval(t); void supabase.removeChannel(ch); };
+  }, [fallbackMs]);
+}
 const ago = (iso: string | null) => { if (!iso) return ""; const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000); if (s < 90) return "just now"; if (s < 3600) return Math.round(s / 60) + " min ago"; if (s < 86400) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " d ago"; };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
 const preview = (m: string | null) => { if (!m) return "No messages yet"; const [k, ...r] = m.split(":"); const b = r.join(":"); return k === "voice" ? "🎤 Voice note" : k === "money" ? "💸 Money" + (b ? " · " + b : "") : b; };
@@ -15,7 +25,8 @@ export function MessengerApp({ nearby }: { nearby: ReactNode }) {
   const [open, setOpen] = useState<DmChat | null>(null);
   const [err, setErr] = useState("");
   const reload = useCallback(() => { void dmMe().then(setMe).catch(e => setErr(e.message)); }, []);
-  useEffect(() => { reload(); const t = window.setInterval(reload, 15000); return () => window.clearInterval(t); }, [reload]);
+  useEffect(() => { reload(); }, [reload]);
+  useLiveMessages(reload);
   if (err && !me) return <p className="p-6 text-center text-xs text-red-600">{err}</p>;
   if (!me) return <p className="p-6 text-center text-xs text-black/45">Loading…</p>;
   if (!me.number) return <SimCard me={me} onDone={reload} />;
@@ -45,7 +56,9 @@ function SimCard({ me, onDone }: { me: DmMe; onDone: () => void }) {
 
 function Chats({ onOpen, goAdd }: { onOpen: (c: DmChat) => void; goAdd: () => void }) {
   const [rows, setRows] = useState<DmChat[] | null>(null);
-  useEffect(() => { let on = true; const f = () => { void dmList().then(r => { if (on) setRows(r); }).catch(() => {}); }; f(); const t = window.setInterval(f, 5000); return () => { on = false; window.clearInterval(t); }; }, []);
+  const fetchRows = useCallback(() => { void dmList().then(setRows).catch(() => {}); }, []);
+  useEffect(() => { fetchRows(); }, [fetchRows]);
+  useLiveMessages(fetchRows, 8000);
   if (!rows) return <p className="p-6 text-center text-xs text-black/45">Loading…</p>;
   if (!rows.length) return <div className="p-6 text-center text-xs text-black/50">No chats yet.<br /><button type="button" onClick={goAdd} className="mt-2 rounded-full bg-emerald-600 px-4 py-2 font-black text-white">Add a contact</button></div>;
   return <div className="space-y-1.5 p-3">{rows.map(c => <button type="button" key={c.id} onClick={() => onOpen(c)} className="flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left shadow-sm">
@@ -81,7 +94,8 @@ function Thread({ chat, me, onBack }: { chat: DmChat; me: DmMe; onBack: () => vo
   const [msgs, setMsgs] = useState<DmMsg[]>([]), [text, setText] = useState(""), [reply, setReply] = useState<DmMsg | null>(null), [pay, setPay] = useState(false), [amt, setAmt] = useState(""), [rec, setRec] = useState(false), [info, setInfo] = useState<DmChat>(chat);
   const end = useRef<HTMLDivElement>(null), mr = useRef<MediaRecorder | null>(null), chunks = useRef<Blob[]>([]), stopT = useRef(0);
   const load = useCallback(() => { void dmThread(chat.id).then(m => setMsgs(m)).catch(() => {}); void dmList().then(l => { const f = l.find(x => x.id === chat.id); if (f) setInfo(f); }).catch(() => {}); }, [chat.id]);
-  useEffect(() => { load(); const t = window.setInterval(load, 3000); return () => window.clearInterval(t); }, [load]);
+  useEffect(() => { load(); }, [load]);
+  useLiveMessages(load, 6000);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
   const send = async (kind: "text" | "voice" | "money", body: string, amount?: number) => {
     try { const r = await dmSend(chat.id, kind, body, reply?.id, amount); if (!r.ok) { toast.error(r.message ?? "Not sent"); return false; } setReply(null); load(); if (kind === "money") refreshPlayer(); return true; } catch (e: any) { toast.error(e.message); return false; }

@@ -22,9 +22,9 @@ export const MARKET_LAMPS: [number, number][] = [];
 /** Plot-local solids [cx, cz, halfX, halfZ]. */
 export const MARKET_SOLIDS: [number, number, number, number][] = [];
 /** Local door-front points where a visitor stands to enter each building. */
-export const MARKET_DOORS = { square: [0, -21.3] as [number, number], admin: [0, -.7] as [number, number], mall: [-18.2, -4.4] as [number, number], food: [14.5, .7] as [number, number] };
+export const MARKET_DOORS = { square: [0, -21.3] as [number, number], admin: [3.5, -.7] as [number, number], mall: [-18.2, -4.4] as [number, number], food: [20.5, .7] as [number, number] };
 /** Building footprints in local coordinates [cx, cz, w, d] (used for the enterable part landmarks). */
-export const MARKET_BLDG = { admin: [0, 6, 16, 10] as [number, number, number, number], mall: [-18.25, 4, 16.5, 14] as [number, number, number, number], food: [14.5, 6.5, 11, 9] as [number, number, number, number] };
+export const MARKET_BLDG = { admin: [3.5, 6, 16, 10] as [number, number, number, number], mall: [-18.25, 4, 16.5, 14] as [number, number, number, number], food: [20.5, 6.5, 11, 9] as [number, number, number, number] };
 
 const CANOPY = ["#2e9a58", "#e5b934", "#d9382f", "#2f6fd6", "#ef8a2b", "#f1efe6"];
 const DEPTS: [string, string, string[]][] = [
@@ -205,7 +205,7 @@ export function marketCompound(f: GF, opts: MarketOpts = {}) {
     for (let i = 0; i < 3; i++) B(cx - 3.6 + i * 3.6, cz + d / 2 + .1, 2.2, 1.0, .2, "#c9ced2", 1.6);   // extractor vents at the back
     solid(cx, cz, w / 2, d / 2); sign(cx, 5.6, cz - d / 2 - .22, 8.6, 1.2, "FOOD COURT", RED, "#fff", Math.PI, "Amala · Jollof · Suya · Shawarma");
     for (let i = 0; i < 6; i++) { const tx = cx - 4.6 + (i % 3) * 4.6, tz = cz - d / 2 - 3.4 - Math.floor(i / 3) * 3.2, c = [RED, GOLD, TEAL][i % 3]!; C(tx, tz, .06, .06, 2.4, "#555", 0, 5, false); C(tx, tz, 1.9, .12, .5, c, 2.1, 10); B(tx, tz, 1.1, .08, 1.1, WOOD, .75); for (const [dx, dz] of [[-1.1, 0], [1.1, 0], [0, 1.1], [0, -1.1]] as [number, number][]) B(tx + dx, tz + dz, .5, .08, .5, "#e0d4b7", .45); solid(tx, tz, .6, .6); } }
-  signD(24, 3.0, -1.2, 6.4, .6, "WAREHOUSE & LOADING", NAVY, "#fff");
+  signD(12.2, 3.0, -1.2, 6.4, .6, "WAREHOUSE & LOADING", NAVY, "#fff");
 
   // ================================================================ WAREHOUSES + LOADING (wing)
   for (const [i, wx] of [[0, 3.5], [1, 19.5]] as [number, number][]) {

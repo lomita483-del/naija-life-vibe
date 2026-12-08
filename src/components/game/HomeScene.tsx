@@ -132,7 +132,7 @@ function RoomCamera({mode,position,facing,floorLevel=1}:{mode:CamMode;position:[
  useEffect(()=>{
   const c=camera as THREE.PerspectiveCamera;
   if(mode==="Third"){head.current=[position[0],position[1]];c.fov=58;c.near=.1;c.updateProjectionMatrix();return;}
-  const floorY=(floorLevel-1)*FLOOR_H;
+  const floorY=LIFT.y;lastY.current=LIFT.y;
   if(mode==="Above")camera.position.set(0,getHomeSize()+9+floorY,getHomeSize()*.36);
   else if(mode==="Yard")camera.position.set(0,31,18);
   else if(mode==="Inside")camera.position.set(0,9.5+floorY,16);
@@ -140,7 +140,10 @@ function RoomCamera({mode,position,facing,floorLevel=1}:{mode:CamMode;position:[
   if(ctl.current){ctl.current.target.set(0,mode==="Yard"?0:floorY+(mode==="Above"?0:1),mode==="Yard"?6:0);ctl.current.update();}
   if(mode==="Eyes"){head.current=[position[0],position[1]];}
  },[mode,floorLevel]);// eslint-disable-line react-hooks/exhaustive-deps
+ const lastY=useRef(LIFT.y);
  useFrame((_,dt)=>{
+  if(mode==="Above"||mode==="Inside"){const d=LIFT.y-lastY.current;lastY.current=LIFT.y;if(Math.abs(d)>1e-5){camera.position.y+=d;if(ctl.current){ctl.current.target.y+=d;ctl.current.update();}}return;}
+  lastY.current=LIFT.y;
   if(mode==="Third"){
    head.current[0]=THREE.MathUtils.damp(head.current[0],position[0],9,dt);head.current[1]=THREE.MathUtils.damp(head.current[1],position[1],9,dt);
    const hd=Math.PI+camOrbit.yaw,z=camOrbit.zoom,back=4.6*z*Math.cos(camOrbit.pitch*.7),h=2.4*z+Math.sin(camOrbit.pitch)*4.6*z;
