@@ -1,7 +1,7 @@
 import { ClubDressing } from "@/components/game/RoomDressing";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { FLOOR_H, ST, LIFT, coreOrigin } from "@/components/game/estateCore";
+import { FLOOR_H, ST, LIFT, coreOrigin, upperWalls } from "@/components/game/estateCore";
 import { GlbModel } from "@/components/world/GlbModel";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -329,7 +329,8 @@ function EstateSlab({size,n,onFloorClick}:{size:number;n:number;onFloorClick?:(x
 /** Plain perimeter walls for an upper storey (thin 0.12 m, like the ground floor). */
 function UpperWalls({size,n,color}:{size:number;n:number;color:string}){
  const h=size/2,T=.12,y=(n-1)*FLOOR_H+FLOOR_H/2;
- return <group>{[[0,-h,size+T,T],[0,h,size+T,T],[-h,0,T,size],[h,0,T,size]].map(([x,z,w,d],i)=><mesh key={i} position={[x!,y,z!]} castShadow receiveShadow><boxGeometry args={[w,FLOOR_H,d]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>)}</group>;
+ const parts=useMemo(()=>[[0,-h,size+T,T],[0,h,size+T,T],[-h,0,T,size],[h,0,T,size],...upperWalls(size,n).map(w=>[w.x,w.z,w.w,w.d])] as number[][],[size,n,h]);
+ return <group>{parts.map(([x,z,w,d],i)=><mesh key={i} position={[x!,y,z!]} castShadow receiveShadow><boxGeometry args={[w!,FLOOR_H,d!]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>)}</group>;
 }
 export function InteriorRoom({ceiling=false,tier,selected,onSelect,onFloorClick,interactive=true,layout="public",placements,rearrange,goneWalls,wallColor,tileColor,estateFloors=1,floorLevel=1,topShown=1}:{ceiling?:boolean;goneWalls?:string[];wallColor?:string|null;tileColor?:string|null;tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public";placements?:Placements;rearrange?:Rearrange;estateFloors?:number;floorLevel?:number;topShown?:number}){
  const home=layout==="home";

@@ -2,7 +2,7 @@
 // how a ride drives between two doors, and the lane-following traffic. No three.js in here so it can be tested.
 import { arcPoints, catmull, clamp, connect, dist, hash, lerp, makePoly, nearestOnPoly, offsetPts, polyAt, rightOf, rnd, smooth, type Poly, type Vec } from "./geom";
 import { michaelWorldPoint, getMichaelLandmark } from "./michaelCityLayout";
-import { editorCanStand, editorSurfaceAt } from "@/lib/editGeo";
+import { editorSurfaceAt } from "@/lib/editGeo";
 export { clamp, hash, type Vec };
 
 // ===================================================================================================
@@ -700,9 +700,10 @@ function insideSolid(x:number,z:number,pad:number){
 }
 /** True where a person (pad ≈ .5) or a car (pad ≈ 1.6) may be: on dry ground, not in water, not inside a building or a set piece's walls. */
 export function canStand(x:number,z:number,pad=.5):boolean{
- if(editorCanStand(x,z))return true;
+ const es=editorSurfaceAt(x,z,0),edOk=es!==null;
+ if(edOk&&es!>1.2)return true;
  if(Math.abs(x)>WORLD.rx-8||Math.abs(z)>WORLD.rz-8)return false;
- if(terrainHeight(x,z)<-.25)return false;
+ if(!edOk&&terrainHeight(x,z)<-.25)return false;
  // the bridge is dry but terrain under it is river: allow standing on a bridge or road
  if(insideSolid(x,z,pad))return false;
  for(const l of LANDMARKS){

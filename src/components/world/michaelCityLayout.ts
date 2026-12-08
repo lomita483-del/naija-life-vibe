@@ -26,7 +26,7 @@ import { rnd } from "./geom";
 
 import { VILLAGE_LANDMARKS } from "@/components/world/villageLandmarks";
 export { VILLAGE_LANDMARKS };
-import { editorCanStand, editorSurfaceAt } from "@/lib/editGeo";
+import { editorSurfaceAt } from "@/lib/editGeo";
 export type MichaelDistrict =
   | "Airport District" | "Stadium District" | "University District"
   | "Civic District" | "Legal District" | "Island District"
@@ -651,14 +651,16 @@ export function michaelDeckAt(x: number, z: number): boolean {
 }
 let deckIndex: { w: number; segs: [number, number, number, number][] }[] | null = null;
 export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
-  if (editorCanStand(x, z)) return true;
+  // Admin-built land/roads make water and bare terrain walkable, but buildings and walls must still block. Only raised pieces (bridges) skip the solids.
+  const es = editorSurfaceAt(x, z, 0), edOk = es !== null;
+  if (edOk && es! > 1.2) return true;
   if (michaelDeckAt(x, z)) return true;
   const t = michaelTerrain(x, z);
-  if (t === 0) return false;
+  if (t === 0 && !edOk) return false;
   if (inOasisBox(x, z)) return oasisWalkable(x, z) && !oasisBlocked(x, z, pad);
   if (islandOf(x, z)) { if (!islandWalkable(x, z)) return false; solidsCache = solidsCache ?? michaelSolids(); for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false; return true; }
   // keep a little margin from open water
-  if (michaelTerrain(x + pad * 2, z) === 0 && michaelTerrain(x - pad * 2, z) === 0) return false;
+  if (!edOk && michaelTerrain(x + pad * 2, z) === 0 && michaelTerrain(x - pad * 2, z) === 0) return false;
   solidsCache = solidsCache ?? michaelSolids();
   for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false;
   return true;

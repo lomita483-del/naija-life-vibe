@@ -15,7 +15,7 @@ import { useCatalog, useOwned, furnitureSell, furnitureSetStored, furnitureBuy, 
 import { XmasYard, XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { moveInput } from "@/components/world/playerPos";
 import { combat, jumpOffset, startJump, tickStamina } from "@/lib/combat";
-import { FLOOR_H, ST, LIFT, coreOrigin, stairY } from "@/components/game/estateCore";
+import { FLOOR_H, ST, LIFT, coreOrigin, stairY, upperWalls } from "@/components/game/estateCore";
 import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, clampItem, clampHome, clampHomeItem, innerWalls as innerWallList, setHomeSize, getHomeSize, placementOf, HOME_DECOR, MOVABLE_LABELS, type InteriorObjectKey, type Placements, type Rearrange } from "@/components/game/InteriorRoom";
 import { findInteriorPath, snapInteriorCell } from "@/lib/interiorPathfinding";
 import { isWorkJob } from "@/lib/lagosHustle";
@@ -339,7 +339,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const multiF=isEstate&&estateFloors>=3,onF=(pid:string)=>(placements[pid]?.f??1)===floorLevel,[cox,coz]=coreOrigin(getHomeSize());
  HOME_RECTS=[
   ...(multiF?[{cx:cox,cz:coz,hx:1.1,hz:1.1},{cx:cox+(ST.x0+ST.x1)/2,cz:coz+ST.z,hx:(ST.x1-ST.x0)/2+.1,hz:ST.w/2+.1}]:[]),
-  ...(floorLevel>1?[]:innerWallList(getHomeSize())).filter(w=>!goneWalls.includes(w.id)).flatMap(w=>{const pl=placements["iw:"+w.id]??{x:w.x,z:w.z,rot:w.rot};return wallRects(pl.x,pl.z,pl.rot,w.len);}),
+  ...(floorLevel>1?(multiF?upperWalls(getHomeSize(),floorLevel).map(w=>({cx:w.x,cz:w.z,hx:w.w/2+.02,hz:w.d/2+.02})):[]):innerWallList(getHomeSize()).filter(w=>!goneWalls.includes(w.id)).flatMap(w=>{const pl=placements["iw:"+w.id]??{x:w.x,z:w.z,rot:w.rot};return wallRects(pl.x,pl.z,pl.rot,w.len);})),
   ...extras.filter(e=>e.item.category==="Walls"&&onF(e.pid)).flatMap(e=>{const pl=placements[e.pid];if(!pl)return[];const w=e.item.size_w;
    if(e.item.shape!=="walldoor")return wallRects(pl.x,pl.z,pl.rot,w);
    const side=(w-1)/2,c=Math.cos(pl.rot),sn=Math.sin(pl.rot),off=w/2-side/2;
