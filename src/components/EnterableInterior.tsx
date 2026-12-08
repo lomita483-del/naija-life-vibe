@@ -28,6 +28,8 @@ import { MichaelCityInteriorRoom, michaelInteriorBlocked, michaelInteriorSpots, 
 import { InteriorRoom, GymRoom, ClubRoom, StadiumRoom, clampInterior, clampStadium } from "@/components/game/InteriorRoom";
 import { isLiteGraphics } from "@/lib/graphics";
 import { Joystick, type StickValue } from "@/components/game/Joystick";
+import { moveInput } from "@/components/world/playerPos";
+import { combat, jumpOffset, startJump, tickStamina } from "@/lib/combat";
 import { AdminArrangePanel, BuildingFurniture3D } from "@/components/game/AdminArrange";
 import { useBuildingItems } from "@/lib/furniture";
 import { DealershipPanel } from "@/components/game/DealershipPanel";
@@ -106,7 +108,7 @@ const OWN={x:0,z:0,on:false};
 function Mover({x,z,children,own,speedRef,lvl}:{x:number;z:number;children:ReactNode;own?:boolean;speedRef?:{current:number};lvl?:number}){
  const ref=useRef<THREE.Group>(null);const prev=useRef<[number,number]|null>(null);
  useFrame((_,dt)=>{const g=ref.current;if(!g)return;dt=Math.min(dt,.05);const live=!!own&&OWN.on,tx=live?OWN.x:x,tz=live?OWN.z:z,rate=live?30:7;const dx=tx-g.position.x,dz=tz-g.position.z;g.position.x=THREE.MathUtils.damp(g.position.x,tx,rate,dt);g.position.z=THREE.MathUtils.damp(g.position.z,tz,rate,dt);
-  if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const floorLevel=own?GOV.level:(lvl??0);const ty=govFloorY(g.position.x,g.position.z,floorLevel);g.position.y=ty;}if(own)GOV.y=g.position.y;}else if(own){g.position.y=THREE.MathUtils.damp(g.position.y,SEAT.on?SEAT.y:0,8,dt);}
+  if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const floorLevel=own?GOV.level:(lvl??0);const ty=govFloorY(g.position.x,g.position.z,floorLevel);g.position.y=ty;}if(own)GOV.y=g.position.y;if(own)g.position.y+=jumpOffset();}else if(own){g.position.y=THREE.MathUtils.damp(g.position.y,SEAT.on?SEAT.y:0,8,dt)+(SEAT.on?0:jumpOffset());}
   if(own){if(speedRef){const pv=prev.current;speedRef.current=pv&&dt>0?Math.min(6,Math.hypot(g.position.x-pv[0],g.position.z-pv[1])/dt):0;prev.current=[g.position.x,g.position.z];}if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
   if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
  return <group ref={ref} position={[x,0,z]}>{children}</group>;
@@ -158,8 +160,8 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target,route,
  const keys=useRef(new Set<string>()),cur=useRef<[number,number]>(position),since=useRef(0),walking=useRef(false);
  useEffect(()=>{
   const typing=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;return !!t&&(["INPUT","TEXTAREA"].includes(t.tagName)||t.isContentEditable);};
-  const dn=(e:KeyboardEvent)=>{if(typing(e))return;const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){keys.current.add(k);e.preventDefault();}};
-  const up=(e:KeyboardEvent)=>{keys.current.delete(e.key.toLowerCase());};
+  const dn=(e:KeyboardEvent)=>{if(typing(e))return;const k=e.key.toLowerCase();if(k===" "){startJump();e.preventDefault();return;}if(k==="shift"){moveInput.run=true;return;}if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){keys.current.add(k);e.preventDefault();}};
+  const up=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(k==="shift")moveInput.run=false;keys.current.delete(k);};
   window.addEventListener("keydown",dn);window.addEventListener("keyup",up);
   return()=>{window.removeEventListener("keydown",dn);window.removeEventListener("keyup",up);};
  },[]);
@@ -207,7 +209,8 @@ function StickMover({stick,position,onPosition,kind,onWalking,view,target,route,
   if(view!=="third"&&fl<.2){fwdX=0;fwdZ=-1;}
   if(view==="third"){const h=Math.PI+camOrbit.yaw;fwdX=Math.sin(h);fwdZ=Math.cos(h);}
   const rightX=-fwdZ,rightZ=fwdX;
-  const speed=1.45*mag*(kind==="football"?1.5:1);
+  const run=moveInput.run&&!combat.tired;tickStamina(run,dt);
+  const speed=(run?3.3:1.45)*mag*(kind==="football"?1.5:1);
   const dx=(fwdX*jy+rightX*jx)/Math.max(.001,mag)*speed*dt,dz=(fwdZ*jy+rightZ*jx)/Math.max(.001,mag)*speed*dt;
   const next=clampForVenue(kind,cur.current[0]+dx,cur.current[1]+dz,cur.current);
   if(Math.hypot(next[0]-cur.current[0],next[1]-cur.current[1])>1e-5){IFACE.yaw=Math.atan2(next[0]-cur.current[0],next[1]-cur.current[1]);IFACE.t=performance.now();}
@@ -453,6 +456,6 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   {nearSpot&&<button onClick={()=>useSpot(nearSpot)} className="interior-interaction-button absolute bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-full bg-amber-300 px-3 py-1.5 text-[10px] font-bold text-[#1d2a24] shadow-xl">{nearSpot.label}</button>}
   {!chatOpen&&<button onClick={()=>setChatOpen(true)} aria-label="Open chat" className="absolute bottom-3 left-3 z-20 grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-[#111713]/90 text-emerald-300 shadow-xl backdrop-blur-xl"><MessageCircle size={20}/></button>}
   {chatOpen&&<div className="absolute bottom-4 left-3 z-20 w-[min(300px,70vw)] rounded-2xl border border-white/10 bg-[#111713]/90 p-3 backdrop-blur-xl"><button onClick={()=>setChatOpen(false)} aria-label="Close chat" className="absolute right-2 top-2 text-xs text-white/60">✕</button><div className="mb-2 flex items-center gap-2 text-xs font-black"><MessageCircle size={14} className="text-emerald-300"/> Nearby conversation</div><div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">{chat.slice(-5).map((m,i)=><p key={i}><b className="text-amber-200">{m.name}:</b> {m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();void send()}} className="mt-2 flex gap-2"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something..." className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"/><button className="rounded-xl bg-emerald-500 px-3 text-black"><Send size={14}/></button></form>{near.length>0&&<div className="mt-2 flex flex-wrap gap-1">{near.map(g=><button key={g.key} onClick={()=>void greet(g)} className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] text-emerald-200">Wave at {g.name}</button>)}</div>}</div>}
-  <div className="absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 z-20 flex flex-col items-center gap-1"><Joystick value={stick} size={72}/><span className="rounded-full bg-black/40 px-2 py-0.5 text-[9px] text-white/70">Move · drag screen to look</span></div>
+  <div className="absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 z-20 flex flex-col items-center gap-1"><Joystick value={stick} size={72}/><span className="rounded-full bg-black/40 px-2 py-0.5 text-[9px] text-white/70">Move · drag screen to look</span></div><div className="absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] right-3 z-20 flex gap-2"><button type="button" aria-label="Run" onPointerDown={()=>{moveInput.run=true;}} onPointerUp={()=>{moveInput.run=false;}} onPointerLeave={()=>{moveInput.run=false;}} onPointerCancel={()=>{moveInput.run=false;}} className="h-12 w-12 select-none rounded-full border border-white/25 bg-black/45 text-[10px] font-black text-white active:bg-amber-300 active:text-black">RUN</button><button type="button" aria-label="Jump" onPointerDown={()=>startJump()} className="h-12 w-12 select-none rounded-full border border-white/25 bg-black/45 text-lg font-black text-white active:bg-amber-300 active:text-black">⤒</button></div>
  </div>,document.body);
 }
