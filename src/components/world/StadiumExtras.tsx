@@ -37,6 +37,6 @@ export function StadiumExtras({ night }: { night: number; lite?: boolean }) {
   return <group position={[l.cx, 0, l.cz]} rotation={[0, l.yaw, 0]}>
     {signs.map(({ s, tex }, i) => <mesh key={i} position={[s.x, s.y, s.z]} rotation={[0, s.ry, 0]}><planeGeometry args={[s.w, s.h]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>)}
     <instancedMesh ref={lampsRef} args={[undefined, undefined, STADIUM_LAMPS.length]} frustumCulled={false}><sphereGeometry args={[.3, 8, 6]} /><meshStandardMaterial ref={lampMat} color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={0} toneMapped={false} /></instancedMesh>
-    {STADIUM_FLOODS.map(([x, z], i) => <mesh key={"f" + i} position={[x * .9, 14, z * .9]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[19, 20]} /><meshBasicMaterial ref={i === 0 ? floodMat : undefined} color="#fff3c0" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>)}
+    {STADIUM_FLOODS.map(([x, z], i) => <mesh key={"f" + i} position={[x * .9, 14, z * .9]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[19, 20]} /><meshBasicMaterial {...(i === 0 ? { ref: floodMat } : {})} color="#fff3c0" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>)}
   </group>;
 }

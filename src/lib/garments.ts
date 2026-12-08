@@ -139,8 +139,8 @@ function build(body: THREE.SkinnedMesh, kind: ClothingKind): Built | null {
   let m = 0;
   for (let t = 0; t < index.count; t += 3) {
     const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
-    if (!ok[a] || !ok[b] || !ok[c]) continue;
-    for (const q of [a, b, c]) if (remap[q] < 0) remap[q] = m++;
+    if ((ok[a] ?? 0) === 0 || (ok[b] ?? 0) === 0 || (ok[c] ?? 0) === 0) continue;
+    for (const q of [a, b, c]) if ((remap[q] ?? -1) < 0) remap[q] = m++;
     tris.push(remap[a]!, remap[b]!, remap[c]!);
   }
   if (m === 0) return null;

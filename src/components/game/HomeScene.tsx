@@ -109,8 +109,9 @@ function HomePathMover({position,setPosition}:{position:[number,number];setPosit
  const cur=useRef<[number,number]>(position),since=useRef(0);
  useFrame((_,dt)=>{
   dt=Math.min(dt,.05);
-  if(!HOME_PATH.length){cur.current=position;since.current=0;return;}
-  const[tx,tz]=HOME_PATH[0];let[x,z]=cur.current;const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz),step=2.1*dt;
+  const next=HOME_PATH[0];
+  if(!next){cur.current=position;since.current=0;return;}
+  const[tx,tz]=next;let[x,z]=cur.current;const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz),step=2.1*dt;
   if(d>1e-4){HOME_FACE.yaw=Math.atan2(dx,dz);HOME_FACE.t=performance.now();}
   if(d<=step){x=tx;z=tz;HOME_PATH.shift();}else{x+=dx/d*step;z+=dz/d*step;}
   cur.current=[x,z];since.current+=dt;
@@ -456,8 +457,6 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   };
   window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
  },[]);
- const nearest:(typeof INTERIOR_OBJECTS)[number]&{d:number}|undefined=undefined;   // the home is empty: activities live in the Activities menu
- const prompt=nearest&&nearest.d<2.6?nearest:null;
  const mode:AvatarMode=rideWalking?"walk":animationForActivity(action?.id);
  useEffect(()=>{const arriving=(e:Event)=>{const d=(e as CustomEvent).detail as {mode?:string}|undefined;setRideMessage(d?.mode==="walk"?"Walking out to your destination…":d?.mode==="car"?"Heading to your car outside…":"Your driver is on the way. Walking out to meet your ride…");setPosition([0,8.7]);setRideWalking(true);const t=window.setTimeout(()=>setRideWalking(false),2600);return()=>window.clearTimeout(t);};window.addEventListener("lagos-ride-arriving",arriving);return()=>window.removeEventListener("lagos-ride-arriving",arriving);},[]);
  return <div className="home-interior-root fixed inset-0 z-[120] bg-[#101511] text-white">
@@ -527,7 +526,6 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
     {!cur&&near&&<button onClick={()=>setInteractId(near.e.pid)} className="absolute bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-2xl border border-emerald-300/40 bg-[#101a14]/95 px-4 py-2.5 text-xs font-black text-emerald-200 shadow-2xl">{near.e.item.icon} {near.e.item.name} · Interact</button>}
     {localAct&&!action&&<div className="absolute inset-x-4 bottom-24 z-40 flex items-center justify-between rounded-2xl border border-white/10 bg-[#101a14]/95 p-3"><b className="text-xs">{localAct.label}…</b><button onClick={()=>{stopEmote();setLocalAct(null);}} className="text-xs font-bold text-red-300">Stop ×</button></div>}
    </>;})()}
-  {prompt&&!action&&!arranging&&<div className="home-interaction-prompt absolute bottom-16 left-1/2 z-40 -translate-x-1/2 rounded-xl border border-emerald-300/30 bg-[#101a14]/95 p-3 shadow-2xl"><p className="mb-2 text-xs font-bold">{prompt.icon} {prompt.label}</p><button onClick={()=>onAction(prompt.action,prompt.label,prompt.duration)} className="rounded-xl bg-emerald-400 px-5 py-2 text-xs font-black text-black">Confirm activity</button></div>}
   {action&&<div className="home-action-progress absolute left-1/2 bottom-20 z-40 w-[min(260px,70vw)] -translate-x-1/2 rounded-xl border border-white/10 bg-[#101a14]/95 p-4 shadow-2xl"><div className="flex items-center justify-between"><b className="text-sm">{action.kind==="work"?"💼 ":""}{action.label}</b><button onClick={onCancel} className="text-xs font-bold text-red-300">Tap to cancel ×</button></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400 transition-[width]" style={{width:(progress*100)+"%"}}/></div><p className="mt-1 text-right text-[9px] text-white/40">{Math.round(progress*100)}% · {Math.max(0,Math.ceil(action.duration*(1-progress)))}s left</p></div>}
  </div>;
 }

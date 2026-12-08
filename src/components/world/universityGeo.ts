@@ -336,7 +336,7 @@ export function universityCampus(f0: GF) {
     [0, 109, 1, 1, "#7e8388"], [1, 109, 3, 1, "#d9d6d0"], [2, 109, 6, 1, "#2f4f6a"], [3, 109, 8, 1, "#d3d6d8"], [4, 109, 10, 1, "#7e1b24"], [5, 109, 12, 1, "#f2f4f5"],
     [6, 98, 1, 0, "#101214", GOLD], [6, 109, 2, 1, "#101214", GOLD]];
   const bx = (g: number, k: number) => g === 6 ? 48.8 + 2.6 * k : 12.2 + 1.3 + 2.6 * k;
-  for (const [, z, k, t, col, st] of E) cars.push([bx(0, k), z, 0, t, col, st]);
+  for (const [, z, k, t, col, st] of E) cars.push(st === undefined ? [bx(0, k), z, 0, t, col] : [bx(0, k), z, 0, t, col, st]);
   for (const [x, z, , t, col, st] of cars) f.car(x, z, t ? Math.PI : 0, col, st);
 
   // ================================================================ SPORTS COMPLEX (west front)

@@ -58,7 +58,7 @@ const TABS: Record<string, [string, string][]> = {
   ranks: [["ranks", "Ranks"], ["reports", "Case reports"]],
 };
 export function PolicePanel({ action, onClose }: { action: PoliceAction; onClose: () => void }) {
-  const tabs = TABS[action] ?? TABS.reception!; const [tab, setTab] = useState(tabs[0]![0]);
+  const tabs = TABS[action] ?? TABS["reception"] ?? []; const [tab, setTab] = useState(tabs[0]?.[0] ?? "complaint");
   return (<div className="absolute inset-0 z-[90] flex items-end justify-center bg-black/60 p-2 sm:items-center" onClick={onClose}>
     <div className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-[#eef1f6] text-[#14284a] shadow-2xl" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between bg-[#14284a] px-4 py-3 text-white"><div><div className="text-[10px] tracking-widest text-white/60">NIGERIA POLICE FORCE</div><b className="text-sm">Oasis City Headquarters</b></div><button onClick={onClose}><X size={18} /></button></div>

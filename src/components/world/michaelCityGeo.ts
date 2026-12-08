@@ -1120,7 +1120,7 @@ function walledCompound(c: Compound) {
   b(8, 3.4, 0, .45, 1.1, .45, hex("#c0392b")); b(8, 3.4, 1.1, .12, 3.6, .12, hex("#f2f2f2"));
   for (let u = 10; u < 76; u += 14) for (const sv of [-1, 1]) {
     b(u, sv * 7.4, 0, .16, 5.2, .16, hex("#8f959a")); b(u, sv * 7.4, 5.2, .9, .18, .4, hex("#fff2c2"));
-    const [px, pz] = W(u + 7, sv * 10.5); palm(px, pz, 1.2, c.id + u + sv);
+    const [px, pz] = W(u + 7, sv * 10.5); palm(px, pz, 1.2, String(c.id) + u + sv);
   }
   // scattered palms on the lawn, clear of roads and plots
   for (let k = 0; k < 70; k++) {

@@ -149,7 +149,7 @@ function hut(x: number, z: number, s: number, seed: string) {
   box(x, 0, z + 2.28 * s, .95 * s, 1.7 * s, .08, 0, hex("#4a3322"));
 }
 function water(x: number, z: number) {
-  for (const [dx, dz] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) cyl(x + dx, 0, z + dz, .09, .09, 3.6, 5, hex("#7b7f84"), false);
+  for (const [dx, dz] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]] as const) cyl(x + dx, 0, z + dz, .09, .09, 3.6, 5, hex("#7b7f84"), false);
   cyl(x, 3.5, z, 1.5, 1.5, 1.6, 12, hex("#1f1f1f"), true, hex("#2d2d2d")); cyl(x, 3.5, z, 1.55, 1.55, .14, 12, hex("#2a6fb0"), true);
 }
 function compound(c: Compound, i: number) {
@@ -338,7 +338,7 @@ function vegetation() {
   let k = 0;
   for (const [, , , w, pts] of VIL_ROADS) for (let i = 1; i < pts.length; i++) { const a = pts[i - 1]!, b = pts[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 4; s < l; s += 9) { k++; if (rnd("hv" + k) < .5) continue; const t = s / l, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, side = rnd("hs" + k) < .5 ? 1 : -1, off = w / 2 + 2.2 + rnd("ho" + k) * 2, x = a[0] + (b[0] - a[0]) * t + nx * off * side, z = a[1] + (b[1] - a[1]) * t + nz * off * side; if (villageD(x, z) > -6 || VIL_COMPOUNDS.some(c => Math.abs(x - c.x) < c.w / 2 + 3 && Math.abs(z - c.z) < c.d / 2 + 3)) continue; bush(x, z, .7 + rnd("hb" + k) * .5, "hb" + k); } }
   // water towers, a telecom mast and roadside utility poles
-  const tower = (x: number, z: number) => { for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) cyl(x + dx, 0, z + dz, .12, .12, 8, 5, hex("#7b7f84"), false); cyl(x, 8, z, 2.6, 2.6, 3, 14, hex("#cfd3d6"), true, hex("#8f9499")); box(x, 4, z, 3.4, .1, .1, .78, hex("#7b7f84")); box(x, 4, z, 3.4, .1, .1, -.78, hex("#7b7f84")); };
+  const tower = (x: number, z: number) => { for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]] as const) cyl(x + dx, 0, z + dz, .12, .12, 8, 5, hex("#7b7f84"), false); cyl(x, 8, z, 2.6, 2.6, 3, 14, hex("#cfd3d6"), true, hex("#8f9499")); box(x, 4, z, 3.4, .1, .1, .78, hex("#7b7f84")); box(x, 4, z, 3.4, .1, .1, -.78, hex("#7b7f84")); };
   tower(96, -748); tower(-120, -905); tower(300, -820);
   const mx = 20, mz = -1180; for (let i = 0; i < 10; i++) cyl(mx, i * 5, mz, 1.2 - i * .09, 1.2 - i * .09 - .09, 5, 4, hex(i % 2 ? "#c0392b" : "#f4f4f0"), false); box(mx, 50, mz, 3, .4, .4, 0, hex("#c0392b")); cyl(mx, 50, mz, .06, .06, 4, 5, hex("#c0392b"), false);
   for (const [, , kind, , pts] of VIL_ROADS) { if (kind === "bridge") continue; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1]!, b = pts[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 14; s < l - 6; s += 40) { const t = s / l, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, x = a[0] + (b[0] - a[0]) * t + nx * 5.4, z = a[1] + (b[1] - a[1]) * t + nz * 5.4; if (villageD(x, z) > -8) continue; cyl(x, 0, z, .12, .09, 7.4, 6, hex("#6b5a46"), false); box(x, 6.7, z, 1.9, .1, .1, Math.atan2(b[0] - a[0], b[1] - a[1]), hex("#4d4034")); } } }

@@ -71,7 +71,7 @@ export function pollingCompound(f: GF) {
   for (let i = 0; i < 9; i++) B(-17.5 + (i + 1) * 3.9 - 1.95, 1.1, .35, .25, .06, i % 2 ? "#f4f4f0" : GREEN2, 4.3 + Math.sin(i * 1.7) * -.12);   // bunting along the veranda
 
   // ---- ballot canopy (east): green tent, table, three ballot boxes
-  for (const [x, z] of [[19.4, -1.6], [29.4, -1.6], [19.4, 6.4], [29.4, 6.4]]) C(x, z, .1, .1, 3.0, POST, 0, 6, false);
+  for (const [x, z] of [[19.4, -1.6], [29.4, -1.6], [19.4, 6.4], [29.4, 6.4]] as const) C(x, z, .1, .1, 3.0, POST, 0, 6, false);
   B(24.4, 2.4, 11.4, .3, 9.4, GREEN2, 3.0); B(24.4, 2.4, 12.2, .16, 10.2, GREEN, 2.9);
   B(24.4, 2.4, 8, .9, 1.7, CREAM2, 0, "#e9e2cc");
   for (const [i, col] of [[0, NAVY], [1, GREEN], [2, RED]] as [number, string][]) { B(21.9 + i * 2.5, 2.4, 1.3, 1.0, 1.0, col, .9); B(21.9 + i * 2.5, 2.4, .6, .06, .12, "#111", 1.92); B(21.9 + i * 2.5, 2.9, 1.4, .1, .05, "#fff", 1.5); }
@@ -95,7 +95,7 @@ export function pollingCompound(f: GF) {
   // ---- greenery and lamps
   for (const x of [-32, -16, 16, 32]) { f.palm(x, -9.6, .9); solid(x, -9.6, .35, .35); }
   for (const x of [-12, 12]) { B(x, 3.6, 5, .5, 1, HEDGE, 0); }
-  for (const [x, z] of [[-14, 6], [14, 6], [-33, -8], [33, -8], [-33, 8], [33, 4]]) lamp(x, z);
+  for (const [x, z] of [[-14, 6], [14, 6], [-33, -8], [33, -8], [-33, 8], [33, 4]] as const) lamp(x, z);
   for (let x = -31; x <= 31; x += 6.2) { if (Math.abs(x) < 20) continue; B(x, -10.6, .8, .45, .8, "#d6543f", .02); }
   void CONC;
 }

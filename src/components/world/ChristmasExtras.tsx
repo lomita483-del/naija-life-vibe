@@ -39,7 +39,7 @@ export function Bulbs({ pts, size = .13, night = 0 }: { pts: P[]; size?: number;
     groups.forEach((g, k) => { const r = refs[k]!.current; if (!r) return; g.forEach((p, i) => { m.makeScale(size, size, size).setPosition(p.x, p.y, p.z); r.setMatrixAt(i, m); }); r.count = g.length; r.instanceMatrix.needsUpdate = true; });
   }, [groups, size]); // eslint-disable-line react-hooks/exhaustive-deps
   useFrame(({ clock }) => { const t = clock.elapsedTime; mats.current.forEach((mm, k) => { if (mm) mm.color.copy(base[k]!).multiplyScalar((.55 + .35 * night) * (.6 + .4 * Math.sin(t * 2.3 + k * 1.7)) + .35); });});
-  return <>{groups.map((g, k) => <instancedMesh key={k + ":" + g.length} ref={refs[k]!} args={[undefined, undefined, Math.max(1, g.length)]} frustumCulled={false}><sphereGeometry args={[1, 6, 4]} /><meshBasicMaterial ref={el => { mats.current[k] = el; }} color={COLORS[k]} toneMapped={false} /></instancedMesh>)}</>;
+  return <>{groups.map((g, k) => <instancedMesh key={k + ":" + g.length} ref={refs[k]!} args={[undefined, undefined, Math.max(1, g.length)]} frustumCulled={false}><sphereGeometry args={[1, 6, 4]} /><meshBasicMaterial ref={el => { mats.current[k] = el; }} color={COLORS[k] ?? SNOW} toneMapped={false} /></instancedMesh>)}</>;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -137,7 +137,7 @@ export function XmasFences({ night, lite }: { night: number; lite: boolean }) {
     if (h) {
       const sw = h.slotW, sd = h.slotD, fw = sw / 2 - .35, fy = sd / 2 - .5, bk = -sd / 2 + .4, ex = (sw - 2) / 2 - 3.75;
       const W = (a: number, b: number) => landmarkAt(h, a, b);
-      const mk = (a: [number, number], b: [number, number], gaps?: [number, number][]): Run => { const p = W(...a), q = W(...b); return { x0: p[0], z0: p[1], x1: q[0], z1: q[1], top: 2.45, gaps }; };
+      const mk = (a: [number, number], b: [number, number], gaps?: [number, number][]): Run => { const p = W(...a), q = W(...b); return { x0: p[0], z0: p[1], x1: q[0], z1: q[1], top: 2.45, ...(gaps ? { gaps } : {}) }; };
       runs.push(mk([-fw, fy], [fw, fy], [[-4.6 + fw, 4.6 + fw], [ex - 2.2 + fw, ex + 2.2 + fw]]), mk([-fw, bk], [fw, bk]), mk([-fw, bk], [-fw, fy]), mk([fw, bk], [fw, fy]));
     }
     return runItems(runs, lite);

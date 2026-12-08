@@ -183,7 +183,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
       const playerName = payload.player.display_name.toUpperCase();
       ctx.fillText(playerName.length > 19 ? playerName.slice(0, 18) + "…" : playerName, 90, 425);
       ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.font = "26px Arial"; ctx.fillText("YOUR YEAR. YOUR CITY. YOUR STORY.", 90, 482);
-      const cards = [
+      const cards: [string, string][] = [
         ["RECORDED ACTIVITIES", s.activity_count.toLocaleString("en-NG")],
         ["MONEY IN", naira(s.money_earned)],
         ["HOMES OWNED", String(s.homes_owned_now)],
@@ -295,7 +295,7 @@ This was my year in OASIS CITY. #OasisCityWrapped`;
       </div>
       <div className={`relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3 md:mx-auto md:my-auto md:w-full ${expanded ? "md:max-w-none md:max-h-none" : "md:max-w-[460px] md:max-h-[calc(100dvh-100px)]"}`}>
         <div
-          key={index} className={`wrap-story relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.7rem] border border-white/15 bg-gradient-to-br ${tone[active.mood] || tone.emerald} shadow-[0_24px_70px_rgba(0,0,0,.55)]`}
+          key={index} className={`wrap-story relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.7rem] border border-white/15 bg-gradient-to-br ${tone[active.mood] || tone["emerald"]} shadow-[0_24px_70px_rgba(0,0,0,.55)]`}
           onTouchStart={e => { touchStart.current = e.touches[0]?.clientX ?? null; holdStart(); }}
           onTouchEnd={e => { holdEnd(); const end = e.changedTouches[0]?.clientX ?? 0; if (touchStart.current !== null && Math.abs(end - touchStart.current) > 48) { end < touchStart.current ? next() : previous(); } touchStart.current = null; }}
           onMouseDown={holdStart} onMouseUp={holdEnd} onMouseLeave={holdEnd}

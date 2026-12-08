@@ -27,7 +27,7 @@ function PlotSite({ s, night }: { s: Site; night: number }) {
   return <group position={[Number(s.x), y, Number(s.z)]} rotation={[0, Number(s.yaw) || 0, 0]}>
     <mesh position={[0, .05, 0]} receiveShadow><boxGeometry args={[28, .1, 22]} /><meshStandardMaterial color={done ? "#9aa09a" : "#8b7b5a"} /></mesh>
     {!done && <>
-      {[[-14, -11], [14, -11], [-14, 11], [14, 11]].map(([x, z], i) => <mesh key={i} position={[x, 1.6, z]}><boxGeometry args={[.4, 3.2, .4]} /><meshStandardMaterial color="#f5c400" /></mesh>)}
+      {([[-14, -11], [14, -11], [-14, 11], [14, 11]] as const).map(([x, z], i) => <mesh key={i} position={[x, 1.6, z]}><boxGeometry args={[.4, 3.2, .4]} /><meshStandardMaterial color="#f5c400" /></mesh>)}
       <mesh position={[0, 1.2, 11]}><boxGeometry args={[28, 2.4, .2]} /><meshStandardMaterial color="#f5c400" /></mesh>
       <mesh position={[0, 1.2, -11]}><boxGeometry args={[28, 2.4, .2]} /><meshStandardMaterial color="#f5c400" /></mesh>
       <mesh position={[-14, 1.2, 0]}><boxGeometry args={[.2, 2.4, 22]} /><meshStandardMaterial color="#f5c400" /></mesh>

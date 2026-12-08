@@ -50,7 +50,7 @@ type P = { d: AirOverview; act: Act; busy: boolean };
 function Board({ d }: { d: AirOverview }) {
   if (!d.flights.length) return <div className={card}><b className="text-sm text-[#f0cf72]">Departures</b><p className="mt-2 text-xs text-white/70">No flights are scheduled yet. New routes will appear here as soon as the airport opens its first destinations.</p></div>;
   return <div className={card}><b className="text-sm text-[#f0cf72]">Departures</b>
-    <div className="mt-2 divide-y divide-white/10 text-xs">{d.flights.map(f => { const s = A.AIR_STATUS[f.status] ?? A.AIR_STATUS.scheduled!; return <div key={f.id} className="flex items-center justify-between gap-2 py-2">
+    <div className="mt-2 divide-y divide-white/10 text-xs">{d.flights.map(f => { const s = A.AIR_STATUS[f.status] ?? A.AIR_STATUS["scheduled"]!; return <div key={f.id} className="flex items-center justify-between gap-2 py-2">
       <div><b>{f.flight_no}</b> <span className="text-white/60">{f.city}</span><div className="text-[10px] text-white/50">Gate {f.gate} · {hhmm(f.depart_at, f.status === "delayed" ? f.delay_min : 0)}{f.status === "delayed" ? ` (+${f.delay_min} min)` : ""}</div></div>
       <b className={s.cls}>{s.label}</b></div>; })}</div></div>;
 }
@@ -74,7 +74,7 @@ function Book({ d, act, busy }: P) {
 function Trips({ d, act, busy }: P) {
   const [bags, setBags] = useState<Record<string, number>>({}); const [move, setMove] = useState<string | null>(null);
   if (!d.bookings.length) return <div className={card}><p className="text-xs text-white/70">You have no bookings. Buy a ticket in the Book tab.</p></div>;
-  return <>{d.bookings.map((b: AirBooking) => { const live = ["booked", "checked_in", "boarded"].includes(b.status), s = A.AIR_STATUS[b.flight_status] ?? A.AIR_STATUS.scheduled!;
+  return <>{d.bookings.map((b: AirBooking) => { const live = ["booked", "checked_in", "boarded"].includes(b.status), s = A.AIR_STATUS[b.flight_status] ?? A.AIR_STATUS["scheduled"]!;
     const alts = d.flights.filter((f: AirFlight) => f.dest_code === b.dest_code && f.id !== b.flight_id && ["scheduled", "check_in", "delayed"].includes(f.status));
     return <div key={b.id} className={card}>
       <div className="flex justify-between"><b className="text-sm">{b.flight_no} · {b.city}</b><b className={"text-[11px] " + s.cls}>{s.label}</b></div>

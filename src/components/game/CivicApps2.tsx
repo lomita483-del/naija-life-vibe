@@ -213,8 +213,9 @@ export function Casino({ here, start }: { here?: string; start?: string }) {
   const picks: Record<string, string[]> = { coin: ["heads", "tails"], dice: ["1", "2", "3", "4", "5", "6"], roulette: ["red", "black", "green"], slots: ["spin"] };
   const pickGame = (g: string) => { const firstPick = picks[g]?.[0]; if (!firstPick) return; setGame(g); setPick(firstPick); setRes(null); };
   const currentPicks = picks[game] ?? picks["coin"] ?? [];
+  const gameOptions: readonly [string, string][] = [["coin", "🪙 Coin"], ["dice", "🎲 Dice"], ["roulette", "🔴 Roulette"], ["slots", "🍒 Slots"]];
   return <><Card className={here === "michael-casino" ? "bg-emerald-50" : "bg-amber-50"}><p className="text-xs font-bold">{here === "michael-casino" ? "🎰 Welcome to the casino floor!" : "You must be at Oasis Casino to play."}</p></Card>
-    <div className="flex gap-1">{[["coin", "🪙 Coin"], ["dice", "🎲 Dice"], ["roulette", "🔴 Roulette"], ["slots", "🍒 Slots"]].map(([g, l]) => <button key={g} type="button" onClick={() => pickGame(g)} className={"flex-1 rounded-xl py-2 text-[11px] font-black " + (game === g ? "bg-black text-white" : "bg-white")}>{l}</button>)}</div>
+    <div className="flex gap-1">{gameOptions.map(([g, l]) => <button key={g} type="button" onClick={() => pickGame(g)} className={"flex-1 rounded-xl py-2 text-[11px] font-black " + (game === g ? "bg-black text-white" : "bg-white")}>{l}</button>)}</div>
     <Card><div className="flex flex-wrap gap-2">{currentPicks.map(p => <button key={p} type="button" onClick={() => setPick(p)} className={"rounded-xl border px-3 py-2 text-xs font-black capitalize " + (pick === p ? "border-black bg-black text-white" : "border-black/10")}>{p}</button>)}</div>
       <Inp className="mt-2" inputMode="numeric" value={bet} onChange={e => setBet(e.target.value.replace(/\D/g, ""))} placeholder="Bet ₦1,000 – ₦2,000,000" />
       <Btn className="mt-2 w-full" tone="red" disabled={busy || Number(bet) < 1000} onClick={() => void act("casino_play", { _game: game, _bet: Number(bet), _pick: pick }).then(r => setRes(r))}>Play {naira(Number(bet))}</Btn>

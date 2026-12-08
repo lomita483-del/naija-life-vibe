@@ -313,8 +313,8 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
 function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null;locations:Location[];onShowOnMap:(id:string)=>void;onBooked:(player:Player)=>void}){
  const city=cityOfLocation(here);
  const supported=true;
- const destination="oasis" as string;
- const destinationName=destination==="michael_city"?"OASIS CITY":"OASIS CITY";
+ const destination: "oasis" | "michael_city"="oasis";
+ const destinationName="OASIS CITY";
  const[mode,setMode]=useState<CityTransportMode>("flight");
  const[busy,setBusy]=useState(false);
  const terminalSlug=mode==="flight"?(city==="oasis"?"oasis-airport":"michael-airport"):mode==="transit"?(city==="oasis"?"bus-terminal":"michael-transit-hub"):(city==="oasis"?"oasis-train-station":"michael-train-station");

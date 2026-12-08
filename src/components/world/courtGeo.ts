@@ -29,7 +29,7 @@ export function courtCompound(f: GF) {
   const { XL, XR, ZB, ZF } = COURT;
   const lamp = (x: number, z: number) => { COURT_LAMPS.push([x, z]); C(x, z, .07, .1, 5.4, POST, 0, 6, false); B(x, z, .5, .22, .5, "#f6ecc8", 5.4); };
   const post = (x: number, z: number, text: string, sub: string | undefined, w: number, ry: number, bg = "#1d3b2f", fg = "#f2e7b8") => {
-    C(x, z, .06, .06, 2.4, POST, 0, 6, false); sign({ text, sub, x, y: 2.5, z: z + (ry === 0 ? .08 : 0), w, h: sub ? 1.1 : .8, ry, bg, fg });
+    C(x, z, .06, .06, 2.4, POST, 0, 6, false); sign({ text, ...(sub !== undefined ? { sub } : {}), x, y: 2.5, z: z + (ry === 0 ? .08 : 0), w, h: sub ? 1.1 : .8, ry, bg, fg });
   };
   const bays = (x0: number, z0: number, cols: number, rows: number, dx: number, dz: number) => { for (let i = 0; i <= cols; i++) for (let j = 0; j < rows; j++) B(x0 + i * dx, z0 + j * dz + dz / 2, .12, .02, dz - .4, LINE, .07); };
   const cam = (x: number, z: number, h = 4.6) => { C(x, z, .05, .06, h, POST, 0, 6, false); B(x, z, .3, .22, .5, "#1c1f22", h); B(x, z + .28, .12, .1, .1, "#dd3333", h + .04, "#dd3333"); };
@@ -138,7 +138,7 @@ export function courtCompound(f: GF) {
   B(0, .02, 7.6, 1.2, .1, "#2b4a62", 5.1);
   for (const s of [-1, 1]) { B(s * 9.2, 12, .8, .9, .8, STONE2, 0); }
   solid(0, 4.2, 9.6, 8.2); solid(0, -14, 38.6, 12);
-  COURT_DOORS.main = [0, 15.2];
+  COURT_DOORS["main"] = [0, 15.2];
   for (const x of [-9, 9]) COURT_UPLIGHTS.push([x, 6]);
   for (const x of [-30, -22, 22, 30]) COURT_UPLIGHTS.push([x, -2]);
   // national flags + flagpoles at the entrance

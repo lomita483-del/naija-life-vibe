@@ -21,7 +21,8 @@ export function CasinoLift({ from, vip, onClose, onArrive }: { from: number; vip
   const [shown, setShown] = useState(from); const [denied, setDenied] = useState<string | null>(null);
   const go = (n: number) => {
     if (n === from || phase !== "pick") return; setDenied(null);
-    if (CASINO_FLOORS[n]?.vip && !vip) { setDenied("VIP members only: a balance of ₦5,000,000 or more is required."); return; }
+    const targetFloor = CASINO_FLOORS.find(f => f.n === n);
+    if (targetFloor && "vip" in targetFloor && targetFloor.vip && !vip) { setDenied("VIP members only: a balance of ₦5,000,000 or more is required."); return; }
     setPhase("closing");
     window.setTimeout(() => {
       setPhase("moving"); const dir = n > shown ? 1 : -1; let f = shown;

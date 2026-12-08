@@ -74,7 +74,7 @@ function InteriorCollisionRegistry({locationId}:{locationId:string}){
    const colliders:InteriorCollider[]=[];
    scene.traverse(object=>{
     const mesh=object as THREE.Mesh;
-    if(!mesh.isMesh||mesh.userData.noWalkBlock||mesh.userData.walkable===true)return;
+    if(!mesh.isMesh||mesh.userData["noWalkBlock"]||mesh.userData["walkable"]===true)return;
     if((mesh.geometry as THREE.BufferGeometry).type!=="BoxGeometry")return;
     const bounds=new THREE.Box3().setFromObject(mesh);
     if(!Number.isFinite(bounds.min.x)||!Number.isFinite(bounds.max.x))return;
@@ -230,10 +230,10 @@ function WallFader({position}:{position:[number,number]}){
  useFrame((_,dt)=>{
   scan.current+=dt;since.current+=dt;
   if(scan.current>1.2){scan.current=0;const found:THREE.Mesh[]=[];
-   scene.traverse(o=>{const m=o as THREE.Mesh;if(!m.isMesh||m.userData.noFade)return;const g=m.geometry as THREE.BoxGeometry;if(g?.type!=="BoxGeometry"||Array.isArray(m.material))return;
+   scene.traverse(o=>{const m=o as THREE.Mesh;if(!m.isMesh||m.userData["noFade"])return;const g=m.geometry as THREE.BoxGeometry;if(g?.type!=="BoxGeometry"||Array.isArray(m.material))return;
     const q=g.parameters;m.getWorldScale(sc);const w=q.width*Math.abs(sc.x),h=q.height*Math.abs(sc.y),d=q.depth*Math.abs(sc.z);
     if(h<2.2||Math.min(w,d)>.9||Math.max(w,d)<2)return;
-    if(!m.userData.wf){m.material=(m.material as THREE.Material).clone();m.userData.wf={a:1};}
+    if(!m.userData["wf"]){m.material=(m.material as THREE.Material).clone();m.userData["wf"]={a:1};}
     found.push(m);});
    walls.current=found;}
   if(since.current<.05)return;const step=since.current;since.current=0;
@@ -244,7 +244,7 @@ function WallFader({position}:{position:[number,number]}){
   for(const m of walls.current){
    box.setFromObject(m).expandByScalar(.7);
    const want=hits.has(m)||box.containsPoint(camera.position)?.12:1;
-   const st=m.userData.wf as{a:number};const mat=m.material as THREE.MeshStandardMaterial;
+   const st=m.userData["wf"] as{a:number};const mat=m.material as THREE.MeshStandardMaterial;
    const n=Math.abs(want-st.a)<.01?want:st.a+(want-st.a)*k;
    if(n===st.a)continue;st.a=n;
    const solid=n>=.999;if(mat.transparent===solid){mat.transparent=!solid;mat.depthWrite=solid;mat.needsUpdate=true;}
@@ -337,7 +337,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const clubAudio=useClubAudio(isClub,suspense);
  useSuspenseAudio(suspense,clubAudio.muted);
  const inShowdown=isClub&&clubFeed.feed?.showdown?.status==="active"&&(clubFeed.feed.showdown.challenger_id===player.id||clubFeed.feed.showdown.opponent_id===player.id);
- const mySession=groupSessions.find(s=>s.joined)??null;
+  const mySession=groupSessions.find(s=>s.joined)??null;
  const avatarAnimation=mySession?animationForVenueGroup(mySession.kind):(groupKind==="club"&&(dancing||inShowdown)?"dance":"idle");
  const identity=()=>({l:GOV.on?GOV.level:0,name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation,skin:player.skin_tone,hair:player.hair_style,face:player.face_style,build:player.build_style,worn:player.worn});
  const refreshGroupSessions=async()=>{
@@ -356,7 +356,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
   roster.current=new Map();moved.current=new Map();liveAt.current=new Map();setGuests([]);
   const channel=supabase.channel("interior:"+location.id,{config:{presence:{key:player.id},broadcast:{self:false}}});
   presenceRef.current=channel;
-  const sync=()=>{const state=channel.presenceState() as Record<string,any[]>;const next=new Map<string,Guest>();Object.entries(state).forEach(([key,rows])=>{if(key===player.id)return;const p=rows[rows.length-1]||{};const old=roster.current.get(key);const live=old&&Date.now()-(liveAt.current.get(key)||0)<3000;next.set(key,{key,l:live?old!.l:Number(p.l||0),name:String(p.name||"Visitor"),x:live?old!.x:Number(p.x||0),z:live?old!.z:Number(p.z||0),color:String(p.color||"#8a70cf"),gender:p.gender,hairColor:p.hairColor,shirt:p.shirt,skin:p.skin,hair:p.hair,face:p.face,build:p.build,worn:p.worn,animation:String(live?old!.animation||"idle":p.animation||"idle")});});roster.current=next;publishGuests();};
+  const sync=()=>{const state=channel.presenceState() as Record<string,any[]>;const next=new Map<string,Guest>();Object.entries(state).forEach(([key,rows])=>{if(key===player.id)return;const p=rows[rows.length-1]||{};const old=roster.current.get(key);const live=!!old&&Date.now()-(liveAt.current.get(key)||0)<3000;const level=live?(old?.l??Number(p.l||0)):Number(p.l||0);next.set(key,{key,l:level,name:String(p.name||"Visitor"),x:live&&old?old.x:Number(p.x||0),z:live&&old?old.z:Number(p.z||0),color:String(p.color||"#8a70cf"),gender:p.gender,hairColor:p.hairColor,shirt:p.shirt,skin:p.skin,hair:p.hair,face:p.face,build:p.build,worn:p.worn,animation:String(live&&old?old.animation||"idle":p.animation||"idle")});});roster.current=next;publishGuests();};
   channel.on("presence",{event:"sync"},sync).on("broadcast",{event:"pos"},({payload})=>{
    const id=String(payload?.id||"");if(!id||id===player.id)return;
    const old=roster.current.get(id);const x=Number(payload.x||0),z=Number(payload.z||0);
@@ -422,7 +422,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  // portalled to <body>: the map lives in its own stacking context, which let the game HUD paint over interiors
  return createPortal(<div className="landscape-game-shell interior-game-root fixed inset-0 z-[130] bg-[#101411] text-white">
   <div className="interior-topbar absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#111713]/90 px-2 py-1.5 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1.5 text-[10px] font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-[11px]">{roomName}</b><span className="text-[8px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><div className="flex items-center gap-1"><button onClick={()=>setView(v=>v==="third"?"overview":"third")} aria-label="Switch camera view" className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1.5 text-[9px] font-black"><Eye size={14}/>{view==="third"?"Third person":"Overview"}</button><button onClick={()=>window.dispatchEvent(new CustomEvent("lagos-open-phone"))} aria-label="Open phone" className="rounded-full bg-emerald-400/15 p-1.5 text-emerald-300"><Smartphone size={16}/></button></div></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} route={walkRoute} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} jailed={jailed} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} route={walkRoute.current} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} jailed={jailed} fx={<>{isClub&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
   {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {isMichael&&<div className="absolute left-3 top-[4.4rem] z-30"><VenueServices slug={location.slug} label="⭐ Things to do" className="rounded-full bg-amber-400 px-4 py-2 text-xs font-black text-black shadow-xl"/></div>}
   {["michael-movie-theater","michael-nightlife-venue","michael-club-party","michael-uni-auditorium"].includes(location.slug)&&<VenueTicketGate slug={location.slug} title={location.name} onExit={onExit}/>}

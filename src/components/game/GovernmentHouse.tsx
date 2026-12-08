@@ -521,7 +521,7 @@ export function GovernmentHouseScene({ level, overview, lite, onFloorClick }: { 
     {ROOMS.filter(r => r.lv === level).map(r => {
       const mid = (r.z0 + r.z1) / 2, wing = r.id.length === 3 && r.id !== "hall";
       const pos: [number, number, number] = wing ? [r.x0 < 0 ? -9.2 : 9.2, (level ? U : 0) + 3.15, mid] : r.id === "hall" ? [0, 3.4, -11.4] : r.id === "gov" ? [-5, U + 3.3, -11.5] : r.id === "gwait" ? [6, U + 3.3, -11.5] : [r.x0 + 1.6, U + 3.3, r.z1 - .4];
-      return <Label3 key={r.id} x={pos[0]} y={pos[1]} z={pos[2]} text={r.name} sub={r.rule ? "🔒 " + govRuleText(r) : undefined} />;
+      return <Label3 key={r.id} x={pos[0]} y={pos[1]} z={pos[2]} text={r.name} {...(r.rule ? { sub: "🔒 " + govRuleText(r) } : {})} />;
     })}
     {/* roof: down-facing planes only (visible from inside, invisible from the overview camera above) */}
     <mesh position={[0, U + 4.0, -2.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[44, 39]} /><meshStandardMaterial color="#f1ecdc" roughness={.8} /></mesh>

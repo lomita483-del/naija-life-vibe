@@ -343,6 +343,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       // re-assert once the scene has settled so a late refresh of the player row cannot drag them elsewhere
       const t=window.setTimeout(go,350);return()=>window.clearTimeout(t);
     }
+    return undefined;
   },[interiorOpen]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{const r=()=>{void getMyPlayer().then(p=>{if(p)onPlayerChange(p);});};window.addEventListener("lagos-refresh-player",r);return()=>window.removeEventListener("lagos-refresh-player",r);});
   // while a work shift runs the player is inside the workplace, not standing outside it

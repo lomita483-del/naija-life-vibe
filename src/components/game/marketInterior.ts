@@ -92,9 +92,9 @@ function mall(): Out {
   p.floorTint(0, 11, 58, 21, "#efe9da"); p.floorTint(0, -11, 58, 21, "#e7edf6");
   p.wl(-30, 0, -2, 0, []); p.wl(2, 0, 30, 0, []);
   p.label(0, 1.6, "▲ FIRST FLOOR · STAIRCASE ▼");
-  const g = [["M01", "💊", "Pharmacy"], ["M02", "💄", "Cosmetics"], ["M03", "💈", "Barber shop"], ["M04", "💇", "Hair salon"], ["M05", "🧵", "Tailoring"], ["M06", "🛠️", "Repairs"]];
-  const u = [["M07", "👟", "Shoes"], ["M08", "👜", "Bags"], ["M09", "💍", "Jewellery"], ["M10", "⌚", "Watches"], ["M11", "🧶", "Fabrics"], ["M12", "🔩", "Hardware"]];
-  const place = (list: string[][], z: number, face: number) => list.forEach(([id, ic, name], i) => {
+  const g: [string, string, string][] = [["M01", "💊", "Pharmacy"], ["M02", "💄", "Cosmetics"], ["M03", "💈", "Barber shop"], ["M04", "💇", "Hair salon"], ["M05", "🧵", "Tailoring"], ["M06", "🛠️", "Repairs"]];
+  const u: [string, string, string][] = [["M07", "👟", "Shoes"], ["M08", "👜", "Bags"], ["M09", "💍", "Jewellery"], ["M10", "⌚", "Watches"], ["M11", "🧶", "Fabrics"], ["M12", "🔩", "Hardware"]];
+  const place = (list: readonly [string, string, string][], z: number, face: number) => list.forEach(([id, ic, name], i) => {
     const x = -24.5 + i * 9.8; p.counter(x, z, 6, i % 2 ? ORANGE : BLUE); p.pc(x - 1.5, z - .6); p.label(x, z + face * 2.4, `${id} · ${name.toUpperCase()}`);
     p.npc(`${name} clerk`, x + 1.2, z - face * 1.4, i % 2 ? "female" : "male", i % 2 ? ORANGE : BLUE);
     mk(p, x, z + face * 3.2, ic, `${id} ${name}`, `Unit ${id}: ${name}. Rent it, buy it outright, or browse and shop here.`, "mall");

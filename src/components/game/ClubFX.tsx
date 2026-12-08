@@ -206,18 +206,18 @@ function HypeDimmer({ on }: { on: boolean }) {
       scanned.current = true; lights.current = []; mats.current = [];
       scene.traverse(o => {
         const l = o as THREE.Light;
-        if (l.isLight && !l.userData.hype && (l as THREE.Light & { intensity: number }).intensity !== undefined) { if (l.userData.baseI === undefined) l.userData.baseI = l.intensity; lights.current.push(l); }
+        if (l.isLight && !l.userData["hype"] && (l as THREE.Light & { intensity: number }).intensity !== undefined) { if (l.userData["baseI"] === undefined) l.userData["baseI"] = l.intensity; lights.current.push(l); }
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[] | undefined;
         if (!m) return;
-        (Array.isArray(m) ? m : [m]).forEach(x => { if (x.isMeshStandardMaterial && !x.userData.hype && x.emissive && x.emissive.getHex() !== 0) { if (x.userData.baseE === undefined) x.userData.baseE = x.emissiveIntensity; if (!mats.current.includes(x)) mats.current.push(x); } });
+        (Array.isArray(m) ? m : [m]).forEach(x => { if (x.isMeshStandardMaterial && !x.userData["hype"] && x.emissive && x.emissive.getHex() !== 0) { if (x.userData["baseE"] === undefined) x.userData["baseE"] = x.emissiveIntensity; if (!mats.current.includes(x)) mats.current.push(x); } });
       });
     }
     const target = on ? .025 : 1;
     k.current += (target - k.current) * Math.min(1, dt * 3.5);
     if (scanned.current) {
-      lights.current.forEach(l => { l.intensity = (l.userData.baseI as number) * k.current; });
-      mats.current.forEach(x => { x.emissiveIntensity = (x.userData.baseE as number) * (.05 + .95 * (k.current - .025) / .975); });
-      if (!on && k.current > .995) { lights.current.forEach(l => { l.intensity = l.userData.baseI as number; }); mats.current.forEach(x => { x.emissiveIntensity = x.userData.baseE as number; }); scanned.current = false; lights.current = []; mats.current = []; k.current = 1; }
+      lights.current.forEach(l => { l.intensity = (l.userData["baseI"] as number) * k.current; });
+      mats.current.forEach(x => { x.emissiveIntensity = (x.userData["baseE"] as number) * (.05 + .95 * (k.current - .025) / .975); });
+      if (!on && k.current > .995) { lights.current.forEach(l => { l.intensity = l.userData["baseI"] as number; }); mats.current.forEach(x => { x.emissiveIntensity = x.userData["baseE"] as number; }); scanned.current = false; lights.current = []; mats.current = []; k.current = 1; }
     }
   });
   return null;

@@ -135,7 +135,7 @@ function useDesktopOnly() {
       const desktopSite = small && touch && !mobileUa;
       const meta = document.querySelector('meta[name="viewport"]');
       if (meta) meta.setAttribute("content", "width=" + (desktopSite ? 1920 : 1280) + ", viewport-fit=cover");
-      document.documentElement.dataset.layout = desktopSite ? "ultra-desktop" : "desktop";
+      document.documentElement.dataset["layout"] = desktopSite ? "ultra-desktop" : "desktop";
     } catch { /* keep the static viewport tag */ }
   }, []);
 }

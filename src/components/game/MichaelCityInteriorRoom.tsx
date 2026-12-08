@@ -277,7 +277,7 @@ export function MichaelCityInteriorRoom({ location, onFloorClick, overview = fal
   const skin = skinFor(isUnit ? "apartments" : getMichaelLandmark(slug)?.model);
   if (L.glb) return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .01, 0]} onClick={floor}><planeGeometry args={[L.glb.w, L.glb.d]} /><meshBasicMaterial transparent opacity={0} /></mesh>
-    <Suspense fallback={null}><GlbModel url={L.glb.url} fit={{ z: L.glb.fit }} yStretch={.55} hideTop clipY={overview ? 1.7 : undefined} /></Suspense>
+    <Suspense fallback={null}><GlbModel url={L.glb.url} fit={{ z: L.glb.fit }} yStretch={.55} hideTop {...(overview ? { clipY: 1.7 } : {})} /></Suspense>
     <mesh position={[0, .02, L.glb.d / 2 - .3]}><boxGeometry args={[2.4, .05, .35]} /><meshStandardMaterial color="#d6b76e" /></mesh>
     <pointLight position={[0, 4, 0]} intensity={40} distance={20} />
   </>;
@@ -305,7 +305,7 @@ function EditableProps({ title, node }: { title: string; node: ReactNode }) {
     if (!title || typeof p.x !== "number" || typeof p.z !== "number") return <Fragment key={i}>{el}</Fragment>;
     const x = o ? o.x : p.x, z = o ? o.z : p.z, rot = (o?.rot ?? 0) * Math.PI / 2, on = ed.admin && ed.furnMode;
     const pick = (e: ThreeEvent<MouseEvent>) => { if (!on) return; e.stopPropagation(); selectFurn({ building: title, idx: i, x, z, rot: o?.rot ?? 0, w: 1, d: 1 }); };
-    return <group key={i} position={[x, 0, z]} rotation={[0, rot, 0]} onClick={on ? pick : undefined}><group position={[-x, 0, -z]}>{cloneElement(el as ReactElement<any>, { x, z })}</group>
+    return <group key={i} position={[x, 0, z]} rotation={[0, rot, 0]} {...(on ? { onClick: pick } : {})}><group position={[-x, 0, -z]}>{cloneElement(el as ReactElement<any>, { x, z })}</group>
       {on && ed.sel?.idx === i && ed.sel.building === title && <mesh position={[0, 3.2, 0]}><boxGeometry args={[.5, .5, .5]} /><meshBasicMaterial color="#fbbf24" /></mesh>}</group>;
   })}</>;
 }

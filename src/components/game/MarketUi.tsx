@@ -48,7 +48,7 @@ export function MarketPanel({ tab: start, onClose, fixed, stall }: { tab: string
       </div>
     </div></div>);
 }
-type Ctx = { d: M.MkOverview; act: (fn: () => Promise<unknown>, ok?: string) => Promise<void>; busy: boolean; stall?: string };
+type Ctx = { d: M.MkOverview; act: (fn: () => Promise<unknown>, ok?: string) => Promise<void>; busy: boolean; stall?: string | undefined };
 
 function Browse({ d, act, busy, kinds, title, stall }: Ctx & { kinds: string[]; title: string }) {
   const list = d.stalls.filter(s => kinds.includes(s.kind) && s.region === d.region);

@@ -73,7 +73,7 @@ export function EstateNameSign({ night }: { night: number }) {
     ctx.shadowColor = "#20f5df";
     ctx.shadowBlur = 22 * pulse;
     ctx.lineWidth = 5;
-    const corners = [[36,36,1,1],[1564,36,-1,1],[36,524,1,-1],[1564,524,-1,-1]];
+    const corners: [number, number, number, number][] = [[36,36,1,1],[1564,36,-1,1],[36,524,1,-1],[1564,524,-1,-1]];
     for (const [x,y,sx,sy] of corners) {
       ctx.beginPath();
       ctx.moveTo(x + sx * 95, y);
@@ -100,15 +100,15 @@ export function EstateNameSign({ night }: { night: number }) {
     const total = widths.reduce((a,b) => a+b,0);
     let cursor = (canvas.width - total) / 2;
     for (let i = 0; i < shown; i++) {
-      const ch = title[i];
-      const x = cursor + widths[i] / 2;
+      const ch = title.charAt(i), width = widths[i] ?? 0;
+      const x = cursor + width / 2;
       const letterGradient = ctx.createLinearGradient(0, 180, 0, 370);
       letterGradient.addColorStop(0, "#ffffff");
       letterGradient.addColorStop(.48, "#b9fff7");
       letterGradient.addColorStop(1, "#56dfff");
       ctx.fillStyle = letterGradient;
       ctx.fillText(ch, x, 255);
-      cursor += widths[i];
+      cursor += width;
     }
     // A narrow white-cyan beam moves across the finished title.
     if (reveal >= 1) {

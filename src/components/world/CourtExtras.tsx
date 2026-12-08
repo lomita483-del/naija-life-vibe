@@ -37,6 +37,6 @@ export function CourtExtras({ night }: { night: number; lite?: boolean }) {
   return <group position={[l.cx, 0, l.cz]} rotation={[0, l.yaw, 0]}>
     {signs.map(({ s, tex }, i) => <mesh key={i} position={[s.x, s.y, s.z]} rotation={[0, s.ry, 0]}><planeGeometry args={[s.w, s.h]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>)}
     <instancedMesh ref={lampsRef} args={[undefined, undefined, COURT_LAMPS.length]} frustumCulled={false}><sphereGeometry args={[.3, 8, 6]} /><meshStandardMaterial ref={lampMat} color="#f4ead2" emissive="#ffcf8a" emissiveIntensity={0} toneMapped={false} /></instancedMesh>
-    {COURT_UPLIGHTS.map(([x, z], i) => <mesh key={"u" + i} position={[x, 5.6, z - 1.2]}><planeGeometry args={[5, 11]} /><meshBasicMaterial ref={i === 0 ? upMat : undefined} color="#ffd27a" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh>)}
+    {COURT_UPLIGHTS.map(([x, z], i) => <mesh key={"u" + i} position={[x, 5.6, z - 1.2]}><planeGeometry args={[5, 11]} /><meshBasicMaterial {...(i === 0 ? { ref: upMat } : {})} color="#ffd27a" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh>)}
   </group>;
 }

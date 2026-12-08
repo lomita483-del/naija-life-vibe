@@ -147,7 +147,7 @@ export function airportCompound(f: GF) {
   for (let y = 8; y < 32; y += 4) B(82, 36, 4.4, .25, 4.4, BLUE, y, BLUE);
   B(82, 36, 10.4, .5, 10.4, SILVER2, 34, SILVER2);
   B(82, 36, 9.4, 4.4, 9.4, "#7fb8e0", 34.5, "#9fd0f0");                                                        // glass cab
-  for (const [dx, dz] of [[-4.7, -4.7], [4.7, -4.7], [-4.7, 4.7], [4.7, 4.7]]) B(82 + dx, 36 + dz, .4, 4.4, .4, SILVER2, 34.5);
+  for (const [dx, dz] of [[-4.7, -4.7], [4.7, -4.7], [-4.7, 4.7], [4.7, 4.7]] as const) B(82 + dx, 36 + dz, .4, 4.4, .4, SILVER2, 34.5);
   B(82, 36, 11.2, .6, 11.2, NAVY, 38.9, BLUE); B(82, 36, 3, 1.2, 3, SILVER, 39.5);
   C(82, 36, .1, .16, 7, SILVER2, 40.7, 6, false); C(86, 40, .1, .1, 5, SILVER2, 39.5, 6, false);
   B(82, 36, 5, .3, .3, SILVER, 41.2); B(82, 36, .3, .3, 5, SILVER, 41.2); C(80, 33, 2.6, 2.6, .35, SILVER, 39.5, 14, true);   // radar dish + beacon

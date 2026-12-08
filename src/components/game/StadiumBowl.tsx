@@ -175,7 +175,7 @@ export function StadiumBowl({ onFloorClick }: { onFloorClick?: (x: number, z: nu
     {/* corner flags */}
     {([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b], i) => <group key={i} position={[a * BOWL.PX, 0, b * BOWL.PZ]}><mesh position={[0, .75, 0]}><cylinderGeometry args={[.02, .02, 1.5, 5]} /><meshStandardMaterial color="#f4f4f0" /></mesh><mesh position={[.14 * -a, 1.4, 0]}><planeGeometry args={[.3, .2]} /><meshStandardMaterial color="#e11d48" side={THREE.DoubleSide} /></mesh></group>)}
     {/* player tunnel and dugouts */}
-    {[[-12, -1], [12, -1]].map(([x, s]) => <group key={x} position={[x!, 0, s! * (TRACK_OZ + 1.4)]}><mesh position={[0, .5, 0]}><boxGeometry args={[5, .12, .9]} /><meshStandardMaterial color="#394150" /></mesh><mesh position={[0, 1.2, -s! * .55]}><boxGeometry args={[5.2, 1.6, .08]} /><meshStandardMaterial color="#9fd0e6" transparent opacity={.35} /></mesh></group>)}
+    {([[-12, -1], [12, -1]] as const).map(([x, s]) => <group key={x} position={[x, 0, s * (TRACK_OZ + 1.4)]}><mesh position={[0, .5, 0]}><boxGeometry args={[5, .12, .9]} /><meshStandardMaterial color="#394150" /></mesh><mesh position={[0, 1.2, -s * .55]}><boxGeometry args={[5.2, 1.6, .08]} /><meshStandardMaterial color="#9fd0e6" transparent opacity={.35} /></mesh></group>)}
     {/* stands */}
     <Inst items={D.steps} geo="box" color="#ffffff" />
     <Inst items={D.seats} geo="box" color="#ffffff" rough={.7} />
@@ -183,7 +183,7 @@ export function StadiumBowl({ onFloorClick }: { onFloorClick?: (x: number, z: nu
     {/* outer wall, roof and blue trim */}
     <mesh geometry={geos.wall}><meshStandardMaterial color="#f2f5f8" side={THREE.DoubleSide} /></mesh>
     <mesh geometry={geos.wallLow}><meshStandardMaterial color="#f2f5f8" side={THREE.DoubleSide} clipIntersection clippingPlanes={clip} /></mesh>
-    <StadiumConcourse onFloorClick={onFloorClick} />
+    <StadiumConcourse {...(onFloorClick ? { onFloorClick } : {})} />
     <mesh geometry={geos.roof} position={[0, roofY, 0]}><meshStandardMaterial color="#f4f7fa" transparent opacity={lite ? .5 : .62} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     <mesh geometry={geos.rim} position={[0, roofY - .3, 0]}><meshStandardMaterial color="#1d4f9f" /></mesh>
     {/* scoreboards at both ends, sharing live match data */}
@@ -192,7 +192,7 @@ export function StadiumBowl({ onFloorClick }: { onFloorClick?: (x: number, z: nu
     {/* floodlight masts on the roof corners (glow only: no real-time lights) */}
     {([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b], i) => <group key={i} position={[a * (OW - 6), roofY, b * (OZ - 5)]}>
       <mesh position={[0, 4, 0]}><cylinderGeometry args={[.18, .28, 8, 6]} /><meshStandardMaterial color="#8f959a" /></mesh>
-      <mesh position={[0, 8.4, 0]} rotation={[0, Math.atan2(-a, -b), -.35]}><boxGeometry args={[4, 2.2, .35]} /><meshBasicMaterial ref={i === 0 ? floodMat : undefined} color="#fff6d0" toneMapped={false} /></mesh>
+      <mesh position={[0, 8.4, 0]} rotation={[0, Math.atan2(-a, -b), -.35]}><boxGeometry args={[4, 2.2, .35]} /><meshBasicMaterial {...(i === 0 ? { ref: floodMat } : {})} color="#fff6d0" toneMapped={false} /></mesh>
     </group>)}
   </group>;
 }
@@ -324,7 +324,7 @@ function Crowd({ seats }: { seats: It[] }) {
   const bodies = useRef<THREE.InstancedMesh>(null), heads = useRef<THREE.InstancedMesh>(null);
   const S = useMemo(() => {
     const out: { x: number; y: number; z: number; ry: number; h: number; ph: number; c: number }[] = [];
-    seats.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453; const f = h - Math.floor(h); if (f < .42) out.push({ x: s.x, y: s.y, z: s.z, ry: s.ry, h: f, ph: (f * 97) % 6.28, c: Math.floor(f * 1000) % 7 }); });
+    seats.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453; const f = h - Math.floor(h); if (f < .42) out.push({ x: s.x, y: s.y, z: s.z, ry: s.ry ?? 0, h: f, ph: (f * 97) % 6.28, c: Math.floor(f * 1000) % 7 }); });
     return out;
   }, [seats]);
   const st = useMemo(() => ({ key: "", on: 0, o: new THREE.Object3D(), c: new THREE.Color(), tint: ["#d62828", "#1d4f9f", "#f2c230", "#ffffff", "#2a9d8f", "#222222", "#e76f51"] }), []);

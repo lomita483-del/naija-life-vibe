@@ -167,7 +167,7 @@ function ChristmasTree({position}:{position:[number,number,number]}){
  return <group position={position} scale={1.15}>
   <mesh position={[0,.42,0]}><cylinderGeometry args={[.12,.18,.8,7]}/><meshStandardMaterial color="#68452d"/></mesh>
   {[0,1,2].map(n=><mesh key={n} position={[0,.9+n*.52,0]}><coneGeometry args={[1.05-n*.2,1.25,9]}/><meshStandardMaterial color="#087448" roughness={.8}/></mesh>)}
-  {Array.from({length:15},(_,i)=>{const y=.65+(i%5)*.42,a=i*2.4,r=.78-(i%5)*.12;return <mesh key={i} position={[Math.cos(a)*r,y,Math.sin(a)*r]}><sphereGeometry args={[.09,8,8]}/><meshStandardMaterial color={["#e7bd45","#c52d35","#f4f1df","#4b78bd"][i%4]} emissive="#6b481c" emissiveIntensity={.25}/></mesh>;})}
+   {Array.from({length:15},(_,i)=>{const y=.65+(i%5)*.42,a=i*2.4,r=.78-(i%5)*.12;return <mesh key={i} position={[Math.cos(a)*r,y,Math.sin(a)*r]}><sphereGeometry args={[.09,8,8]}/><meshStandardMaterial color={["#e7bd45","#c52d35","#f4f1df","#4b78bd"][i%4] ?? "#f4f1df"} emissive="#6b481c" emissiveIntensity={.25}/></mesh>;})}
   <pointLight position={[0,2.1,0]} color="#f5d78a" intensity={.7} distance={5}/>
  </group>;
 }
@@ -530,7 +530,7 @@ function ScanGantries({lite}:{lite:boolean}){
   acc.current+=dt;if(acc.current>1){acc.current=0;const n=defs.some(g=>Math.hypot(g.x-playerPos.x,g.z-playerPos.z)<260);if(n!==near)setNear(n);}
   const t=clock.elapsedTime;
   defs.forEach((g,i)=>{
-   const busy=gateBusy[g.id],m=bars.current[i],b=beams.current[i],l=lamps.current[i];
+   const busy=!!gateBusy[g.id],m=bars.current[i],b=beams.current[i],l=lamps.current[i];
    const blink=busy?(Math.floor(t*3)%2?1:.35):1;
    if(m)m.color.set(busy?"#ff2d2d":"#2bff7a").multiplyScalar(blink);
    if(l)l.color.set(busy?"#ff2d2d":"#2bff7a").multiplyScalar(blink);

@@ -79,7 +79,7 @@ function FallbackAvatar({name,selected,onClick,scale=1,style={},gender,health,en
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
   <mesh position={[0,1.62,0]} scale={hairStyle==="afro"?[1.38,1.2,1.3]:hairStyle==="fade"?[1,.72,1]:[1,1,1]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
   {(gender==="female"||["long","braids","locs"].includes(hairStyle))&&<><mesh position={[0,1.34,-.12]}><capsuleGeometry args={[.12,hairStyle==="long"?.78:.48,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[-.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh><mesh position={[.2,1.42,0]}><capsuleGeometry args={[.065,.36,4,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh></>}{hairStyle==="bun"&&<mesh position={[0,1.83,-.08]}><sphereGeometry args={[.13,10,8]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>}{["braids","locs"].includes(hairStyle)&&[-.13,0,.13].map(x=><mesh key={x} position={[x,1.35,.02]}><cylinderGeometry args={[.035,.035,.62,6]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>)}
-  {name&&<PlayerNameplate name={name} health={health} energy={energy}/>}
+  {name&&<PlayerNameplate name={name} {...(health!==undefined?{health}:{})} {...(energy!==undefined?{energy}:{})}/>}
   {selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}
  </group>;
 }
@@ -337,7 +337,7 @@ function Rig({url,gender,style={},animation="idle",name,health,energy,selected,o
   g.rotation.z=THREE.MathUtils.damp(g.rotation.z,rz,10,dt);
  });
 
- return <group scale={scale*(kid?.68:1)*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} health={health} energy={energy}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
+  return <group scale={scale*(kid?.68:1)*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} {...(health!==undefined?{health}:{})} {...(energy!==undefined?{energy}:{})}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {
