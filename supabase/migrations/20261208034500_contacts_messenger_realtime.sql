@@ -8,3 +8,4 @@ do $$ begin
     alter publication supabase_realtime add table public.dm_msgs;
   end if;
 end $$;
+revoke all on function public._dm_num(uuid), public._dm_need_sim(uuid), public._dm_online(uuid) from public, anon, authenticated;
