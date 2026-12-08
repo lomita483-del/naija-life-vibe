@@ -2028,6 +2028,162 @@ export type Database = {
           },
         ]
       }
+      dm_contacts: {
+        Row: {
+          contact: string
+          created_at: string
+          owner: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact: string
+          created_at?: string
+          owner: string
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          owner?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_contacts_contact_fkey"
+            columns: ["contact"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dm_contacts_owner_fkey"
+            columns: ["owner"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_msgs: {
+        Row: {
+          amount: number | null
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          read_at: string | null
+          receiver: string
+          reply_to: string | null
+          seen_at: string | null
+          sender: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind: string
+          read_at?: string | null
+          receiver: string
+          reply_to?: string | null
+          seen_at?: string | null
+          sender: string
+        }
+        Update: {
+          amount?: number | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          receiver?: string
+          reply_to?: string | null
+          seen_at?: string | null
+          sender?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_msgs_receiver_fkey"
+            columns: ["receiver"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dm_msgs_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "dm_msgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dm_msgs_sender_fkey"
+            columns: ["sender"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_prefs: {
+        Row: {
+          player_id: string
+          read_receipts: boolean
+          share_location: boolean
+          show_last_seen: boolean
+          show_online: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          player_id: string
+          read_receipts?: boolean
+          share_location?: boolean
+          show_last_seen?: boolean
+          show_online?: boolean
+        }
+        Update: {
+          player_id?: string
+          read_receipts?: boolean
+          share_location?: boolean
+          show_last_seen?: boolean
+          show_online?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_prefs_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_sim: {
+        Row: {
+          number: string
+          player_id: string
+          registered_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          number: string
+          player_id: string
+          registered_at?: string
+        }
+        Update: {
+          number?: string
+          player_id?: string
+          registered_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_sim_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       economy_policy: {
         Row: {
           business_tax: number
@@ -2370,6 +2526,72 @@ export type Database = {
           votes_count?: number
         }
         Relationships: []
+      }
+      fac_duty: {
+        Row: {
+          faction: string
+          on_duty: boolean
+          player_id: string
+          since: string
+        }
+        ComputedFields: never
+        Insert: {
+          faction: string
+          on_duty?: boolean
+          player_id: string
+          since?: string
+        }
+        Update: {
+          faction?: string
+          on_duty?: boolean
+          player_id?: string
+          since?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fac_duty_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fac_posts: {
+        Row: {
+          author: string
+          body: string
+          created_at: string
+          faction: string
+          id: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          body: string
+          created_at?: string
+          faction: string
+          id?: string
+          kind?: string
+        }
+        Update: {
+          author?: string
+          body?: string
+          created_at?: string
+          faction?: string
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fac_posts_author_fkey"
+            columns: ["author"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       furniture_catalog: {
         Row: {
@@ -9170,9 +9392,15 @@ export type Database = {
         Returns: undefined
       }
       _dept_office: { Args: { _dept: string }; Returns: string }
+      _dm_need_sim: { Args: { _pid: string }; Returns: undefined }
+      _dm_num: { Args: { _pid: string }; Returns: string }
+      _dm_online: { Args: { _pid: string }; Returns: boolean }
       _ec_official: { Args: { _pid: string }; Returns: boolean }
       _election_auto: { Args: Record<PropertyKey, never>; Returns: undefined }
       _election_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _fac_need: { Args: { _f: string; _pid: string }; Returns: undefined }
+      _fac_rank: { Args: { _f: string; _pid: string }; Returns: number }
+      _fac_title: { Args: { _f: string; _pid: string }; Returns: string }
       _gov_audit: {
         Args: { _action: string; _actor: string; _detail?: Json; _ref?: string }
         Returns: undefined
@@ -9772,6 +10000,32 @@ export type Database = {
       crime_bribe: { Args: Record<PropertyKey, never>; Returns: Json }
       crime_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       crime_commit: { Args: { _kind: string }; Returns: Json }
+      dm_add: { Args: { _pid: string }; Returns: Json }
+      dm_find: { Args: { _q: string }; Returns: Json }
+      dm_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      dm_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      dm_prefs_set: {
+        Args: {
+          _read_receipts: boolean
+          _share_location: boolean
+          _show_last_seen: boolean
+          _show_online: boolean
+        }
+        Returns: Json
+      }
+      dm_remove: { Args: { _pid: string }; Returns: Json }
+      dm_send: {
+        Args: {
+          _amount?: number
+          _body: string
+          _kind: string
+          _reply?: string
+          _to: string
+        }
+        Returns: Json
+      }
+      dm_sim_register: { Args: Record<PropertyKey, never>; Returns: Json }
+      dm_thread: { Args: { _limit?: number; _with: string }; Returns: Json }
       doctor_treat: {
         Args: { _service: string; _target: string }
         Returns: Json
@@ -9802,6 +10056,9 @@ export type Database = {
         Args: { _amount: number; _reason?: string; _username: string }
         Returns: Json
       }
+      efcc_charge: { Args: { _reason: string; _target: string }; Returns: Json }
+      efcc_investigate: { Args: { _target: string }; Returns: Json }
+      efcc_watchlist: { Args: Record<PropertyKey, never>; Returns: Json }
       election_list: { Args: Record<PropertyKey, never>; Returns: Json }
       election_open: {
         Args: { _office: string; _reg_min: number; _vote_min: number }
@@ -9821,6 +10078,14 @@ export type Database = {
         Returns: undefined
       }
       expand_estate_interior: { Args: { _new_size: number }; Returns: Json }
+      fac_duty_set: { Args: { _f: string; _on: boolean }; Returns: Json }
+      fac_feed: { Args: { _f: string }; Returns: Json }
+      fac_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      fac_post: {
+        Args: { _body: string; _f: string; _kind?: string }
+        Returns: Json
+      }
+      fac_roster: { Args: { _f: string }; Returns: Json }
       furniture_buy: { Args: { _item: string }; Returns: Json }
       furniture_catalog_list: {
         Args: Record<PropertyKey, never>
