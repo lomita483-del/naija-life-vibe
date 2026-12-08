@@ -25,10 +25,11 @@ import { SocialFeed } from "@/components/game/GamePanels";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
 import { AchievementsApp, BankExtras, CompaniesApp, GamesApp, RelationshipsApp, SettingsApp, StoresApp } from "@/components/game/PhoneApps";
 import { loadSettings, relList, type Relationship } from "@/lib/phoneApps";
+import { FactionsApp } from "@/components/game/FactionsApp";
 import { MessengerApp } from "@/components/game/MessengerApp";
 import { MyWrapApp } from "@/components/game/MyWrapApp";
 
-type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office";
+type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -49,6 +50,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"stores",label:"Stores",icon:<ShoppingBag size={26}/>,grad:"from-orange-400 to-red-600"},
   {id:"achievements",label:"Achievements",icon:<Trophy size={26}/>,grad:"from-yellow-400 to-amber-600"},
   {id:"mbank",label:"Mobile Banking",icon:<Landmark size={26}/>,grad:"from-indigo-600 to-emerald-700"},
+  {id:"factions",label:"Factions",icon:<ShieldCheck size={26}/>,grad:"from-blue-700 to-slate-900"},
   {id:"streets",label:"Streets & Police",icon:<ShieldAlert size={26}/>,grad:"from-slate-700 to-red-700"},
   {id:"health",label:"Health",icon:<HeartPulse size={26}/>,grad:"from-rose-500 to-red-600"},
   {id:"services",label:"City Services",icon:<IdCard size={26}/>,grad:"from-teal-600 to-emerald-700"},
@@ -162,6 +164,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="stores"&&<StoresApp balance={balance} onChanged={refreshPlayer}/>}
             {app==="achievements"&&<AchievementsApp onChanged={refreshPlayer}/>}
             {app==="mbank"&&<MobileBank onChanged={()=>window.dispatchEvent(new CustomEvent("lagos-refresh-player"))}/>}
+            {app==="factions"&&<FactionsApp openApp={id=>setApp(id as AppId)}/>}
             {app==="streets"&&<StreetsApp/>}
             {app==="health"&&<HealthApp/>}
             {app==="courts"&&<CourtsApp/>}

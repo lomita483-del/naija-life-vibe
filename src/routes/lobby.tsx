@@ -1,3 +1,4 @@
+import { checkForUpdate } from "@/components/AppUpdate";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,6 +114,7 @@ function Lobby() {
           <button type="button" className={sec} onClick={() => { void supabase.auth.signOut().then(() => navigate({ to: "/login", replace: true })); }}><span>🚪</span>Sign out</button>
         </div>
         {install && <button type="button" className={sec} onClick={() => { void install.prompt(); setInstall(null); }}><span>📲</span>Install the app</button>}
+        <button type="button" className={sec} onClick={() => checkForUpdate()}><span>🔄</span>Check for updates</button>
         {panel === "settings" && <div className={`${Glass} space-y-3 rounded-2xl p-3.5 text-xs`}>
           <div><div className="mb-1.5 font-black">Graphics</div><div className="flex gap-1.5">{(["auto", "lite", "high"] as const).map(g => <button key={g} type="button" onClick={() => { setGfx(g); setSettings({ graphics: g }); }} className={"flex-1 rounded-lg border px-2 py-1.5 font-bold capitalize " + (gfx === g ? "border-amber-300 bg-amber-300 text-black" : "border-white/15 bg-white/5")}>{g}</button>)}</div></div>
           <div><div className="mb-1.5 font-black">Camera distance</div><input type="range" min={0.5} max={1.6} step={0.1} value={dist} onChange={e => { const v = Number(e.target.value); setDist(v); setSettings({ cameraDistance: v }); }} className="w-full accent-amber-300" /></div>

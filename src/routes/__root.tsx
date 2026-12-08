@@ -1,3 +1,4 @@
+import { AppUpdate } from "@/components/AppUpdate";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -148,6 +149,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ServerGate><Outlet /></ServerGate>
+      <AppUpdate />
       <Toaster position="top-center" richColors visibleToasts={1} duration={3200} offset={96} toastOptions={{ style: { fontSize: "12px", padding: "8px 12px", maxWidth: "86vw" } }} style={{ zIndex: 2147483000 }} />
     </QueryClientProvider>
   );
