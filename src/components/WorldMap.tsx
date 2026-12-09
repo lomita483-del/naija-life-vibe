@@ -16,6 +16,7 @@ import { workLock } from "@/lib/workLock";
 import { unitDoors, nearestDoor as nearestUnitDoor, unitInvite, unitLocation, unitDues, type UnitDoor } from "@/lib/units";
 import { UnitPanel } from "@/components/game/UnitPanel";
 import { CityScene, locationPoint, tripSeconds, type ControlsRef } from "@/components/WorldMap3DScene";
+import { setSmooth, useSmooth } from "@/lib/perfTier";
 import { isLiteGraphics } from "@/lib/graphics";
 import { MiniMap } from "@/components/MiniMap";
 import { playerPos, moveInput } from "@/components/world/playerPos";
@@ -113,6 +114,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
   const [lite,setLite]=useState(()=>isLiteGraphics());
+  const smooth=useSmooth();
   // The city is built in small slices with a progress bar, so phones never freeze on start-up.
   const [geoP,setGeoP]=useState(()=>michaelGeoReady()?1:0);
   const [geoErr,setGeoErr]=useState(false);
@@ -371,7 +373,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"landscape-game-shell fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     {geoP<1&&<div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[#0f2a24] text-white"><div className="text-lg font-bold tracking-wide">OASIS CITY</div><div className="h-2 w-56 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-emerald-400 transition-all" style={{width:Math.round(geoP*100)+"%"}}/></div><div className="text-xs opacity-80">{geoErr?"Could not build the city. Reload the page.":"Building the city… "+Math.round(geoP*100)+"%"}</div></div>}
-    {geoP>=1&&<Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
+    {geoP>=1&&<Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={smooth?[.8,.8]:lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
+      {lite&&!smooth&&<FpsGuard slow={36} onSlow={()=>setSmooth(true)}/>}
       {!lite&&<FpsGuard onSlow={()=>{setLite(true);try{const m=JSON.parse(window.localStorage.getItem("phoneSettings")||"{}").graphics;if(!m||m==="auto")window.localStorage.setItem("graphicsQuality","lite");}catch{/* ignore */}}}/>}
       <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));setNav(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
@@ -529,13 +532,13 @@ export function WorldMap(props:WorldMapProps){
 export type { Location };
 
 /** Watches the real frame rate. After a warm-up, if the game averages under ~48 fps for a few seconds it drops to Lite graphics (no shadows, 1x pixel ratio, fewer cars/people) so it stays smooth. */
-function FpsGuard({onSlow}:{onSlow:()=>void}){
+function FpsGuard({onSlow,slow=48}:{onSlow:()=>void;slow?:number}){
  const st=useRef({t:0,n:0,bad:0,warm:0,fired:false});
  useFrame((_,dt)=>{
   const s=st.current;if(s.fired||dt>.5)return;                    // ignore long stalls (tab switch / loading)
   s.warm+=dt;if(s.warm<8)return;
   s.t+=dt;s.n++;
-  if(s.t>=2){const fps=s.n/s.t;s.t=0;s.n=0;s.bad=fps<48?s.bad+1:Math.max(0,s.bad-1);if(s.bad>=3){s.fired=true;onSlow();}}
+  if(s.t>=2){const fps=s.n/s.t;s.t=0;s.n=0;s.bad=fps<slow?s.bad+1:Math.max(0,s.bad-1);if(s.bad>=3){s.fired=true;onSlow();}}
  });
  return null;
 }

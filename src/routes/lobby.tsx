@@ -1,4 +1,5 @@
 import { checkForUpdate } from "@/components/AppUpdate";
+import { setSmooth, useSmooth } from "@/lib/perfTier";
 import { checkForAppRelease, installedAppVersion } from "@/components/AppRelease";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy, useEffect, useState } from "react";
@@ -41,6 +42,7 @@ function Lobby() {
   const [worn, setWorn] = useState<Worn | null>(null);
   const [ready, setReady] = useState(false);
   const [panel, setPanel] = useState<"" | "settings" | "controls">("");
+  const smooth = useSmooth();
   const [gfx, setGfx] = useState(() => { try { return loadSettings().graphics; } catch { return "auto" as const; } });
   const [dist, setDist] = useState(() => { try { return loadSettings().cameraDistance; } catch { return 1; } });
   const [install, setInstall] = useState<any>(null);
@@ -117,6 +119,7 @@ function Lobby() {
         {install && <button type="button" className={sec} onClick={() => { void install.prompt(); setInstall(null); }}><span>📲</span>Install the app</button>}
         <button type="button" className={sec} onClick={() => { checkForUpdate(); checkForAppRelease(); }}><span>🔄</span>Check for updates{installedAppVersion() ? ` (app ${installedAppVersion()})` : ""}</button>
         {panel === "settings" && <div className={`${Glass} space-y-3 rounded-2xl p-3.5 text-xs`}>
+          <div><div className="mb-1.5 font-black">Smooth mode</div><button type="button" onClick={() => setSmooth(!smooth)} className={"w-full rounded-lg border px-2 py-1.5 font-bold " + (smooth ? "border-amber-300 bg-amber-300 text-black" : "border-white/15 bg-white/5")}>{smooth ? "On: fewer effects, runs faster" : "Off (turns on by itself if the game is slow)"}</button></div>
           <div><div className="mb-1.5 font-black">Graphics</div><div className="flex gap-1.5">{(["auto", "lite", "high"] as const).map(g => <button key={g} type="button" onClick={() => { setGfx(g); setSettings({ graphics: g }); }} className={"flex-1 rounded-lg border px-2 py-1.5 font-bold capitalize " + (gfx === g ? "border-amber-300 bg-amber-300 text-black" : "border-white/15 bg-white/5")}>{g}</button>)}</div></div>
           <div><div className="mb-1.5 font-black">Camera distance</div><input type="range" min={0.5} max={1.6} step={0.1} value={dist} onChange={e => { const v = Number(e.target.value); setDist(v); setSettings({ cameraDistance: v }); }} className="w-full accent-amber-300" /></div>
         </div>}
