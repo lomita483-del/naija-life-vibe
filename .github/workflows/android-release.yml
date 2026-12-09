@@ -1,0 +1,90 @@
+# Publishes the Android app as a GitHub Release so players can download and install it, and installed apps can tell when a newer one exists.
+# Release a new version:  push a tag such as v1.0.1  (git tag v1.0.1 && git push origin v1.0.1)  or Actions -> "Android release" -> Run workflow and type the version.
+# Put "[required]" in the release notes to block older apps until players install the new one.
+# Signing: add these repository secrets so every release is signed with the SAME key (Android only installs an update over an app signed by the same key):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Without them the APK is debug-signed: it installs, but a later release cannot update it in place (players would uninstall first).
+name: Android release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version number, for example 1.0.1
+        required: true
+      url:
+        description: Published game address the app opens
+        default: https://oasis-city-life.lovable.app
+      notes:
+        description: Release notes (add [required] to force the update)
+        default: ""
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version || github.ref_name }}
+      GAME_URL: ${{ github.event.inputs.url || 'https://oasis-city-life.lovable.app' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Version
+        run: |
+          V="${VERSION#v}"
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version must look like 1.0.1"; exit 1; }
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+      - name: Create the Capacitor wrapper
+        run: |
+          mkdir wrapper && cd wrapper
+          npm init -y >/dev/null
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          mkdir www && echo '<!doctype html><title>Oasis City RP</title>' > www/index.html
+          cat > capacitor.config.json <<JSON
+          {"appId":"com.oasiscity.rp","appName":"Oasis City RP","webDir":"www","backgroundColor":"#080a08",
+           "server":{"url":"$GAME_URL","cleartext":false,"androidScheme":"https"},
+           "android":{"allowMixedContent":false,"appendUserAgent":"OasisCityApp/$APP_VERSION"}}
+          JSON
+          npx cap add android
+      - name: Landscape, full screen, icon and version
+        working-directory: wrapper/android/app/src/main
+        run: |
+          sed -i 's|<activity|<activity android:screenOrientation="sensorLandscape"|' AndroidManifest.xml
+          sed -i 's|</style>|<item name="android:windowFullscreen">true</item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item></style>|' res/values/styles.xml
+          rm -rf res/mipmap-anydpi-v26
+          for d in res/mipmap-*; do for n in ic_launcher ic_launcher_round ic_launcher_foreground; do cp "$GITHUB_WORKSPACE/public/icons/app-192.png" "$d/$n.png"; done; done
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$APP_VERSION\"/" ../../build.gradle
+          grep -n "versionCode\|versionName" ../../build.gradle
+      - name: Build APK
+        working-directory: wrapper/android
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            ./gradlew assembleRelease --no-daemon
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KS_PASS --ks-key-alias "$KS_ALIAS" --key-pass env:KEY_PASS --out "$GITHUB_WORKSPACE/out/OasisCity-$APP_VERSION.apk" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify "$GITHUB_WORKSPACE/out/OasisCity-$APP_VERSION.apk"
+          else
+            echo "::warning::No signing secrets set: building a debug-signed APK. Later releases will not update it in place."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/OasisCity-$APP_VERSION.apk"
+          fi
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: Oasis City ${{ env.APP_VERSION }}
+          body: ${{ github.event.inputs.notes || 'New version of Oasis City.' }}
+          files: out/OasisCity-${{ env.APP_VERSION }}.apk
+          make_latest: true
