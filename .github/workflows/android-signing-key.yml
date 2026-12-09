@@ -1,0 +1,31 @@
+# One-time: creates the Android signing key and hands you the four values to save as repository secrets.
+# Run: Actions -> "Android signing key" -> Run workflow. Then open the run, download the "signing-key" artifact (kept 1 day), copy the values into
+# Settings -> Secrets and variables -> Actions, delete the artifact, and KEEP A PRIVATE BACKUP of the file: a lost key means every player must uninstall to update.
+name: Android signing key
+on: workflow_dispatch
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Create key
+        run: |
+          PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -v -keystore oasis.jks -alias oasis -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" -dname "CN=Oasis City RP, O=Oasis City, C=NG"
+          {
+            echo "Save these as 4 repository secrets (Settings > Secrets and variables > Actions > New repository secret):"
+            echo
+            echo "ANDROID_KEYSTORE_PASSWORD = $PASS"
+            echo "ANDROID_KEY_PASSWORD      = $PASS"
+            echo "ANDROID_KEY_ALIAS         = oasis"
+            echo
+            echo "ANDROID_KEYSTORE_BASE64   = (the single long line below)"
+            base64 -w0 oasis.jks; echo
+          } > signing-key.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signing-key
+          path: signing-key.txt
+          retention-days: 1
