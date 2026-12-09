@@ -2,7 +2,11 @@
 export const FLOOR_H = 3.2;
 /** Local frame, origin = lift centre. Lift shaft x,z in [-1,1] (doors face +z). Stair flight runs along +x at z = ST.z. */
 export const ST = { x0: 2.6, x1: 7.0, z: 2.6, w: 1.3, steps: 16, exitX: 7.7, footX: 2.0 };
-export const coreOrigin = (size: number): [number, number] => [Math.max(-size / 2 + 2.2, size / 2 - 9.6), -size / 2 + 2.4];
+/** Where the player put the lift (one shaft through all three floors). Set from the saved layout; null = the default corner. */
+let CORE_POS: [number, number] | null = null;
+export const setCorePos = (p: [number, number] | null) => { CORE_POS = p; };
+export const clampCore = (size: number, x: number, z: number): [number, number] => { const h = size / 2; return [Math.min(h - 1.8, Math.max(-h + 1.8, x)), Math.min(h - 3.6, Math.max(-h + 1.8, z))]; };
+export const coreOrigin = (size: number): [number, number] => CORE_POS ? clampCore(size, CORE_POS[0], CORE_POS[1]) : [Math.max(-size / 2 + 2.2, size / 2 - 9.6), -size / 2 + 2.4];
 /** Live animation state (mutated by the driver inside the canvas, read by meshes each frame). */
 export const LIFT = { y: 0, car: 0, door: 0, busy: false, cmd: null as null | { to: number; via: "stairs" | "lift" } };
 export const stairY = (xLocal: number) => Math.min(1, Math.max(0, (xLocal - ST.x0) / (ST.x1 - ST.x0))) * FLOOR_H;
@@ -25,5 +29,6 @@ export function upperWalls(size: number, n: number): UWall[] {
     seg("x", S / 4, -S / 6, h, [S / 12]);                   // south-east rooms
     seg("z", S / 6 + S / 12, S / 4, h, [(S / 4 + h) / 2]);
   }
-  return out.filter(w => !(w.x > ox - 1.6 && w.x < ox + 8.2 && w.z < coreOrigin(size)[1] + 4.2));
+  const oz = coreOrigin(size)[1];
+  return out.filter(w => !(Math.abs(w.x - ox) < w.w / 2 + 2.6 && Math.abs(w.z - oz - .6) < w.d / 2 + 2.6));
 }

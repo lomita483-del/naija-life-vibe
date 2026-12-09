@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** The one look for every "new version" notice (installed app banner, required-update screen, web banner). */
-export const noteLines = (s: string) => s.split(/\r?\n/).map(l => l.replace(/^\s*[-•*✦]+\s*/, "").trim()).filter(Boolean).slice(0, 12);
+export const noteLines = (s: string) => s.split(/\r?\n/).map(l => l.replace(/^\s*[-•*✦]+\s*/, "").trim()).filter((l, i, a) => l && a.indexOf(l) === i).slice(0, 12);
 
 export function UpdateCard({ badge, title, chips, notes, action, actionLabel, onClose, footer, full }: {
   badge: string; title: string; chips?: ReactNode; notes?: string; action: () => void; actionLabel: string; onClose?: () => void; footer?: ReactNode; full?: boolean;
