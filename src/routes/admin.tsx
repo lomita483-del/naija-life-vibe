@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Activity, AlertTriangle, BarChart3, Building2, Car, CheckCircle2, Coins, Database, Gavel, Home, LayoutDashboard, MapPinned, Megaphone, Package, Radio, RefreshCw, Search, ShieldCheck, Siren, Store, UserCog, Users } from "lucide-react";
+import { ReleasesAdmin } from "@/components/admin/ReleasesAdmin";
 import { adminConsoleSnapshot, adminMutation, adminPlayerDetail, adminSearchPlayers, getAdminRole, formatNaira } from "@/lib/game";
 
 export const Route = createFileRoute("/admin")({ component: AdminConsole, head: () => ({ meta: [
@@ -14,12 +15,12 @@ export const Route = createFileRoute("/admin")({ component: AdminConsole, head: 
   { property: "og:type", content: "website" },
   { name: "twitter:card", content: "summary" },
 ] }) });
-type Section = "dashboard"|"players"|"economy"|"housing"|"transport"|"city"|"police"|"clubhouse"|"phone"|"npcs"|"jobs"|"businesses"|"items"|"events"|"announcements"|"reports"|"analytics"|"anti_cheat"|"audit"|"system"|"staff";
+type Section = "dashboard"|"players"|"economy"|"housing"|"transport"|"city"|"police"|"clubhouse"|"phone"|"npcs"|"jobs"|"businesses"|"items"|"events"|"announcements"|"releases"|"reports"|"analytics"|"anti_cheat"|"audit"|"system"|"staff";
 const NAV = [
   ["dashboard","Dashboard",LayoutDashboard],["players","Players",Users],["economy","Economy",Coins],["housing","Housing",Home],
   ["transport","Transport",Car],["city","City & Locations",MapPinned],["police","Police & Crime",Siren],["clubhouse","Clubhouse",Radio],["phone","Phone & Social",Megaphone],
   ["npcs","NPCs",UserCog],["jobs","Jobs",Building2],["businesses","Businesses",Store],["items","Items & Inventory",Package],
-  ["events","Events",Activity],["announcements","Announcements",Megaphone],["reports","Reports",AlertTriangle],
+  ["events","Events",Activity],["announcements","Announcements",Megaphone],["releases","App Updates",RefreshCw],["reports","Reports",AlertTriangle],
   ["analytics","Analytics",BarChart3],["audit","Audit Log",Database],["system","System Health",ShieldCheck],["staff","Admin Roles",UserCog],
 ] as const;
 const cx=(...x:(string|false|undefined)[])=>x.filter(Boolean).join(" ");
@@ -66,6 +67,7 @@ function AdminConsole(){
         {section==="items"&&<Items data={data} mutate={mutate}/>}
         {section==="events"&&<Events data={data} mutate={mutate}/>}
         {section==="announcements"&&<Announcements data={data} mutate={mutate}/>}
+        {section==="releases"&&<ReleasesAdmin/>}
         {section==="reports"&&<Reports data={data} mutate={mutate}/>}
         {section==="analytics"&&<Analytics data={data}/>}
         {section==="anti_cheat"&&<AntiCheat data={data}/>}
