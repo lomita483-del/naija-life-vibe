@@ -1,5 +1,6 @@
 # Publishes the Android app as a GitHub Release so players can download and install it, and installed apps can tell when a newer one exists.
-# Release a new version:  push a tag such as v1.0.1  (git tag v1.0.1 && git push origin v1.0.1)  or Actions -> "Android release" -> Run workflow and type the version.
+# Every push to main now builds and publishes a new version automatically (1.0.<run number>), so each update = a new version.
+# Or release by hand:  push a tag such as v1.0.1  (git tag v1.0.1 && git push origin v1.0.1)  or Actions -> "Android release" -> Run workflow and type the version.
 # Put "[required]" in the release notes to block older apps until players install the new one.
 # Signing: add these repository secrets so every release is signed with the SAME key (Android only installs an update over an app signed by the same key):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
@@ -7,6 +8,7 @@
 name: Android release
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -19,13 +21,16 @@ on:
       notes:
         description: Release notes (add [required] to force the update)
         default: ""
+concurrency:
+  group: android-release
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ github.event.inputs.version || github.ref_name }}
+      VERSION: ${{ github.event.inputs.version || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || format('1.0.{0}', github.run_number) }}
       GAME_URL: ${{ github.event.inputs.url || 'https://oasis-city-life.lovable.app' }}
     steps:
       - uses: actions/checkout@v4
@@ -85,6 +90,6 @@ jobs:
         with:
           tag_name: v${{ env.APP_VERSION }}
           name: Oasis City ${{ env.APP_VERSION }}
-          body: ${{ github.event.inputs.notes || 'New version of Oasis City.' }}
+          body: ${{ github.event.inputs.notes || github.event.head_commit.message || 'New version of Oasis City.' }}
           files: out/OasisCity-${{ env.APP_VERSION }}.apk
           make_latest: true
