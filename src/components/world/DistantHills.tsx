@@ -10,10 +10,10 @@ export function buildHills(): THREE.BufferGeometry | null {
   const r = rnd(20261204), pos: number[] = [], col: number[] = [], idx: number[] = [];
   const hills: { x: number; z: number; R: number; H: number }[] = [];
   for (let i = 0; i < 600 && hills.length < 14; i++) {
-    const a = r() * Math.PI * 2, d = 300 + r() * 280, R = 55 + r() * 85, H = 22 + r() * 48, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const a = r() * Math.PI * 2, d = 330 + r() * 280, R = 90 + r() * 90, H = 7 + r() * 14, x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (x > 120 && Math.abs(z) < 330) continue;                                   // keep the east (court, casino, oasis island routes) clear
     let ok = true;
-    for (let k = 0; k < 16 && ok; k++) { const t = k / 16 * Math.PI * 2; if (michaelTerrain(x + Math.cos(t) * (R + 35), z + Math.sin(t) * (R + 35)) > 0) ok = false; }
+    for (let k = 0; k < 16 && ok; k++) { const t = k / 16 * Math.PI * 2; if (michaelTerrain(x + Math.cos(t) * (R + 25), z + Math.sin(t) * (R + 25)) > 0) ok = false; }
     if (ok && michaelTerrain(x, z) > 0) ok = false;
     for (const h of hills) if (Math.hypot(h.x - x, h.z - z) < (h.R + R) * .8) ok = false;
     if (ok) hills.push({ x, z, R, H });

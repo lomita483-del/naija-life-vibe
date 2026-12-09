@@ -76,6 +76,7 @@ function inPoly(p: Vec, poly: Vec[]) {
 }
 let SOLIDS: [number, number, number, number][] = [];
 const freeOfBuildings = (x: number, z: number, m = 1.2) => !SOLIDS.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + m && Math.abs(z - cz) < hd + m);
+import { onRelief } from "./cityRelief";
 const onLand = (x: number, z: number) => michaelTerrain(x, z) === 1;
 
 // ---------------------------------------------------------------------------------------------------
@@ -1348,7 +1349,7 @@ let geoBusy = false;
 /** One generator holds every build phase so the same code runs all at once (tests, tools) or in slices with progress (the game). */
 function* buildSteps(): Generator<number, MichaelChunk[], void> {
   beginChunks();
-  TREE_RULES.rb = michaelWorldPoint(808 / 15.36, 431 / 10.24); TREE_RULES.rbR = 62; TREE_RULES.keep = .42;
+  TREE_RULES.rb = michaelWorldPoint(808 / 15.36, 431 / 10.24); TREE_RULES.rbR = 62; TREE_RULES.keep = .42; TREE_RULES.skip = onRelief;
   SOLIDS = michaelSolids();
   HOUSES_DONE = false;
   const lotCars: { x: number; z: number; yaw: number; body: string }[] = []; PARK_CAPTURE.list = lotCars;
@@ -1364,7 +1365,7 @@ function* buildSteps(): Generator<number, MichaelChunk[], void> {
   yield .84; for (const c of COMPOUNDS) walledCompound(c);
   yield .9; buildVillage();
   yield .95; fillers();
-  TREE_RULES.rb = null; TREE_RULES.keep = 1; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
+  TREE_RULES.rb = null; TREE_RULES.keep = 1; TREE_RULES.skip = null; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
   cache = collectChunks();
   return cache;
 }

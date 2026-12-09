@@ -21,6 +21,7 @@ import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids } from "./village";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
+import { reliefY } from "./cityRelief";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
@@ -702,7 +703,7 @@ export function michaelGroundY(x: number, z: number): number {
   const ih = islandHeight(x, z);
   if (ih !== null && islandTerrain(x, z) > 0) return Math.max(.04, ih);
   const t = michaelTerrain(x, z);
-  return t === 3 ? 0.3 : 0.04;
+  return t === 3 ? 0.3 : t === 1 ? 0.04 + reliefY(x, z) : 0.04;
 }
 
 /** Ride time in seconds between two WORLD points. */
