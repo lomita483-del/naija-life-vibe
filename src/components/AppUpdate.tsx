@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { UpdateCard } from "@/components/UpdateCard";
 import { fetchLatestRelease } from "@/components/AppRelease";
 
 /** Install prompt + "new version available" banner. Static installability only (no service worker): a new deploy changes the hashed asset URLs in index.html, which we compare. */
@@ -35,8 +36,7 @@ export function AppUpdate() {
   useEffect(() => { if (!msg) return; const t = window.setTimeout(() => setMsg(""), 3500); return () => window.clearTimeout(t); }, [msg]);
   const pill = "pointer-events-auto rounded-full border border-amber-300/50 bg-[#0b0f14]/95 px-3.5 py-2 text-[11px] font-black text-white shadow-2xl backdrop-blur";
   return <div className="pointer-events-none fixed inset-x-0 bottom-3 z-[9999] flex flex-col items-center gap-2 px-3" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-    {fresh && <div className={pill + " flex items-center gap-2"}><span>🔄 A new version is ready</span><button type="button" onClick={() => void hardReload()} className="rounded-full bg-amber-300 px-3 py-1 text-black active:scale-95">Update now</button><button type="button" aria-label="Later" onClick={() => setFresh(false)} className="px-1 opacity-60">✕</button></div>}
-    {fresh && notes && <div className={pill + " max-w-sm whitespace-pre-line rounded-2xl text-left font-semibold"}><b>What's new</b>{"\n"}{notes}</div>}
+    {fresh && <UpdateCard badge="🔄" title="A new version is ready" notes={notes} action={() => void hardReload()} actionLabel="Update now" onClose={() => setFresh(false)} footer="Reloads the game with the latest changes." />}
     {!fresh && msg && <div className={pill}>{msg}</div>}
     {!hide && evt && !standalone() && <div className={pill + " flex items-center gap-2"}><span>📲 Install Oasis City on this device</span><button type="button" onClick={() => { void evt.prompt(); setEvt(null); }} className="rounded-full bg-amber-300 px-3 py-1 text-black active:scale-95">Install</button><button type="button" aria-label="Hide" onClick={() => setHide(true)} className="px-1 opacity-60">✕</button></div>}
     {!hide && !evt && ios && <div className={pill + " flex items-center gap-2"}><span>📲 Tap Share, then “Add to Home Screen” to install</span><button type="button" aria-label="Hide" onClick={() => setHide(true)} className="px-1 opacity-60">✕</button></div>}

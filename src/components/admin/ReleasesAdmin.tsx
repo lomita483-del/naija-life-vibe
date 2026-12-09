@@ -15,6 +15,7 @@ export function ReleasesAdmin() {
   useEffect(() => { void load(); }, [load]);
   const upload = async (f: File | undefined) => {
     if (!f) return;
+    if (!/\.apk$/i.test(f.name)) { setMsg("That file is not an APK (" + f.name + "). Pick the OasisCity-….apk file you downloaded from GitHub."); return; }
     if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) { setMsg("Type the version first (for example 1.0.1), then pick the APK."); return; }
     setBusy(true); setMsg("Uploading… keep this page open.");
     const path = `OasisCity-${version}-${Date.now()}.apk`;
@@ -24,6 +25,7 @@ export function ReleasesAdmin() {
     setUrl(supabase.storage.from("app-releases").getPublicUrl(path).data.publicUrl); setMsg("Uploaded. The download link is filled in below.");
   };
   const publish = async () => {
+    if (platform === "android" && !/\.apk(\?.*)?$/i.test(url)) { setMsg("The download link must end in .apk (the app file itself), not a picture or a web page."); return; }
     setBusy(true); setMsg("");
     const { error } = await supabase.rpc("app_release_publish" as never, { _platform: platform, _version: version, _url: platform === "android" ? url : null, _whats_new: notes, _required: required } as never);
     setBusy(false);

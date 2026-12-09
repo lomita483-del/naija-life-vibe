@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { UpdateCard } from "@/components/UpdateCard";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Native app (APK) update notice. The APK adds "OasisCityApp/<version>" to its user agent; admins publish the newest app (link + what's new) from the admin console.
@@ -31,20 +32,10 @@ export function AppRelease() {
     return () => { alive = false; window.clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("oasis-check-release", run); };
   }, [mine]);
   if (!mine || !rel) return null;
-  const get = () => { try { window.open(rel.url, "_blank", "noopener"); } catch { window.location.href = rel.url; } };
-  const notes = rel.whats_new.trim();
-  if (rel.required) return <div className="fixed inset-0 z-[10000] flex flex-col items-center justify-center gap-3 bg-[#080a08]/97 px-6 text-center text-white">
-    <div className="text-4xl">⬇️</div>
-    <div className="text-lg font-black">Update required</div>
-    <div className="max-w-sm text-sm opacity-80">Oasis City {rel.version} is out. You have {mine}. Download and install the new app to keep playing.</div>
-    {notes && <div className="max-w-sm whitespace-pre-line rounded-xl bg-white/5 p-3 text-left text-xs"><b className="mb-1 block">What's new</b>{notes}</div>}
-    <button type="button" onClick={get} className="rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black active:scale-95">Download update</button>
-    <div className="max-w-xs text-[11px] opacity-50">When the download finishes, open it and tap Install. Your account and progress are kept.</div>
-  </div>;
+  // Navigate (not window.open): inside the app this hands the link to the phone's browser/downloader, which saves the APK.
+  const get = () => { try { window.location.href = rel.url; } catch { window.open(rel.url, "_blank", "noopener"); } };
+  const chips = <><span className="rounded-full bg-white/10 px-2 py-0.5 text-white/70">You have {mine}</span><span className="text-amber-300">→</span><span className="rounded-full bg-amber-300 px-2 py-0.5 text-black">New {rel.version}</span></>;
+  if (rel.required) return <UpdateCard full badge="⬇️" title="Update required" chips={chips} notes={rel.whats_new} action={get} actionLabel="Download update" footer="When it finishes downloading, open the file and tap Install. Your account and progress are kept." />;
   if (later === rel.version) return null;
-  return <div className="pointer-events-none fixed inset-x-0 top-3 z-[9999] flex justify-center px-3"><div className="pointer-events-auto max-w-sm rounded-2xl border border-amber-300/50 bg-[#0b0f14]/95 p-3 text-[11px] text-white shadow-2xl backdrop-blur">
-    <div className="flex items-center gap-2 font-black"><span className="flex-1">⬇️ App update {rel.version} is available (you have {mine})</span><button type="button" aria-label="Later" onClick={() => { try { localStorage.setItem(seenKey, rel.version); } catch { /* ignore */ } setLater(rel.version); }} className="px-1 opacity-60">✕</button></div>
-    {notes && <div className="mt-1.5 whitespace-pre-line text-white/75"><b>What's new</b>{"\n"}{notes}</div>}
-    <button type="button" onClick={get} className="mt-2 w-full rounded-full bg-amber-300 px-3 py-1.5 font-black text-black active:scale-95">Download update</button>
-  </div></div>;
+  return <div className="pointer-events-none fixed inset-x-0 top-3 z-[9999] flex justify-center px-3"><UpdateCard badge="🚀" title="A new version is ready" chips={chips} notes={rel.whats_new} action={get} actionLabel="Download update" onClose={() => { try { localStorage.setItem(seenKey, rel.version); } catch { /* ignore */ } setLater(rel.version); }} footer="Open the file when it finishes and tap Install." /></div>;
 }
