@@ -15,7 +15,7 @@ import { useCatalog, useOwned, furnitureSell, furnitureSetStored, furnitureBuy, 
 import { XmasYard, XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { moveInput } from "@/components/world/playerPos";
 import { combat, jumpOffset, startJump, tickStamina } from "@/lib/combat";
-import { FLOOR_H, ST, LIFT, coreOrigin, clampCore, setCorePos, stairY, upperWalls } from "@/components/game/estateCore";
+import { FLOOR_H, ST, LIFT, coreOrigin, coreRot, coreToWorld, clampCore, setCorePos, stairY, upperWalls } from "@/components/game/estateCore";
 import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, clampItem, clampHome, clampHomeItem, innerWalls as innerWallList, setHomeSize, getHomeSize, placementOf, HOME_DECOR, MOVABLE_LABELS, type InteriorObjectKey, type Placements, type Rearrange } from "@/components/game/InteriorRoom";
 import { findInteriorPath, snapInteriorCell } from "@/lib/interiorPathfinding";
 import { isWorkJob } from "@/lib/lagosHustle";
@@ -35,6 +35,8 @@ export function animationForActivity(id?:string|null):AvatarMode{
 }
 type Activity={id:string;label:string;duration:number;started:number;kind?:"home"|"work"};
 
+const HOME_SPEED={v:0,t:0};
+let HOME_TAP=0;
 function Walker({player,position,mode,hidden=false}:{player:Player;position:[number,number];mode:AvatarMode;hidden?:boolean}){
  const ref=useRef<THREE.Group>(null);
  const moving=useRef(false),speedRef=useRef(0);
@@ -53,7 +55,7 @@ function Walker({player,position,mode,hidden=false}:{player:Player;position:[num
   const dx=position[0]-g.position.x,dz=position[1]-g.position.z;
   g.position.x=THREE.MathUtils.damp(g.position.x,position[0],7,dt);
   g.position.z=THREE.MathUtils.damp(g.position.z,position[1],7,dt);
-  speedRef.current=Math.hypot(dx,dz)*7;
+  {const raw=performance.now()-HOME_SPEED.t<220?HOME_SPEED.v:Math.min(Math.hypot(dx,dz)*7,2.6);speedRef.current+=(raw-speedRef.current)*(1-Math.exp(-(raw>speedRef.current?10:14)*dt));if(speedRef.current<.05)speedRef.current=0;}
   const isMoving=Math.hypot(dx,dz)>.15;
   const steering=performance.now()-HOME_FACE.t<250;
   if(steering||isMoving){const tgt=steering?HOME_FACE.yaw:Math.atan2(dx,dz);const dd=((tgt-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}
@@ -183,7 +185,7 @@ function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickVal
   if(mag<.08){cur.current=position;since.current=0;return;}
   HOME_PATH=[];
   const run=(moveInput.run||K.has("shift"))&&!combat.tired;tickStamina(run,dt);
-  const sp=(run?5.4:3.2)*mag*dt;let x=cur.current[0],z=cur.current[1];
+  HOME_SPEED.v=(run?5.4:2.3)*mag;HOME_SPEED.t=performance.now();const sp=HOME_SPEED.v*dt;let x=cur.current[0],z=cur.current[1];
   if(mode==="Third"){const hd=Math.PI+camOrbit.yaw,fx=Math.sin(hd),fz=Math.cos(hd),rx=-fz,rz=fx;x+=(fx*jy+rx*jx)/mag*sp;z+=(fz*jy+rz*jx)/mag*sp;}
   else if(mode==="Eyes"){facing.current-=jx*dt*2.2;const f=facing.current;x+=Math.sin(f)*jy*sp;z+=Math.cos(f)*jy*sp;}
   else{x+=jx/mag*sp;z+=-jy/mag*sp;}
@@ -192,6 +194,25 @@ function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickVal
   cur.current=next;since.current+=dt;
   if(since.current>.07){since.current=0;setPosition(next);}
  });
+ return null;
+}
+
+/** DOM-level tap-to-move so a tap works in Above/Inside views even if the 3D click is swallowed. */
+function TapMove({enabled,onTap}:{enabled:boolean;onTap:(x:number,z:number)=>void}){
+ const{gl,camera}=useThree();const cb=useRef(onTap);cb.current=onTap;
+ useEffect(()=>{
+  if(!enabled)return;const el=gl.domElement;let d:{x:number;y:number;t:number;id:number}|null=null,multi=0;
+  const down=(e:PointerEvent)=>{multi++;d=multi>1?null:{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};};
+  const up=(e:PointerEvent)=>{multi=Math.max(0,multi-1);const s0=d;d=null;if(!s0||s0.id!==e.pointerId)return;
+   if(Math.hypot(e.clientX-s0.x,e.clientY-s0.y)>10||performance.now()-s0.t>500)return;
+   const r=el.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;
+   window.setTimeout(()=>{if(performance.now()-HOME_TAP<450)return;
+    const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(nx,ny),camera);
+    const pt=new THREE.Vector3();if(rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-(LIFT.y+.01)),pt))cb.current(pt.x,pt.z);},70);};
+  const cancel=()=>{multi=0;d=null;};
+  el.addEventListener("pointerdown",down);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",cancel);
+  return()=>{el.removeEventListener("pointerdown",down);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",cancel);};
+ },[enabled,gl,camera]);
  return null;
 }
 
@@ -210,8 +231,21 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
   {[-12,-9,-6,-3,3,6,9,12].map(x=><mesh key={x} position={[x,1,19]}><boxGeometry args={[.12,1.7,.18]}/><meshStandardMaterial color="#292e2c" metalness={.6}/></mesh>)}
   {[-15,15].map(x=><group key={x} position={[x,0,5]}><mesh position={[0,.18,0]}><boxGeometry args={[5,.35,7]}/><meshStandardMaterial color="#705b43"/></mesh>{[-2,0,2].map(z=><mesh key={z} position={[0,1,z]}><sphereGeometry args={[1.05,10,8]}/><meshStandardMaterial color="#2e713d"/></mesh>)}</group>)}
   {[-17,17].map(x=><group key={x} position={[x,0,-8]}><mesh position={[0,3,0]}><cylinderGeometry args={[.22,.38,6,8]}/><meshStandardMaterial color="#765238"/></mesh>{Array.from({length:6},(_,i)=><mesh key={i} position={[Math.sin(i*Math.PI/3)*1.6,5.5,Math.cos(i*Math.PI/3)*1.6]} rotation={[0,0,Math.sin(i*Math.PI/3)*.3]}><coneGeometry args={[.35,3.2,5]}/><meshStandardMaterial color="#347a3e"/></mesh>)}</group>)}
-  <group position={[-8,0,10]}><mesh position={[0,.65,0]}><boxGeometry args={[3,.18,1.1]}/><meshStandardMaterial color="#79563b"/></mesh></group>
-  <group position={[9,0,9]}><mesh position={[0,.65,0]}><cylinderGeometry args={[1.1,1.1,.15,20]}/><meshStandardMaterial color="#5d4632"/></mesh></group>
+  {/* hedges along the front wall and either side of the path */}
+  {[-17,-13,-9,-5,5,9,13,17].map(x=><mesh key={"hf"+x} position={[x,.55,17.2]}><boxGeometry args={[3.2,1.1,1]}/><meshStandardMaterial color="#2b6a38"/></mesh>)}
+  {[-2.6,2.6].flatMap(x=>[-3,0,3,6,9,12].map(z=><mesh key={"hp"+x+z} position={[x*1.45,.4,z+4]}><boxGeometry args={[.7,.8,2.6]}/><meshStandardMaterial color="#2f7440"/></mesh>))}
+  {/* flower beds */}
+  {[[-9,2],[9,2],[-11,12],[11,12]].map(([x,z],i)=><group key={"fb"+i} position={[x,0,z]}><mesh position={[0,.15,0]}><boxGeometry args={[4,.3,2]}/><meshStandardMaterial color="#6b4b34"/></mesh>{Array.from({length:8},(_,k)=><mesh key={k} position={[-1.5+k*.43,.45,(k%2?.35:-.35)]}><sphereGeometry args={[.2,8,6]}/><meshStandardMaterial color={["#e7487a","#f2c230","#f08a2a","#b765e0"][(k+i)%4]}/></mesh>)}</group>)}
+  {/* lamp posts */}
+  {[[-3.2,3],[3.2,3],[-3.2,11],[3.2,11]].map(([x,z],i)=><group key={"lp"+i} position={[x,0,z]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[.07,.1,3,8]}/><meshStandardMaterial color="#25292b" metalness={.6}/></mesh><mesh position={[0,3.1,0]}><sphereGeometry args={[.25,10,8]}/><meshStandardMaterial color="#ffe9a8" emissive="#ffd36b" emissiveIntensity={.9}/></mesh></group>)}
+  {/* fountain */}
+  <group position={[0,0,13.5]}><mesh position={[0,.25,0]}><cylinderGeometry args={[1.9,2.1,.5,24]}/><meshStandardMaterial color="#b9b2a2"/></mesh><mesh position={[0,.5,0]}><cylinderGeometry args={[1.6,1.6,.06,24]}/><meshStandardMaterial color="#4aa3c9" roughness={.2}/></mesh><mesh position={[0,1,0]}><cylinderGeometry args={[.18,.28,1,10]}/><meshStandardMaterial color="#b9b2a2"/></mesh><mesh position={[0,1.6,0]}><sphereGeometry args={[.32,10,8]}/><meshStandardMaterial color="#8fd3ee" transparent opacity={.8}/></mesh></group>
+  {/* benches */}
+  {[[-7,9,0],[7,9,0],[-13,-2,Math.PI/2],[13,-2,-Math.PI/2]].map(([x,z,r],i)=><group key={"bn"+i} position={[x,0,z]} rotation={[0,r,0]}><mesh position={[0,.5,0]}><boxGeometry args={[2.4,.14,.7]}/><meshStandardMaterial color="#79563b"/></mesh><mesh position={[0,.95,-.3]}><boxGeometry args={[2.4,.6,.1]}/><meshStandardMaterial color="#79563b"/></mesh>{[-1,1].map(k=><mesh key={k} position={[k*1.0,.25,0]}><boxGeometry args={[.12,.5,.6]}/><meshStandardMaterial color="#2a2d2f"/></mesh>)}</group>)}
+  {/* round trees + planters */}
+  {[[-15,14],[15,14],[-17,-2],[17,-2],[-6,-15],[6,-15]].map(([x,z],i)=><group key={"tr"+i} position={[x,0,z]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[.2,.3,2.4,8]}/><meshStandardMaterial color="#6b4a30"/></mesh><mesh position={[0,3.1,0]}><sphereGeometry args={[1.6,12,10]}/><meshStandardMaterial color="#2f7d3f"/></mesh></group>)}
+  {[-2.2,2.2].map(x=><mesh key={"pl"+x} position={[x,.4,-5.2]}><cylinderGeometry args={[.5,.4,.8,10]}/><meshStandardMaterial color="#8a5a3c"/></mesh>)}
+  {[-2.2,2.2].map(x=><mesh key={"pf"+x} position={[x,1.05,-5.2]}><sphereGeometry args={[.55,10,8]}/><meshStandardMaterial color="#3a8a45"/></mesh>)}
   {xm&&<XmasYard lite={lite}/>}<Walker player={player} position={position} mode={animation}/><RoomCamera mode="Yard" position={position} facing={{current:Math.PI}}/>
  </group>;
 }
@@ -234,7 +268,7 @@ function EstateDriver({position,setPosition,floorLevel,onFloor,size,onTop}:{posi
   }
   s.t+=dt;
   if(s.ph==="toFoot"||s.ph==="toLobby"){
-   const tx=s.ph==="toLobby"?ox:ox+(s.dir>0?ST.footX:ST.exitX),tz=s.ph==="toLobby"?oz+1.7:oz+ST.z;
+   const[lx0,lz0]=coreToWorld(size,0,1.7),tx=s.ph==="toLobby"?lx0:ox+(s.dir>0?ST.footX:ST.exitX),tz=s.ph==="toLobby"?lz0:oz+ST.z;
    if(s.fresh){s.fresh=false;walkTo(pos.current,[tx,tz]);return;}
    if(near(tx,tz)||s.t>14){HOME_PATH=[];setPosition([tx,tz]);go(s.ph==="toFoot"?"climb":"call");}
    return;
@@ -253,8 +287,8 @@ function EstateDriver({position,setPosition,floorLevel,onFloor,size,onTop}:{posi
    if(Math.abs(LIFT.car-tgt)>.02){if(LIFT.door>0){open(-1);return;}LIFT.car+=Math.sign(tgt-LIFT.car)*Math.min(Math.abs(tgt-LIFT.car),2.6*dt);return;}
    LIFT.car=tgt;go("open1");return;
   }
-  if(s.ph==="open1"){if(open(1)){setPosition([ox,oz-.05]);HOME_FACE.yaw=Math.PI;HOME_FACE.t=performance.now();go("enter");}return;}
-  if(s.ph==="enter"){HOME_FACE.yaw=Math.PI;HOME_FACE.t=performance.now();if(s.t>1.1)go("close1");return;}
+  if(s.ph==="open1"){if(open(1)){setPosition(coreToWorld(size,0,-.05));HOME_FACE.yaw=Math.PI+coreRot();HOME_FACE.t=performance.now();go("enter");}return;}
+  if(s.ph==="enter"){HOME_FACE.yaw=Math.PI+coreRot();HOME_FACE.t=performance.now();if(s.t>1.1)go("close1");return;}
   if(s.ph==="close1"){if(open(-1))go("ride");return;}
   if(s.ph==="ride"){
    const tgt=(s.to-1)*H,d=tgt-LIFT.car,sp=Math.min(2.2,.6+Math.abs(d)*1.2);
@@ -263,7 +297,7 @@ function EstateDriver({position,setPosition,floorLevel,onFloor,size,onTop}:{posi
    if(Math.abs(d)<.005){LIFT.car=tgt;LIFT.y=tgt;go("open2");}
    return;
   }
-  if(s.ph==="open2"){LIFT.y=LIFT.car;if(open(1)){setPosition([ox,oz+1.9]);HOME_FACE.yaw=0;HOME_FACE.t=performance.now();go("exit");}return;}
+  if(s.ph==="open2"){LIFT.y=LIFT.car;if(open(1)){setPosition(coreToWorld(size,0,1.9));HOME_FACE.yaw=coreRot();HOME_FACE.t=performance.now();go("exit");}return;}
   if(s.ph==="exit"){if(s.t>1.1)go("close2");return;}
   if(s.ph==="close2"){if(open(-1)){s.cur=s.to;finish();}}
  });
@@ -275,9 +309,10 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
   <group>
    {estateFloors>=3&&<EstateDriver position={position} setPosition={setPosition} floorLevel={floorLevel} onFloor={onFloor} size={getHomeSize()} onTop={onTop}/>}
    <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
-   <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} estateFloors={estateFloors} floorLevel={floorLevel} topShown={topShown} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
+   <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} estateFloors={estateFloors} floorLevel={floorLevel} topShown={topShown} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{HOME_TAP=performance.now();setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
+   <TapMove enabled={cameraMode==='Above'||cameraMode==='Inside'} onTap={(x,z)=>{if(Math.abs(x)>getHomeSize()/2||Math.abs(z)>getHomeSize()/2)return;setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
    {Array.from({length:estateFloors>=3?Math.max(floorLevel,topShown):1},(_,i)=>i+1).map(fn=><group key={"fl"+fn} position={[0,(fn-1)*FLOOR_H,0]}>{extras.filter(e=>(placements[e.pid]?.f??1)===fn).map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(fn!==floorLevel)return;if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}</group>)}
-   {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={3} night={1} seed={2} trees={2}/>}
+   {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={FLOOR_H-.4} night={1} seed={2} trees={2}/>}
    <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
   </group>
   <RoomCamera mode={cameraMode} position={position} facing={facing} floorLevel={floorLevel}/>
@@ -338,7 +373,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const saveGone=(n:string[])=>{setGoneWalls(n);try{localStorage.setItem(wallsKey,JSON.stringify(n));}catch{}};
  const isWallId=(id:string|null)=>!!id&&(id.startsWith("iw:")||extras.find(e=>e.pid===id)?.item.category==="Walls");
 
- const liftPl=placements["lift:core"];setCorePos(liftPl?[liftPl.x,liftPl.z]:null);
+ const liftPl=placements["lift:core"];setCorePos(liftPl?[liftPl.x,liftPl.z]:null,liftPl?.rot??0);
  const multiF=isEstate&&estateFloors>=3,onF=(pid:string)=>(placements[pid]?.f??1)===floorLevel,[cox,coz]=coreOrigin(getHomeSize());
  HOME_RECTS=[
   ...(multiF?[{cx:cox,cz:coz,hx:1.1,hz:1.1}]:[]),
@@ -369,7 +404,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   if(horiz){const sg=(z-w.z)>=0?1:-1;return{x:THREE.MathUtils.clamp(x,w.x-half,w.x+half),z:w.z+sg*off,rot:sg>0?0:Math.PI};}
   const sg=(x-w.x)>=0?1:-1;return{x:w.x+sg*off,z:THREE.MathUtils.clamp(z,w.z-half,w.z+half),rot:sg>0?Math.PI/2:-Math.PI/2};};
  const moveItem=(id:string,fn:(p:{x:number;z:number;rot:number})=>{x:number;z:number;rot:number},fine=false)=>{
-  if(id==="lift:core"){const[cx0,cz0]=coreOrigin(getHomeSize()),n0=fn({x:cx0,z:cz0,rot:0}),[nx,nz]=clampCore(getHomeSize(),Math.round(n0.x*4)/4,Math.round(n0.z*4)/4);savePlacements({...placements,[id]:{x:nx,z:nz,rot:0,f:1}});return;}
+  if(id==="lift:core"){const[cx0,cz0]=coreOrigin(getHomeSize()),n0=fn({x:cx0,z:cz0,rot:coreRot()}),r=Math.round(n0.rot/(Math.PI/2))*(Math.PI/2),[nx,nz]=clampCore(getHomeSize(),Math.round(n0.x*4)/4,Math.round(n0.z*4)/4,r);savePlacements({...placements,[id]:{x:nx,z:nz,rot:r,f:1}});return;}
   const cur=placementOf(placements,id),n=fn(cur),it=extras.find(e=>e.pid===id)?.item;
   if(it&&mountOf(it)==="wall"){const sn=snapToWall(n.x,n.z,it);savePlacements({...placements,[id]:{...sn,f:floorLevel}});return;}
   const[x,z]=clampHomeItem(n.x,n.z);
@@ -417,7 +452,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   if(m==="floor"){if(!TABLE_TOPPERS.includes(e.item.category)||(e.item.size_h??1)>(/tv/.test(e.item.id)?1.3:1))return 0;return hostTopOf(pid);}
   if(m!=="surface")return baseY(e.item,m);return baseY(e.item,"surface",hostTopOf(pid));};
  const nudge=(dx:number,dz:number)=>{if(!picked)return;const wall=isWallId(picked),st=picked==="lift:core"?.5:wall?.05:.2;moveItem(picked,p=>({...p,x:p.x+Math.sign(dx)*st,z:p.z+Math.sign(dz)*st}),wall);};
- const turn=(a:number)=>{if(picked)moveItem(picked,p=>({...p,rot:p.rot+(isWallId(picked)?Math.sign(a)*Math.PI/2:a)}));};
+ const turn=(a:number)=>{if(picked)moveItem(picked,p=>({...p,rot:p.rot+(isWallId(picked)||picked==="lift:core"?Math.sign(a)*Math.PI/2:a)}));};
  const resetItem=()=>{if(!picked)return;const n={...placements};delete n[picked];savePlacements(n);};
  const resetAll=()=>{savePlacements({});saveGone([]);};
  const addToCart=(item:Furn)=>setCart(c=>[...c,{cid:Math.random().toString(36).slice(2,9),item}]);

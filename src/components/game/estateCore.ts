@@ -1,12 +1,21 @@
 /** Shared geometry + live state for the estate circulation core (2x2 lift + straight stair flight), three storeys of FLOOR_H. */
-export const FLOOR_H = 3.2;
+export const FLOOR_H = 4.2;
 /** Local frame, origin = lift centre. Lift shaft x,z in [-1,1] (doors face +z). Stair flight runs along +x at z = ST.z. */
 export const ST = { x0: 2.6, x1: 7.0, z: 2.6, w: 1.3, steps: 16, exitX: 7.7, footX: 2.0 };
 /** Where the player put the lift (one shaft through all three floors). Set from the saved layout; null = the default corner. */
 let CORE_POS: [number, number] | null = null;
-export const setCorePos = (p: [number, number] | null) => { CORE_POS = p; };
-export const clampCore = (size: number, x: number, z: number): [number, number] => { const h = size / 2; return [Math.min(h - 1.8, Math.max(-h + 1.8, x)), Math.min(h - 3.6, Math.max(-h + 1.8, z))]; };
+let CORE_ROT = 0;
+/** Quarter turns (0..3) the lift is rotated: the doors face +z at 0. */
+export const coreRot = () => CORE_ROT;
+export const setCorePos = (p: [number, number] | null, rot = 0) => { CORE_POS = p; CORE_ROT = p ? Math.round(rot / (Math.PI / 2)) * (Math.PI / 2) : 0; };
+export const clampCore = (size: number, x: number, z: number, rot = CORE_ROT): [number, number] => {
+  const h = size / 2, dx = Math.round(Math.sin(rot)), dz = Math.round(Math.cos(rot)), m = 1.8, e = 1.8; // e = extra room in front of the doors
+  const x0 = -h + m + (dx < 0 ? e : 0), x1 = h - m - (dx > 0 ? e : 0), z0 = -h + m + (dz < 0 ? e : 0), z1 = h - m - (dz > 0 ? e : 0);
+  return [Math.min(x1, Math.max(x0, x)), Math.min(z1, Math.max(z0, z))];
+};
 export const coreOrigin = (size: number): [number, number] => CORE_POS ? clampCore(size, CORE_POS[0], CORE_POS[1]) : [Math.max(-size / 2 + 2.2, size / 2 - 9.6), -size / 2 + 2.4];
+/** Lift-local point (x across, z toward the doors) to home coordinates, honouring the lift's rotation. */
+export const coreToWorld = (size: number, lx: number, lz: number): [number, number] => { const [ox, oz] = coreOrigin(size), c = Math.cos(CORE_ROT), sn = Math.sin(CORE_ROT); return [ox + lx * c + lz * sn, oz - lx * sn + lz * c]; };
 /** Live animation state (mutated by the driver inside the canvas, read by meshes each frame). */
 export const LIFT = { y: 0, car: 0, door: 0, busy: false, cmd: null as null | { to: number; via: "stairs" | "lift" } };
 export const stairY = (xLocal: number) => Math.min(1, Math.max(0, (xLocal - ST.x0) / (ST.x1 - ST.x0))) * FLOOR_H;

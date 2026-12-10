@@ -46,7 +46,7 @@ export function CityEditorPanel({ cityId }: { cityId: string }) {
   const s = ed.sel;
   const moveSel = (dx: number, dz: number, dr: number) => { if (!s) return; const rot = (s.rot + dr + 4) % 4, n = { ...s, x: +(s.x + dx).toFixed(2), z: +(s.z + dz).toFixed(2), rot }; selectFurn(n); void setFurn(s.building, "b" + s.idx, { x: n.x, z: n.z, rot }).catch(err); };
   return <>
-    <button onClick={() => setOpen(o => !o)} className="fixed bottom-24 left-2 z-[120] rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-black text-black shadow-xl">🛠 Editor</button>
+    <button onClick={() => setOpen(o => !o)} className="fixed bottom-[8.5rem] left-2 z-[120] rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-black text-black shadow-xl">🛠 Editor</button>
     {open && <div className="fixed left-2 top-14 z-[120] w-[min(300px,40vw)] max-h-[calc(100vh-11rem)] overflow-y-auto rounded-2xl border border-amber-300/40 bg-[#10141a]/95 p-3 text-white shadow-2xl">
       <div className="mb-2 flex gap-1">{(["build", "roads", "edit", "furn", "travel"] as const).map(t => <button key={t} onClick={() => setTab(t)} className={"flex-1 rounded-lg px-1 py-1 text-[11px] font-black " + (tab === t ? "bg-amber-400 text-black" : "bg-white/10")}>{{ build: "Build", roads: "Roads", edit: "Edit", furn: "Furniture", travel: "Travel" }[t]}</button>)}</div>
       {tab === "build" && <div className="space-y-2 text-[11px]">

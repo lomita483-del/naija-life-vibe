@@ -15,8 +15,8 @@ export function VitalsBar({ health, energy }: { health: number; energy: number }
 export function CameraButtons() {
   const [first, setFirst] = useState(() => { try { return loadSettings().view === "first"; } catch { return false; } });
   useEffect(() => { const f = () => { try { setFirst(loadSettings().view === "first"); } catch { /* ignore */ } }; window.addEventListener("phone-settings-changed", f); return () => window.removeEventListener("phone-settings-changed", f); }, []);
-  const B = "grid h-11 w-11 place-items-center rounded-full border border-white/25 bg-black/55 text-white shadow-lg backdrop-blur active:bg-black/80";
-  return <div className="fixed left-3 z-[90] flex flex-col gap-3" style={{ top: "56%" }}>
+  const B = "grid h-9 w-9 place-items-center text-sm rounded-full border border-white/25 bg-black/55 text-white shadow-lg backdrop-blur active:bg-black/80";
+  return <div className="fixed left-3 z-[90] flex flex-col gap-2" style={{ top: "calc(50% - 1rem)" }}>
     <button aria-label="Take a photo" title="Take a photo" className={B} onClick={() => { shotReq.on = true; toast.success("📸 Photo saved"); }}><Camera size={20} /></button>
     <button aria-label="Switch camera (V)" title="Switch camera (also press V)" className={B} onClick={() => { try { const n = { ...loadSettings(), view: first ? "third" as const : "first" as const }; saveSettings(n); setFirst(!first); } catch { /* ignore */ } }}>{first ? <User size={20} /> : <Eye size={20} />}</button>
   </div>;
