@@ -9,6 +9,7 @@ import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, recordWrapCharacterUsage, type Player } from "@/lib/game";
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi, Shirt, Sparkles } from "lucide-react";
 import { WardrobePanel } from "@/components/game/Wardrobe";
+import { airOverview, type AirOverview } from "@/lib/airport";
 import { toast } from "sonner";
 import { ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
 import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
@@ -341,7 +342,7 @@ function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to book this trip.");}
   finally{setBusy(false);}
  };
- if(destination==="oasis")return <div className="p-4"><h3 className="text-base font-black">One city</h3><p className="mt-2 text-sm text-slate-500">Oasis City is the only city. Everything — jobs, politics, police, nightlife, love and betting — happens here.</p></div>;
+ if(destination==="oasis")return <FlightBoard locations={locations} onShowOnMap={onShowOnMap}/>;
  if(!supported)return <div className="p-4"><h3 className="text-base font-black">Intercity travel</h3><p className="mt-2 text-sm text-slate-500">Direct booking currently connects Oasis City and Oasis City. Travel to either city terminal to use this service.</p></div>;
  return <div className="p-3">
   <div className="rounded-2xl bg-gradient-to-br from-[#102e45] to-[#254c73] p-4 text-white">
@@ -464,4 +465,18 @@ function AdminApp({onDone}:{onDone:()=>void}){
       <button type="button" onClick={()=>{if(m.city_id!==playerPos.city){toast.message("That spot is in another city.");return;}teleportTo(m.map_x,m.map_y);onDone();}} className="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-white">Teleport</button>
     </div>)}
   </div>;
+}
+
+function FlightBoard({locations,onShowOnMap}:{locations:Location[];onShowOnMap:(id:string)=>void}){
+ const[d,setD]=useState<AirOverview|null>(null),[err,setErr]=useState("");
+ useEffect(()=>{let on=true;const go=()=>airOverview().then(x=>{if(on){setD(x);setErr("");}}).catch(e=>{if(on)setErr(e instanceof Error?e.message:"Could not load flights");});go();const t=window.setInterval(go,60000);return()=>{on=false;window.clearInterval(t);};},[]);
+ const airport=locations.find(l=>String(l.slug)==="michael-airport")??null;
+ const col=(st:string)=>st==="boarding"?"bg-emerald-100 text-emerald-700":st==="check_in"?"bg-sky-100 text-sky-700":st==="delayed"?"bg-amber-100 text-amber-700":st==="cancelled"?"bg-rose-100 text-rose-700":"bg-slate-100 text-slate-600";
+ const up=(d?.flights??[]).filter(f=>f.status!=="departed"&&f.status!=="arrived").slice(0,14);
+ return <div className="p-4"><h3 className="text-base font-black">Departures · Oasis International</h3>
+  <p className="mt-1 text-xs text-slate-500">Book, check in and board at the airport terminal. Flights leave every two hours.</p>
+  {airport&&<button onClick={()=>onShowOnMap(String(airport.id))} className="mt-3 w-full rounded-xl bg-sky-600 py-2.5 text-sm font-bold text-white">Show the airport on the map</button>}
+  {(d?.bookings??[]).filter(b=>b.status!=="cancelled"&&b.status!=="completed").length>0&&<div className="mt-3 rounded-xl bg-indigo-50 p-3 text-xs"><b>Your bookings</b>{(d?.bookings??[]).filter(b=>b.status==="booked"||b.status==="checked_in"||b.status==="boarded").map(b=><div key={b.id} className="mt-1 flex justify-between"><span>{b.flight_no} · {b.city} · seat {b.seat}</span><span className="font-bold capitalize">{b.status.replace("_"," ")}</span></div>)}</div>}
+  {err&&<p className="mt-3 text-xs text-rose-600">{err}</p>}{!d&&!err&&<p className="mt-3 text-xs text-slate-400">Loading flights…</p>}
+  <div className="mt-3 space-y-1.5">{up.map(f=><div key={f.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-2.5"><div className="w-14 text-center"><div className="text-sm font-black">{new Date(f.depart_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</div><div className="text-[9px] text-slate-400">Gate {f.gate}</div></div><div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{f.city}</div><div className="text-[10px] text-slate-500">{f.flight_no} · {f.country} · {f.seats_left} seats · {formatNaira(Number(f.price))}</div></div><span className={"rounded-full px-2 py-0.5 text-[10px] font-bold capitalize "+col(f.status)}>{f.status.replace("_"," ")}</span></div>)}</div></div>;
 }

@@ -13,7 +13,12 @@ export type AirOverview = {
   careers: { role: string; title: string; salary: number }[];
 };
 type Msg = { ok: boolean; message: string };
-export const airOverview = () => rp<AirOverview>("air_overview");
+let lastEnsure = 0;
+/** Keeps the rolling flight schedule filled and statuses current (at most every 2 minutes per device), then loads the airport. */
+export const airOverview = async () => {
+  if (Date.now() - lastEnsure > 120000) { lastEnsure = Date.now(); try { await rp("air_ensure_schedule"); } catch { /* the board still loads */ } }
+  return rp<AirOverview>("air_overview");
+};
 export const airBook = (flight: string, cls: string, seat: string) => rp<Msg>("air_book", { _flight: flight, _class: cls, _seat: seat });
 export const airCancel = (b: string) => rp<Msg>("air_cancel", { _booking: b });
 export const airReschedule = (b: string, f: string) => rp<Msg>("air_reschedule", { _booking: b, _new_flight: f });
