@@ -22,7 +22,7 @@ export const stairY = (xLocal: number) => Math.min(1, Math.max(0, (xLocal - ST.x
 
 export type UWall = { x: number; z: number; w: number; d: number };
 /** Fixed room partitions for storeys 2 and 3 (thin 0.12 m walls with door gaps), kept clear of the lift/stair core. */
-export function upperWalls(size: number, n: number): UWall[] {
+function upperWallsRaw(size: number, n: number): UWall[] {
   const S = size, h = S / 2, T = .12, out: UWall[] = [];
   const seg = (axis: "x" | "z", fixed: number, a: number, b: number, gaps: number[], gw = 1.8) => {
     const cuts = [a, ...gaps.flatMap(g => [g - gw / 2, g + gw / 2]), b];
@@ -38,6 +38,17 @@ export function upperWalls(size: number, n: number): UWall[] {
     seg("x", S / 4, -S / 6, h, [S / 12]);                   // south-east rooms
     seg("z", S / 6 + S / 12, S / 4, h, [(S / 4 + h) / 2]);
   }
-  const oz = coreOrigin(size)[1];
-  return out.filter(w => !(Math.abs(w.x - ox) < w.w / 2 + 2.6 && Math.abs(w.z - oz - .6) < w.d / 2 + 2.6));
+  return out;
+}
+const nearLift = (size: number, w: UWall) => { const [ox, oz] = coreOrigin(size); return Math.abs(w.x - ox) < w.w / 2 + 2.6 && Math.abs(w.z - oz - .6) < w.d / 2 + 2.6; };
+export function upperWalls(size: number, n: number): UWall[] { return upperWallsRaw(size, n).filter(w => !nearLift(size, w)); }
+export type UWallSeg = { id: string; x: number; z: number; rot: number; len: number; hidden: boolean };
+/** Editable ~1 m pieces of the fixed partitions on floors 2 and 3. Ids are stable (not affected by where the lift is). `hidden` = default piece clipped by the lift. */
+export function upperWallSegs(size: number, n: number): UWallSeg[] {
+  const out: UWallSeg[] = [];
+  upperWallsRaw(size, n).forEach((w, i) => {
+    const alongX = w.w >= w.d, L = alongX ? w.w : w.d, k = Math.max(1, Math.ceil(L - 1e-6)), l = L / k, hidden = nearLift(size, w);
+    for (let c = 0; c < k; c++) { const m = -L / 2 + l * (c + .5); out.push({ id: "u" + n + "_" + i + "_" + c, x: alongX ? w.x + m : w.x, z: alongX ? w.z : w.z + m, rot: alongX ? 0 : Math.PI / 2, len: l, hidden }); }
+  });
+  return out;
 }

@@ -15,7 +15,7 @@ import { useCatalog, useOwned, furnitureSell, furnitureSetStored, furnitureBuy, 
 import { XmasYard, XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
 import { moveInput } from "@/components/world/playerPos";
 import { combat, jumpOffset, startJump, tickStamina } from "@/lib/combat";
-import { FLOOR_H, ST, LIFT, coreOrigin, coreRot, coreToWorld, clampCore, setCorePos, stairY, upperWalls } from "@/components/game/estateCore";
+import { FLOOR_H, ST, LIFT, coreOrigin, coreRot, coreToWorld, clampCore, setCorePos, stairY, upperWalls, upperWallSegs } from "@/components/game/estateCore";
 import { InteriorRoom, INTERIOR_OBJECTS, INTERIOR_BOUNDS, clampInterior, clampItem, clampHome, clampHomeItem, innerWalls as innerWallList, setHomeSize, getHomeSize, placementOf, HOME_DECOR, MOVABLE_LABELS, type InteriorObjectKey, type Placements, type Rearrange } from "@/components/game/InteriorRoom";
 import { findInteriorPath, snapInteriorCell } from "@/lib/interiorPathfinding";
 import { isWorkJob } from "@/lib/lagosHustle";
@@ -371,13 +371,13 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const[goneWalls,setGoneWalls]=useState<string[]>([]);
  useEffect(()=>{try{const raw=localStorage.getItem(wallsKey);if(raw)setGoneWalls(JSON.parse(raw));}catch{}},[wallsKey]);
  const saveGone=(n:string[])=>{setGoneWalls(n);try{localStorage.setItem(wallsKey,JSON.stringify(n));}catch{}};
- const isWallId=(id:string|null)=>!!id&&(id.startsWith("iw:")||extras.find(e=>e.pid===id)?.item.category==="Walls");
+ const isWallId=(id:string|null)=>!!id&&(id.startsWith("iw:")||id.startsWith("uw:")||extras.find(e=>e.pid===id)?.item.category==="Walls");
 
  const liftPl=placements["lift:core"];setCorePos(liftPl?[liftPl.x,liftPl.z]:null,liftPl?.rot??0);
  const multiF=isEstate&&estateFloors>=3,onF=(pid:string)=>(placements[pid]?.f??1)===floorLevel,[cox,coz]=coreOrigin(getHomeSize());
  HOME_RECTS=[
   ...(multiF?[{cx:cox,cz:coz,hx:1.1,hz:1.1}]:[]),
-  ...(floorLevel>1?(multiF?upperWalls(getHomeSize(),floorLevel).map(w=>({cx:w.x,cz:w.z,hx:w.w/2+.02,hz:w.d/2+.02})):[]):innerWallList(getHomeSize()).filter(w=>!goneWalls.includes(w.id)).flatMap(w=>{const pl=placements["iw:"+w.id]??{x:w.x,z:w.z,rot:w.rot};return wallRects(pl.x,pl.z,pl.rot,w.len);})),
+  ...(floorLevel>1?(multiF?upperWallSegs(getHomeSize(),floorLevel).filter(g=>!goneWalls.includes(g.id)&&(!g.hidden||placements["uw:"+g.id])).flatMap(g=>{const pl=placements["uw:"+g.id]??{x:g.x,z:g.z,rot:g.rot};return wallRects(pl.x,pl.z,pl.rot,g.len);}):[]):innerWallList(getHomeSize()).filter(w=>!goneWalls.includes(w.id)).flatMap(w=>{const pl=placements["iw:"+w.id]??{x:w.x,z:w.z,rot:w.rot};return wallRects(pl.x,pl.z,pl.rot,w.len);})),
   ...extras.filter(e=>e.item.category==="Walls"&&onF(e.pid)).flatMap(e=>{const pl=placements[e.pid];if(!pl)return[];const w=e.item.size_w;
    if(e.item.shape!=="walldoor")return wallRects(pl.x,pl.z,pl.rot,w);
    const side=(w-1)/2,c=Math.cos(pl.rot),sn=Math.sin(pl.rot),off=w/2-side/2;
@@ -396,7 +396,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  useEffect(()=>{if(!layoutReady||!Object.keys(placements).length)return;const t=window.setTimeout(()=>{void(typedSupabase as any).rpc("home_layout_save",{_placements:placements,_walls:goneWalls});},1500);return()=>window.clearTimeout(t);},[layoutReady,placements,goneWalls]);
  const savePlacements=(next:Placements)=>{setPlacements(next);try{localStorage.setItem(layoutKey,JSON.stringify(next));}catch{}};
  const wallLines=()=>{const N=getHomeSize(),h=N/2;const per=[{x:0,z:-h,rot:0,len:N},{x:0,z:h,rot:0,len:N},{x:-h,z:0,rot:Math.PI/2,len:N},{x:h,z:0,rot:Math.PI/2,len:N}];
-  const inner=innerWallList(N).filter(w=>!goneWalls.includes(w.id)).map(w=>{const q=placements["iw:"+w.id];return q?{x:q.x,z:q.z,rot:q.rot,len:w.len}:{x:w.x,z:w.z,rot:w.rot,len:w.len};});return[...per,...inner];};
+  const inner=floorLevel>1&&multiF?upperWallSegs(N,floorLevel).filter(g=>!goneWalls.includes(g.id)&&(!g.hidden||placements["uw:"+g.id])).map(g=>{const q=placements["uw:"+g.id];return q?{x:q.x,z:q.z,rot:q.rot,len:g.len}:{x:g.x,z:g.z,rot:g.rot,len:g.len};}):innerWallList(N).filter(w=>!goneWalls.includes(w.id)).map(w=>{const q=placements["iw:"+w.id];return q?{x:q.x,z:q.z,rot:q.rot,len:w.len}:{x:w.x,z:w.z,rot:w.rot,len:w.len};});return[...per,...inner];};
  /** Hang a wall item on the nearest wall face, facing into the room. */
  const snapToWall=(x:number,z:number,item:Furn)=>{let best:{w:{x:number;z:number;rot:number;len:number};d:number}|null=null;
   for(const w of wallLines()){const horiz=Math.abs(Math.sin(w.rot))<.7;const along=horiz?Math.max(Math.abs(x-w.x)-w.len/2,0):Math.max(Math.abs(z-w.z)-w.len/2,0),across=horiz?Math.abs(z-w.z):Math.abs(x-w.x),d=Math.hypot(along,across);if(!best||d<best.d)best={w,d};}
@@ -408,7 +408,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   const cur=placementOf(placements,id),n=fn(cur),it=extras.find(e=>e.pid===id)?.item;
   if(it&&mountOf(it)==="wall"){const sn=snapToWall(n.x,n.z,it);savePlacements({...placements,[id]:{...sn,f:floorLevel}});return;}
   const[x,z]=clampHomeItem(n.x,n.z);
-  if(isWallId(id)){const len=id.startsWith("iw:")?(innerWallList(getHomeSize()).find(w=>"iw:"+w.id===id)?.len??1):(it?.size_w??1);const sn=snapWallEnds(id,x,z,n.rot,len,fine?.12:.6);savePlacements({...placements,[id]:{x:sn.x,z:sn.z,rot:n.rot,f:floorLevel}});return;}
+  if(isWallId(id)){const len=id.startsWith("iw:")?(innerWallList(getHomeSize()).find(w=>"iw:"+w.id===id)?.len??1):id.startsWith("uw:")?(upperWallSegs(getHomeSize(),Number(id.slice(4,5))).find(w=>"uw:"+w.id===id)?.len??1):(it?.size_w??1);const sn=snapWallEnds(id,x,z,n.rot,len,fine?.12:.6);savePlacements({...placements,[id]:{x:sn.x,z:sn.z,rot:n.rot,f:floorLevel}});return;}
   savePlacements({...placements,[id]:{x,z,rot:n.rot,f:floorLevel}});};
  /** Pull a wall piece so its ends meet the ends of neighbouring walls exactly (no gaps). */
  const snapWallEnds=(id:string,x:number,z:number,rot:number,len:number,R=.6)=>{
@@ -476,7 +476,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
     {([["Wall paint","wall",["#1d2742","#f3efe6","#d9c7a3","#9db4a0","#7da1c4","#c98f8f","#6b7a8f","#3f5b4a","#e3b858","#2b2b2e"],stylePrices.paint],["Floor tiles","tile",["#e6d6b8","#d3d6db","#9cc7e6","#ffffff","#bfae95","#8e9aa6","#c9a57a","#7a8f7c","#d9b3b3","#3b3b40"],stylePrices.tile]] as const).map(([label,key,colors,price])=><div key={key}><div className="mb-1 flex items-center justify-between text-[10px] font-bold text-white/80"><span>{label} · {formatNaira(price)}</span><button onClick={()=>setStyleDraft(d=>({...d,[key]:styleSaved[key]}))} className="text-[9px] text-white/50">undo</button></div><div className="flex flex-wrap gap-1.5">{colors.map(c=><button key={c} onClick={()=>setStyleDraft(d=>({...d,[key]:c}))} aria-label={c} className={"h-7 w-7 rounded-full border-2 "+(styleDraft[key]===c?"border-amber-300":"border-white/20")} style={{background:c}}/>)}<button onClick={()=>setStyleDraft(d=>({...d,[key]:null}))} className={"rounded-full border-2 px-2 text-[9px] font-bold "+(styleDraft[key]===null?"border-amber-300":"border-white/20")}>Original</button></div></div>)}
     <p className="text-[9px] text-white/45">Changes preview now and are charged when you press Done.</p></div>);
  const pickedEx=picked?extras.find(e=>e.pid===picked):undefined;
- const pickedInfo={name:picked==="lift:core"?"Elevator (all floors)":picked?.startsWith("iw:")?"Inner wall":pickedEx?pickedEx.item.name:(picked?MOVABLE_LABELS[picked]?.label??picked:""),icon:picked==="lift:core"?"🛗":picked?.startsWith("iw:")?"🧱":pickedEx?pickedEx.item.icon:(picked?MOVABLE_LABELS[picked]?.icon??"▫️":""),price:pickedEx&&picked?.startsWith("cart:")?pickedEx.item.price:0,kind:(!picked?null:picked==="lift:core"?"lift":picked.startsWith("iw:")?"wall":picked.startsWith("cart:")?"cart":picked.startsWith("pf:")?"owned":"base") as "cart"|"owned"|"wall"|"lift"|"base"|null,deg:picked?Math.round((((placements[picked]?.rot??0)*180/Math.PI)%360+360)%360):0};
+ const pickedInfo={name:picked==="lift:core"?"Elevator (all floors)":(picked?.startsWith("iw:")||picked?.startsWith("uw:"))?"Inner wall":pickedEx?pickedEx.item.name:(picked?MOVABLE_LABELS[picked]?.label??picked:""),icon:picked==="lift:core"?"🛗":(picked?.startsWith("iw:")||picked?.startsWith("uw:"))?"🧱":pickedEx?pickedEx.item.icon:(picked?MOVABLE_LABELS[picked]?.icon??"▫️":""),price:pickedEx&&picked?.startsWith("cart:")?pickedEx.item.price:0,kind:(!picked?null:picked==="lift:core"?"lift":(picked.startsWith("iw:")||picked.startsWith("uw:"))?"wall":picked.startsWith("cart:")?"cart":picked.startsWith("pf:")?"owned":"base") as "cart"|"owned"|"wall"|"lift"|"base"|null,deg:picked?Math.round((((placements[picked]?.rot??0)*180/Math.PI)%360+360)%360):0};
  const startArranging=()=>{setArranging(true);setPicked(null);setCameraMode(m=>m==="Third"||m==="Eyes"?"Above":m);setTasksOpen(false);setActivitiesOpen(false);};
  const[cameraMode,setCameraMode]=useState<CamMode>("Third");
  const stick=useRef<StickValue>({x:0,y:0}).current;
@@ -530,7 +530,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   {arranging&&<ArrangeUI open={shopOpen} onOpen={()=>setShopOpen(true)} onClose={()=>setShopOpen(false)} balance={balance} cartTotal={cartWithTax} cartCost={cartCost} cartWithTax={cartWithTax} committing={committing} hasChanges={cart.length>0||styleCost>0} onChoose={addToCart} onDone={()=>void finishArranging()} onCancelAll={cancelChanges} onResetAll={resetAll}
    picked={picked} pickedName={pickedInfo.name} pickedIcon={pickedInfo.icon} pickedPrice={pickedInfo.price} pickedKind={pickedInfo.kind} rotDeg={pickedInfo.deg} onTurn={turn} onNudge={nudge} onPlace={()=>{setPicked(null);}} onCancelPick={()=>{if(picked)removeFromCart(picked);}}
    onStore={()=>void storePicked(false)} onSell={()=>void storePicked(true)} sellPrice={Math.floor((extras.find(e=>e.pid===picked)?.item.price??0)*.6)} onRemoveWall={()=>{if(picked){saveGone([...goneWalls,picked.slice(3)]);setPicked(null);toast.success("Wall removed to storage.");}}} onReset={resetItem} busy={furnBusy}
-   hasLift={multiF} onPickLift={()=>setPicked("lift:core")} storedItems={storedItems} onPlaceStored={id=>void placeStored(id)} wallPieces={goneWalls.filter(id=>innerWallList(getHomeSize()).some(w=>w.id===id))} onPlaceWall={id=>{saveGone(goneWalls.filter(x=>x!==id));const n={...placements};delete n["iw:"+id];savePlacements(n);setPicked("iw:"+id);}}
+   hasLift={multiF} onPickLift={()=>setPicked("lift:core")} storedItems={storedItems} onPlaceStored={id=>void placeStored(id)} wallPieces={goneWalls.filter(id=>innerWallList(getHomeSize()).some(w=>w.id===id)||(multiF&&upperWallSegs(getHomeSize(),floorLevel).some(w=>w.id===id)))} onPlaceWall={id=>{saveGone(goneWalls.filter(x=>x!==id));const n={...placements};delete n[(id.startsWith("u")?"uw:":"iw:")+id];savePlacements(n);setPicked((id.startsWith("u")?"uw:":"iw:")+id);}}
    design={paletteNode} estate={expansionNode}/>}
   {(()=>{
    const near=!arranging&&!action?extras.map(e=>{const pl=placements[e.pid];return pl&&onF(e.pid)&&!e.pid.startsWith("cart:")&&actionsFor(e.item).length?{e,d:Math.hypot(pl.x-position[0],pl.z-position[1])}:null;}).filter((x):x is {e:{pid:string;item:Furn};d:number}=>!!x&&x.d<1.9).sort((a,b)=>a.d-b.d)[0]:null;
