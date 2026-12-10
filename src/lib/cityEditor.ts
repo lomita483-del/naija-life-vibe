@@ -11,8 +11,8 @@ export type FurnOv = { x: number; z: number; rot: number };
 export type FurnSel = { building: string; idx: number; x: number; z: number; rot: number; w: number; d: number } | null;
 
 export type Picked = { kind: "edge"; id: string } | { kind: "mc"; i: number } | null;
-type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; pinEdit: string | null; selPiece: string | null; mcEdit: number | null; roadPick: boolean; picked: Picked; hidden: Set<string>; v: number };
-const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, pinEdit: null, selPiece: null, mcEdit: null, roadPick: false, picked: null, hidden: new Set(), v: 0 };
+type State = { admin: boolean; edits: CityEdit[]; furn: Record<string, Record<string, FurnOv>>; sel: FurnSel; furnMode: boolean; building: string | null; draft: [number, number][]; curveDraft: boolean; pinEdit: string | null; selPiece: string | null; mcEdit: number | null; roadPick: boolean; tapAdd: boolean; lastTap: [number, number] | null; picked: Picked; hidden: Set<string>; v: number };
+const S: State = { admin: false, edits: [], furn: {}, sel: null, furnMode: false, building: null, draft: [], curveDraft: false, pinEdit: null, selPiece: null, mcEdit: null, roadPick: false, tapAdd: false, lastTap: null, picked: null, hidden: new Set(), v: 0 };
 const subs = new Set<() => void>();
 const emit = () => { S.v++; subs.forEach(f => f()); };
 export const edState = S;
@@ -47,6 +47,8 @@ export function setBuilding(b: string | null) { if (S.building === b) return; S.
 
 export { curvePts, landOutline } from "@/lib/curves";
 export function setCurveDraft(b: boolean) { S.curveDraft = b; emit(); }
+export function setTapAdd(b: boolean) { S.tapAdd = b; if (!b) S.lastTap = null; emit(); }
+export function setLastTap(p: [number, number] | null) { S.lastTap = p; emit(); }
 /** Show draggable pins (the road's skeleton) for one placed road / land / bridge, or hide them with null. */
 export function setPinEdit(id: string | null) { S.pinEdit = S.pinEdit === id ? null : id; if (S.pinEdit) S.selPiece = null; emit(); }
 /** Select a placed kit piece (bridge / road piece) to move, turn and join it. */

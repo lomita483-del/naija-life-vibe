@@ -1,3 +1,4 @@
+import { LAST_SEEN } from "@/lib/lastSeen";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CityEditorPanel } from "@/components/game/CityEditorPanel";
 import { cityOfLocation } from "@/lib/city";
@@ -60,6 +61,9 @@ function Game(){
    window.dispatchEvent(new CustomEvent("lagos-ride-to-door",{detail:{code:h.building_code}}));
   }catch(e){toast.error((e as Error).message);}
  };
+ useEffect(()=>{LAST_SEEN.inHome=homeSceneOpen;},[homeSceneOpen]);
+ // Browsers only allow full screen after a tap, so ask on the first one (the installed app is already full screen).
+ useEffect(()=>{if(typeof document==="undefined"||/OasisCityApp\//.test(navigator.userAgent))return;const go=()=>{try{const d=document.documentElement as any;if(!document.fullscreenElement&&(d.requestFullscreen||d.webkitRequestFullscreen))void(d.requestFullscreen?.({navigationUI:"hide"})??d.webkitRequestFullscreen?.());}catch{/* not allowed here */}};window.addEventListener("pointerup",go,{once:true});return()=>window.removeEventListener("pointerup",go);},[]);
  const spawnedRef=useRef(false);
  useEffect(()=>{if(!player||spawnedRef.current)return;spawnedRef.current=true;void(async()=>{try{const{data}=await(supabase as any).rpc("spawn_without_home");if(data?.moved){const p=await getMyPlayer();if(p){setPlayer(p);window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-teleport-location",{detail:{locationId:data.location_id}})),700);}}}catch{/* spawn stays where it was */}})();},[player]);
  useEffect(()=>{const open=()=>{if(workLock.on){toast.info("You are on shift. End your shift first.");return;}setHomeSceneOpen(true);};window.addEventListener("lagos-open-home",open);return()=>window.removeEventListener("lagos-open-home",open);},[]);

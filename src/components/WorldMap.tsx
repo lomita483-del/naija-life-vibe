@@ -3,6 +3,7 @@ import { VenueServices } from "@/components/game/VenueServices";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { supabase } from "@/integrations/supabase/client";
 import { OrbitControls } from "@react-three/drei";
+import { LAST_SEEN, getLastSeen, saveLastSeen } from "@/lib/lastSeen";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, Component, type ComponentRef, type ReactNode, type PointerEvent as RPointerEvent } from "react";
 import { Banknote, Compass, Minus, Plus, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Bus, CarFront, Users, Eye, Map as MapIcon, Footprints, LogOut, DoorOpen, Gauge } from "lucide-react";
 import { toast } from "sonner";
@@ -349,6 +350,32 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     }
     return undefined;
   },[interiorOpen]);// eslint-disable-line react-hooks/exhaustive-deps
+  // Remember where the player is, and put them back there (outside, inside a building or at home) next time they open the game.
+  const lsLast=useRef("");
+  useEffect(()=>{
+    LAST_SEEN.interior=interiorOpen?String((interiorLocation as any)?.slug??""):"";
+    const save=()=>{if(!LAST_SEEN.restored)return;const k=[Math.round(playerPos.x*2),Math.round(playerPos.z*2),LAST_SEEN.interior,LAST_SEEN.inHome].join("|");if(k===lsLast.current)return;lsLast.current=k;void saveLastSeen(cityId,playerPos.x,playerPos.z,LAST_SEEN.interior,LAST_SEEN.inHome);};
+    const t=window.setInterval(save,6000),hide=()=>{if(document.visibilityState==="hidden")save();};
+    document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",save);
+    return()=>{window.clearInterval(t);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",save);};
+  },[interiorOpen,interiorLocation,cityId]);// eslint-disable-line react-hooks/exhaustive-deps
+  const restoredRef=useRef(false);
+  useEffect(()=>{
+    if(restoredRef.current||!locations.length)return;restoredRef.current=true;
+    let alive=true;
+    void getLastSeen().then(ls=>{
+      if(!alive){return;}
+      if(!ls||ls.city!==cityId){LAST_SEEN.restored=true;return;}
+      window.setTimeout(()=>{
+        if(!alive)return;
+        playerPos.teleport=[ls.x,ls.z];setTravelTarget([ls.x,ls.z]);setCameraTarget([ls.x,ls.z]);
+        if(ls.in_home)window.dispatchEvent(new CustomEvent("lagos-open-home"));
+        else if(ls.interior){const l=locations.find(x=>String((x as any).slug)===ls.interior);if(l&&isEnterableLocation(l)){setSelected(l);setInteriorLocation(l);setInteriorOpen(true);}}
+        window.setTimeout(()=>{LAST_SEEN.restored=true;},1500);
+      },1600);
+    });
+    return()=>{alive=false;};
+  },[locations.length]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{const r=()=>{void getMyPlayer().then(p=>{if(p)onPlayerChange(p);});};window.addEventListener("lagos-refresh-player",r);return()=>window.removeEventListener("lagos-refresh-player",r);});
   // while a work shift runs the player is inside the workplace, not standing outside it
   useEffect(()=>{

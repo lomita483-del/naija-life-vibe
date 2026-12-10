@@ -4,7 +4,7 @@ import { orbitLock } from "@/components/world/playerPos";
 import { toast } from "sonner";
 import * as THREE from "three";
 import { Html, Line } from "@react-three/drei";
-import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit, setMcRoadPts, setMcEdit, setSelPiece, snapPiece, hideUnder } from "@/lib/cityEditor";
+import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPicked, setPinEdit, setMcRoadPts, setMcEdit, setSelPiece, snapPiece, hideUnder, draftAdd, setLastTap } from "@/lib/cityEditor";
 import { pieceEnd } from "@/lib/bridgeCatalog";
 import { EDGES } from "@/components/world/worldData";
 import { HIDDEN_EDGES } from "@/components/world/roadHide";
@@ -38,6 +38,7 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
     {ed.admin && ed.selPiece && ed.edits.filter(e => e.id === ed.selPiece && e.kind === "model").map(e => <PieceHandles key={e.id} edit={e} cityId={cityId} surfaceY={surfaceY} />)}
     {ed.admin && ed.mcEdit !== null && <McPins i={ed.mcEdit} v={ed.v} cityId={cityId} surfaceY={surfaceY} />}
     {ed.admin && ed.roadPick && <RoadPicker cityId={cityId} surfaceY={surfaceY} />}
+    {ed.admin && ed.tapAdd && <TapAdd surfaceY={surfaceY} />}
     {ed.draft.length > 0 && <>{ed.draft.map((p, i) => <mesh key={i} position={[p[0], surfaceY(p[0], p[1]) + .5, p[1]]}><sphereGeometry args={[.6, 10, 8]} /><meshBasicMaterial color="#fbbf24" /></mesh>)}
       {ed.draft.length > 1 && <AdminRoad pts={ed.curveDraft ? curvePts(ed.draft) : ed.draft} w={6} surfaceY={surfaceY} ghost />}</>}
   </group>;
@@ -296,5 +297,19 @@ function PieceHandles({ edit, cityId, surfaceY }: { edit: { id: string; kind: an
     <mesh position={[st.x, y0, st.z]} renderOrder={1000} onPointerDown={e => { e.stopPropagation(); begin("move"); }}><sphereGeometry args={[1.5, 14, 10]} /><meshBasicMaterial color="#22d3ee" depthTest={false} /></mesh>
     <mesh position={[fx, y0, fz]} renderOrder={1000} onPointerDown={e => { e.stopPropagation(); begin("turn"); }}><sphereGeometry args={[1.2, 14, 10]} /><meshBasicMaterial color="#fb923c" depthTest={false} /></mesh>
     {en && <mesh position={[en.x, y0, en.z]} renderOrder={1000}><sphereGeometry args={[.9, 12, 8]} /><meshBasicMaterial color="#f87171" depthTest={false} /></mesh>}
+  </group>;
+}
+
+/** Admin tap mode: from the overview camera, tap the ground to drop a build point (or mark the spot the next "Place here" uses). */
+function TapAdd({ surfaceY }: { surfaceY: (x: number, z: number) => number }) {
+  const ed = useEditor();
+  const at = ed.lastTap;
+  return <group>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .05, 0]} renderOrder={4}
+      onClick={e => { e.stopPropagation(); const x = +e.point.x.toFixed(2), z = +e.point.z.toFixed(2); setLastTap([x, z]); draftAdd([x, z]); }}>
+      <planeGeometry args={[6000, 6000]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+    {at && <group position={[at[0], surfaceY(at[0], at[1]) + .3, at[1]]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.4, 2, 28]} /><meshBasicMaterial color="#22d3ee" depthTest={false} transparent opacity={.95} /></mesh>
+      <mesh position={[0, 1.2, 0]}><coneGeometry args={[.7, 2, 12]} /><meshBasicMaterial color="#22d3ee" depthTest={false} /></mesh></group>}
   </group>;
 }
