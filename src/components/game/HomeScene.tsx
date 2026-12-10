@@ -197,6 +197,23 @@ function HomeStickMover({stick,mode,position,setPosition,facing}:{stick:StickVal
  return null;
 }
 
+/** Drag the picked piece with a finger: press on it (or near it) and slide. Rotating the camera still works anywhere else. */
+function DragMove({enabled,pos,onDrag}:{enabled:boolean;pos:[number,number]|null;onDrag:(x:number,z:number)=>void}){
+ const{gl,camera}=useThree();const cb=useRef(onDrag),pp=useRef(pos);cb.current=onDrag;pp.current=pos;
+ useEffect(()=>{
+  if(!enabled)return;const el=gl.domElement;let active=false,id=-1,raf=0,last:[number,number]|null=null;
+  const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-(LIFT.y+.01)),rc=new THREE.Raycaster(),pt=new THREE.Vector3();
+  const hit=(e:PointerEvent)=>{const r=el.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);return rc.ray.intersectPlane(plane,pt)?[pt.x,pt.z] as [number,number]:null;};
+  const down=(e:PointerEvent)=>{if(e.target!==el||!pp.current)return;const h=hit(e);if(!h)return;if(Math.hypot(h[0]-pp.current[0],h[1]-pp.current[1])>1.8)return;
+   active=true;id=e.pointerId;e.stopPropagation();HOME_TAP=performance.now();};
+  const move=(e:PointerEvent)=>{if(!active||e.pointerId!==id)return;const h=hit(e);if(!h)return;last=h;HOME_TAP=performance.now();if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(last)cb.current(last[0],last[1]);});};
+  const up=(e:PointerEvent)=>{if(e.pointerId!==id)return;active=false;HOME_TAP=performance.now();};
+  window.addEventListener("pointerdown",down,true);window.addEventListener("pointermove",move,true);window.addEventListener("pointerup",up,true);window.addEventListener("pointercancel",up,true);
+  return()=>{window.removeEventListener("pointerdown",down,true);window.removeEventListener("pointermove",move,true);window.removeEventListener("pointerup",up,true);window.removeEventListener("pointercancel",up,true);if(raf)cancelAnimationFrame(raf);};
+ },[enabled,gl,camera]);
+ return null;
+}
+
 /** DOM-level tap-to-move so a tap works in Above/Inside views even if the 3D click is swallowed. */
 function TapMove({enabled,onTap}:{enabled:boolean;onTap:(x:number,z:number)=>void}){
  const{gl,camera}=useThree();const cb=useRef(onTap);cb.current=onTap;
@@ -310,6 +327,7 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
    {estateFloors>=3&&<EstateDriver position={position} setPosition={setPosition} floorLevel={floorLevel} onFloor={onFloor} size={getHomeSize()} onTop={onTop}/>}
    <ambientLight intensity={lite?1.4:1.8}/><directionalLight position={[5,12,8]} intensity={lite?1.2:2.4} castShadow={!lite}/>
    <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} estateFloors={estateFloors} floorLevel={floorLevel} topShown={topShown} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{HOME_TAP=performance.now();setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
+   <DragMove enabled={!!rearrange?.picked&&(cameraMode==='Above'||cameraMode==='Inside')} pos={rearrange?.picked?(rearrange.picked==="lift:core"?coreOrigin(getHomeSize()):(()=>{const q=placementOf(placements,rearrange.picked);return[q.x,q.z] as [number,number];})()):null} onDrag={onMoveItem}/>
    <TapMove enabled={cameraMode==='Above'||cameraMode==='Inside'} onTap={(x,z)=>{if(Math.abs(x)>getHomeSize()/2||Math.abs(z)>getHomeSize()/2)return;setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
    {Array.from({length:estateFloors>=3?Math.max(floorLevel,topShown):1},(_,i)=>i+1).map(fn=><group key={"fl"+fn} position={[0,(fn-1)*FLOOR_H,0]}>{extras.filter(e=>(placements[e.pid]?.f??1)===fn).map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(fn!==floorLevel)return;if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}</group>)}
    {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={FLOOR_H-.4} night={1} seed={2} trees={2}/>}

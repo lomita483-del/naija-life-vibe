@@ -113,7 +113,7 @@ export function ArrangeUI(p: ArrangeProps) {
       <div className="absolute bottom-2 left-1/2 z-40 w-[min(760px,94%)] -translate-x-1/2 rounded-3xl border border-white/50 bg-white/80 p-3 text-slate-900 shadow-xl backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-2">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-100 text-xl">{p.pickedIcon}</div>
-          <div className="min-w-0 flex-1 basis-32"><div className="truncate text-sm font-semibold">{p.pickedName}</div><div className="text-[10px] text-slate-500">Tap the floor to move it · {p.rotDeg}°</div></div>
+          <div className="min-w-0 flex-1 basis-32"><div className="truncate text-sm font-semibold">{p.pickedName}</div><div className="text-[10px] text-slate-500">Drag it, or tap the floor · {p.rotDeg}°</div></div>
           <button onClick={() => p.onTurn(Math.PI / 4)} className="rounded-full bg-slate-900/10 px-3 py-1.5 text-[11px] font-medium">⟳ Turn</button>
           {p.pickedKind !== "lift" && <button onClick={() => setPad(v => !v)} className={"rounded-full px-3 py-1.5 text-[11px] font-medium " + (pad ? "bg-violet-200 text-violet-900" : "bg-slate-900/10")}>✥ Arrows</button>}
           {p.pickedKind === "cart" && <button onClick={p.onCancelPick} className="rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600">Cancel</button>}
