@@ -36,6 +36,7 @@ import { michaelRidePlan, michaelMapPoint, getMichaelLandmark } from "@/componen
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 function webglAvailable(){if(typeof window==="undefined")return true;try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch{return false;}}
+class CanvasGuard extends Component<{onFail:(e:Error)=>void;children:ReactNode},{failed:boolean}>{override state={failed:false};static getDerivedStateFromError(){return{failed:true}}override componentDidCatch(e:Error){this.props.onFail(e);}override render(){return this.state.failed?<div className="absolute inset-0 z-40 grid place-items-center bg-[#0f2a24] text-sm font-bold text-white">Reloading the city…</div>:this.props.children;}}
 class MapErrorBoundary extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{override state={failed:false};static getDerivedStateFromError(){return{failed:true}}override render(){return this.state.failed?this.props.fallback:this.props.children;}}
 
 function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl bg-white/92 p-1.5 shadow-xl ring-1 ring-black/5"><span/><button type="button" onClick={()=>onMove(0,-2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowUp size={18}/></button><span/><button type="button" onClick={()=>onMove(-2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowLeft size={18}/></button><button type="button" onClick={()=>onMove(0,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><Compass size={17}/></button><button type="button" onClick={()=>onMove(2.8,0)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowRight size={18}/></button><span/><button type="button" onClick={()=>onMove(0,2.8)} className="grid h-10 w-10 place-items-center rounded-xl bg-[#ebf1ee] text-[#1d2d2d]"><ArrowDown size={18}/></button><span/></div>}
@@ -116,6 +117,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [lite,setLite]=useState(()=>isLiteGraphics());
   const smooth=useSmooth();
   // The city is built in small slices with a progress bar, so phones never freeze on start-up.
+  const [glKey,setGlKey]=useState(0),glTries=useRef(0);
   const [geoP,setGeoP]=useState(()=>michaelGeoReady()?1:0);
   const [geoErr,setGeoErr]=useState(false);
   useEffect(()=>{if(michaelGeoReady()){setGeoP(1);return;}let alive=true;buildMichaelCityGeoAsync(p=>{if(alive)setGeoP(p);}).then(()=>{if(alive)setGeoP(1);}).catch(()=>{if(alive)setGeoErr(true);});return()=>{alive=false;};},[]);
@@ -373,12 +375,12 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
 
   return <div className={"landscape-game-shell fixed inset-0 overflow-hidden bg-[#dfeadf] text-[#18352f] "+(immersive?"z-0":"z-10")}>
     {geoP<1&&<div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[#0f2a24] text-white"><div className="text-lg font-bold tracking-wide">OASIS CITY</div><div className="h-2 w-56 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-emerald-400 transition-all" style={{width:Math.round(geoP*100)+"%"}}/></div><div className="text-xs opacity-80">{geoErr?"Could not build the city. Reload the page.":"Building the city… "+Math.round(geoP*100)+"%"}</div></div>}
-    {geoP>=1&&<Canvas style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={smooth?[.8,.8]:lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
+    {geoP>=1&&<CanvasGuard key={"g"+glKey} onFail={e=>{console.warn("City view crashed, restarting it.",e);if(glTries.current++<3)window.setTimeout(()=>setGlKey(k=>k+1),600);}}><Canvas onCreated={({gl})=>{gl.domElement.addEventListener("webglcontextlost",ev=>{ev.preventDefault();window.setTimeout(()=>setGlKey(k=>k+1),500);});}} style={{position:"absolute",inset:0,width:"100%",height:"100%"}} camera={{fov:45,near:.5,far:900,position:[70,60,70]}} dpr={smooth?[.8,.8]:lite?[1,1]:[1,1.25]} frameloop={interiorOpen?"never":"always"} shadows={!lite} gl={{antialias:!lite,powerPreference:"high-performance",stencil:false}}>
       {lite&&!smooth&&<FpsGuard slow={36} onSlow={()=>setSmooth(true)}/>}
       {!lite&&<FpsGuard onSlow={()=>{setLite(true);try{const m=JSON.parse(window.localStorage.getItem("phoneSettings")||"{}").graphics;if(!m||m==="auto")window.localStorage.setItem("graphicsQuality","lite");}catch{/* ignore */}}}/>}
       <CityScene locations={locations} player={player} selected={selected} onSelect={(location) => { if(immersive)return; try{const q=locationPoint(location);markSpot(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));setNav(String(location.name),q[0],q[1],String(location.city_id??"michael_city"));}catch{/* optional */} setSelected(location); panTo(location); }} moving={moving} travelTarget={travelTarget} controlsRef={controlsRef} cameraTarget={cameraTarget} billboards={billboards} nearby={nearby} viewMode={mode} driving={driving} onPlayerSelect={setProfile} lite={lite} {...(avatarAnimation===undefined?{}:{avatarAnimation})} rideMode={moving?rideMode:null}/>
       <OrbitControls ref={controlsRef} enabled={mode==="sky"} enableRotate enablePan enableZoom enableDamping dampingFactor={.075} minDistance={10} maxDistance={230} minPolarAngle={Math.PI/12} maxPolarAngle={Math.PI/2.02} target={[0,0,0]} />
-    </Canvas>}
+    </Canvas></CanvasGuard>}
 
     {!immersive && !embedded && <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-between gap-2 p-3 sm:p-5">
       <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#1d3935]/10 bg-white/85 px-3 py-2 shadow-xl backdrop-blur-xl">

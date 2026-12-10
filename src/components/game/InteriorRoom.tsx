@@ -164,6 +164,37 @@ function tileTexture(){
  tileTex=new THREE.CanvasTexture(c);tileTex.wrapS=tileTex.wrapT=THREE.RepeatWrapping;tileTex.colorSpace=THREE.SRGBColorSpace;tileTex.anisotropy=4;
  return tileTex;
 }
+
+/** Compound around the home (seen from Above / Inside): paved path, lawn, hedges, fence, trees, flower beds, lamps, benches. */
+function HomeSurround({N}:{N:number}){
+ const R=N/2+9,rc=()=>null;
+ const trees=useMemo(()=>{const o:[number,number,number][]=[];const n=Math.round(N*.9);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=R+3+((i*37)%5)*.5;o.push([Math.cos(a)*r,Math.sin(a)*r,1.2+((i*13)%7)*.12]);}return o;},[N,R]);
+ const posts=useMemo(()=>{const o:[number,number][]=[];for(let t=-R;t<=R+.01;t+=3){o.push([t,-R],[t,R],[-R,t],[R,t]);}return o;},[R]);
+ const flowers=["#e7487a","#f2c230","#f08a2a","#b765e0"];
+ return <group>
+  {/* paved yard + path to the front door (west side) */}
+  <mesh rotation={[-Math.PI/2,0,0]} position={[-N/2-4.5,-.02,5.7]} raycast={rc}><planeGeometry args={[9,2.4]}/><meshStandardMaterial color="#b9b2a2" roughness={1}/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[-R-1.5,-.02,5.7]} raycast={rc}><planeGeometry args={[6,4]}/><meshStandardMaterial color="#8c8a84" roughness={1}/></mesh>
+  {Array.from({length:7},(_,i)=><mesh key={"st"+i} rotation={[-Math.PI/2,0,0]} position={[-N/2-1-i*1.2,-.015,5.7]} raycast={rc}><planeGeometry args={[.9,1.6]}/><meshStandardMaterial color={i%2?"#d5cbb7":"#a8a69b"} roughness={1}/></mesh>)}
+  {/* fence */}
+  {[[0,-R,2*R,.12],[0,R,2*R,.12],[R,0,.12,2*R]].map(([x,z,w,d],i)=><mesh key={"fn"+i} position={[x!,.55,z!]} raycast={rc}><boxGeometry args={[w!,.9,d!]}/><meshStandardMaterial color="#d7cbb5" roughness={.9}/></mesh>)}
+  {[[-R,-R-0,.12,R-2.2],[-R,R,.12,R-2.2]].map(([x,z,w,d],i)=><mesh key={"fw"+i} position={[x!,.55,(i?1:-1)*(R+2.2)/2]} raycast={rc}><boxGeometry args={[w!,.9,d!]}/><meshStandardMaterial color="#d7cbb5" roughness={.9}/></mesh>)}
+  {posts.map(([x,z],i)=>(x===-R&&Math.abs(z-5.7)<2.5)?null:<mesh key={"po"+i} position={[x,.75,z]} raycast={rc}><boxGeometry args={[.28,1.5,.28]}/><meshStandardMaterial color="#c2b59c"/></mesh>)}
+  <mesh position={[-R,1.1,3.2]} raycast={rc}><boxGeometry args={[.4,2.2,.4]}/><meshStandardMaterial color="#c2b59c"/></mesh><mesh position={[-R,1.1,8.2]} raycast={rc}><boxGeometry args={[.4,2.2,.4]}/><meshStandardMaterial color="#c2b59c"/></mesh>
+  {/* hedges hugging the house */}
+  {[[0,-N/2-1.6,N+2,.9],[0,N/2+1.6,N+2,.9],[N/2+1.6,0,.9,N+2]].map(([x,z,w,d],i)=><mesh key={"hg"+i} position={[x!,.5,z!]} raycast={rc}><boxGeometry args={[w!,1,d!]}/><meshStandardMaterial color="#2b6a38" roughness={1}/></mesh>)}
+  {[[-N/2-1.6,-N/2-.5,.9,Math.max(2,5.7-N/2+N/2-3.6)]].map(([x,z,w,d],i)=><mesh key={"hgw"+i} position={[x!,.5,-N/4-2.3]} raycast={rc}><boxGeometry args={[w!,1,N/2-1]}/><meshStandardMaterial color="#2b6a38" roughness={1}/></mesh>)}
+  {/* flower beds */}
+  {[[-N/2-2.5,-N/2-2.5],[N/2+2.5,-N/2-2.5],[N/2+2.5,N/2+2.5],[-N/2-2.5,N/2+2.5]].map(([x,z],i)=><group key={"fb"+i} position={[x,0,z]}><mesh position={[0,.14,0]} raycast={rc}><boxGeometry args={[3.4,.28,1.6]}/><meshStandardMaterial color="#6b4b34"/></mesh>{Array.from({length:7},(_,k)=><mesh key={k} position={[-1.4+k*.47,.4,k%2?.3:-.3]} raycast={rc}><sphereGeometry args={[.18,8,6]}/><meshStandardMaterial color={flowers[(k+i)%4]}/></mesh>)}</group>)}
+  {/* lamp posts along the path */}
+  {[-N/2-3,-N/2-7].flatMap(x=>[4.2,7.2].map(z=>({x,z}))).map((l,i)=><group key={"lp"+i} position={[l.x,0,l.z]}><mesh position={[0,1.4,0]} raycast={rc}><cylinderGeometry args={[.06,.09,2.8,8]}/><meshStandardMaterial color="#25292b" metalness={.6}/></mesh><mesh position={[0,2.9,0]} raycast={rc}><sphereGeometry args={[.22,10,8]}/><meshStandardMaterial color="#ffe9a8" emissive="#ffd36b" emissiveIntensity={.9}/></mesh></group>)}
+  {/* benches + fountain */}
+  {[[N/2+4,-4,-Math.PI/2],[N/2+4,4,-Math.PI/2],[-3,N/2+4,Math.PI]].map(([x,z,r],i)=><group key={"bn"+i} position={[x,0,z]} rotation={[0,r,0]}><mesh position={[0,.45,0]} raycast={rc}><boxGeometry args={[2.2,.12,.6]}/><meshStandardMaterial color="#79563b"/></mesh><mesh position={[0,.85,-.27]} raycast={rc}><boxGeometry args={[2.2,.5,.08]}/><meshStandardMaterial color="#79563b"/></mesh></group>)}
+  <group position={[N/2+6,0,0]}><mesh position={[0,.22,0]} raycast={rc}><cylinderGeometry args={[1.7,1.9,.44,22]}/><meshStandardMaterial color="#b9b2a2"/></mesh><mesh position={[0,.45,0]} raycast={rc}><cylinderGeometry args={[1.45,1.45,.05,22]}/><meshStandardMaterial color="#4aa3c9" roughness={.2}/></mesh><mesh position={[0,.95,0]} raycast={rc}><cylinderGeometry args={[.16,.25,.9,10]}/><meshStandardMaterial color="#b9b2a2"/></mesh><mesh position={[0,1.5,0]} raycast={rc}><sphereGeometry args={[.28,10,8]}/><meshStandardMaterial color="#8fd3ee" transparent opacity={.8}/></mesh></group>
+  {/* trees */}
+  {trees.map(([x,z,k],i)=><group key={"t"+i} position={[x,0,z]} scale={k}><mesh position={[0,1.1,0]} raycast={rc}><cylinderGeometry args={[.18,.28,2.2,7]}/><meshStandardMaterial color="#6b4a30"/></mesh><mesh position={[0,2.9,0]} raycast={rc}><sphereGeometry args={[1.5,10,8]}/><meshStandardMaterial color={i%3?"#2f7d3f":"#3a8d49"}/></mesh></group>)}
+ </group>;
+}
 function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,ceiling=false}:{ceiling?:boolean;size?:number;placements?:Placements;rearrange?:Rearrange;gone?:string[];wallColor?:string|null;tileColor?:string|null}){
  const N=size,s=N/14,navy=wallColor||"#d9d8d1",H=FLOOR_H,T=.12;
  const mk=(x:number,y:number,z:number,w:number,h:number,d:number,key:string,color=navy)=><mesh key={key} position={[x,y,z]} receiveShadow castShadow><boxGeometry args={[w,h,d]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>;
@@ -182,6 +213,7 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,c
  const beige=tileColor||"#e6d6b8",grey=tileColor||"#d3d6db",blue=tileColor||"#9cc7e6";
  return <group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.06,0]} raycast={()=>null}><circleGeometry args={[N*1.7,48]}/><meshStandardMaterial color="#5f8f45" roughness={1}/></mesh>
+  <HomeSurround N={N}/>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} raycast={()=>null}><planeGeometry args={[N+3,N+3]}/><meshStandardMaterial color="#8c8a84" roughness={1}/></mesh>
   {(()=>{const tex=tileTexture().clone();tex.needsUpdate=true;tex.repeat.set(N,N);return <mesh rotation={[-Math.PI/2,0,0]} position={[0,.025,0]} raycast={()=>null}><planeGeometry args={[N,N]}/><meshStandardMaterial map={tex} color={grey} roughness={.48} polygonOffset polygonOffsetFactor={-2}/></mesh>;})()}
   {floor(-7,7,-7,7,grey,"fBase")}{floor(-7,-2.5,-7,-1.5,beige,"fA")}{floor(2.5,7,-7,-1.5,beige,"fB")}{floor(-2.5,2.5,-7,-1.5,grey,"fHall")}
@@ -190,6 +222,7 @@ function EmptyHomeShell({size=14,placements,rearrange,gone,wallColor,tileColor,c
   {run("x",N/2,-N/2,N/2,[],"front")}{mk(-N/2,1.1,5.7,.06,2.2,1,"entry-door","#70472f")}{mk(-N/2,(2.4+H)/2,5.7,.12,H-2.4,1,"entry-lintel")}
   {innerWalls(N).filter(w=>!gone?.includes(w.id)).map(w=>{const id="iw:"+w.id,pl=placements?.[id]??{x:w.x,z:w.z,rot:w.rot},on=rearrange?.picked===id;
    return <mesh key={id} position={[pl.x,H/2,pl.z]} rotation={[0,pl.rot,0]} castShadow receiveShadow {...(rearrange?{onClick:(e:any)=>{e.stopPropagation();rearrange.onPick(id);}}:{})}><boxGeometry args={[w.len,H,T]}/><meshStandardMaterial color={on?"#f5b041":navy} emissive={on?"#7a4a00":"#000000"} roughness={.9}/></mesh>;})}
+  {([[-2.5*s,-4.4*s,Math.PI/2],[2.5*s,-4.4*s,Math.PI/2],[-4.9*s,-1.5*s,0],[0,-1.5*s,0],[4.9*s,-1.5*s,0],[2.5*s,.4*s,Math.PI/2],[2.5*s,4.6*s,Math.PI/2]] as const).map(([x,z,rot],i)=><mesh key={"door-head-"+i} position={[x,(2.2+H)/2,z]} rotation={[0,rot,0]} castShadow><boxGeometry args={[1,H-2.2,T]}/><meshStandardMaterial color={navy} roughness={.9}/></mesh>)}
   {/* Every internal doorway uses a one-metre leaf in a one-metre wall opening. */}
   {([
    [-2.5*s,1.1,-4.4*s,Math.PI/2], [2.5*s,1.1,-4.4*s,Math.PI/2],
@@ -324,10 +357,16 @@ function EstateSlab({size,n,onFloorClick}:{size:number;n:number;onFloorClick?:(x
  return <mesh geometry={geo} position={[0,(n-1)*FLOOR_H-.2,0]} receiveShadow onClick={e=>{e.stopPropagation();onFloorClick?.(e.point.x,e.point.z);}}><meshStandardMaterial color="#b49a78" roughness={.9}/></mesh>;
 }
 /** Plain perimeter walls for an upper storey (thin 0.12 m, like the ground floor). */
+type UW={x:number;z:number;w:number;d:number};
 function UpperWalls({size,n,color}:{size:number;n:number;color:string}){
  const h=size/2,T=.12,y=(n-1)*FLOOR_H+FLOOR_H/2;
  const parts=useMemo(()=>[[0,-h,size+T,T],[0,h,size+T,T],[-h,0,T,size],[h,0,T,size],...upperWalls(size,n).map(w=>[w.x,w.z,w.w,w.d])] as number[][],[size,n,h]);
- return <group>{parts.map(([x,z,w,d],i)=><mesh key={i} position={[x!,y,z!]} castShadow receiveShadow><boxGeometry args={[w!,FLOOR_H,d!]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>)}</group>;
+ const heads=useMemo(()=>{const uw=upperWalls(size,n),out:number[][]=[];
+  const grp=(isX:boolean)=>{const m=new Map<number,UW[]>();uw.filter(w=>isX?w.d<=T+.01&&w.w>T+.01:w.w<=T+.01&&w.d>T+.01).forEach(w=>{const k=isX?w.z:w.x;(m.get(k)??m.set(k,[]).get(k)!).push(w);});
+   m.forEach((a,k)=>{a.sort((p,q)=>isX?p.x-q.x:p.z-q.z);for(let i=0;i+1<a.length;i++){const e0=isX?a[i]!.x+a[i]!.w/2:a[i]!.z+a[i]!.d/2,e1=isX?a[i+1]!.x-a[i+1]!.w/2:a[i+1]!.z-a[i+1]!.d/2,g=e1-e0;if(g>.3&&g<2.4)out.push(isX?[(e0+e1)/2,k,g,T]:[k,(e0+e1)/2,T,g]);}});};
+  grp(true);grp(false);return out;},[size,n]);
+ const hy=(n-1)*FLOOR_H+(2.4+FLOOR_H)/2;
+ return <group>{parts.map(([x,z,w,d],i)=><mesh key={i} position={[x!,y,z!]} castShadow receiveShadow><boxGeometry args={[w!,FLOOR_H,d!]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>)}{heads.map(([x,z,w,d],i)=><mesh key={"h"+i} position={[x!,hy,z!]} castShadow receiveShadow><boxGeometry args={[w!,FLOOR_H-2.4,d!]}/><meshStandardMaterial color={color} roughness={.9}/></mesh>)}</group>;
 }
 export function InteriorRoom({ceiling=false,tier,selected,onSelect,onFloorClick,interactive=true,layout="public",placements,rearrange,goneWalls,wallColor,tileColor,estateFloors=1,floorLevel=1,topShown=1}:{ceiling?:boolean;goneWalls?:string[];wallColor?:string|null;tileColor?:string|null;tier:number;selected?:InteriorObjectKey|null;onSelect?:(id:InteriorObjectKey)=>void;onFloorClick?:(x:number,z:number)=>void;interactive?:boolean;layout?:"home"|"public";placements?:Placements;rearrange?:Rearrange;estateFloors?:number;floorLevel?:number;topShown?:number}){
  const home=layout==="home";
