@@ -267,10 +267,10 @@ export const michaelInteriorBounds = (location: Location): [number, number, numb
 export const michaelInteriorSpots = (location: Location): InteriorSpot[] => location.slug === GOV_SLUG ? GOV_SPOTS : uniOf(location)?.spots ?? layoutOf(location).spots;
 export const michaelInteriorStaff = (location: Location): InteriorStaff[] => location.slug === GOV_SLUG ? GOV_STAFF : uniOf(location)?.staff ?? layoutOf(location).staff;
 
-export function MichaelCityInteriorRoom({ location, onFloorClick, overview = false, level = 0 }: { location: Location; onFloorClick: (x: number, z: number) => void; overview?: boolean; level?: 0 | 1 }) {
+export function MichaelCityInteriorRoom({ location, onFloorClick, overview = false, level = 0, band = null }: { location: Location; onFloorClick: (x: number, z: number) => void; overview?: boolean; level?: 0 | 1; band?: [number, number] | null }) {
   if (location.slug === GOV_SLUG) return <GovernmentHouseScene level={level} overview={overview} lite={isLiteGraphics()} onFloorClick={onFloorClick} />;
   const up = uniOf(location);
-  if (up) return <UniInteriorRoom plan={up} title={String(location.name ?? "")} overview={overview} onFloorClick={onFloorClick} />;
+  if (up) return <UniInteriorRoom plan={up} title={String(location.name ?? "")} overview={overview} onFloorClick={onFloorClick} band={band} />;
   const L = layoutOf(location);
   const floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z);
   const slug = String(location.slug ?? ""), isUnit = slug.startsWith("unit-");

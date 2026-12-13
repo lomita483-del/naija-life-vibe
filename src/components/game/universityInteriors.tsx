@@ -310,7 +310,9 @@ function useNearCamera(on: boolean, r: number) {
   return (x: number, z: number) => !on || Math.hypot(x - cell[0] * 4, z - cell[1] * 4) < r;
 }
 
-export function UniInteriorRoom({ plan, title, overview, onFloorClick }: { plan: UniPlan; title: string; overview: boolean; onFloorClick: (x: number, z: number) => void }) {
+export function UniInteriorRoom({ plan: fullPlan, title, overview, onFloorClick, band }: { plan: UniPlan; title: string; overview: boolean; onFloorClick: (x: number, z: number) => void; band?: [number, number] | null }) {
+  /** Multi-floor plans: only the floor the player is on is drawn, so other floors never show through. */
+  const plan = useMemo(() => { if (!band) return fullPlan; const [a, b] = band, i = (z: number) => z >= a && z <= b; return { ...fullPlan, boxes: fullPlan.boxes.filter(x => i(x.z)), walls: fullPlan.walls.filter(x => i(x.z)), floors: fullPlan.floors.filter(x => i(x.z)), labels: fullPlan.labels.filter(x => i(x.z)), spots: fullPlan.spots.filter(x => i(x.z)), staff: fullPlan.staff.filter(x => i(x.z)), locks: (fullPlan.locks ?? []).filter(x => i(x.z)) } as UniPlan; }, [fullPlan, band?.[0], band?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   const [hour, setHour] = useState(() => lagosHour());
   useFrame(({ clock }) => { if (Math.floor(clock.elapsedTime) % 30 === 0) { const h = Math.floor(lagosHour()); setHour(p => Math.floor(p) === h ? p : lagosHour()); } });
   const night = hour < 6 || hour >= 19;
@@ -323,7 +325,7 @@ export function UniInteriorRoom({ plan, title, overview, onFloorClick }: { plan:
   const { w, d } = plan, floor = (e: ThreeEvent<MouseEvent>) => onFloorClick(e.point.x, e.point.z), wh = overview ? 1.5 : 6;
   const wallMat = <meshStandardMaterial color={plan.wall} roughness={.8} />;
   return <>
-    <mesh position={[0, -.05, 0]} onClick={floor} receiveShadow><boxGeometry args={[w, .1, d]} /><meshStandardMaterial color={plan.floor} roughness={.9} /></mesh>
+    <mesh position={[0, -.05, band ? (band[0] + band[1]) / 2 : 0]} onClick={floor} receiveShadow><boxGeometry args={[w, .1, band ? band[1] - band[0] : d]} /><meshStandardMaterial color={plan.floor} roughness={.9} /></mesh>
     {plan.floors.map((f, i) => <mesh key={"f" + i} position={[f.x, .012 + i * .004, f.z]}><boxGeometry args={[f.w, .02, f.d]} /><meshStandardMaterial color={f.c} roughness={.9} /></mesh>)}
     <mesh position={[0, wh / 2, -d / 2 - .15]} castShadow><boxGeometry args={[w + .6, wh, .3]} />{wallMat}</mesh>
     <mesh position={[-w / 2 - .15, wh / 2, 0]} castShadow><boxGeometry args={[.3, wh, d]} />{wallMat}</mesh>

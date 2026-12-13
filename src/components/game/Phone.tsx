@@ -10,6 +10,7 @@ import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, recordWrapCharacterU
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi, Shirt, Sparkles } from "lucide-react";
 import { WardrobePanel } from "@/components/game/Wardrobe";
 import { airOverview, type AirOverview } from "@/lib/airport";
+import { NcTicketsApp } from "@/components/game/NcTicketsApp";
 import { toast } from "sonner";
 import { ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
 import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
@@ -30,7 +31,7 @@ import { FactionsApp } from "@/components/game/FactionsApp";
 import { MessengerApp } from "@/components/game/MessengerApp";
 import { MyWrapApp } from "@/components/game/MyWrapApp";
 
-type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions";
+type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions"|"tickets";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -44,6 +45,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"maps",label:"Maps",icon:<MapPin size={26}/>,grad:"from-sky-400 to-blue-600"},
   {id:"rides",label:"Rides",icon:<CarFront size={26}/>,grad:"from-zinc-700 to-black"},
   {id:"contacts",label:"Contacts",icon:<Users size={26}/>,grad:"from-slate-400 to-slate-600"},
+  {id:"tickets",label:"Tickets",icon:<Sparkles size={26}/>,grad:"from-fuchsia-500 to-amber-500"},
   {id:"travel",label:"City Travel",icon:<Plane size={26}/>,grad:"from-sky-500 to-indigo-700"},
   {id:"games",label:"Games",icon:<Gamepad2 size={26}/>,grad:"from-indigo-500 to-purple-700"},
   {id:"relations",label:"Relationships",icon:<Heart size={26}/>,grad:"from-pink-500 to-rose-600"},
@@ -158,6 +160,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="jobs"&&<JobsApp/>}
             {app==="contacts"&&<MessengerApp nearby={<ContactsApp nearby={nearby} onPay={p=>{setPayTo(p);setApp("bank");}}/>}/>}
             {app==="travel"&&<CityTravelApp here={here??null} locations={locations} onShowOnMap={onShowOnMap} onBooked={p=>{onPlayerUpdate(p);onClose();}}/>}
+            {app==="tickets"&&<NcTicketsApp/>}
             {app==="games"&&<GamesApp onChanged={refreshPlayer}/>}
             {app==="relations"&&<RelationshipsApp onChanged={refreshPlayer}/>}
             {app==="companies"&&<CompaniesApp onChanged={refreshPlayer}/>}

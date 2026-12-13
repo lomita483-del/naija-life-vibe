@@ -22,7 +22,8 @@ import { GovernmentPanel } from "@/components/game/GovernmentPanel";
 import { rp } from "@/lib/civic";
 import { StadiumBowl, SEAT, seatSpot, type SeatKind } from "@/components/game/StadiumBowl";
 import { StadiumPanel } from "@/components/game/StadiumPanel";
-import { ReceptionRoom, ClubExtras, NightClubUI } from "@/components/game/NightClub";
+import { ReceptionRoom, ClubExtras, NightClubUI, ncBlocked, NC_SPAWN, type NcLevel } from "@/components/game/NightClub";
+import { LoungeRoom, ConstructionRoom, NcPhotoShooter } from "@/components/game/NightClubLounge";
 import { NC_SLUG } from "@/lib/nightclub";
 import { VenueTicketGate } from "@/components/game/VenueTicketGate";
 import { XmasInterior, useXmas } from "@/components/world/ChristmasExtras";
@@ -60,6 +61,8 @@ import { getVenueGroupKind, animationForVenueGroup, type VenueGroupKind } from "
 import { findInteriorPath, snapInteriorCell } from "@/lib/interiorPathfinding";
 
 const CLUB_DANCERS:Guest[]=[["Tunde","male","#c0392b",-3.4,-1.8],["Ngozi","female","#8e44ad",-2.2,-0.9],["Emeka","male","#2980b9",-1,-2],["Funmi","female","#e67e22",.2,-1.1],["Chidi","male","#16a085",1.4,-1.9],["Amaka","female","#d35400",2.6,-.8],["Bayo","male","#f1c40f",3.5,-1.9],["Zainab","female","#e84393",-3,.6],["Ifeanyi","male","#27ae60",-.6,.9],["Sade","female","#6c5ce7",1.8,.5]].map(([n,g,c,x,z],i)=>({key:"dancer:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"dance"}));
+const NCL={on:false,v:0};
+const NC_LOUNGE_STAFF:Guest[]=[["Bartender Kunle","male","#111",-6.4,-7.1],["Bartender Zara","female","#111",-4.2,-7.1],["Attendant Ify","female","#6d28d9",-1,-1.5],["Attendant Dayo","male","#6d28d9",3,-.5],["Security Musa","male","#111",3.8,-1.2],["Security Bala","male","#111",7.9,-6.6],["Guest Tola","female","#c084fc",-4.6,3.9],["Guest Uche","male","#d9b45a",-4,3.9],["Guest Nkem","female","#f472b6",-1.7,-.5],["Guest Femi","male","#60a5fa",6,3]].map(([n,g,c,x,z],i)=>({key:"nc-lounge:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:i>=6?"UAL_Idle_Talking_Loop":"idle"}));
 const NC_LOBBY_STAFF:Guest[]=[["Adaeze","female","#c9a227",-6,-5.5],["Kelechi","male","#c9a227",-3.2,-5.5],["Ibukun","female","#c9a227",2.4,-5.6],["Security","male","#222",4.4,-3]].map(([n,g,c,x,z],i)=>({key:"nc-lobby:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"idle"}));
 const NC_CLUB_STAFF:Guest[]=[["Barman Tobi","male","#111",-1.8,7.1],["Barmaid Linda","female","#111",1.8,7.1],["DJ Oasis","male","#7c3aed",0,-6.6]].map(([n,g,c,x,z],i)=>({key:"nc-club:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:i===2?"dance":"idle"}));
 type Guest = { l?: number; key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string; skin?: string; hair?: string; face?: string; build?: string; worn?: any };
@@ -263,7 +266,8 @@ function InteriorXmas({kind,location}:{kind:VenueGroupKind|null;location:Locatio
  const w=b[0]*2,d=b[2]-b[1];
  return <XmasInterior cx={0} cz={(b[1]+b[2])/2} w={w} d={d} h={3.2} night={1} seed={location.slug?.length??1} trees={w*d>150?3:2}/>;
 }
-function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target,route,jailed=false,lobby=false}:{target:{current:[number,number]|null};route:{current:[number,number][];destination:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean;jailed?:boolean;lobby?:boolean}) {
+const casinoBand=(z:number):[number,number]=>z>=19?[19,58]:z>=-21?[-21,19]:[-61,-21];
+function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,location,view,stick,onFloorTap,fx,target,route,jailed=false,ncLevel}:{target:{current:[number,number]|null};route:{current:[number,number][];destination:[number,number]|null};fx?:ReactNode;player:Player;guests:Guest[];npcs:Guest[];position:[number,number];onPosition:(p:[number,number])=>void;kind:VenueGroupKind|null;animation:string;location:Location;view:"third"|"overview";stick:StickValue;onFloorTap:()=>boolean;jailed?:boolean;ncLevel?:number}) {
  const xm=useXmas();const[walking,setWalking]=useState(false); const mySpeed=useRef(0); const emote=useEmote();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const floorClick=(x:number,z:number)=>{
   if(onFloorTap())return;
@@ -278,7 +282,7 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
  };
  return <>
   <InteriorCollisionRegistry locationId={location.id}/><ambientLight intensity={1.7}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow/>
-  {kind==="football"?<StadiumBowl onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?(lobby?<ReceptionRoom onFloorClick={floorClick}/>:<><ClubRoom overview={view==="overview"} onFloorClick={floorClick}/>{location.slug===NC_SLUG&&<ClubExtras overview={view==="overview"}/>}</>):String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom level={GOV.on?GOV.level:0} overview={view==="overview"} location={location} onFloorClick={floorClick}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
+  {kind==="football"?<StadiumBowl onFloorClick={floorClick}/>:kind==="gym"?<GymRoom onFloorClick={floorClick}/>:kind==="club"?(ncLevel===0?<ReceptionRoom onFloorClick={floorClick}/>:ncLevel===1?<LoungeRoom overview={view==="overview"} onFloorClick={floorClick}/>:ncLevel===2?<ConstructionRoom onFloorClick={floorClick}/>:<><ClubRoom overview={view==="overview"} onFloorClick={floorClick}/>{ncLevel===3&&<ClubExtras overview={view==="overview"}/>}</>):String(location.city_id??"")==="michael_city"?<MichaelCityInteriorRoom level={GOV.on?GOV.level:0} overview={view==="overview"} location={location} onFloorClick={floorClick} band={location.slug===CASINO_SLUG?casinoBand(position[1]):null}/>:<InteriorRoom tier={2} interactive={false} onFloorClick={floorClick}/>}
   <Mover own speedRef={mySpeed} x={position[0]} z={position[1]}><PlayerAvatar3D speedRef={mySpeed} url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} animation={walking?"walk":(emote??(workLock.on?"work":animation))} style={{skin:player.skin_tone,hair:player.hair_style,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,outfit:player.outfit_style,...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.85}/></Mover>
   {[...guests,...npcs].filter(g=>!GOV.on||(g.l??0)===GOV.level).map(g=><Mover key={g.key} x={g.x} z={g.z} lvl={g.l??0}><PlayerAvatar3D url={npcAvatarUrl(String(g.key)+g.name,g.gender,/officer|police|cop\b|inspector|sergeant|constable|guard|warden/i.test(String(g.name))?"cop":"citizen")} {...(g.gender==="male"||g.gender==="female"||g.gender==="woman"?{gender:g.gender}:{})} worn={g.worn} name={guests.includes(g)?g.name:""} animation={g.animation||"idle"} style={{...(String(g.key).startsWith("npc:")||!g.hair?npcHair(String(g.key)+g.name,g.gender):{hair:g.hair}),...(g.hairColor!==undefined?{hairColor:g.hairColor}:{}),...(g.shirt!==undefined?{shirt:g.shirt}:{}),...(g.skin?{skin:g.skin}:{}),...(g.face?{face:g.face}:{}),...(g.build?{build:g.build}:{})}} scale={.85}/></Mover>)}
   {fx}
@@ -330,8 +334,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const groupKind=getVenueGroupKind(location);
  const isClub=groupKind==="club";
  const isNc=location.slug===NC_SLUG;
- const[ncLevel,setNcLevel]=useState<0|1>(0);
- const inLobby=isNc&&ncLevel===0;
+ const[ncLevel,setNcLevel]=useState<NcLevel>(0);
+ const inLobby=isNc&&ncLevel!==3;
  const isBoutique=location.slug==="michael-boutique";
  const[shopOpen,setShopOpen]=useState(false);
  const publicBuilding=!location.slug.startsWith("unit-");
@@ -341,12 +345,12 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const clubFeed=useClubFeed(location.slug,isClub);
  const[suspense,setSuspense]=useState(false);
  useEffect(()=>{if(!isClub)return;const t=window.setInterval(()=>{const now=Date.now()+clubFeed.offset.current;const on=(clubFeed.feed?.events??[]).some(e=>e.kind==="bottle"&&e.tier>=5&&new Date(e.show_at).getTime()<=now&&new Date(e.ends_at).getTime()>now);setSuspense(v=>v===on?v:on);},500);return()=>window.clearInterval(t);},[isClub,clubFeed.feed,clubFeed.offset]);
- const clubAudio=useClubAudio(isClub&&!inLobby,suspense);
+ const clubAudio=useClubAudio(isClub&&!(isNc&&(ncLevel===0||ncLevel===2)),suspense);
  useSuspenseAudio(suspense,clubAudio.muted);
  const inShowdown=isClub&&clubFeed.feed?.showdown?.status==="active"&&(clubFeed.feed.showdown.challenger_id===player.id||clubFeed.feed.showdown.opponent_id===player.id);
   const mySession=groupSessions.find(s=>s.joined)??null;
  const avatarAnimation=mySession?animationForVenueGroup(mySession.kind):(groupKind==="club"&&(dancing||inShowdown)?"dance":"idle");
- const identity=()=>({l:GOV.on?GOV.level:0,name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation,skin:player.skin_tone,hair:player.hair_style,face:player.face_style,build:player.build_style,worn:player.worn});
+ const identity=()=>({l:GOV.on?GOV.level:NCL.v,name:player.display_name||player.username||"Player",x:positionRef.current[0],z:positionRef.current[1],color:"#e0a34b",gender:player.gender,hairColor:player.hair_color,shirt:player.shirt_color||player.avatar,animation:avatarAnimation,skin:player.skin_tone,hair:player.hair_style,face:player.face_style,build:player.build_style,worn:player.worn});
  const refreshGroupSessions=async()=>{
   if(!groupKind)return;
   const rows=await getVenueGroupSessions(location.id,groupKind);
@@ -357,7 +361,8 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const roster=useRef<Map<string,Guest>>(new Map());
  const moved=useRef<Map<string,number>>(new Map());
  const liveAt=useRef<Map<string,number>>(new Map());
- const publishGuests=()=>{const now=Date.now();setGuests([...roster.current.values()].map(g=>g.animation==="idle"&&now-(moved.current.get(g.key)||0)<450?{...g,animation:"walk"}:g));};
+ const publishGuests=()=>{const now=Date.now();setGuests([...roster.current.values()].filter(g=>!NCL.on||(g.l??0)===NCL.v).map(g=>g.animation==="idle"&&now-(moved.current.get(g.key)||0)<450?{...g,animation:"walk"}:g));};
+ useEffect(()=>{NCL.on=isNc;NCL.v=ncLevel;publishGuests();return()=>{NCL.on=false;NCL.v=0;};},[isNc,ncLevel]); // eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{const t=window.setInterval(()=>{const now=Date.now();if([...moved.current.values()].some(v=>now-v>=450&&now-v<1200))publishGuests();},350);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{
   roster.current=new Map();moved.current=new Map();liveAt.current=new Map();setGuests([]);
@@ -371,7 +376,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
    liveAt.current.set(id,Date.now());
    roster.current.set(id,{...(old??{key:id,name:String(payload.n||"Visitor"),color:"#8a70cf"}),x,z,l:Number(payload.l||0),animation:String(payload.a||"idle")});
    publishGuests();
-  }).subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track(identity());void channel.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:0,a:identity().animation}});}});
+  }).subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track(identity());void channel.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:NCL.v,a:identity().animation}});}});
   return()=>{presenceRef.current=null;void supabase.removeChannel(channel)};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[location.id,player.id,player.display_name,player.username]);
@@ -380,9 +385,9 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const lastTrack=useRef(0),lastPos=useRef(0);
  const emoteNow=useEmote();const sendAnim=emoteNow??avatarAnimation;const sendAnimRef=useRef(sendAnim);sendAnimRef.current=sendAnim;
  // heartbeat so people who walk in later (or missed a packet) still get the position and pose of anyone standing still
- useEffect(()=>{const t=window.setInterval(()=>{if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:0,a:sendAnimRef.current}});},2000);return()=>window.clearInterval(t);// eslint-disable-next-line react-hooks/exhaustive-deps
+ useEffect(()=>{const t=window.setInterval(()=>{if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:NCL.v,a:sendAnimRef.current}});},2000);return()=>window.clearInterval(t);// eslint-disable-next-line react-hooks/exhaustive-deps
  },[player.id]);
- useEffect(()=>{const wait=Math.max(0,110-(Date.now()-lastPos.current));const t=window.setTimeout(()=>{lastPos.current=Date.now();if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:0,a:sendAnim}});},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
+ useEffect(()=>{const wait=Math.max(0,110-(Date.now()-lastPos.current));const t=window.setTimeout(()=>{lastPos.current=Date.now();if(presenceRef.current?.state==="joined")void presenceRef.current.send({type:"broadcast",event:"pos",payload:{id:player.id,n:identity().name,x:positionRef.current[0],z:positionRef.current[1],l:GOV.on?GOV.level:NCL.v,a:sendAnim}});},wait);return()=>window.clearTimeout(t);// eslint-disable-next-line react-hooks/exhaustive-deps
  },[position,sendAnim]);
  useEffect(()=>{lastTrack.current=Date.now();void presenceRef.current?.track(identity());// eslint-disable-next-line react-hooks/exhaustive-deps
  },[avatarAnimation,player.display_name,player.username,player.hair_style,player.skin_tone,JSON.stringify(player.worn??{})]);
@@ -409,9 +414,9 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const roomHere=isGov?govRoomAt(position[0],position[1],GOV.level):null;
  useEffect(()=>{if(!roomHere)return;setBanner(roomHere);const t=window.setTimeout(()=>setBanner(null),2600);return()=>window.clearTimeout(t);},[roomHere]);
  const layoutBlocked=isGov?govBlocked:isMichael?(x:number,z:number)=>michaelInteriorBlocked(location,x,z):()=>false;
-  activeBlocked=isMichael||isGov?layoutBlocked:(x:number,z:number)=>activeMeshColliders.some(r=>x>=r.minX-.36&&x<=r.maxX+.36&&z>=r.minZ-.36&&z<=r.maxZ+.36);
+  activeBlocked=isNc?(x:number,z:number)=>ncBlocked(ncLevel,x,z):isMichael||isGov?layoutBlocked:(x:number,z:number)=>activeMeshColliders.some(r=>x>=r.minX-.36&&x<=r.maxX+.36&&z>=r.minZ-.36&&z<=r.maxZ+.36);
  activeBounds=isMichael?michaelInteriorBounds(location):null;
- const staff:Guest[]=groupKind==="club"?(isNc?(inLobby?NC_LOBBY_STAFF:[...CLUB_DANCERS,...NC_CLUB_STAFF]):CLUB_DANCERS):isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
+ const staff:Guest[]=groupKind==="club"?(isNc?(ncLevel===0?NC_LOBBY_STAFF:ncLevel===1?NC_LOUNGE_STAFF:ncLevel===2?[]:[...CLUB_DANCERS,...NC_CLUB_STAFF]):CLUB_DANCERS):isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
  const nearSpot=spotsHere.find(sp=>Math.hypot(sp.x-position[0],sp.z-position[1])<2.6&&(!isGov||(sp.lv??0)===GOV.level))??null;
  const useSpot=(sp:{label:string;line:string;uni?:UniTab;gov?:GovAction;dept?:string;court?:string;hosp?:string;home?:string;tp?:[number,number];pd?:string;casino?:string;cl?:number;vipOnly?:boolean;air?:string;al?:number;poll?:string;mk?:string;auction?:"reception"|"buy"|"rent_estate"|"rent_res"|"dues"})=>{if(sp.gov==="exit"){onExit();return;}if(sp.al!==undefined){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setAirLiftFrom(sp.al);return;}if(sp.mk){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setMkTab(sp.mk);return;}if(sp.poll){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setPollTab(sp.poll);return;}if(sp.air){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setAirTab(sp.air);return;}if(sp.cl!==undefined){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setCasinoLiftFrom(sp.cl);return;}if(sp.casino){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setCasinoGame(sp.casino);return;}if(sp.vipOnly&&!isVip){toast.error("VIP members only: keep a balance of ₦5,000,000 or more.");return;}if(sp.gov==="lift"){if(!liftRide(()=>{setPosition(([x,z])=>[x,z]);toast.success(GOV.level?"Upper floor":"Ground floor");},()=>setPosition([LIFT_X,LIFT_CALL_Z]))){toast.message("The lift is moving");return;}setPosition([LIFT_X,LIFT_Z+.1]);return;}if(sp.gov){if(sp.gov==="audience")void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"requests an audience with the Governor"}});setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setGovPanel({action:sp.gov,...(sp.dept?{dept:sp.dept}:{})});return;}if(sp.tp){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setPosition(sp.tp);return;}if(sp.home){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));if(sp.home==="wardrobe")setWardrobeOpen(true);else window.dispatchEvent(new CustomEvent("oasis:home",{detail:{action:sp.home,label:sp.label}}));return;}if(sp.pd){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));if(sp.pd==="lift"){const z=position[1];setPdLiftFrom(z>25?0:z>-1?1:z>-31?2:3);return;}if(sp.pd==="stairs"){void pdLift(1).then(()=>{setPosition(POLICE_LANDING[1]!);toast.success("Administration floor");}).catch(e=>toast.error((e as Error).message));return;}setPdAct(sp.pd as PoliceAction);return;}if(sp.hosp){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setHospAct(sp.hosp as HospAction);return;}if(sp.auction){setAuctionOpen(sp.auction);return;}if(sp.uni){setUniTab(sp.uni);return;}if(sp.court){setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));setCourtTab(sp.court as CourtTab);return;}setChat(old=>[...old,{name:sp.label,text:sp.line}].slice(-30));void chatChannelRef.current?.send({type:"broadcast",event:"message",payload:{name:player.display_name||player.username||"Player",text:"is at the "+sp.label.toLowerCase()}});};
@@ -429,11 +434,11 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  // portalled to <body>: the map lives in its own stacking context, which let the game HUD paint over interiors
  return createPortal(<div className="landscape-game-shell interior-game-root fixed inset-0 z-[130] bg-[#101411] text-white">
   <div className="interior-topbar absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-[#111713]/90 px-2 py-1.5 backdrop-blur-xl"><button onClick={onExit} className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1.5 text-[10px] font-bold"><ArrowLeft size={16}/> Exit</button><div className="min-w-0 flex-1 text-center"><b className="block truncate text-[11px]">{roomName}</b><span className="text-[8px] text-emerald-300">{guests.length+1} player{guests.length===0?"":"s"} inside · Open interior</span></div><div className="flex items-center gap-1"><button onClick={()=>setView(v=>v==="third"?"overview":"third")} aria-label="Switch camera view" className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1.5 text-[9px] font-black"><Eye size={14}/>{view==="third"?"Third person":"Overview"}</button><button onClick={()=>window.dispatchEvent(new CustomEvent("lagos-open-phone"))} aria-label="Open phone" className="rounded-full bg-emerald-400/15 p-1.5 text-emerald-300"><Smartphone size={16}/></button></div></div>
-  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} route={walkRoute.current} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} jailed={jailed} lobby={inLobby} fx={<>{isClub&&!inLobby&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
+  <div className="absolute inset-0 pt-14"><Canvas shadows={!lite} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:groupKind==="football"?[22,25,24]:String(location.city_id??"")==="michael_city"?[14,17,18]:[11,13,13],fov:42}} dpr={lite?[1,1]:[1,1.25]}><InteriorScene target={walkTarget} route={walkRoute.current} player={player} guests={guests} npcs={[...npcs,...staff]} position={position} onPosition={setPosition} kind={groupKind} animation={avatarAnimation} location={location} view={view} stick={stick} onFloorTap={onFloorTap} jailed={jailed} ncLevel={isNc?ncLevel:undefined} fx={<>{isNc&&<NcPhotoShooter/>}{isClub&&!inLobby&&<ClubFX events={clubFeed.feed?.events??[]} offset={clubFeed.offset.current} positions={posMap}/>}{publicBuilding&&<BuildingFurniture3D items={bi.items} selected={biSel} onSelect={setBiSel} arranging={biArr}/>}</>}/></Canvas></div>
   {publicBuilding&&<AdminArrangePanel slug={location.slug} position={position} items={bi.items} setItems={bi.setItems as never} reload={bi.reload} selected={biSel} setSelected={setBiSel} arranging={biArr} setArranging={setBiArr}/>}
   {isMichael&&<div className="absolute left-3 top-[4.4rem] z-30"><VenueServices slug={location.slug} label="⭐ Things to do" className="rounded-full bg-amber-400 px-4 py-2 text-xs font-black text-black shadow-xl"/></div>}
   {["michael-movie-theater","michael-nightlife-venue","michael-uni-auditorium"].includes(location.slug)&&<VenueTicketGate slug={location.slug} title={location.name} onExit={onExit}/>}
-  {isNc&&<NightClubUI level={ncLevel} goLevel={l=>{setNcLevel(l);setPosition(l===1?[0,4.4]:[6.6,-5.6]);}}/>}
+  {isNc&&<NightClubUI level={ncLevel} goLevel={l=>{setNcLevel(l);setPosition(NC_SPAWN[l]);}} position={position} moveTo={setPosition} audio={{muted:clubAudio.muted,setMuted:clubAudio.setMuted,volume:clubAudio.volume,setVolume:clubAudio.setVolume}}/>}
   {location.slug==="michael-stadium"&&<StadiumPanel onExit={onExit} sitAt={sitAt} standUp={standUp}/>}
   {location.slug==="michael-car-dealership"&&<DealershipPanel/>}
   {isBoutique&&<button onClick={()=>setShopOpen(true)} className="absolute bottom-24 left-3 z-20 rounded-full bg-gradient-to-r from-pink-500 to-violet-600 px-4 py-2.5 text-xs font-black text-white shadow-lg">👗 Browse clothes</button>}

@@ -83,11 +83,13 @@ export function useClubAudio(enabled: boolean, duck = false) {
     if (a.paused) void a.play().then(() => setBlocked(false), () => setBlocked(true));
   }, [pl, muted]);
 
-  useEffect(() => { const a = audio.current; if (a) a.volume = duck ? .08 : 1; }, [duck, pl]);
+  const [volume, setVolumeState] = useState(() => { try { const v = Number(localStorage.getItem("club-volume")); return Number.isFinite(v) && localStorage.getItem("club-volume") !== null ? Math.max(0, Math.min(1, v)) : 1; } catch { return 1; } });
+  useEffect(() => { const a = audio.current; if (a) a.volume = (duck ? .08 : 1) * volume; }, [duck, pl, volume]);
+  const setVolume = (v: number) => { setVolumeState(v); try { localStorage.setItem("club-volume", String(v)); } catch { /* ignore */ } };
   const setMuted = (m: boolean) => { setMutedState(m); try { localStorage.setItem("club-muted", m ? "1" : "0"); } catch { /* ignore */ } };
   const start = () => { void audio.current?.play().then(() => setBlocked(false), () => undefined); };
   const nowTitle = pl?.tracks.find(t => t.id === pl.now.track_id)?.title ?? null;
-  return { pl, muted, setMuted, blocked, start, nowTitle, reload: load };
+  return { pl, muted, setMuted, blocked, start, nowTitle, reload: load, volume, setVolume };
 }
 
 /** Dark, suspenseful synthesised drone + heartbeat, played while a top-tier bottle hype is on. No audio files needed. */

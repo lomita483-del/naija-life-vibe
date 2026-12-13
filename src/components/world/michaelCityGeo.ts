@@ -483,14 +483,30 @@ function building(l: MichaelLandmark) {
   const f = frameOf(l);
   switch (l.model) {
     case "club": {
-      lot(f, "#5b5560"); lowWall(f, 6, "#3a2c4d");
-      shell(f, { h: 9, wall: "#312844", roof: "#1f1a2c", sign: "#d842c9", canopy: "#a122a1" });
-      neon(f, f.bw * .8, f.zc + f.bd / 2 + .25, 3.2, ["#ff3ca8", "#7a4bff", "#2fd3ff", "#ffd23c", "#ff3ca8", "#7a4bff"]);
-      f.box(0, f.zc + f.bd / 2 + 3.5, 2.6, .05, 5, "#b3202e", PAVE + .01);               // red-carpet VIP entrance
-      for (const sx of [-1, 1]) { f.cyl(sx * 1.6, f.zc + f.bd / 2 + 5.8, .08, .08, 1, "#e4cf8a", PAVE); }
-      f.box(f.bw * .3, f.zc, 3, 1.6, 3, "#2a2437", 9.2);                                  // rooftop DJ speaker stacks
-      f.car(-5, f.sd / 2 - 3, Math.PI / 2, "#101214", "#d1a845"); f.car(5, f.sd / 2 - 3, Math.PI / 2, "#d3d6d8");
-      trees(f, 3); break;
+      // OASIS NIGHT CLUB tower: open forecourt (no fence or gate), glass skyscraper above a dark podium, wide entrance stairs, palms, drop-off lane.
+      lot(f, "#4a4650");
+      const bw = f.bw, bd = f.bd, front = f.zc + bd / 2;
+      f.box(0, f.zc, bw, 5.2, bd, "#1d1830", 0, "#2a2140");                                  // podium
+      f.box(0, front + .05, bw * .9, 3.4, .14, "#6fa7d8", .5);                                 // glass shopfront
+      f.box(0, front + .1, bw, .3, .3, "#d9b04c", 4.9);                                        // gold podium trim
+      const tw = bw * .74, td = bd * .7, tz = f.zc - bd * .12;
+      f.box(0, tz, tw, 30, td, "#2f4a78", 5.2, "#3a5a8e");                                     // main glass tower
+      f.box(0, tz, tw * .76, 14, td * .76, "#33527f", 35.2, "#4a6aa0");                        // upper tier
+      f.box(0, tz, tw * .5, 5, td * .5, "#2a3f66", 49.2, "#d9b04c");                           // crown
+      for (let y = 7; y < 48; y += 3.2) f.box(0, tz + td / 2 + .08, tw * .96, .9, .16, y % 2 < 1.6 ? "#9fd0ff" : "#6aa0e0", y);   // lit glass bands on the front
+      for (const sx of [-1, 1]) {
+        f.box(sx * (tw / 2 + .06), tz, .3, 48, td + .2, "#d9b04c", 5.2);                      // gold corner pylons
+        f.box(sx * (tw / 2 - 1.2), tz + td / 2 + .2, .5, 46, .35, "#8a4bff", 5.2);            // purple LED strips
+        f.box(sx * (tw / 2 - 2.4), tz + td / 2 + .2, .5, 46, .35, "#3fb6ff", 5.2);            // blue LED strips
+      }
+      neon(f, bw * .86, front + .3, .5, ["#d9b04c", "#8a4bff", "#3fb6ff", "#d9b04c", "#8a4bff", "#3fb6ff"]);
+      for (let i = 0; i < 5; i++) f.box(0, front + 1.1 + i * .55, Math.min(14, bw * .5) - i * .4, .16 * (5 - i), .55, "#c9c4b6", 0);   // wide entrance stairs
+      f.box(0, front + 3.6, 3.2, .05, 5, "#b3202e", .22);                                       // red carpet
+      for (const sx of [-1, 1]) { f.cyl(sx * 2.2, front + 3.8, .08, .08, 1.1, "#e4cf8a", .2); f.palm(sx * 6.5, front + 2.6, 1.3); f.palm(sx * 9.5, front + 3.4, 1.1); }
+      f.slab(0, front + 7, f.sw - 3, 3.4, "#33353c", PAVE + .003);                              // drop-off lane
+      f.car(-6, front + 7, Math.PI / 2, "#101214", "#d1a845"); f.car(7, front + 7, Math.PI / 2, "#d3d6d8");
+      f.cyl(0, tz, .4, .4, 8, "#d9b04c", 53.6, 8);                                              // antenna
+      trees(f, 2); break;
     }
     case "lounge": {
       lot(f, "#b2aca0"); shell(f, { h: 5.6, wall: "#d9d0c0", glass: true, sign: "#7a4bbc", canopy: "#6d3ca3" });
