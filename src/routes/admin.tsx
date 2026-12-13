@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Activity, AlertTriangle, BarChart3, Building2, Car, CheckCircle2, Coins, Database, Gavel, Home, LayoutDashboard, MapPinned, Megaphone, Package, Radio, RefreshCw, Search, ShieldCheck, Siren, Store, UserCog, Users } from "lucide-react";
+import { NightClubAdmin } from "@/components/admin/NightClubAdmin";
 import { ReleasesAdmin } from "@/components/admin/ReleasesAdmin";
 import { adminConsoleSnapshot, adminMutation, adminPlayerDetail, adminSearchPlayers, getAdminRole, formatNaira } from "@/lib/game";
 
@@ -15,10 +16,10 @@ export const Route = createFileRoute("/admin")({ component: AdminConsole, head: 
   { property: "og:type", content: "website" },
   { name: "twitter:card", content: "summary" },
 ] }) });
-type Section = "dashboard"|"players"|"economy"|"housing"|"transport"|"city"|"police"|"clubhouse"|"phone"|"npcs"|"jobs"|"businesses"|"items"|"events"|"announcements"|"releases"|"reports"|"analytics"|"anti_cheat"|"audit"|"system"|"staff";
+type Section = "dashboard"|"players"|"economy"|"housing"|"transport"|"city"|"police"|"clubhouse"|"nightclub"|"phone"|"npcs"|"jobs"|"businesses"|"items"|"events"|"announcements"|"releases"|"reports"|"analytics"|"anti_cheat"|"audit"|"system"|"staff";
 const NAV = [
   ["dashboard","Dashboard",LayoutDashboard],["players","Players",Users],["economy","Economy",Coins],["housing","Housing",Home],
-  ["transport","Transport",Car],["city","City & Locations",MapPinned],["police","Police & Crime",Siren],["clubhouse","Clubhouse",Radio],["phone","Phone & Social",Megaphone],
+  ["transport","Transport",Car],["city","City & Locations",MapPinned],["police","Police & Crime",Siren],["clubhouse","Clubhouse",Radio],["nightclub","Oasis Night Club",Activity],["phone","Phone & Social",Megaphone],
   ["npcs","NPCs",UserCog],["jobs","Jobs",Building2],["businesses","Businesses",Store],["items","Items & Inventory",Package],
   ["events","Events",Activity],["announcements","Announcements",Megaphone],["releases","App Updates",RefreshCw],["reports","Reports",AlertTriangle],
   ["analytics","Analytics",BarChart3],["audit","Audit Log",Database],["system","System Health",ShieldCheck],["staff","Admin Roles",UserCog],
@@ -61,6 +62,7 @@ function AdminConsole(){
         {section==="city"&&<City data={data} mutate={mutate}/>}
         {section==="police"&&<Police data={data} select={select} mutate={mutate}/>} 
         {section==="clubhouse"&&<Club data={data} mutate={mutate}/>}
+        {section==="nightclub"&&<NightClubAdmin/>}
         {section==="phone"&&<Settings data={data} mutate={mutate} category="phone" title="Phone & social controls"/>}
         {section==="npcs"&&<Npcs data={data} mutate={mutate}/>}
         {section==="jobs"&&<Jobs data={data} mutate={mutate}/>}
@@ -80,7 +82,7 @@ function AdminConsole(){
   </div>;
 }
 
-const GROUPS:[string,string[]][]=[["Overview",["dashboard","analytics"]],["People",["players","staff","reports","police"]],["World",["city","transport","housing","npcs","events","clubhouse"]],["Economy & content",["economy","jobs","businesses","items","phone","announcements"]],["Operations",["releases","anti_cheat","audit","system"]]];
+const GROUPS:[string,string[]][]=[["Overview",["dashboard","analytics"]],["People",["players","staff","reports","police"]],["World",["city","transport","housing","npcs","events","clubhouse","nightclub"]],["Economy & content",["economy","jobs","businesses","items","phone","announcements"]],["Operations",["releases","anti_cheat","audit","system"]]];
 const ACCENT:Record<string,string>={dashboard:"from-amber-400/25",players:"from-sky-400/25",economy:"from-emerald-400/25",releases:"from-fuchsia-400/25",police:"from-rose-400/25",city:"from-cyan-400/25",system:"from-violet-400/25"};
 function Title({section}:{section:Section}){const n=NAV.find(x=>x[0]===section)!;const Icon=n[2];return <div className={cx("relative mb-6 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-r to-transparent p-5",ACCENT[section]??"from-amber-400/20")}><div className="absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/[.04] blur-2xl"/><div className="relative flex items-center gap-4"><div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/15 bg-black/30 text-amber-200 shadow-lg"><Icon size={22}/></div><div><div className="text-[10px] font-semibold uppercase tracking-[.28em] text-white/45">Control room</div><h1 className="text-2xl font-black tracking-tight sm:text-3xl">{n[1]}</h1></div><span className="ml-auto hidden items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold text-emerald-300 sm:inline-flex"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"/>Live</span></div></div>}
 function Card({children}:{children:ReactNode}){return <div className="rounded-3xl border border-white/10 bg-gradient-to-b from-white/[.07] to-white/[.02] p-4 shadow-[0_8px_30px_-12px_rgba(0,0,0,.6)] backdrop-blur-xl">{children}</div>}
