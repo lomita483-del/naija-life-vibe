@@ -946,6 +946,40 @@ export type Database = {
           },
         ]
       }
+      app_releases: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          platform: string
+          required: boolean
+          url: string | null
+          version: string
+          whats_new: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          platform: string
+          required?: boolean
+          url?: string | null
+          version: string
+          whats_new?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          platform?: string
+          required?: boolean
+          url?: string | null
+          version?: string
+          whats_new?: string
+        }
+        Relationships: []
+      }
       association_members: {
         Row: {
           association_id: string
@@ -2023,6 +2057,36 @@ export type Database = {
             foreignKeyName: "crime_incidents_suspect_player_id_fkey"
             columns: ["suspect_player_id"]
             isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_rewards: {
+        Row: {
+          last_claim: string
+          player_id: string
+          streak: number
+          total_claims: number
+        }
+        ComputedFields: never
+        Insert: {
+          last_claim: string
+          player_id: string
+          streak?: number
+          total_claims?: number
+        }
+        Update: {
+          last_claim?: string
+          player_id?: string
+          streak?: number
+          total_claims?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_rewards_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
             referencedRelation: "players"
             referencedColumns: ["id"]
           },
@@ -6441,6 +6505,334 @@ export type Database = {
           },
         ]
       }
+      nc_bookings: {
+        Row: {
+          created_at: string
+          event_date: string
+          guests: number
+          id: string
+          note: string
+          occasion: string
+          player_id: string
+          price: number
+          status: string
+          type_slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_date: string
+          guests: number
+          id?: string
+          note?: string
+          occasion: string
+          player_id: string
+          price: number
+          status?: string
+          type_slug: string
+        }
+        Update: {
+          created_at?: string
+          event_date?: string
+          guests?: number
+          id?: string
+          note?: string
+          occasion?: string
+          player_id?: string
+          price?: number
+          status?: string
+          type_slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nc_bookings_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nc_bookings_type_slug_fkey"
+            columns: ["type_slug"]
+            isOneToOne: false
+            referencedRelation: "nc_ticket_types"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      nc_config: {
+        Row: {
+          always_open: boolean
+          close_hour: number
+          enabled: boolean
+          id: number
+          lounge_enabled: boolean
+          open_hour: number
+          pool_enabled: boolean
+          updated_at: string
+          vip_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          always_open?: boolean
+          close_hour?: number
+          enabled?: boolean
+          id?: number
+          lounge_enabled?: boolean
+          open_hour?: number
+          pool_enabled?: boolean
+          updated_at?: string
+          vip_enabled?: boolean
+        }
+        Update: {
+          always_open?: boolean
+          close_hour?: number
+          enabled?: boolean
+          id?: number
+          lounge_enabled?: boolean
+          open_hour?: number
+          pool_enabled?: boolean
+          updated_at?: string
+          vip_enabled?: boolean
+        }
+        Relationships: []
+      }
+      nc_dj: {
+        Row: {
+          granted_at: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          player_id: string
+        }
+        Update: {
+          granted_at?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nc_dj_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nc_menu: {
+        Row: {
+          emoji: string
+          enabled: boolean
+          name: string
+          price: number
+          slug: string
+          sort: number
+          venue: string
+        }
+        ComputedFields: never
+        Insert: {
+          emoji?: string
+          enabled?: boolean
+          name: string
+          price: number
+          slug: string
+          sort?: number
+          venue?: string
+        }
+        Update: {
+          emoji?: string
+          enabled?: boolean
+          name?: string
+          price?: number
+          slug?: string
+          sort?: number
+          venue?: string
+        }
+        Relationships: []
+      }
+      nc_table_reservations: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          player_id: string
+          table_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          player_id: string
+          table_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          player_id?: string
+          table_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nc_table_reservations_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nc_table_reservations_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "nc_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nc_tables: {
+        Row: {
+          enabled: boolean
+          id: string
+          name: string
+          price: number
+          seats: number
+          sort: number
+          venue: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: string
+          name: string
+          price?: number
+          seats?: number
+          sort?: number
+          venue: string
+        }
+        Update: {
+          enabled?: boolean
+          id?: string
+          name?: string
+          price?: number
+          seats?: number
+          sort?: number
+          venue?: string
+        }
+        Relationships: []
+      }
+      nc_ticket_types: {
+        Row: {
+          blurb: string
+          enabled: boolean
+          name: string
+          price: number
+          slug: string
+          sort: number
+          valid_minutes: number
+          venue: string
+          vip: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          blurb?: string
+          enabled?: boolean
+          name: string
+          price?: number
+          slug: string
+          sort?: number
+          valid_minutes?: number
+          venue?: string
+          vip?: boolean
+        }
+        Update: {
+          blurb?: string
+          enabled?: boolean
+          name?: string
+          price?: number
+          slug?: string
+          sort?: number
+          valid_minutes?: number
+          venue?: string
+          vip?: boolean
+        }
+        Relationships: []
+      }
+      nc_tickets: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          player_id: string
+          price: number
+          type_slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          player_id: string
+          price: number
+          type_slug: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          player_id?: string
+          price?: number
+          type_slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nc_tickets_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nc_tickets_type_slug_fkey"
+            columns: ["type_slug"]
+            isOneToOne: false
+            referencedRelation: "nc_ticket_types"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      nc_visits: {
+        Row: {
+          at: string
+          floor: number
+          id: number
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          floor: number
+          id?: number
+          player_id: string
+        }
+        Update: {
+          at?: string
+          floor?: number
+          id?: number
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nc_visits_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nightlife_actions: {
         Row: {
           action_type: string
@@ -7166,6 +7558,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      player_last_seen: {
+        Row: {
+          city: string
+          in_home: boolean
+          interior: string | null
+          updated_at: string
+          user_id: string
+          x: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string
+          in_home?: boolean
+          interior?: string | null
+          updated_at?: string
+          user_id: string
+          x: number
+          z: number
+        }
+        Update: {
+          city?: string
+          in_home?: boolean
+          interior?: string | null
+          updated_at?: string
+          user_id?: string
+          x?: number
+          z?: number
+        }
+        Relationships: []
       }
       player_life_origins: {
         Row: {
@@ -9518,6 +9941,9 @@ export type Database = {
       _mk_reg_of: { Args: { _pid: string }; Returns: string }
       _mk_same: { Args: { _pid: string; _reg: string }; Returns: undefined }
       _mk_tick: { Args: { _id: string }; Returns: undefined }
+      _nc_lounge_vip: { Args: { _me: string }; Returns: boolean }
+      _nc_my_ticket: { Args: { _me: string }; Returns: Json }
+      _nc_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       _need_kind: {
         Args: { _kinds: string[]; _what: string }
         Returns: undefined
@@ -9723,6 +10149,7 @@ export type Database = {
       }
       air_cancel: { Args: { _booking: string }; Returns: Json }
       air_check_in: { Args: { _bags: number; _booking: string }; Returns: Json }
+      air_ensure_schedule: { Args: Record<PropertyKey, never>; Returns: Json }
       air_flight_status: {
         Args: {
           _delay: number
@@ -9741,6 +10168,18 @@ export type Database = {
       air_shift_end: { Args: Record<PropertyKey, never>; Returns: Json }
       air_shift_start: { Args: Record<PropertyKey, never>; Returns: Json }
       air_shop_buy: { Args: { _code: string }; Returns: Json }
+      app_release_history: { Args: Record<PropertyKey, never>; Returns: Json }
+      app_release_latest: { Args: Record<PropertyKey, never>; Returns: Json }
+      app_release_publish: {
+        Args: {
+          _platform: string
+          _required?: boolean
+          _url: string
+          _version: string
+          _whats_new: string
+        }
+        Returns: Json
+      }
       assert_player_playable: {
         Args: { _player_id: string }
         Returns: undefined
@@ -10000,6 +10439,8 @@ export type Database = {
       crime_bribe: { Args: Record<PropertyKey, never>; Returns: Json }
       crime_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       crime_commit: { Args: { _kind: string }; Returns: Json }
+      daily_reward_claim: { Args: Record<PropertyKey, never>; Returns: Json }
+      daily_reward_status: { Args: Record<PropertyKey, never>; Returns: Json }
       dm_add: { Args: { _pid: string }; Returns: Json }
       dm_find: { Args: { _q: string }; Returns: Json }
       dm_list: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -10626,6 +11067,17 @@ export type Database = {
         Args: { _kind: string; _location_id: string }
         Returns: Json
       }
+      last_seen_get: { Args: Record<PropertyKey, never>; Returns: Json }
+      last_seen_save: {
+        Args: {
+          _city: string
+          _in_home: boolean
+          _interior: string
+          _x: number
+          _z: number
+        }
+        Returns: undefined
+      }
       lawyers_list: { Args: Record<PropertyKey, never>; Returns: Json }
       license_buy: { Args: { _kind: string }; Returns: Json }
       log_my_wrap_character: {
@@ -10691,6 +11143,58 @@ export type Database = {
       }
       my_active_car: { Args: Record<PropertyKey, never>; Returns: Json }
       my_boost: { Args: Record<PropertyKey, never>; Returns: Json }
+      nc_admin_booking_status: {
+        Args: { _id: string; _status: string }
+        Returns: Json
+      }
+      nc_admin_dj: { Args: { _on: boolean; _username: string }; Returns: Json }
+      nc_admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      nc_admin_set_config: {
+        Args: {
+          _always_open: boolean
+          _close_hour: number
+          _enabled: boolean
+          _lounge: boolean
+          _open_hour: number
+          _pool: boolean
+          _vip: boolean
+        }
+        Returns: Json
+      }
+      nc_admin_set_menu: {
+        Args: { _enabled: boolean; _price: number; _slug: string }
+        Returns: Json
+      }
+      nc_admin_set_table: {
+        Args: { _enabled: boolean; _id: string; _name: string; _price: number }
+        Returns: Json
+      }
+      nc_admin_set_type: {
+        Args: {
+          _blurb: string
+          _enabled: boolean
+          _name: string
+          _price: number
+          _slug: string
+          _valid_minutes: number
+        }
+        Returns: Json
+      }
+      nc_book: {
+        Args: {
+          _date: string
+          _guests: number
+          _occasion: string
+          _type: string
+        }
+        Returns: Json
+      }
+      nc_buy_ticket: { Args: { _type: string }; Returns: Json }
+      nc_elevator: { Args: { _floor: number }; Returns: Json }
+      nc_order: { Args: { _item: string }; Returns: Json }
+      nc_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      nc_reserve_table: { Args: { _table: string }; Returns: Json }
+      nc_tables_status: { Args: { _venue: string }; Returns: Json }
       nightlife_action: { Args: { _action: string }; Returns: Json }
       npc_dialogue: {
         Args: { _action: string; _npc_id: string }
