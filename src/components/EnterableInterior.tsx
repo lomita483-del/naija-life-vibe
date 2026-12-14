@@ -347,7 +347,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  const clubFeed=useClubFeed(location.slug,isClub);
  const[suspense,setSuspense]=useState(false);
  useEffect(()=>{if(!isClub)return;const t=window.setInterval(()=>{const now=Date.now()+clubFeed.offset.current;const on=(clubFeed.feed?.events??[]).some(e=>e.kind==="bottle"&&e.tier>=5&&new Date(e.show_at).getTime()<=now&&new Date(e.ends_at).getTime()>now);setSuspense(v=>v===on?v:on);},500);return()=>window.clearInterval(t);},[isClub,clubFeed.feed,clubFeed.offset]);
- const clubAudio=useClubAudio(isClub&&!(isNc&&(ncLevel===0||ncLevel===2)),suspense);
+ const clubAudio=useClubAudio(isClub&&!(isNc&&(ncLevel===0||ncLevel===2)),suspense,isNc&&ncLevel===1?.4:1);
  useSuspenseAudio(suspense,clubAudio.muted);
  const inShowdown=isClub&&clubFeed.feed?.showdown?.status==="active"&&(clubFeed.feed.showdown.challenger_id===player.id||clubFeed.feed.showdown.opponent_id===player.id);
   const mySession=groupSessions.find(s=>s.joined)??null;
@@ -417,7 +417,7 @@ export function EnterableInterior({player,location,onExit}:{player:Player;locati
  useEffect(()=>{if(!roomHere)return;setBanner(roomHere);const t=window.setTimeout(()=>setBanner(null),2600);return()=>window.clearTimeout(t);},[roomHere]);
  const layoutBlocked=isGov?govBlocked:isMichael?(x:number,z:number)=>michaelInteriorBlocked(location,x,z):()=>false;
   activeBlocked=isNc?(x:number,z:number)=>ncBlocked(ncLevel,x,z):isMichael||isGov?layoutBlocked:(x:number,z:number)=>activeMeshColliders.some(r=>x>=r.minX-.36&&x<=r.maxX+.36&&z>=r.minZ-.36&&z<=r.maxZ+.36);
- activeBounds=isMichael?michaelInteriorBounds(location):null;
+ activeBounds=isMichael?(isNc&&ncLevel===0?[9.1,-7.1,14.6]:michaelInteriorBounds(location)):null;
  const staff:Guest[]=groupKind==="club"?(isNc?(ncLevel===0?NC_LOBBY_STAFF:ncLevel===1?NC_LOUNGE_STAFF:ncLevel===2?[]:[...CLUB_DANCERS,...NC_CLUB_STAFF]):CLUB_DANCERS):isMichael?michaelInteriorStaff(location).map((p,i)=>({key:"staff:"+i,name:p.name,x:p.x,z:p.z,color:"#7a8aa0",gender:p.gender,shirt:p.shirt,l:p.lv??0,animation:"idle"})):[];
  const spotsHere=isMichael?michaelInteriorSpots(location):[];
  const nearSpot=spotsHere.find(sp=>Math.hypot(sp.x-position[0],sp.z-position[1])<2.6&&(!isGov||(sp.lv??0)===GOV.level))??null;

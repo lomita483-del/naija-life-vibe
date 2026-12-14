@@ -52,7 +52,7 @@ export function useClubFeed(slug: string, enabled: boolean) {
 }
 
 /** Everyone in the club hears the admin playlist, in sync. */
-export function useClubAudio(enabled: boolean, duck = false) {
+export function useClubAudio(enabled: boolean, duck = false, gain = 1) {
   const [pl, setPl] = useState<Playlist | null>(null);
   const [muted, setMutedState] = useState(() => { try { return localStorage.getItem("club-muted") === "1"; } catch { return false; } });
   const [blocked, setBlocked] = useState(false);
@@ -84,7 +84,7 @@ export function useClubAudio(enabled: boolean, duck = false) {
   }, [pl, muted]);
 
   const [volume, setVolumeState] = useState(() => { try { const v = Number(localStorage.getItem("club-volume")); return Number.isFinite(v) && localStorage.getItem("club-volume") !== null ? Math.max(0, Math.min(1, v)) : 1; } catch { return 1; } });
-  useEffect(() => { const a = audio.current; if (a) a.volume = (duck ? .08 : 1) * volume; }, [duck, pl, volume]);
+  useEffect(() => { const a = audio.current; if (a) a.volume = (duck ? .08 : 1) * volume * gain; }, [duck, pl, volume, gain]);
   const setVolume = (v: number) => { setVolumeState(v); try { localStorage.setItem("club-volume", String(v)); } catch { /* ignore */ } };
   const setMuted = (m: boolean) => { setMutedState(m); try { localStorage.setItem("club-muted", m ? "1" : "0"); } catch { /* ignore */ } };
   const start = () => { void audio.current?.play().then(() => setBlocked(false), () => undefined); };

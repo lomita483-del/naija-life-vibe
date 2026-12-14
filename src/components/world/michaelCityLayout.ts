@@ -258,9 +258,10 @@ const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", 
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
 const RB_ROADS = new Set([84, 85, 86, 94, 99, 100, 102, 105, 111, 112, 115, 116]);   // indices in the list before retiring
 /** Inner dead-end stubs of the roundabout (they ran into the lawn). Admin pin / fix keys keep the ORIGINAL index (see roadKey). */
-const RETIRED = new Set([15, 18, 42, 48, 49, 104, 108, 210]);   // 48 + 49: the diagonal road and the triangle arc south-east of the hospital loop (removed at the owner's request)
+const RETIRED = new Set([15, 18, 42, 48, 49, 56, 104, 108, 210]);   // 48 + 49: the diagonal road and the triangle arc south-east of the hospital loop (removed at the owner's request)
    // 18 and 42: dead-end stubs at the hospital loop's west corners (they made signal junctions with a leg that leads nowhere)
    // 15 and 210: the loop's old inner diagonal and spur, now inside the hospital lawn
+   // 56: the short arterial between the Oasis Night Club plot and the free lot south of it, closed so both form ONE site (forecourt, drop-off and parking)
 const RETIRED_SORTED = [...RETIRED].sort((a, b) => a - b);
 /** Stable storage key of road i: the index it had before retired roads were dropped. */
 export const roadKey = (i: number) => { let k = i; for (const r of RETIRED_SORTED) if (r <= k) k++; return k; };
@@ -618,6 +619,20 @@ export function michaelSolids(): [number, number, number, number][] {
       // campus solids (buildings, gate, walls, fountain, stands...) from the plot-local plan
       const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
       for (const [lx, lz, hx, hz] of UNI_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
+      continue;
+    }
+    if (l.slug === "michael-club-party") {
+      // OASIS tower: the building box, the podium wings, the two fountains, flower beds, valet booth and the photo wall block walking; the forecourt, lane and parking lot stay open
+      const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
+      const zc = (l.bx - l.cx) * sn + (l.bz - l.cz) * cs, bd = swap ? l.bw : l.bd, fr = zc + bd / 2;
+      const loc: [number, number, number, number][] = [
+        [0, zc, (swap ? l.bd : l.bw) / 2, bd / 2],
+        [-13.25, zc + .5, 2.3, bd / 2 + .5], [13.25, zc + .5, 2.3, bd / 2 + .5],
+        [-12, fr + 9.5, 3.5, 3.5], [12, fr + 9.5, 3.5, 3.5],
+        [-9.4, fr + 2.6, 1.8, .8], [9.4, fr + 2.6, 1.8, .8],
+        [13, fr + 13, 1.5, 1.2], [-14.9, fr + 8, .4, 2.6],
+      ];
+      for (const [lx, lz, hx, hz] of loc) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
       continue;
     }
     if (l.slug === "michael-casino") { for (const [lx, lz, hx, hz] of CASINO_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }

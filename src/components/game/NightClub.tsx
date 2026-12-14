@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { naira, refreshPlayer } from "@/lib/civic";
 import { NC_OCCASIONS, ncBook, ncBuy, ncElevator, ncOrder, ncOverview, ncReserve, ncTables, type NcOverview, type NcTable } from "@/lib/nightclub";
 import { playEmote, stopEmote } from "@/lib/emote";
+import { DJ, djBeat, djLevel, djSend, liftDing, liftHum, useDjSync, type DjMode } from "@/lib/djFx";
 
 const GOLD = "#d9b45a", GOLD2 = "#f6d98a";
 
@@ -26,12 +27,12 @@ function Chandelier({ x, z, y = 4.4, color = "#ffe6a8" }: { x: number; z: number
 /** Ground floor: marble lobby with the gold reception counter, ticket counter and the elevator. */
 export function ReceptionRoom({ onFloorClick }: { onFloorClick?: (x: number, z: number) => void }) {
   return <group>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -.02, 0]} receiveShadow onClick={e => { e.stopPropagation(); onFloorClick?.(e.point.x, e.point.z); }}><planeGeometry args={[19.4, 15.4]} /><meshStandardMaterial color="#e9e3d8" roughness={.25} metalness={.15} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -.02, 4]} receiveShadow onClick={e => { e.stopPropagation(); onFloorClick?.(e.point.x, e.point.z); }}><planeGeometry args={[19.4, 23.4]} /><meshStandardMaterial color="#e9e3d8" roughness={.25} metalness={.15} /></mesh>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, .6]}><ringGeometry args={[3.2, 3.4, 48]} /><meshStandardMaterial color={GOLD} metalness={.6} roughness={.3} /></mesh>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, .6]}><circleGeometry args={[3.2, 48]} /><meshStandardMaterial color="#d8d0c2" roughness={.2} /></mesh>
     {/* back and left walls (the camera looks in from the front/right) */}
     <mesh position={[0, 2.6, -7.7]}><boxGeometry args={[19.6, 5.2, .3]} /><meshStandardMaterial color="#1b1530" /></mesh>
-    <mesh position={[-9.7, 2.6, 0]}><boxGeometry args={[.3, 5.2, 15.4]} /><meshStandardMaterial color="#241a3d" /></mesh>
+    <mesh position={[-9.7, 2.6, 4]}><boxGeometry args={[.3, 5.2, 23.4]} /><meshStandardMaterial color="#241a3d" /></mesh>
     <mesh position={[0, 4.9, -7.5]}><boxGeometry args={[19.6, .12, .12]} /><meshStandardMaterial color={GOLD} emissive={GOLD} emissiveIntensity={.8} /></mesh>
     <mesh position={[0, .1, -7.5]}><boxGeometry args={[19.6, .2, .12]} /><meshStandardMaterial color={GOLD} metalness={.7} roughness={.3} /></mesh>
     {/* big digital display between the two desks */}
@@ -62,7 +63,14 @@ export function ReceptionRoom({ onFloorClick }: { onFloorClick?: (x: number, z: 
     <Plant x={-8.6} z={-6.4} s={1.2} /><Plant x={-8.6} z={6.4} /><Plant x={9} z={6.4} /><Plant x={4.7} z={-6.9} s={1.1} /><Plant x={9.2} z={-4.6} />
     <Chandelier x={0} z={.6} y={4.3} /><Chandelier x={-5.5} z={-1} y={4.4} /><Chandelier x={5.5} z={-1} y={4.4} />
     {/* glass entrance doors, front */}
-    <mesh position={[0, 1.6, 7.6]}><boxGeometry args={[4, 3.2, .06]} /><meshStandardMaterial color="#9fd6ff" transparent opacity={.18} /></mesh>
+    {/* extended waiting hall: rug, two sofa groups, coffee tables, plants */}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .01, 11]}><planeGeometry args={[12, 5.2]} /><meshStandardMaterial color="#2a1c45" roughness={.9} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .012, 11]}><ringGeometry args={[2.2, 2.35, 40]} /><meshStandardMaterial color={GOLD} metalness={.6} roughness={.3} /></mesh>
+    {[-4.6, 4.6].map(x => <group key={x} position={[x, 0, 11]}><mesh position={[0, .35, 0]}><boxGeometry args={[1.2, .7, 3.4]} /><meshStandardMaterial color="#4a3566" /></mesh><mesh position={[x < 0 ? -.5 : .5, .95, 0]}><boxGeometry args={[.25, .8, 3.4]} /><meshStandardMaterial color="#5d4380" /></mesh></group>)}
+    <mesh position={[0, .3, 11]}><cylinderGeometry args={[.9, .9, .6, 20]} /><meshStandardMaterial color="#1a1226" metalness={.4} roughness={.3} /></mesh>
+    <mesh position={[0, .62, 11]}><cylinderGeometry args={[.95, .95, .06, 20]} /><meshStandardMaterial color={GOLD} metalness={.8} roughness={.25} /></mesh>
+    <Plant x={-8.8} z={14.2} s={1.1} /><Plant x={8.8} z={14.2} s={1.1} /><Plant x={-8.8} z={9} /><Chandelier x={0} z={11} y={4.3} /><Chandelier x={0} z={5.6} y={4.4} />
+    <mesh position={[0, 1.6, 15.6]}><boxGeometry args={[4, 3.2, .06]} /><meshStandardMaterial color="#9fd6ff" transparent opacity={.18} /></mesh>
   </group>;
 }
 
@@ -77,12 +85,12 @@ export function ClubExtras({ overview = false, pool = true, vip = true }: { over
   const c = useMemo(() => new THREE.Color(), []);
   const beams = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime();
-    beams.current.forEach((g, i) => { if (g) { g.rotation.z = Math.sin(t * .8 + i * 1.7) * .55; g.rotation.x = Math.cos(t * .6 + i) * .4; } });
-    tiles.forEach(i => { const m = mats.current[i]; if (!m) return; const x = i % 4, y = Math.floor(i / 4); c.setHSL((t * .12 + (x + y) * .09 + Math.sin(t * 1.5 + x) * .05) % 1, .85, .45); m.color.copy(c); m.emissive.copy(c); m.emissiveIntensity = .55 + .45 * Math.sin(t * 4 + x * 1.3 + y * .7); });
-    bars.current.forEach((b, i) => { if (b) { const h = .25 + Math.abs(Math.sin(t * 5 + i * .9)) * 1.1 + Math.abs(Math.sin(t * 2.3 + i)) * .5; b.scale.y = h; b.position.y = 1.7 + h * .35; } });
+    const t = clock.getElapsedTime(), beat = djBeat(t), lv = djLevel(), strobe = DJ.mode === "strobe" ? (Math.floor(t * DJ.bpm / 30) % 2) : 0;
+    beams.current.forEach((g, i) => { if (g) { const sp = DJ.mode === "rave" ? 1.8 : DJ.mode === "calm" ? .4 : 1; g.rotation.z = Math.sin(t * .8 * sp + i * 1.7) * (.45 + beat * .2); g.rotation.x = Math.cos(t * .6 * sp + i) * .4; g.visible = DJ.mode !== "off"; g.scale.setScalar(.85 + beat * .25 * lv); } });
+    tiles.forEach(i => { const m = mats.current[i]; if (!m) return; const x = i % 4, y = Math.floor(i / 4); const hue = DJ.hue >= 0 ? DJ.hue / 360 : (t * .12 + (x + y) * .09 + Math.sin(t * 1.5 + x) * .05) % 1; c.setHSL(hue, .85, strobe ? .9 : .45); m.color.copy(c); m.emissive.copy(c); m.emissiveIntensity = (.35 + .35 * Math.sin(t * 4 + x * 1.3 + y * .7) + beat * .9) * lv; });
+    bars.current.forEach((b, i) => { if (b) { const h = (.25 + Math.abs(Math.sin(t * 5 + i * .9)) * .8 + Math.abs(Math.sin(t * 2.3 + i)) * .4 + beat * (.5 + (i % 3) * .2)) * (DJ.mode === "off" ? .15 : 1); b.scale.y = h; b.position.y = 1.7 + h * .35; } });
     if (ball.current) ball.current.rotation.y = t * .6;
-    if (screen.current) { c.setHSL((t * .05) % 1, .8, .35); screen.current.emissive.copy(c); }
+    if (screen.current) { c.setHSL(DJ.hue >= 0 ? DJ.hue / 360 : (t * .05) % 1, .8, .35); screen.current.emissive.copy(c); screen.current.emissiveIntensity = (.6 + beat * .8) * lv; }
     if (water.current) water.current.emissiveIntensity = .35 + Math.sin(t * 1.6) * .12;
   });
   return <group>
@@ -129,7 +137,7 @@ export const NC_FLOORS: { n: NcLevel; label: string; name: string }[] = [{ n: 0,
 
 type Rect = [number, number, number, number]; // cx, cz, half-w, half-d
 const RECTS: Record<NcLevel, Rect[]> = {
-  0: [[-6.4, -4.6, 2.4, .7], [2.2, -4.6, 2.4, .7], [-6.5, 3.6, 1.45, .65], [6.5, 3.6, 1.45, .65]],
+  0: [[-6.4, -4.6, 2.4, .7], [2.2, -4.6, 2.4, .7], [-6.5, 3.6, 1.45, .65], [6.5, 3.6, 1.45, .65], [-4.6, 11, .7, 1.8], [4.6, 11, .7, 1.8], [0, 11, 1, 1]],
   1: [[-5.7, -6, 3.6, .65], [-4.4, 4.4, 1.8, .7], [-1.6, .2, 1.6, .7], [-6.6, 1.1, .7, 1.35], [-3.5, 2.3, 1.05, 1.05], [-.4, -6.8, 1.1, .5], [8.9, 3.4, .5, 1.6], [3.6, -4.8, 1.3, .6], [6.8, -4.8, 1.3, .6]],
   2: [[-4.5, -3, 1.8, .4], [.5, -3, 1.8, .4], [5.5, -3, 1.8, .4]],
   3: [[0, -6, 3.5, .9], [0, 6.5, 3.6, .6], [-5.8, 3.8, 1.5, .7], [5.8, 3.8, 1.5, .7], [-7.8, -5.4, .55, .4], [7.8, -5.4, .55, .4]],
@@ -165,7 +173,7 @@ const ACTS: Act[] = [
 ];
 const VIP_ZONE: Partial<Record<NcLevel, Rect>> = { 1: [5.6, -4, 3.3, 2.6], 3: [-7.3, -1, 1.5, 2.85] };
 
-type Sheet = null | "tickets" | "book" | "mine" | "desk" | "lift" | "menu" | "tables" | "volume" | "info" | "photo";
+type Sheet = null | "dj" | "tickets" | "book" | "mine" | "desk" | "lift" | "menu" | "tables" | "volume" | "info" | "photo";
 type Audio = { muted: boolean; setMuted: (m: boolean) => void; volume: number; setVolume: (v: number) => void } | null;
 
 /** Reception, lounge and club UI: desks, tickets, bookings, ticket-gated elevator, VIP tables, bar menu, activities, photo, volume. */
@@ -174,6 +182,8 @@ export function NightClubUI({ level, goLevel, position, moveTo, audio }: { level
   const [ride, setRide] = useState<null | { to: NcLevel; phase: number }>(null);
   const [occ, setOcc] = useState("birthday"), [date, setDate] = useState(tomorrow()), [guests, setGuests] = useState(10), [cat, setCat] = useState("vip");
   const [tabs, setTabs] = useState<NcTable[]>([]), [info, setInfo] = useState(""), [photo, setPhoto] = useState("");
+  useDjSync(level === 3);
+  const [djMode, setDjMode] = useState<DjMode>(DJ.mode), [djBpm, setDjBpm] = useState(DJ.bpm), [djHue, setDjHue] = useState(DJ.hue);
   const load = () => { void ncOverview().then(setOv).catch(() => {}); };
   useEffect(() => { load(); const t = window.setInterval(load, 30000); return () => window.clearInterval(t); }, []);
   const tvenue = level === 3 ? "club" : "lounge";
@@ -183,9 +193,9 @@ export function NightClubUI({ level, goLevel, position, moveTo, audio }: { level
   const takeLift = async (to: NcLevel) => {
     if (ride || to === level) return;
     try { await ncElevator(to); } catch (e) { toast.error((e as Error).message); return; }
-    stopEmote(); setSheet(null); setRide({ to, phase: 0 });
-    window.setTimeout(() => setRide({ to, phase: 1 }), 700);
-    window.setTimeout(() => { goLevel(to); setRide({ to, phase: 2 }); }, 2400);
+    stopEmote(); setSheet(null); setRide({ to, phase: 0 }); liftDing(to > level);
+    window.setTimeout(() => { setRide({ to, phase: 1 }); liftHum(1.7); }, 700);
+    window.setTimeout(() => { goLevel(to); setRide({ to, phase: 2 }); liftDing(to > level); }, 2400);
     window.setTimeout(() => setRide(null), 3300);
   };
   // VIP zones are enforced: players without access are pushed back out.
@@ -229,6 +239,7 @@ export function NightClubUI({ level, goLevel, position, moveTo, audio }: { level
         <button onClick={() => setSheet("tables")} className={btn + " bg-violet-400 text-black"}>👑 VIP tables</button>
         <button onClick={() => window.dispatchEvent(new CustomEvent("nc-photo"))} className={btn + " bg-white/15 text-white"}>📸</button>
         <button onClick={() => setSheet("volume")} className={btn + " bg-white/15 text-white"}>🔊</button>
+        {level === 3 && ov?.dj && <button onClick={() => setSheet("dj")} className={btn + " bg-fuchsia-500 text-white"}>🎛 DJ</button>}
       </>}
       <button onClick={() => setSheet("lift")} className={btn + " bg-sky-400 text-black"}>🛗 Elevator</button>
     </div>
@@ -284,6 +295,15 @@ export function NightClubUI({ level, goLevel, position, moveTo, audio }: { level
           <h2 className="text-base font-black text-amber-200">📸 Your photo</h2>
           {photo && <img src={photo} alt="Night out" className="mt-2 w-full rounded-xl" />}
           <a href={photo} download={`oasis-${Date.now()}.png`} className={btn + " mt-2 block w-full bg-amber-300 py-3 text-center text-black"}>Save photo</a>
+        </>}
+        {sheet === "dj" && <>
+          <h2 className="text-base font-black text-fuchsia-200">🎛 DJ light control</h2>
+          <p className="mt-1 text-[11px] text-white/60">Everyone on the floor sees what you set. Match the BPM to the track: the lights pulse on the beat you set (they do not listen to the audio).</p>
+          <div className="mt-2 grid grid-cols-5 gap-1">{(["auto", "rave", "calm", "strobe", "off"] as DjMode[]).map(m => <button key={m} onClick={() => { setDjMode(m); djSend({ mode: m }); }} className={btn + " py-2 capitalize " + (djMode === m ? "bg-fuchsia-400 text-black" : "bg-white/10 text-white")}>{m}</button>)}</div>
+          <div className="mt-3 text-xs text-white/70">Tempo: <b>{djBpm} BPM</b></div>
+          <input type="range" min={70} max={180} value={djBpm} onChange={e => { const v = Number(e.target.value); setDjBpm(v); djSend({ bpm: v }); }} className="w-full" />
+          <div className="mt-2 text-xs text-white/70">Colour: <b>{djHue < 0 ? "rainbow" : djHue + "°"}</b></div>
+          <input type="range" min={-1} max={359} value={djHue} onChange={e => { const v = Number(e.target.value); setDjHue(v); djSend({ hue: v }); }} className="w-full" />
         </>}
         {sheet === "lift" && <>
           <h2 className="text-base font-black text-sky-200">🛗 Elevator</h2>
