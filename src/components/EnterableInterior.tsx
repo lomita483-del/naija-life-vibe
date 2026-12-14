@@ -22,7 +22,7 @@ import { GovernmentPanel } from "@/components/game/GovernmentPanel";
 import { rp } from "@/lib/civic";
 import { StadiumBowl, SEAT, seatSpot, type SeatKind } from "@/components/game/StadiumBowl";
 import { StadiumPanel } from "@/components/game/StadiumPanel";
-import { ReceptionRoom, ClubExtras, NightClubUI, ncBlocked, NC_SPAWN, type NcLevel } from "@/components/game/NightClub";
+import { ReceptionRoom, ClubExtras, NightClubUI, ncBlocked, ncInPool, NC_SPAWN, type NcLevel } from "@/components/game/NightClub";
 import { LoungeRoom, ConstructionRoom, NcPhotoShooter } from "@/components/game/NightClubLounge";
 import { NC_SLUG } from "@/lib/nightclub";
 import { VenueTicketGate } from "@/components/game/VenueTicketGate";
@@ -63,7 +63,7 @@ import { findInteriorPath, snapInteriorCell } from "@/lib/interiorPathfinding";
 const CLUB_DANCERS:Guest[]=[["Tunde","male","#c0392b",-3.4,-1.8],["Ngozi","female","#8e44ad",-2.2,-0.9],["Emeka","male","#2980b9",-1,-2],["Funmi","female","#e67e22",.2,-1.1],["Chidi","male","#16a085",1.4,-1.9],["Amaka","female","#d35400",2.6,-.8],["Bayo","male","#f1c40f",3.5,-1.9],["Zainab","female","#e84393",-3,.6],["Ifeanyi","male","#27ae60",-.6,.9],["Sade","female","#6c5ce7",1.8,.5]].map(([n,g,c,x,z],i)=>({key:"dancer:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"dance"}));
 const NCL={on:false,v:0};
 const NC_LOUNGE_STAFF:Guest[]=[["Bartender Kunle","male","#111",-6.4,-7.1],["Bartender Zara","female","#111",-4.2,-7.1],["Attendant Ify","female","#6d28d9",-1,-1.5],["Attendant Dayo","male","#6d28d9",3,-.5],["Security Musa","male","#111",3.8,-1.2],["Security Bala","male","#111",7.9,-6.6],["Guest Tola","female","#c084fc",-4.6,3.9],["Guest Uche","male","#d9b45a",-4,3.9],["Guest Nkem","female","#f472b6",-1.7,-.5],["Guest Femi","male","#60a5fa",6,3]].map(([n,g,c,x,z],i)=>({key:"nc-lounge:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:i>=6?"UAL_Idle_Talking_Loop":"idle"}));
-const NC_LOBBY_STAFF:Guest[]=[["Adaeze","female","#c9a227",-6,-5.5],["Kelechi","male","#c9a227",-3.2,-5.5],["Ibukun","female","#c9a227",2.4,-5.6],["Security","male","#222",4.4,-3]].map(([n,g,c,x,z],i)=>({key:"nc-lobby:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"idle"}));
+const NC_LOBBY_STAFF:Guest[]=[["Adaeze (Lounge)","female","#c9a227",-7.2,-5.6],["Kelechi (Lounge)","male","#c9a227",-5.6,-5.6],["Ibukun (Club)","female","#7c3aed",1.4,-5.6],["Chidi (Club)","male","#7c3aed",3,-5.6],["Security","male","#222",4.6,-2.6]].map(([n,g,c,x,z],i)=>({key:"nc-lobby:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:"idle"}));
 const NC_CLUB_STAFF:Guest[]=[["Barman Tobi","male","#111",-1.8,7.1],["Barmaid Linda","female","#111",1.8,7.1],["DJ Oasis","male","#7c3aed",0,-6.6]].map(([n,g,c,x,z],i)=>({key:"nc-club:"+i,name:String(n),x:Number(x),z:Number(z),color:String(c),gender:String(g),shirt:String(c),animation:i===2?"dance":"idle"}));
 type Guest = { l?: number; key: string; name: string; x: number; z: number; color: string; gender?: string; hairColor?: string; shirt?: string; animation?: string; skin?: string; hair?: string; face?: string; build?: string; worn?: any };
 
@@ -118,7 +118,9 @@ function Mover({x,z,children,own,speedRef,lvl}:{x:number;z:number;children:React
   if(GOV.on){if(own&&LIFT.busy){g.position.y=LIFT.y;}else{const floorLevel=own?GOV.level:(lvl??0);const ty=govFloorY(g.position.x,g.position.z,floorLevel);g.position.y=ty;}if(own)GOV.y=g.position.y;if(own)g.position.y+=jumpOffset();}else if(own){g.position.y=THREE.MathUtils.damp(g.position.y,SEAT.on?SEAT.y:0,8,dt)+(SEAT.on?0:jumpOffset());}
   if(own){if(speedRef){const pv=prev.current;speedRef.current=pv&&dt>0?Math.min(6,Math.hypot(g.position.x-pv[0],g.position.z-pv[1])/dt):0;prev.current=[g.position.x,g.position.z];}if(performance.now()-IFACE.t<300){const dd=((IFACE.yaw-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=dd*(1-Math.exp(-14*dt));}return;}
   if(Math.hypot(dx,dz)>.12)g.rotation.y=Math.atan2(dx,dz);});
- return <group ref={ref} position={[x,0,z]}>{children}</group>;
+ const inner=useRef<THREE.Group>(null);
+ useFrame((_,dt)=>{const g=ref.current,ig=inner.current;if(!g||!ig)return;dt=Math.min(dt,.05);const sw=NCL.on&&NCL.v===3&&ncInPool(g.position.x,g.position.z);ig.position.y=THREE.MathUtils.damp(ig.position.y,sw?-.8:0,8,dt);const px=ig.userData.px??g.position.x,pz=ig.userData.pz??g.position.z,mv=Math.hypot(g.position.x-px,g.position.z-pz)>.004;ig.userData.px=g.position.x;ig.userData.pz=g.position.z;ig.userData.mv=ig.userData.mv?(mv?60:ig.userData.mv-1):(mv?60:0);ig.rotation.x=THREE.MathUtils.damp(ig.rotation.x,sw?(ig.userData.mv>0?1.15:.25):0,6,dt);});
+ return <group ref={ref} position={[x,0,z]}><group ref={inner}>{children}</group></group>;
 }
 
 /** Third-person follow camera: sits behind the character, drag to orbit, pinch / wheel to zoom, kept inside the room. */

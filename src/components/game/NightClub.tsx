@@ -34,19 +34,24 @@ export function ReceptionRoom({ onFloorClick }: { onFloorClick?: (x: number, z: 
     <mesh position={[-9.7, 2.6, 0]}><boxGeometry args={[.3, 5.2, 15.4]} /><meshStandardMaterial color="#241a3d" /></mesh>
     <mesh position={[0, 4.9, -7.5]}><boxGeometry args={[19.6, .12, .12]} /><meshStandardMaterial color={GOLD} emissive={GOLD} emissiveIntensity={.8} /></mesh>
     <mesh position={[0, .1, -7.5]}><boxGeometry args={[19.6, .2, .12]} /><meshStandardMaterial color={GOLD} metalness={.7} roughness={.3} /></mesh>
-    {/* illuminated sign */}
-    <mesh position={[-3.2, 3.5, -7.5]}><boxGeometry args={[7.6, 1.2, .1]} /><meshStandardMaterial color="#0c0818" emissive="#5a2cc8" emissiveIntensity={.5} /></mesh>
-    <Html position={[-3.2, 3.5, -7.4]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ fontWeight: 900, letterSpacing: ".18em", fontSize: 30, color: "#ffe9a6", textShadow: "0 0 12px #c58bff, 0 0 26px #5a8bff", whiteSpace: "nowrap" }}>OASIS NIGHT CLUB</div></Html>
-    {/* reception counter, digital display */}
-    <mesh position={[-4.2, .6, -4.6]}><boxGeometry args={[6.6, 1.2, 1.3]} /><meshStandardMaterial color="#2d2140" /></mesh>
-    <mesh position={[-4.2, 1.24, -4.6]}><boxGeometry args={[6.8, .12, 1.45]} /><meshStandardMaterial color={GOLD} metalness={.7} roughness={.25} /></mesh>
-    <mesh position={[-4.2, 2.4, -6.7]}><boxGeometry args={[5, 1.5, .1]} /><meshStandardMaterial color="#071018" emissive="#3a7bff" emissiveIntensity={.6} /></mesh>
-    <Html position={[-4.2, 2.4, -6.6]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ textAlign: "center", color: "#cfe6ff", fontWeight: 800, fontSize: 18, lineHeight: 1.3 }}>👑 OASIS LOUNGE<br /><span style={{ fontSize: 12, color: "#ffd77a" }}>RECEPTION · VIP TABLES · INFO</span></div></Html>
-    {/* ticket counter */}
-    <mesh position={[2.4, .55, -4.6]}><boxGeometry args={[3.4, 1.1, 1.2]} /><meshStandardMaterial color="#2d2140" /></mesh>
-    <mesh position={[2.4, 1.14, -4.6]}><boxGeometry args={[3.5, .1, 1.3]} /><meshStandardMaterial color={GOLD} metalness={.7} roughness={.25} /></mesh>
-    <mesh position={[2.4, 1.9, -5.1]}><boxGeometry args={[2.4, .8, .08]} /><meshStandardMaterial color="#120a1e" emissive="#e0a52a" emissiveIntensity={.7} /></mesh>
-    <Html position={[2.4, 1.9, -5.04]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ color: "#ffe9a6", fontWeight: 900, fontSize: 15, whiteSpace: "nowrap" }}>🎟 NIGHT CLUB DESK</div></Html>
+    {/* big digital display between the two desks */}
+    <mesh position={[-2.3, 3.2, -7.5]}><boxGeometry args={[6.6, 2.6, .12]} /><meshStandardMaterial color="#0c0818" emissive="#5a2cc8" emissiveIntensity={.55} /></mesh>
+    <mesh position={[-2.3, 3.2, -7.42]}><boxGeometry args={[6.8, 2.8, .04]} /><meshStandardMaterial color={GOLD} metalness={.8} roughness={.3} emissive={GOLD} emissiveIntensity={.35} /></mesh>
+    <Html position={[-2.3, 3.2, -7.3]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ textAlign: "center", whiteSpace: "nowrap" }}><div style={{ fontSize: 22 }}>👑</div><div style={{ fontWeight: 900, letterSpacing: ".16em", fontSize: 30, color: "#ffe9a6", textShadow: "0 0 12px #c58bff, 0 0 26px #5a8bff" }}>OASIS</div><div style={{ fontWeight: 900, letterSpacing: ".3em", fontSize: 15, color: "#d9b0ff" }}>NIGHT CLUB</div></div></Html>
+    {/* LOUNGE RECEPTION (left desk) */}
+    <mesh position={[-6.4, .6, -4.6]}><boxGeometry args={[4.6, 1.2, 1.3]} /><meshStandardMaterial color="#2d2140" /></mesh>
+    <mesh position={[-6.4, 1.24, -4.6]}><boxGeometry args={[4.8, .12, 1.45]} /><meshStandardMaterial color={GOLD} metalness={.7} roughness={.25} /></mesh>
+    <mesh position={[-6.4, .12, -3.94]}><boxGeometry args={[4.6, .06, .04]} /><meshStandardMaterial color={GOLD2} emissive={GOLD2} emissiveIntensity={1.4} /></mesh>
+    <Html position={[-6.4, .65, -3.92]} center transform distanceFactor={7} style={{ pointerEvents: "none" }}><div style={{ color: "#ffe9a6", fontWeight: 900, fontSize: 14, letterSpacing: ".12em", whiteSpace: "nowrap" }}>LOUNGE RECEPTION</div></Html>
+    <mesh position={[-6.4, 2.4, -7.5]}><boxGeometry args={[3.6, 1.3, .1]} /><meshStandardMaterial color="#071018" emissive="#8a4bff" emissiveIntensity={.7} /></mesh>
+    <Html position={[-6.4, 2.4, -7.4]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ textAlign: "center", color: "#e6d0ff", fontWeight: 800, fontSize: 14, lineHeight: 1.3 }}>👑 OASIS LOUNGE<br /><span style={{ fontSize: 10, color: "#ffd77a" }}>RESERVATIONS · VIP · BOOKINGS</span></div></Html>
+    {/* CLUB RECEPTION (right desk) */}
+    <mesh position={[2.2, .6, -4.6]}><boxGeometry args={[4.6, 1.2, 1.3]} /><meshStandardMaterial color="#241a3d" /></mesh>
+    <mesh position={[2.2, 1.24, -4.6]}><boxGeometry args={[4.8, .12, 1.45]} /><meshStandardMaterial color={GOLD} metalness={.7} roughness={.25} /></mesh>
+    <mesh position={[2.2, .12, -3.94]}><boxGeometry args={[4.6, .06, .04]} /><meshStandardMaterial color="#c58bff" emissive="#a45bff" emissiveIntensity={1.4} /></mesh>
+    <Html position={[2.2, .65, -3.92]} center transform distanceFactor={7} style={{ pointerEvents: "none" }}><div style={{ color: "#ffe9a6", fontWeight: 900, fontSize: 14, letterSpacing: ".12em", whiteSpace: "nowrap" }}>CLUB RECEPTION</div></Html>
+    <mesh position={[2.2, 2.4, -7.5]}><boxGeometry args={[3.6, 1.3, .1]} /><meshStandardMaterial color="#120a1e" emissive="#e0a52a" emissiveIntensity={.7} /></mesh>
+    <Html position={[2.2, 2.4, -7.4]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ textAlign: "center", color: "#ffe9a6", fontWeight: 800, fontSize: 14, lineHeight: 1.3 }}>🎟 NIGHT CLUB<br /><span style={{ fontSize: 10, color: "#d9b0ff" }}>TICKETS · EVENTS · ACCESS</span></div></Html>
     {/* elevator */}
     <mesh position={[7.2, 1.7, -7.45]}><boxGeometry args={[3.4, 3.6, .2]} /><meshStandardMaterial color={GOLD} metalness={.8} roughness={.25} /></mesh>
     {[-.8, .8].map(dx => <mesh key={dx} position={[7.2 + dx, 1.55, -7.32]}><boxGeometry args={[1.45, 3.2, .1]} /><meshStandardMaterial color="#c9ced6" metalness={.9} roughness={.2} /></mesh>)}
@@ -70,8 +75,10 @@ export function ClubExtras({ overview = false, pool = true, vip = true }: { over
   const screen = useRef<THREE.MeshStandardMaterial>(null!);
   const water = useRef<THREE.MeshStandardMaterial>(null!);
   const c = useMemo(() => new THREE.Color(), []);
+  const beams = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
+    beams.current.forEach((g, i) => { if (g) { g.rotation.z = Math.sin(t * .8 + i * 1.7) * .55; g.rotation.x = Math.cos(t * .6 + i) * .4; } });
     tiles.forEach(i => { const m = mats.current[i]; if (!m) return; const x = i % 4, y = Math.floor(i / 4); c.setHSL((t * .12 + (x + y) * .09 + Math.sin(t * 1.5 + x) * .05) % 1, .85, .45); m.color.copy(c); m.emissive.copy(c); m.emissiveIntensity = .55 + .45 * Math.sin(t * 4 + x * 1.3 + y * .7); });
     bars.current.forEach((b, i) => { if (b) { const h = .25 + Math.abs(Math.sin(t * 5 + i * .9)) * 1.1 + Math.abs(Math.sin(t * 2.3 + i)) * .5; b.scale.y = h; b.position.y = 1.7 + h * .35; } });
     if (ball.current) ball.current.rotation.y = t * .6;
@@ -80,28 +87,30 @@ export function ClubExtras({ overview = false, pool = true, vip = true }: { over
   });
   return <group>
     {tiles.map(i => <mesh key={i} position={[-3.75 + (i % 4) * 2.5, .03, -2.1 + Math.floor(i / 4) * 1.4]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.3, 1.25]} /><meshStandardMaterial ref={m => { mats.current[i] = m; }} color="#4a2a8a" emissive="#4a2a8a" transparent opacity={.9} /></mesh>)}
+    {overview ? null : [-4.5, -1.5, 1.5, 4.5].map((x, i) => <group key={i} ref={g => { beams.current[i] = g; }} position={[x, 4.9, -2]}><mesh position={[0, -2.5, 0]}><coneGeometry args={[1.1, 5, 14, 1, true]} /><meshBasicMaterial color={["#7c3aed", "#3fb6ff", "#ff4bd8", "#d9b04c"][i]} transparent opacity={.13} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh></group>)}
     {/* giant LED screen + equalizer */}
     <mesh position={[0, 3.6, -7.2]}><boxGeometry args={[10, 3.2, .15]} /><meshStandardMaterial ref={screen} color="#06060c" emissive="#4a2aff" emissiveIntensity={.9} /></mesh>
     {Array.from({ length: 14 }, (_, i) => <mesh key={i} ref={m => { bars.current[i] = m; }} position={[-3.9 + i * .6, 2, -7.05]}><boxGeometry args={[.4, 1, .08]} /><meshStandardMaterial color="#8ffff0" emissive="#33ffe0" emissiveIntensity={1.4} /></mesh>)}
-    <Html position={[0, 4.9, -7]} center transform distanceFactor={10} style={{ pointerEvents: "none" }}><div style={{ fontWeight: 900, letterSpacing: ".2em", fontSize: 24, color: "#fff", textShadow: "0 0 10px #ff4bd8, 0 0 24px #4bd0ff", whiteSpace: "nowrap" }}>OASIS · DJ NIGHT</div></Html>
+    <Html position={[0, 4.9, -7]} center transform distanceFactor={10} style={{ pointerEvents: "none" }}><div style={{ fontWeight: 900, letterSpacing: ".2em", fontSize: 24, color: "#fff", textShadow: "0 0 10px #ff4bd8, 0 0 24px #4bd0ff", whiteSpace: "nowrap" }}>👑 OASIS NIGHT CLUB</div></Html>
     {/* disco ball + chandeliers */}
     <group position={[0, 4.6, .2]}><mesh><cylinderGeometry args={[.015, .015, 1.2, 4]} /><meshStandardMaterial color="#999" /></mesh><mesh ref={ball} position={[0, -.8, 0]}><icosahedronGeometry args={[.5, 1]} /><meshStandardMaterial color="#e7ecf5" metalness={1} roughness={.15} flatShading emissive="#9ab" emissiveIntensity={.35} /></mesh></group>
     {!overview && <><Chandelier x={-5.8} z={-1} y={4.7} color="#ffcff5" /><Chandelier x={5.8} z={5} y={4.7} color="#cfe8ff" /></>}
     {/* pole stage */}
-    <group position={[0, 0, -3.9]}><mesh position={[0, .12, 0]}><cylinderGeometry args={[1, 1.1, .24, 24]} /><meshStandardMaterial color="#1a1226" emissive="#ff3ac8" emissiveIntensity={.5} /></mesh><mesh position={[0, 1.7, 0]}><cylinderGeometry args={[.04, .04, 3.2, 8]} /><meshStandardMaterial color="#e8e8ee" metalness={1} roughness={.15} /></mesh></group>
+    <group position={[-4.9, 0, -3.9]}><mesh position={[0, .12, 0]}><cylinderGeometry args={[.85, .95, .24, 24]} /><meshStandardMaterial color="#1a1226" emissive="#ff3ac8" emissiveIntensity={.5} /></mesh><mesh position={[0, .27, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.85, .04, 6, 28]} /><meshStandardMaterial color="#ff5ad8" emissive="#ff3ac8" emissiveIntensity={1.8} /></mesh><mesh position={[0, 1.7, 0]}><cylinderGeometry args={[.04, .04, 3.2, 8]} /><meshStandardMaterial color="#e8e8ee" metalness={1} roughness={.15} /></mesh></group>
     {/* pool, glass railing and loungers */}
     {pool && <group position={[7.1, 0, -1]}>
       <mesh position={[0, .01, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3.9, 5.7]} /><meshStandardMaterial color="#e9e3d8" /></mesh>
-      <mesh position={[0, -.08, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3.2, 5]} /><meshStandardMaterial ref={water} color="#1aa8d8" emissive="#0a7fb0" emissiveIntensity={.4} transparent opacity={.82} /></mesh>
-      <mesh position={[-1.95, .45, 0]}><boxGeometry args={[.04, .9, 5.7]} /><meshStandardMaterial color="#bfe8ff" transparent opacity={.25} /></mesh>
+      <mesh position={[0, .05, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3.2, 5]} /><meshStandardMaterial ref={water} color="#1aa8d8" emissive="#0a7fb0" emissiveIntensity={.4} transparent opacity={.82} /></mesh>
+      {[[0, -2.6, 3.4, .14], [0, 2.6, 3.4, .14], [-1.65, 0, .14, 5.2], [1.65, 0, .14, 5.2]].map(([x, z, w, d], i) => <mesh key={i} position={[x!, .08, z!]}><boxGeometry args={[w!, .16, d!]} /><meshStandardMaterial color="#e9e3d8" emissive="#3fb6ff" emissiveIntensity={.35} /></mesh>)}
+      {[-1.4, 1.4].map(z => <group key={z} position={[-1.62, .5, z]}><mesh rotation={[0, 0, Math.PI]}><torusGeometry args={[.28, .03, 6, 12, Math.PI]} /><meshStandardMaterial color="#d8dde6" metalness={1} roughness={.15} /></mesh></group>)}
       {[-1.6, 1.6].map(z => <mesh key={z} position={[1.7, .18, z]}><boxGeometry args={[.8, .3, 1.6]} /><meshStandardMaterial color="#f4f0e8" /></mesh>)}
       <Html position={[0, 1.6, 3.1]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ color: "#8be4ff", fontWeight: 900, fontSize: 13, textShadow: "0 0 8px #18a8d8", whiteSpace: "nowrap" }}>🏊 POOL</div></Html>
     </group>}
     {/* VIP lounge with velvet ropes and reserved tables */}
-    {vip && <group position={[-7, 0, -1]}>
-      <mesh position={[0, .03, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3.6, 5.7]} /><meshStandardMaterial color="#3b0f2e" emissive="#5a1245" emissiveIntensity={.5} /></mesh>
+    {vip && <group position={[-7.3, 0, -1]}>
+      <mesh position={[0, .03, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3, 5.7]} /><meshStandardMaterial color="#3b0f2e" emissive="#5a1245" emissiveIntensity={.5} /></mesh>
       {[-1.4, 1.4].map(z => <group key={z} position={[-.6, 0, z]}><mesh position={[0, .38, 0]}><cylinderGeometry args={[.6, .6, .76, 16]} /><meshStandardMaterial color="#1a1020" metalness={.4} /></mesh><mesh position={[0, .8, 0]}><cylinderGeometry args={[.62, .62, .05, 16]} /><meshStandardMaterial color={GOLD} metalness={.8} roughness={.25} /></mesh><mesh position={[-.9, .4, 0]}><boxGeometry args={[.5, .8, 1.5]} /><meshStandardMaterial color="#7a1f55" /></mesh></group>)}
-      {[-2.6, 0, 2.6].map(z => <mesh key={z} position={[1.9, .45, z]}><cylinderGeometry args={[.05, .05, .9, 8]} /><meshStandardMaterial color={GOLD} metalness={.8} /></mesh>)}
+      {[-2.6, 0, 2.6].map(z => <mesh key={z} position={[1.5, .45, z]}><cylinderGeometry args={[.05, .05, .9, 8]} /><meshStandardMaterial color={GOLD} metalness={.8} /></mesh>)}
       <Html position={[0, 1.8, 3]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ color: "#ffd77a", fontWeight: 900, fontSize: 13, textShadow: "0 0 8px #d14aa0", whiteSpace: "nowrap" }}>👑 VIP LOUNGE</div></Html>
     </group>}
     {/* neon strips */}
@@ -120,16 +129,22 @@ export const NC_FLOORS: { n: NcLevel; label: string; name: string }[] = [{ n: 0,
 
 type Rect = [number, number, number, number]; // cx, cz, half-w, half-d
 const RECTS: Record<NcLevel, Rect[]> = {
-  0: [[-4.2, -4.6, 3.4, .7], [2.4, -4.6, 1.8, .65], [-6.5, 3.6, 1.45, .65], [6.5, 3.6, 1.45, .65]],
+  0: [[-6.4, -4.6, 2.4, .7], [2.2, -4.6, 2.4, .7], [-6.5, 3.6, 1.45, .65], [6.5, 3.6, 1.45, .65]],
   1: [[-5.7, -6, 3.6, .65], [-4.4, 4.4, 1.8, .7], [-1.6, .2, 1.6, .7], [-6.6, 1.1, .7, 1.35], [-3.5, 2.3, 1.05, 1.05], [-.4, -6.8, 1.1, .5], [8.9, 3.4, .5, 1.6], [3.6, -4.8, 1.3, .6], [6.8, -4.8, 1.3, .6]],
   2: [[-4.5, -3, 1.8, .4], [.5, -3, 1.8, .4], [5.5, -3, 1.8, .4]],
   3: [[0, -6, 3.5, .9], [0, 6.5, 3.6, .6], [-5.8, 3.8, 1.5, .7], [5.8, 3.8, 1.5, .7], [-7.8, -5.4, .55, .4], [7.8, -5.4, .55, .4]],
 };
 /** Walkable-floor test used by the interior movement code: furniture on each tower floor blocks walking. */
+/** Inside the club-floor swimming pool (water surface). Used by the movement code to put characters into swim posture. */
+export const ncInPool = (x: number, z: number) => x > 5.5 && x < 8.7 && z > -3.5 && z < 1.5;
 export const ncBlocked = (level: number, x: number, z: number) => (RECTS[level as NcLevel] ?? []).some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw && Math.abs(z - cz) < hd);
 
-type Act = { id: string; lv: NcLevel[]; x: number; z: number; r: number; icon: string; label: string; kind: "sit" | "emote" | "menu" | "tables" | "photo" | "dj" | "pool" | "info"; emote?: string; text?: string };
+type Act = { id: string; lv: NcLevel[]; x: number; z: number; r: number; icon: string; label: string; kind: "desk" | "sit" | "emote" | "menu" | "tables" | "photo" | "dj" | "pool" | "info"; emote?: string; text?: string };
 const ACTS: Act[] = [
+  { id: "g-club", lv: [0], x: 2.2, z: -3.1, r: 2.6, icon: "🎟", label: "Club reception · tickets", kind: "desk", text: "club" },
+  { id: "g-lounge", lv: [0], x: -6.4, z: -3.1, r: 2.6, icon: "👑", label: "Lounge reception", kind: "desk", text: "lounge" },
+  { id: "g-book", lv: [0], x: -2.3, z: -3.6, r: 1.6, icon: "🎉", label: "Book an occasion", kind: "desk", text: "book" },
+  { id: "g-lift", lv: [0], x: 7.2, z: -6, r: 2.4, icon: "🛗", label: "Call the elevator", kind: "desk", text: "lift" },
   { id: "l-bar", lv: [1], x: -5.7, z: -4.2, r: 2.3, icon: "🍸", label: "Order at the bar", kind: "menu" },
   { id: "l-sofa", lv: [1], x: -4.4, z: 3.3, r: 1.8, icon: "🛋️", label: "Sit on the sofa", kind: "sit", emote: "UAL_Sitting_Idle_Loop" },
   { id: "l-chat", lv: [1], x: -6.6, z: -.1, r: 1.5, icon: "🗣️", label: "Sit & chat", kind: "sit", emote: "UAL_Sitting_Talking_Loop" },
@@ -142,13 +157,13 @@ const ACTS: Act[] = [
   { id: "c-dance", lv: [3], x: 0, z: 0, r: 3.4, icon: "🕺", label: "Dance on the LED floor", kind: "emote", emote: "UAL_Dance_Loop" },
   { id: "c-bar", lv: [3], x: 0, z: 5.5, r: 2.6, icon: "🍹", label: "Order at the bar", kind: "menu" },
   { id: "c-vip", lv: [3], x: -5.2, z: -1.2, r: 2.4, icon: "👑", label: "Reserve a VIP table", kind: "tables" },
-  { id: "c-pool", lv: [3], x: 6.4, z: -1, r: 2.4, icon: "🏊", label: "Dip in the pool", kind: "pool" },
-  { id: "c-pole", lv: [3], x: 0, z: -3.2, r: 1.8, icon: "🎤", label: "Perform on the stage", kind: "emote", emote: "dance" },
+  { id: "c-pool", lv: [3], x: 4.6, z: -1, r: 2.4, icon: "🏊", label: "Jump in & swim", kind: "pool" },
+  { id: "c-pole", lv: [3], x: -4.9, z: -3.2, r: 1.8, icon: "🎤", label: "Perform on the stage", kind: "emote", emote: "dance" },
   { id: "c-dj", lv: [3], x: 0, z: -5.1, r: 2.2, icon: "🎧", label: "DJ booth", kind: "dj" },
   { id: "c-sofa", lv: [3], x: -5.8, z: 3, r: 1.7, icon: "🛋️", label: "Sit on the sofa", kind: "sit", emote: "UAL_Sitting_Idle_Loop" },
   { id: "c-photo", lv: [3], x: 0, z: 2.6, r: 1.8, icon: "📸", label: "Take a photo", kind: "photo" },
 ];
-const VIP_ZONE: Partial<Record<NcLevel, Rect>> = { 1: [5.6, -4, 3.3, 2.6], 3: [-7, -1, 1.8, 2.85] };
+const VIP_ZONE: Partial<Record<NcLevel, Rect>> = { 1: [5.6, -4, 3.3, 2.6], 3: [-7.3, -1, 1.5, 2.85] };
 
 type Sheet = null | "tickets" | "book" | "mine" | "desk" | "lift" | "menu" | "tables" | "volume" | "info" | "photo";
 type Audio = { muted: boolean; setMuted: (m: boolean) => void; volume: number; setVolume: (v: number) => void } | null;
@@ -184,10 +199,11 @@ export function NightClubUI({ level, goLevel, position, moveTo, audio }: { level
   const doAct = (a: Act) => {
     if (a.kind === "sit") { moveTo([a.x, a.z]); window.setTimeout(() => playEmote(a.emote!), 150); toast.success("You sat down. Walk to stand up."); }
     else if (a.kind === "emote") { playEmote(a.emote!); toast.success(a.label); }
+    else if (a.kind === "desk") setSheet(a.text === "club" ? "tickets" : a.text === "lounge" ? "desk" : a.text === "book" ? "book" : "lift");
     else if (a.kind === "menu") setSheet("menu");
     else if (a.kind === "tables") setSheet("tables");
     else if (a.kind === "photo") { playEmote("UAL_Idle_Talking_Loop"); window.setTimeout(() => window.dispatchEvent(new CustomEvent("nc-photo")), 400); }
-    else if (a.kind === "pool") { if (ov && !ov.config.pool_enabled) { toast.error("The pool is closed right now."); return; } playEmote("bathe"); toast.success("You dip in the pool. Walk to get out."); }
+    else if (a.kind === "pool") { if (ov && !ov.config.pool_enabled) { toast.error("The pool is closed right now."); return; } moveTo([6.2, -.8]); toast.success("In the pool. Walk to swim, stop to float, walk out to leave."); }
     else if (a.kind === "dj") { if (ov?.dj) { playEmote("UAL_Interact"); toast.success("DJ mode: you control the booth. Track list is managed in Clubhouse admin."); } else toast.error("The DJ booth is for authorised DJs only."); }
     else if (a.kind === "info") { setInfo(a.text ?? ""); setSheet("info"); }
   };

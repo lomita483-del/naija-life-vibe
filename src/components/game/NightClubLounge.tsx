@@ -120,16 +120,26 @@ export function LoungeRoom({ onFloorClick, overview = false, vipOpen = false }: 
   </group>;
 }
 
-/** Floor 2: hoarding, scaffolding and cones. */
+/** Floor 2: an unfinished shell. Raw concrete, columns, scaffolding, materials, plant, work lights, warning barriers and signs. */
 export function ConstructionRoom({ onFloorClick }: { onFloorClick?: (x: number, z: number) => void }) {
+  const lights = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  useFrame(({ clock }) => { lights.current.forEach((m, i) => { if (m) m.emissiveIntensity = 1.4 + Math.sin(clock.elapsedTime * 7 + i * 2) * .08; }); });
+  const stripes = (x0: number, z: number, n: number) => Array.from({ length: n }, (_, i) => <mesh key={i} position={[x0 + i * .6, .55, z]}><boxGeometry args={[.3, 1.1, .08]} /><meshStandardMaterial color={i % 2 ? "#111" : "#f7c600"} /></mesh>);
   return <group>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -.02, 0]} onClick={e => { e.stopPropagation(); onFloorClick?.(e.point.x, e.point.z); }}><planeGeometry args={[19.4, 15.4]} /><meshStandardMaterial color="#7d7a74" roughness={1} /></mesh>
-    <mesh position={[0, 2.6, -7.7]}><boxGeometry args={[19.6, 5.2, .3]} /><meshStandardMaterial color="#8d8a84" /></mesh>
-    <mesh position={[-9.75, 2.6, 0]}><boxGeometry args={[.3, 5.2, 15.4]} /><meshStandardMaterial color="#8d8a84" /></mesh>
-    {[-6, -1, 4].map(x => <group key={x} position={[x, 0, -3]}>{[0, 3].map(dx => <mesh key={dx} position={[dx, 2, 0]}><cylinderGeometry args={[.05, .05, 4, 6]} /><meshStandardMaterial color="#9aa3ad" metalness={.7} /></mesh>)}{[.8, 2, 3.2].map(y => <mesh key={y} position={[1.5, y, 0]}><boxGeometry args={[3.2, .06, .5]} /><meshStandardMaterial color="#b58a4a" /></mesh>)}</group>)}
-    {[[-4, 4], [0, 5], [5, 3], [7, -1], [-8, 2]].map(([x, z], i) => <mesh key={i} position={[x!, .3, z!]}><coneGeometry args={[.25, .6, 10]} /><meshStandardMaterial color="#ff7a1a" emissive="#ff5a00" emissiveIntensity={.3} /></mesh>)}
-    <mesh position={[0, .55, 6.6]}><boxGeometry args={[18, 1.1, .08]} /><meshStandardMaterial color="#f7c600" /></mesh>
-    <Html position={[0, 2.2, -7.4]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ background: "#f7c600", color: "#111", fontWeight: 900, padding: "10px 22px", border: "4px solid #111", textAlign: "center", whiteSpace: "nowrap" }}>🚧 FLOOR 2 · UNDER CONSTRUCTION<div style={{ fontSize: 12, fontWeight: 700 }}>Something new is coming to Oasis Tower</div></div></Html>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -.02, 0]} onClick={e => { e.stopPropagation(); onFloorClick?.(e.point.x, e.point.z); }}><planeGeometry args={[19.4, 15.4]} /><meshStandardMaterial color="#8a8780" roughness={1} /></mesh>
+    <mesh position={[0, 2.6, -7.7]}><boxGeometry args={[19.6, 5.2, .3]} /><meshStandardMaterial color="#a19e97" roughness={1} /></mesh>
+    <mesh position={[-9.75, 2.6, 0]}><boxGeometry args={[.3, 5.2, 15.4]} /><meshStandardMaterial color="#a19e97" roughness={1} /></mesh>
+    {[-6, 0, 6].flatMap(x => [-4.5, 2.5].map(z => <mesh key={x + ":" + z} position={[x, 2.6, z]}><boxGeometry args={[.7, 5.2, .7]} /><meshStandardMaterial color="#9b9890" roughness={1} /></mesh>))}
+    {[-6, 0, 6].map(x => <mesh key={x} position={[x, 5.05, -1]}><boxGeometry args={[.5, .3, 16]} /><meshStandardMaterial color="#6f6c66" roughness={1} /></mesh>)}
+    {[-5.5, 6.5].map(x => <group key={x} position={[x, 0, -6.2]}>{[0, 3].map(dx => [0, 1].map(dz => <mesh key={dx + ":" + dz} position={[dx, 1.9, dz * 1.2]}><cylinderGeometry args={[.05, .05, 3.8, 6]} /><meshStandardMaterial color="#a8b0ba" metalness={.7} /></mesh>))}{[.7, 1.9, 3.1].map(y => <mesh key={y} position={[1.5, y, .6]}><boxGeometry args={[3.2, .07, 1.3]} /><meshStandardMaterial color="#b58a4a" /></mesh>)}</group>)}
+    {[[-3, -2.2], [-3, 4.2], [4, 4.5], [8, 1]].map(([x, z], i) => <group key={i} position={[x!, 0, z!]}>{[0, 1, 2].map(k => <mesh key={k} position={[0, .15 + k * .3, 0]}><boxGeometry args={[1.5 - k * .15, .28, .9]} /><meshStandardMaterial color={["#b9b3a6", "#8a5a3a", "#6f7f8f"][i % 3]} roughness={1} /></mesh>)}</group>)}
+    <group position={[2.6, 0, 2]}>{[0, .5, 1].map(i => <mesh key={i} position={[i * .5, .3, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[.12, .12, 2.2, 8]} /><meshStandardMaterial color="#3a4a5a" metalness={.6} /></mesh>)}</group>
+    <group position={[-5.6, 0, 3.6]}><mesh position={[0, .5, 0]}><boxGeometry args={[2.4, 1, 1.4]} /><meshStandardMaterial color="#f2b400" /></mesh><mesh position={[.3, 1.35, 0]}><boxGeometry args={[1, .7, 1.2]} /><meshStandardMaterial color="#f2b400" /></mesh><mesh position={[-1.8, 1.2, 0]} rotation={[0, 0, .7]}><boxGeometry args={[2.2, .18, .18]} /><meshStandardMaterial color="#c99400" /></mesh>{[-.9, .9].map(x => <mesh key={x} position={[x, .22, .8]}><cylinderGeometry args={[.3, .3, .25, 12]} /><meshStandardMaterial color="#222" /></mesh>)}</group>
+    {[[-8, -1], [0, -6], [8, -5]].map(([x, z], i) => <group key={i} position={[x!, 0, z!]}><mesh position={[0, 1.4, 0]}><cylinderGeometry args={[.03, .03, 2.8, 5]} /><meshStandardMaterial color="#333" /></mesh><mesh position={[0, 2.85, 0]}><boxGeometry args={[.7, .35, .25]} /><meshStandardMaterial ref={m => { lights.current[i] = m; }} color="#fff7d6" emissive="#ffe9a0" emissiveIntensity={1.4} /></mesh></group>)}
+    {[[-4, 5], [0, 5.5], [5, 6], [-8, 6], [8, 6]].map(([x, z], i) => <mesh key={i} position={[x!, .3, z!]}><coneGeometry args={[.25, .6, 10]} /><meshStandardMaterial color="#ff7a1a" /></mesh>)}
+    {stripes(-8, 7.2, 10)}{stripes(2, 7.2, 10)}
+    <mesh position={[0, .08, 7.2]}><boxGeometry args={[18.4, .1, .1]} /><meshStandardMaterial color="#f7c600" /></mesh>
+    <Html position={[0, 2.2, -7.4]} center transform distanceFactor={9} style={{ pointerEvents: "none" }}><div style={{ background: "#f7c600", color: "#111", fontWeight: 900, padding: "10px 22px", border: "4px solid #111", textAlign: "center", whiteSpace: "nowrap" }}>🚧 UNDER CONSTRUCTION<div style={{ fontSize: 12, fontWeight: 700 }}>Floor 2 · Not yet open</div></div></Html>
   </group>;
 }
 

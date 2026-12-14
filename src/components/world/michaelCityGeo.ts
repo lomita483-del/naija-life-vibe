@@ -483,29 +483,48 @@ function building(l: MichaelLandmark) {
   const f = frameOf(l);
   switch (l.model) {
     case "club": {
-      // OASIS NIGHT CLUB tower: open forecourt (no fence or gate), glass skyscraper above a dark podium, wide entrance stairs, palms, drop-off lane.
-      lot(f, "#4a4650");
-      const bw = f.bw, bd = f.bd, front = f.zc + bd / 2;
-      f.box(0, f.zc, bw, 5.2, bd, "#1d1830", 0, "#2a2140");                                  // podium
-      f.box(0, front + .05, bw * .9, 3.4, .14, "#6fa7d8", .5);                                 // glass shopfront
-      f.box(0, front + .1, bw, .3, .3, "#d9b04c", 4.9);                                        // gold podium trim
-      const tw = bw * .74, td = bd * .7, tz = f.zc - bd * .12;
-      f.box(0, tz, tw, 30, td, "#2f4a78", 5.2, "#3a5a8e");                                     // main glass tower
-      f.box(0, tz, tw * .76, 14, td * .76, "#33527f", 35.2, "#4a6aa0");                        // upper tier
-      f.box(0, tz, tw * .5, 5, td * .5, "#2a3f66", 49.2, "#d9b04c");                           // crown
-      for (let y = 7; y < 48; y += 3.2) f.box(0, tz + td / 2 + .08, tw * .96, .9, .16, y % 2 < 1.6 ? "#9fd0ff" : "#6aa0e0", y);   // lit glass bands on the front
-      for (const sx of [-1, 1]) {
-        f.box(sx * (tw / 2 + .06), tz, .3, 48, td + .2, "#d9b04c", 5.2);                      // gold corner pylons
-        f.box(sx * (tw / 2 - 1.2), tz + td / 2 + .2, .5, 46, .35, "#8a4bff", 5.2);            // purple LED strips
-        f.box(sx * (tw / 2 - 2.4), tz + td / 2 + .2, .5, 46, .35, "#3fb6ff", 5.2);            // blue LED strips
+      // OASIS NIGHT CLUB: curved glass tower with gold framing, canopy entrance, marble forecourt with fountains. No fence, no gate.
+      lot(f, "#3f3a4a");
+      const bw = f.bw, bd = f.bd, zc = f.zc, front = zc + bd / 2;
+      // forecourt plaza over the free parcel land in front and beside the plot, marble with gold inlay rings
+      f.slab(-2, front + 8.7, 40, 17.4, "#d9d1e2", PAVE + .003);
+      f.cyl(0, front + 13, 9.4, 9.4, .03, "#d9b04c", PAVE + .008, 40); f.cyl(0, front + 13, 9.1, 9.1, .03, "#2a2140", PAVE + .012, 40);
+      f.cyl(0, front + 13, 5.2, 5.2, .03, "#8a4bff", PAVE + .016, 32); f.cyl(0, front + 13, 4.9, 4.9, .03, "#e9e2f2", PAVE + .02, 32);
+      // tower core + two curved drums
+      f.box(0, zc - 3, bw * .62, 46, bd * .7, "#27407a", 0, "#3a5a9a");
+      f.box(0, zc - 3, bw * .66, 1.1, bd * .72, "#d9b04c", 45.6);
+      f.box(0, front - 1.2, 10, 11, 2.4, "#6fa7d8", .3);
+      for (const [sx, h] of [[-1, 25], [1, 21]] as const) {
+        const cx = sx * 6.2, cz = front - 6.5;
+        f.cyl(cx, cz, 5.5, 5.5, h, "#1f3568", 0, 28);
+        for (let y = 3.4; y < h - 1; y += 3.2) f.cyl(cx, cz, 5.62, 5.62, 1.3, "#8ec5ff", y, 28);
+        for (let y = 2; y < h; y += 6.4) f.cyl(cx, cz, 5.75, 5.75, .3, "#d9b04c", y, 28);
+        f.cyl(cx, cz, 5.9, 5.9, .5, "#d9b04c", h, 28); f.cyl(cx, cz, 5.4, 5.4, .25, "#8a4bff", h + .5, 28);
       }
-      neon(f, bw * .86, front + .3, .5, ["#d9b04c", "#8a4bff", "#3fb6ff", "#d9b04c", "#8a4bff", "#3fb6ff"]);
-      for (let i = 0; i < 5; i++) f.box(0, front + 1.1 + i * .55, Math.min(14, bw * .5) - i * .4, .16 * (5 - i), .55, "#c9c4b6", 0);   // wide entrance stairs
-      f.box(0, front + 3.6, 3.2, .05, 5, "#b3202e", .22);                                       // red carpet
-      for (const sx of [-1, 1]) { f.cyl(sx * 2.2, front + 3.8, .08, .08, 1.1, "#e4cf8a", .2); f.palm(sx * 6.5, front + 2.6, 1.3); f.palm(sx * 9.5, front + 3.4, 1.1); }
-      f.slab(0, front + 7, f.sw - 3, 3.4, "#33353c", PAVE + .003);                              // drop-off lane
-      f.car(-6, front + 7, Math.PI / 2, "#101214", "#d1a845"); f.car(7, front + 7, Math.PI / 2, "#d3d6d8");
-      f.cyl(0, tz, .4, .4, 8, "#d9b04c", 53.6, 8);                                              // antenna
+      // gold frame ribs and LED strips on the core
+      for (const sx of [-1, 1]) { f.box(sx * (bw * .31 + .2), zc - 3, .4, 46, bd * .7 + .3, "#d9b04c", 0); f.box(sx * 2.4, zc - 3 + bd * .35 + .15, .45, 44, .3, sx < 0 ? "#8a4bff" : "#3fb6ff", 1); }
+      // crown on top
+      f.cyl(0, zc - 3, 7.6, 7.6, .6, "#d9b04c", 46.7, 32); f.cyl(0, zc - 3, 6.2, 6.2, 1.6, "#8a4bff", 47.3, 32); f.cyl(0, zc - 3, .3, 4, 4.2, "#e8c868", 48.9, 20); f.cyl(0, zc - 3, .08, .08, 6, "#d9b04c", 53, 6);
+      // grand entrance: round canopy on gold columns, doors, stairs, ramp, red carpet
+      f.cyl(0, front + 3.4, 8.6, 8.6, .5, "#1d1830", 5.4, 36); f.cyl(0, front + 3.4, 8.9, 8.9, .28, "#d9b04c", 5.4, 36); f.cyl(0, front + 3.4, 7.8, 7.8, .05, "#ffe29a", 5.34, 36);
+      for (let k = 0; k < 7; k++) { const a = -1.15 + k * .383; f.cyl(Math.sin(a) * 7.6, front + 3.4 + Math.cos(a) * 7.2 - 3, .42, .42, 5.2, "#e8c868", .2, 12); }
+      f.box(0, front + .05, 6, 4.4, .12, "#9fd0ff", .3);
+      for (let i = 0; i < 5; i++) f.box(-1.5, front + 1.2 + i * .55, 12 - i * .5, .17 * (5 - i), .55, "#d2cdc0", 0);
+      for (let i = 0; i < 3; i++) f.box(9.2, front + 1.6 + i * 1.3, 2.6, .12 + .1 * (2 - i), 1.4, "#c9c4b6", 0);
+      f.box(-1.5, front + 4, 3.2, .05, 5.5, "#b3202e", .12);
+      // fountains with lit water, flower beds, benches, palms, photo wall, valet, street lights
+      for (const sx of [-1, 1]) {
+        f.cyl(sx * 12, front + 12, 3.6, 3.6, .7, "#cfc8da", .02, 24); f.cyl(sx * 12, front + 12, 3.2, 3.2, .6, "#3fb6ff", .1, 24); f.cyl(sx * 12, front + 12, .35, .35, 2.4, "#cfeaff", .6, 8);
+        f.box(sx * 9, front + 2.6, 4, .45, 1.5, "#2f6b3a", 0); f.box(sx * 9, front + 2.6, 3.6, .1, 1.2, "#e04bd0", .45);
+        f.box(sx * 15, front + 7, 2.6, .5, .8, "#2a2433", 0); f.box(sx * 15, front + 7.4, 2.6, .5, .15, "#2a2433", .5);
+        f.palm(sx * 13.5, front + 4.4, 1.3); f.palm(sx * 17, front + 8, 1.2); f.palm(sx * 6, front + 7.2, 1.1);
+      }
+      f.box(-19, front + 8, .3, 3.2, 5, "#8a4bff", 0); f.box(-19.1, front + 8, .15, 3.4, 5.3, "#d9b04c", 0);
+      f.box(15, front + 14.5, 2.8, 2.4, 2.2, "#2a2437", 0); f.box(15, front + 14.5, 3.4, .22, 2.8, "#d9b04c", 2.4);
+      f.slab(0, front + 19.8, 38, 3.6, "#2c2f36", PAVE + .004);
+      for (let x = -17; x <= 17; x += 4) f.slab(x, front + 19.8, 1.6, .14, "#e8e6dc", PAVE + .007);
+      f.car(-9, front + 19.8, Math.PI / 2, "#101214", "#d1a845"); f.car(8, front + 19.8, Math.PI / 2, "#d3d6d8"); f.car(-16, front + 14, 0, "#4a1f6e");
+      for (const x of [-20, -10, 0, 10, 18]) { f.cyl(x, front + 22.2, .07, .07, 5, "#4a4a4a", 0, 5, false); f.box(x, front + 22.2, .6, .2, .6, "#ffe6a8", 5); }
       trees(f, 2); break;
     }
     case "lounge": {
