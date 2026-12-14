@@ -7,7 +7,7 @@ import { naira, refreshPlayer } from "@/lib/civic";
 import { NC_OCCASIONS, ncBook, ncBuy, ncElevator, ncOrder, ncOverview, ncReserve, ncTables, type NcOverview, type NcTable } from "@/lib/nightclub";
 import { playEmote, stopEmote } from "@/lib/emote";
 
-const GOLD = "#d9b45a";
+const GOLD = "#d9b45a", GOLD2 = "#f6d98a";
 
 function Plant({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
   return <group position={[x, 0, z]} scale={s}>
