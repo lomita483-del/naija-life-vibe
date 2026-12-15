@@ -73,6 +73,9 @@ const MC_SLOTS: Record<string, McSlot> = {
   // OASIS ISLAND: the private luxury estate east of the city (the penthouse stands on its hill); the old placeholder plot is gone
   "michael-island": OASIS_SLOT,
   [OASIS_TOWER_SLUG]: OASIS_TOWER_SLOT,
+  // OASIS NIGHT CLUB estate: the old club plot (parcel 10), the street that cut it off on the east and the free lot (parcel 11, where the university used to be) are ONE land now; the tower stands in its middle.
+  "michael-club-party": { ...MC_SLOTS_BASE["michael-club-party"]!, cx: -48, w: 88, d: 44 },
+  "michael-club-annex": { parcel: 11, cx: -25, cz: -137, w: 50, d: 54, side: "S" },
   // POLICE STATION: the two old police plots (parcels 24 and 25) and the street between them are one walled compound; "michael-police" is its garage.
   "michael-police-station": { parcel: 24, cx: 156.5, cz: -37, w: POLICE.W, d: POLICE.D, side: "S" },
   // OASIS GRAND CASINO: moved onto the reclaimed NEW CASINO land (parcel 36 stays reserved so the old yellow box is gone and nothing is rebuilt there)
@@ -258,7 +261,7 @@ const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", 
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
 const RB_ROADS = new Set([84, 85, 86, 94, 99, 100, 102, 105, 111, 112, 115, 116]);   // indices in the list before retiring
 /** Inner dead-end stubs of the roundabout (they ran into the lawn). Admin pin / fix keys keep the ORIGINAL index (see roadKey). */
-const RETIRED = new Set([15, 18, 42, 48, 49, 56, 104, 108, 210]);   // 48 + 49: the diagonal road and the triangle arc south-east of the hospital loop (removed at the owner's request)
+const RETIRED = new Set([15, 18, 33, 42, 46, 48, 49, 56, 104, 108, 210]);   // 48 + 49: the diagonal road and the triangle arc south-east of the hospital loop (removed at the owner's request)
    // 18 and 42: dead-end stubs at the hospital loop's west corners (they made signal junctions with a leg that leads nowhere)
    // 15 and 210: the loop's old inner diagonal and spur, now inside the hospital lawn
    // 56: the short arterial between the Oasis Night Club plot and the free lot south of it, closed so both form ONE site (forecourt, drop-off and parking)
@@ -628,10 +631,12 @@ export function michaelSolids(): [number, number, number, number][] {
       const loc: [number, number, number, number][] = [
         [0, zc, (swap ? l.bd : l.bw) / 2, bd / 2],
         [-13.25, zc + .5, 2.3, bd / 2 + .5], [13.25, zc + .5, 2.3, bd / 2 + .5],
-        [-12, fr + 9.5, 3.5, 3.5], [12, fr + 9.5, 3.5, 3.5],
+        [-12.6, fr + 7.2, 2.7, 2.7], [12.6, fr + 7.2, 2.7, 2.7],
         [-9.4, fr + 2.6, 1.8, .8], [9.4, fr + 2.6, 1.8, .8],
-        [13, fr + 13, 1.5, 1.2], [-14.9, fr + 8, .4, 2.6],
+        [10.5, fr + 16.2, 1.5, 1.2], [-15.6, fr + 5.4, .4, 1.9],
+        [-30, fr - 13, 5.9, 5.9], [30, fr - 13, 5.9, 5.9],
       ];
+
       for (const [lx, lz, hx, hz] of loc) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
       continue;
     }

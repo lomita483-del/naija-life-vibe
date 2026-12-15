@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { getMichaelLandmark, landmarkAt } from "@/components/world/michaelCityLayout";
 import { playerPos } from "@/components/world/playerPos";
-import { OT, OT_FOUNTAINS, OT_LAMPS, OT_VALET } from "@/components/world/oasisTowerLayout";
+import { OT_FOUNTAINS, OT_LAMPS, OT_LANE_C, OT_VALET } from "@/components/world/oasisTowerLayout";
 
 function nameTex(w: number, h: number) {
   const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d")!;
@@ -78,20 +78,20 @@ export function OasisTowerSign({ night = 1, lite = false }: { night?: number; li
     // arrivals loop (26 s): 0-5 car drives in, 5-6 doors open, 6-15 guests walk to the door, 12-19 valet greets, 17-22 car leaves
     const T = (t % 26);
     if (car.current) {
-      let x = -19; if (T < 5) { const k = T / 5; x = -19 + (-4 + 19) * (1 - (1 - k) * (1 - k)); } else if (T < 17) x = -4; else if (T < 22) { const k = (T - 17) / 5; x = -4 + 25 * k * k; } else x = 40;
-      car.current.position.x = x; car.current.visible = x > -18 && x < 20;
+      let x = -46; if (T < 5) { const k = T / 5; x = -46 + 42 * (1 - (1 - k) * (1 - k)); } else if (T < 17) x = -4; else if (T < 22) { const k = (T - 17) / 5; x = -4 + 50 * k * k; } else x = 60;
+      car.current.position.x = x; car.current.visible = x > -45 && x < 46;
     }
     guests.current.forEach((g, i) => {
       if (!g) return; const t0 = 6 + i * .9, k = (T - t0) / 8.5;
       if (k < 0 || k > 1) { g.visible = false; return; }
       g.visible = true;
-      const gx = -4 + (-1.5 - -4) * k + (i - 1) * .55 * (1 - k), gz = -(OT.dropZ[0] + 2.5 + .6) * k;
+      const gx = -4 + (-1.5 - -4) * k + (i - 1) * .55 * (1 - k), gz = -(OT_LANE_C + .6) * k;
       g.position.set(gx, Math.abs(Math.sin(t * 7 + i)) * .05, gz); g.scale.setScalar(k > .92 ? Math.max(.01, (1 - k) / .08) : 1);
       g.rotation.y = Math.PI;   // face the door (-z)
     });
     if (valet.current) {
       const near = Math.max(0, Math.min(1, (T - 12) / 1.5)) * (T < 19 ? 1 : 0);
-      valet.current.position.x = THREE.MathUtils.lerp(OT_VALET[0] - 1.8, -2.4, near); valet.current.position.z = THREE.MathUtils.lerp(OT_VALET[1] + 1.4, OT.dropZ[0] + 2.2, near);
+      valet.current.position.x = THREE.MathUtils.lerp(OT_VALET[0] - 1.8, -2.4, near); valet.current.position.z = THREE.MathUtils.lerp(OT_VALET[1] + 1.4, OT_LANE_C - 1, near);
       if (valetArm.current) valetArm.current.rotation.z = near > .9 ? 2.6 + Math.sin(t * 9) * .4 : 0;
     }
     // valet greets players who walk or drive up to the booth
@@ -108,7 +108,7 @@ export function OasisTowerSign({ night = 1, lite = false }: { night?: number; li
   const ps = [P(-4.6, zc - 3 + bd * .35 + .3), P(4.6, zc - 3 + bd * .35 + .3)];
   const stripPos = [-5.2, -3.4, 3.4, 5.2].map(x => P(x, zc - 3 + bd * .35 + .25));
   const crownPos = P(0, zc - 3), fountains = OT_FOUNTAINS.map(([x, z]) => P(x, front + z)), door = P(0, front + .25);
-  const lamps = OT_LAMPS.map(([x, z]) => P(x, front + z)), laneZ = front + OT.dropZ[0] + 2.5, laneP = P(0, laneZ), valetP = P(OT_VALET[0] - 1.8, front + OT_VALET[1] + 1.4), frontP = P(0, front), washP = P(0, front + 1.3);
+  const lamps = OT_LAMPS.map(([x, z]) => P(x, front + z)), laneZ = front + OT_LANE_C, laneP = P(0, laneZ), valetP = P(OT_VALET[0] - 1.8, front + OT_VALET[1] + 1.4), frontP = P(0, front), washP = P(0, front + 1.3);
   return <group>
     <mesh position={[mx, 36, mz]} rotation={[0, l.yaw, 0]}><planeGeometry args={[14, 5.5]} /><meshBasicMaterial ref={sign} map={big} toneMapped={false} /></mesh>
     <mesh position={[wx, 9.4, wz]} rotation={[0, l.yaw, 0]}><planeGeometry args={[11, 2.4]} /><meshBasicMaterial map={small} toneMapped={false} /></mesh>
@@ -132,7 +132,7 @@ export function OasisTowerSign({ night = 1, lite = false }: { night?: number; li
     </>}
     {/* arriving guests */}
     <group position={[laneP[0], 0, laneP[1]]} rotation={[0, l.yaw, 0]}>
-      <group ref={car} position={[-19, 0, 0]}>
+      <group ref={car} position={[-46, 0, 0]}>
         <mesh position={[0, .55, 0]}><boxGeometry args={[4.4, .8, 1.9]} /><meshStandardMaterial color="#101214" metalness={.6} roughness={.25} /></mesh>
         <mesh position={[-.2, 1.15, 0]}><boxGeometry args={[2.3, .6, 1.7]} /><meshStandardMaterial color="#0b0d10" metalness={.5} roughness={.15} /></mesh>
         <mesh position={[2.22, .6, .6]}><boxGeometry args={[.06, .18, .4]} /><meshBasicMaterial color="#fff2c0" toneMapped={false} /></mesh>
