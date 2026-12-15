@@ -1,4 +1,5 @@
 import { DailyReward } from "@/components/game/DailyReward";
+import { NewcomerGuide } from "@/components/game/NewcomerGuide";
 import { LAST_SEEN } from "@/lib/lastSeen";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CityEditorPanel } from "@/components/game/CityEditorPanel";
@@ -272,6 +273,7 @@ function Game(){
   {!homeSceneOpen&&!panelOpen&&<ViewKey/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<><VitalsBar health={Number(state?.health??player.health??100)} energy={Number(state?.energy??player.energy??100)}/><CameraButtons/><InfoStrip id={String(player.id).replace(/\D/g,"").slice(0,5)||String(player.id).slice(0,5)} city={cityOfLocation(locations.find(l=>String(l.id)===String(player.location_id)))==="michael_city"?"Oasis City RP":"Oasis City"} clock={gameClock} {...(Number(state?.energy??100)<20?{warning:"Low energy"}:Number(state?.hunger??100)<20?{warning:"Hungry"}:{})}/></>}
   {!homeSceneOpen&&<DailyReward ready={!!player}/>}
+  {!homeSceneOpen&&<NewcomerGuide ready={!!player}/>}
   <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
   {!mapOpen&&!homeSceneOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}

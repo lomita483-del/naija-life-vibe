@@ -1,7 +1,7 @@
 import { ClubDressing } from "@/components/game/RoomDressing";
 import { Suspense, useEffect, useMemo, useRef, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
-import { FLOOR_H, LIFT, coreOrigin, coreRot, upperWalls, upperWallSegs } from "@/components/game/estateCore";
+import { FLOOR_H, ST, LIFT, coreOrigin, coreRot, upperWalls, upperWallSegs } from "@/components/game/estateCore";
 import { GlbModel } from "@/components/world/GlbModel";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -312,7 +312,7 @@ function Decor({id}:{id:DecorKey}){
 }
 export type Rearrange={picked:string|null;onPick:(id:string|null)=>void};
 
-/** Three-storey estate core: a 2m × 2m lift (animated car + doors on every landing) and the shaft opening cut through the upper slabs. The player can move the whole lift (all storeys at once) while rearranging; stairs are removed for now. */
+/** Three-storey estate core: a 2m × 2m lift (animated car + doors on every landing) and the shaft opening cut through the upper slabs. The player can move the whole lift (all storeys at once) while rearranging; one straight 16-step stair flight per storey rises beside it and turns with it. */
 function EstateAccessCore({size,floors,onPick,active}:{size:number;floors:number;onPick?:()=>void;active?:boolean}){ // `floors` = storeys currently shown (only the floor you are on, plus any you are riding to)
  const[ox,oz]=coreOrigin(size);
  const metal="#858d8a",stone="#b9aa91",H=FLOOR_H;
@@ -340,18 +340,27 @@ function EstateAccessCore({size,floors,onPick,active}:{size:number;floors:number
    <mesh position={[0,2.3,0]}><boxGeometry args={[1.96,.08,1.96]}/><meshStandardMaterial color="#e8e2cf" emissive="#fff3c8" emissiveIntensity={.5}/></mesh>
    <mesh position={[0,.95,-.93]}><boxGeometry args={[1.5,.05,.05]}/><meshStandardMaterial color="#c9a45d" metalness={.6}/></mesh>
   </group>
+  {/* stair flights: one per storey, same footprint, each rising FLOOR_H (turns with the lift) */}
+  {Array.from({length:floors-1},(_,f)=><group key={"fl"+f} position={[0,f*H,0]}>
+   {Array.from({length:ST.steps},(_,i)=>{const run=(ST.x1-ST.x0)/ST.steps,rise=H/ST.steps;return <mesh key={i} position={[ST.x0+run*(i+.5),rise*(i+1)-.09,ST.z]}><boxGeometry args={[run,.18,ST.w]}/><meshStandardMaterial color={i%2?stone:"#d1c2a8"}/></mesh>;})}
+   <mesh position={[(ST.x0+ST.x1)/2,H/2-.3,ST.z]} rotation={[0,0,Math.atan2(H,ST.x1-ST.x0)]}><boxGeometry args={[Math.hypot(H,ST.x1-ST.x0),.14,ST.w]}/><meshStandardMaterial color="#8d806c"/></mesh>
+   {[-1,1].map(sd=><mesh key={sd} position={[(ST.x0+ST.x1)/2,H/2+.55,ST.z+sd*(ST.w/2+.04)]} rotation={[0,0,Math.atan2(H,ST.x1-ST.x0)]}><boxGeometry args={[Math.hypot(H,ST.x1-ST.x0),.06,.06]}/><meshStandardMaterial color={metal} metalness={.55}/></mesh>)}
+  </group>)}
   {onPick&&<mesh position={[0,H*.5,0]} onClick={e=>{e.stopPropagation();onPick();}}><boxGeometry args={[2.8,H,2.8]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>}
   {active&&<mesh position={[0,.08,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.9,2.15,40]}/><meshBasicMaterial color="#f5cb6b"/></mesh>}
  </group>;
 }
 /** Slab for floor n>=2 with the lift shaft and stairwell cut out. */
 function EstateSlab({size,n,onFloorClick}:{size:number;n:number;onFloorClick?:(x:number,z:number)=>void}){
- const coreKey=coreOrigin(size).join(",");
+ const coreKey=coreOrigin(size).join(",")+"|"+coreRot();
  const geo=useMemo(()=>{
   const h=size/2,[ox,oz]=coreOrigin(size),sh=new THREE.Shape();
   sh.moveTo(-h,h);sh.lineTo(h,h);sh.lineTo(h,-h);sh.lineTo(-h,-h);sh.closePath();            // y = -z after rotation
   const hole=(x0:number,x1:number,z0:number,z1:number)=>{const p=new THREE.Path();p.moveTo(ox+x0,-(oz+z0));p.lineTo(ox+x0,-(oz+z1));p.lineTo(ox+x1,-(oz+z1));p.lineTo(ox+x1,-(oz+z0));p.closePath();sh.holes.push(p);};
   hole(-1.05,1.05,-1.05,1.05);
+  {const r=coreRot(),c=Math.cos(r),sn=Math.sin(r),p=new THREE.Path();
+   [[ST.x0-.05,ST.z-ST.w/2-.05],[ST.x0-.05,ST.z+ST.w/2+.05],[ST.x1+.05,ST.z+ST.w/2+.05],[ST.x1+.05,ST.z-ST.w/2-.05]].forEach(([lx,lz],i)=>{const wx=ox+lx!*c+lz!*sn,wz=oz-lx!*sn+lz!*c;if(i)p.lineTo(wx,-wz);else p.moveTo(wx,-wz);});
+   p.closePath();sh.holes.push(p);}
   const g=new THREE.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false});g.rotateX(-Math.PI/2);return g;
  },[size,coreKey]);
  useEffect(()=>()=>geo.dispose(),[geo]);

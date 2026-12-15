@@ -8,10 +8,17 @@ let CORE_ROT = 0;
 /** Quarter turns (0..3) the lift is rotated: the doors face +z at 0. */
 export const coreRot = () => CORE_ROT;
 export const setCorePos = (p: [number, number] | null, rot = 0) => { CORE_POS = p; CORE_ROT = p ? Math.round(rot / (Math.PI / 2)) * (Math.PI / 2) : 0; };
+/** Footprint of lift + stair flight in lift-local coordinates (x across / along the flight, z toward the doors). */
+const CORE_BOX = { x0: -1.2, x1: ST.exitX + .9, z0: -1.2, z1: ST.z + ST.w / 2 + .7 };
 export const clampCore = (size: number, x: number, z: number, rot = CORE_ROT): [number, number] => {
-  const h = size / 2, dx = Math.round(Math.sin(rot)), dz = Math.round(Math.cos(rot)), m = 1.8, e = 1.8; // e = extra room in front of the doors
-  const x0 = -h + m + (dx < 0 ? e : 0), x1 = h - m - (dx > 0 ? e : 0), z0 = -h + m + (dz < 0 ? e : 0), z1 = h - m - (dz > 0 ? e : 0);
-  return [Math.min(x1, Math.max(x0, x)), Math.min(z1, Math.max(z0, z))];
+  const h = size / 2, m = .3, c = Math.cos(rot), sn = Math.sin(rot);
+  let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  for (const lx of [CORE_BOX.x0, CORE_BOX.x1]) for (const lz of [CORE_BOX.z0, CORE_BOX.z1]) {
+    const wx = lx * c + lz * sn, wz = -lx * sn + lz * c;
+    minX = Math.min(minX, wx); maxX = Math.max(maxX, wx); minZ = Math.min(minZ, wz); maxZ = Math.max(maxZ, wz);
+  }
+  const ax = -h + m - minX, bx = h - m - maxX, az = -h + m - minZ, bz = h - m - maxZ;
+  return [ax > bx ? (ax + bx) / 2 : Math.min(bx, Math.max(ax, x)), az > bz ? (az + bz) / 2 : Math.min(bz, Math.max(az, z))];
 };
 export const coreOrigin = (size: number): [number, number] => CORE_POS ? clampCore(size, CORE_POS[0], CORE_POS[1]) : [Math.max(-size / 2 + 2.2, size / 2 - 9.6), -size / 2 + 2.4];
 /** Lift-local point (x across, z toward the doors) to home coordinates, honouring the lift's rotation. */

@@ -269,7 +269,6 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
 
 /** Runs the stair climb / lift ride: the character walks to the stairs (or lift), climbs along the flight, and the floor switches half-way. */
 function EstateDriver({position,setPosition,floorLevel,onFloor,size,onTop}:{position:[number,number];setPosition:(p:[number,number])=>void;floorLevel:number;onFloor:(n:number)=>void;size:number;onTop:(n:number)=>void}){
- const[ox,oz]=coreOrigin(size);
  const S=useRef({ph:"idle",t:0,cur:1,to:1,via:"stairs" as "stairs"|"lift",dir:1,fresh:true,settle:0,since:0,sw:false,lastF:1});
  const fl=useRef(floorLevel);fl.current=floorLevel;const pos=useRef(position);pos.current=position;
  const go=(p:string)=>{S.current.ph=p;S.current.t=0;S.current.fresh=true;S.current.sw=false;};
@@ -285,15 +284,15 @@ function EstateDriver({position,setPosition,floorLevel,onFloor,size,onTop}:{posi
   }
   s.t+=dt;
   if(s.ph==="toFoot"||s.ph==="toLobby"){
-   const[lx0,lz0]=coreToWorld(size,0,1.7),tx=s.ph==="toLobby"?lx0:ox+(s.dir>0?ST.footX:ST.exitX),tz=s.ph==="toLobby"?lz0:oz+ST.z;
+   const[tx,tz]=s.ph==="toLobby"?coreToWorld(size,0,1.7):coreToWorld(size,s.dir>0?ST.footX:ST.exitX,ST.z);
    if(s.fresh){s.fresh=false;walkTo(pos.current,[tx,tz]);return;}
    if(near(tx,tz)||s.t>14){HOME_PATH=[];setPosition([tx,tz]);go(s.ph==="toFoot"?"climb":"call");}
    return;
   }
   if(s.ph==="climb"){
    const u=Math.min(1,s.t/3.6),xl=s.dir>0?ST.footX+(ST.exitX-ST.footX)*u:ST.exitX+(ST.footX-ST.exitX)*u;
-   LIFT.y=(s.dir>0?s.cur-1:s.cur-2)*H+stairY(xl);HOME_FACE.yaw=s.dir>0?Math.PI/2:-Math.PI/2;HOME_FACE.t=performance.now();
-   s.since+=dt;if(s.since>.06||u>=1){s.since=0;setPosition([ox+xl,oz+ST.z]);}
+   LIFT.y=(s.dir>0?s.cur-1:s.cur-2)*H+stairY(xl);HOME_FACE.yaw=(s.dir>0?Math.PI/2:-Math.PI/2)+coreRot();HOME_FACE.t=performance.now();
+   s.since+=dt;if(s.since>.06||u>=1){s.since=0;setPosition(coreToWorld(size,xl,ST.z));}
    if(u>=.5&&!s.sw){s.sw=true;onFloor(s.cur+s.dir);}
    if(u>=1){s.cur+=s.dir;if(s.cur===s.to){finish();}else go("toFoot");}
    return;
@@ -394,7 +393,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const liftPl=placements["lift:core"];setCorePos(liftPl?[liftPl.x,liftPl.z]:null,liftPl?.rot??0);
  const multiF=isEstate&&estateFloors>=3,onF=(pid:string)=>(placements[pid]?.f??1)===floorLevel,[cox,coz]=coreOrigin(getHomeSize());
  HOME_RECTS=[
-  ...(multiF?[{cx:cox,cz:coz,hx:1.1,hz:1.1}]:[]),
+  ...(multiF?[{cx:cox,cz:coz,hx:1.1,hz:1.1},(()=>{const[sx,sz]=coreToWorld(getHomeSize(),(ST.x0+ST.x1)/2,ST.z),q=Math.abs(Math.round(coreRot()/(Math.PI/2)))%2===1,a=(ST.x1-ST.x0)/2+.1,b=ST.w/2+.1;return{cx:sx,cz:sz,hx:q?b:a,hz:q?a:b};})()]:[]),
   ...(floorLevel>1?(multiF?upperWallSegs(getHomeSize(),floorLevel).filter(g=>!goneWalls.includes(g.id)&&(!g.hidden||placements["uw:"+g.id])).flatMap(g=>{const pl=placements["uw:"+g.id]??{x:g.x,z:g.z,rot:g.rot};return wallRects(pl.x,pl.z,pl.rot,g.len);}):[]):innerWallList(getHomeSize()).filter(w=>!goneWalls.includes(w.id)).flatMap(w=>{const pl=placements["iw:"+w.id]??{x:w.x,z:w.z,rot:w.rot};return wallRects(pl.x,pl.z,pl.rot,w.len);})),
   ...extras.filter(e=>e.item.category==="Walls"&&onF(e.pid)).flatMap(e=>{const pl=placements[e.pid];if(!pl)return[];const w=e.item.size_w;
    if(e.item.shape!=="walldoor")return wallRects(pl.x,pl.z,pl.rot,w);
@@ -538,7 +537,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    <button type="button" onClick={arranging?()=>void finishArranging():startArranging} className={"rounded-lg border px-2 py-1.5 text-[9px] font-bold "+(arranging?"border-amber-300 bg-amber-300 text-black":"border-white/20 bg-[#10251d]/85 text-white")}>{arranging?"Done":"Rearrange"}</button>
    <button type="button" onClick={onOpenPhone} className="rounded-lg border border-white/20 bg-[#10251d]/85 px-2 py-1.5 text-[9px] font-bold text-white">Phone</button>
   </div>
-  {isEstate&&estateFloors>=3&&cameraMode!=="Yard"&&<div className="pointer-events-auto absolute left-1/2 top-9 z-[60] flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/15 bg-[#0b1417]/70 px-1.5 py-1 shadow-lg backdrop-blur-md" role="group" aria-label="Elevator"><span className="pl-1 pr-0.5 text-[11px]" aria-hidden>🛗</span>{["G","1","2"].map((label,i)=><button type="button" key={label} aria-label={"Elevator to "+(i===0?"ground":i===1?"1st":"2nd")+" floor"} aria-pressed={floorLevel===i+1} disabled={LIFT.busy&&floorLevel!==i+1} onClick={()=>goFloor(i+1,"lift")} className={"h-6 w-6 rounded-full text-[10px] font-semibold transition active:scale-90 "+(floorLevel===i+1?"bg-cyan-300 text-black":"bg-white/10 text-white/80")}>{label}</button>)}</div>}
+  {isEstate&&estateFloors>=3&&cameraMode!=="Yard"&&<div className="pointer-events-none absolute left-1/2 top-9 z-[60] flex -translate-x-1/2 items-center gap-1.5"><div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/15 bg-[#0b1417]/70 px-1.5 py-1 shadow-lg backdrop-blur-md" role="group" aria-label="Elevator"><span className="pl-1 pr-0.5 text-[11px]" aria-hidden>🛗</span>{["G","1","2"].map((label,i)=><button type="button" key={label} aria-label={"Elevator to "+(i===0?"ground":i===1?"1st":"2nd")+" floor"} aria-pressed={floorLevel===i+1} disabled={LIFT.busy&&floorLevel!==i+1} onClick={()=>goFloor(i+1,"lift")} className={"h-6 w-6 rounded-full text-[10px] font-semibold transition active:scale-90 "+(floorLevel===i+1?"bg-cyan-300 text-black":"bg-white/10 text-white/80")}>{label}</button>)}</div><div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/15 bg-[#0b1417]/70 px-1.5 py-1 shadow-lg backdrop-blur-md" role="group" aria-label="Stairs"><span className="pl-1 pr-0.5 text-[11px]" aria-hidden>🪜</span>{["G","1","2"].map((label,i)=><button type="button" key={label} aria-label={"Stairs to "+(i===0?"ground":i===1?"1st":"2nd")+" floor"} aria-pressed={floorLevel===i+1} disabled={LIFT.busy&&floorLevel!==i+1} onClick={()=>goFloor(i+1,"stairs")} className={"h-6 w-6 rounded-full text-[10px] font-semibold transition active:scale-90 "+(floorLevel===i+1?"bg-amber-300 text-black":"bg-white/10 text-white/80")}>{label}</button>)}</div></div>}
 
   {tasksOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-amber-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Daily home goals</b><button onClick={()=>setTasksOpen(false)}>✕</button></div><p className="mb-2 text-[9px] text-white/50">Complete all three to build your daily streak.</p>{taskList.map(([id,label,icon])=><div key={id} className="mb-1 flex items-center gap-2 rounded-xl bg-white/[.06] p-2"><span>{icon}</span><b className="min-w-0 flex-1 text-[10px]">{label}</b><button onClick={()=>toggleTask(id)} className={"rounded-lg px-2 py-1 text-[9px] font-black "+(tasksDone.includes(id)?"bg-emerald-400 text-black":"bg-white/10")}>{tasksDone.includes(id)?"Done ✓":"Claim"}</button></div>)}<div className="mt-2 text-[10px] font-bold text-amber-200">🔥 {streak} day streak</div></div>}
   {activitiesOpen&&<div className="absolute right-3 top-[9.5rem] z-50 w-[min(330px,calc(100%-24px))] rounded-2xl border border-emerald-300/20 bg-[#0b1715]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">Quick activities</b><button onClick={()=>setActivitiesOpen(false)}>✕</button></div>{quickActivities.map(([label,icon,action,duration])=><button key={action} onClick={()=>{onAction(action,label,duration);setActivitiesOpen(false);}} className="mb-1 flex w-full items-center gap-2 rounded-lg bg-white/[.06] px-2 py-1.5 text-left text-[9px] font-bold">{icon} {label}<span className="ml-auto text-emerald-200">Start →</span></button>)}<button onClick={()=>{onOpenNeeds();setActivitiesOpen(false);}} className="mt-1 w-full rounded-xl bg-white/10 p-2 text-[10px] font-bold">Open all needs & activities</button></div>}
