@@ -20,6 +20,7 @@ import { airportCompound } from "./airportGeo";
 import { pollingCompound } from "./pollingGeo";
 import { marketCompound } from "./marketGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
+import { RBX } from "./roundaboutLayout";
 import { OT, OT_BAYS, OT_LAMPS, OT_PONDS, OT_ROWS, OT_VALET } from "./oasisTowerLayout";
 import {
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
@@ -812,10 +813,36 @@ function building(l: MichaelLandmark) {
       trees(f, 2); break;
     }
     case "dealership": {
-      lot(f, "#8b8f91", false); shell(f, { h: 6, wall: "#e6eceb", glass: true, sign: "#2b6cb0", canopy: "#2b6cb0", trim: "#2b6cb0" });
-      const cc = ["#c0392b", "#2f6fb5", "#e8e8e3", "#d0a63a", "#2c2c30", "#3f9a5b"];
-      for (let i = 0; i < 6; i++) f.car(-f.sw / 2 + 3.5 + i * (f.sw - 7) / 5, f.sd / 2 - 3.2, 0, cc[i]!, i % 2 ? "#f0f0ea" : undefined);
-      f.box(f.sw / 2 - 1.4, f.sd / 2 - 1, .5, 6, .4, "#2b6cb0", 0); break;
+      // Premium two-storey showroom: blue-and-white frame, open glazed front so the cars inside are visible, glowing gold trim, customer parking with palms and lamps
+      lot(f, "#8b8f91", false);
+      const bw = f.bw, bd = f.bd, zc = f.zc, front = zc + bd / 2, H = 8.6, BL = "#2b6cb0", WH = "#eef2f5";
+      f.box(0, zc - bd / 2 + .15, bw, H, .3, WH, 0, WH);                                    // back wall
+      for (const sx of [-1, 1]) f.box(sx * (bw / 2 - .15), zc, .3, H, bd, WH, 0, WH);        // side walls
+      f.box(0, zc, bw - .6, .3, bd - .3, "#c9d3da", 0);                                      // showroom floor
+      f.box(0, zc, bw - .6, .4, bd - .3, "#dfe6ea", 4.0);                                    // first-floor slab
+      f.box(0, zc, bw + .6, .55, bd + .6, WH, H, BL);                                        // roof slab
+      f.box(0, zc, bw + .8, .45, bd + .8, BL, H + .55, BL);
+      for (let x = -bw / 2 + .6; x <= bw / 2 - .5; x += 3.6) f.box(x, front - .1, .4, H, .35, BL, 0, BL);   // blue fins
+      f.box(0, front - .05, bw, .45, .3, BL, 3.8); f.box(0, front - .05, bw, .4, .3, "#d1a845", 4.25);      // transom + gold line
+      f.box(0, front + .6, bw * .5, .15, 2.2, BL, 3.2);                                      // entrance canopy
+      for (const sx of [-1, 1]) f.cyl(sx * bw * .24, front + 1.5, .12, .12, 3.2, "#d7d4c8", 0, 8);
+      f.box(0, front + .12, 10.5, 1.3, .22, "#0e1a2e", 6.7); f.box(0, front + .14, 10.8, .12, .24, "#d1a845", 8.05); f.box(0, front + .14, 10.8, .12, .24, "#d1a845", 6.6);   // sign plate (lettering by the name sign)
+      f.box(0, front + .05, bw - 1, .28, .2, "#8ad8ff", H - .5, "#8ad8ff");                  // blue LED strip
+      // cars on show inside (ground floor 5, upper floor 3)
+      const cc = ["#c0392b", "#2f6fb5", "#e8e8e3", "#d0a63a", "#2c2c30", "#3f9a5b", "#7a3fb0", "#e8e8e3"];
+      for (let i = 0; i < 5; i++) f.car(-bw / 2 + 3 + i * (bw - 6) / 4, zc + 1.6, (i % 2) * .35, cc[i]!);
+      f.box(-bw * .22, zc - 1.8, 3.4, .12, 3.4, "#d1a845", .3); f.box(bw * .22, zc - 1.8, 3.4, .12, 3.4, "#2b6cb0", .3);
+      f.car(-bw * .22, zc - 1.8, .6, "#e8e8e3"); f.car(bw * .22, zc - 1.8, -.6, "#c0392b");
+      for (let i = 0; i < 3; i++) f.car(-bw / 2 + 4 + i * (bw - 8) / 2, zc, 0, cc[5 + i]!);
+      f.box(-bw / 2 + 4, front - 3, 3.4, .25, 3.2, "#2b6cb0", 4.4);
+      // customer parking in front: marked bays, parked cars, palms, lamps, pennants
+      f.slab(0, front + 3.4, bw + 1, 4.6, "#34373d", PAVE + .004);
+      for (let i = 0; i <= 8; i++) f.slab(-bw / 2 + .5 + i * (bw - 1) / 8, front + 3.4, .1, 4.2, "#e8e6dc", PAVE + .008);
+      for (let i = 0; i < 8; i++) if (rnd(f.l.slug + "pc" + i) < .62) f.car(-bw / 2 + .5 + (i + .5) * (bw - 1) / 8, front + 3.4, Math.PI, cc[i % cc.length]!);
+      f.slab(0, front + 1.15, bw + 1, .3, "#d1a845", PAVE + .01);
+      for (const sx of [-1, 1]) { f.palm(sx * (bw / 2 + 1.2), front + 1.6, 1.1); f.palm(sx * (bw / 2 + 1.2), front + 6, 1.0); }
+      for (const x of [-7.5, 0, 7.5]) { f.cyl(x, front + 5.7, .06, .06, 4.2, "#4a4a4a", 0, 5, false); f.box(x, front + 5.7, .5, .2, .5, "#ffe6a8", 4.2); f.box(x + .5, front + 5.7, .04, 1.4, .5, BL, 2.4); }
+      break;
     }
     case "grocery": {
       lot(f, "#8e9091"); shell(f, { h: 6, wall: "#f0e4c2", sign: "#2e8f4b", shop: true, canopy: "#2e8f4b", trim: "#2e8f4b", glass: true });
@@ -1391,18 +1418,88 @@ function roundabout(f: Fr) {
     if (rnd("sk" + x + z) < .5 || !onLand(jx, jz) || !clearOfRoads(jx, jz, 4.2) || !freeOfBuildings(jx, jz, 2.5)) continue;
     flowerCluster(jx, jz, GROUND + .01, FLOWERS[Math.floor((Math.atan2(jz - c[1], jx - c[0]) + 3.2) / 6.4 * 8 + e / 14) % FLOWERS.length]!, "sf" + jx + jz);
   }
-  // City Tower: a slender landmark tower (about 40 m), stepped base, tapering shaft, lit observation deck and spire
-  cyl(c[0], PAVE, c[1], 7, 6.6, .9, 24, hex("#d4cdb8")); cyl(c[0], PAVE + .9, c[1], 5.6, 5.2, .8, 24, hex("#e1dac6"));
-  cyl(c[0], PAVE + 1.7, c[1], 4.4, 4.2, 1.1, 20, hex("#5aa0b8"));                                            // pool
-  cyl(c[0], PAVE + 1.7, c[1], 3.4, 3.0, 6, 16, hex("#e9e3d2"));                                              // drum base
-  cyl(c[0], PAVE + 7.7, c[1], 2.6, 1.5, 17, 16, hex("#ddd6c4"));                                             // tapering shaft
-  for (const [y, r] of [[10, 2.35], [15, 2.05], [20, 1.75]] as [number, number][]) cyl(c[0], PAVE + y, c[1], r + .15, r + .15, .35, 16, hex("#d1a845"));
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; box(c[0] + Math.cos(a) * 2.1, PAVE + 7.7, c[1] + Math.sin(a) * 2.1, .35, 17, .35, a, hex("#c7bfa8")); }
-  cyl(c[0], PAVE + 24.7, c[1], 1.6, 4.6, .9, 16, hex("#d1a845"));                                            // deck underside
-  cyl(c[0], PAVE + 25.6, c[1], 4.7, 4.7, 2.2, 20, hex("#2f4f66"));                                           // glazed observation deck
-  cyl(c[0], PAVE + 27.8, c[1], 5.1, 5.1, .4, 20, hex("#d1a845"));                                            // deck roof rim
-  cyl(c[0], PAVE + 28.2, c[1], 3.2, 1.2, 3.4, 16, hex("#e9e3d2"));                                           // cap
-  cyl(c[0], PAVE + 31.6, c[1], .55, .12, 9, 8, hex("#d1a845"));                                              // spire
+  // ---- GRAND LANDMARK: white-and-gold tower rising out of a circular fountain basin (the water, jets, globe and MICHAEL CITY band are live, see RoundaboutExtras)
+  const y0 = PAVE + .55, W = "#f3efe6", W2 = "#e4ded0", G = "#d1a845", G2 = "#f2cf6a";
+  cyl(c[0], PAVE + .1, c[1], RBX.basinR + 1.7, RBX.basinR + 1.5, .55, 40, hex("#e8e2d2"));                      // stone apron
+  cyl(c[0], y0, c[1], RBX.basinR + .8, RBX.basinR + .8, .75, 40, hex(W), true, hex(G));                          // basin wall, gold coping
+  cyl(c[0], y0 + .75, c[1], RBX.basinR + .85, RBX.basinR + .85, .12, 40, hex(G2));
+  cyl(c[0], y0 + .05, c[1], RBX.basinR, RBX.basinR, .5, 40, hex("#3aa6e6"), true, hex("#5cc4f5"));              // blue water (shimmer overlay is live)
+  cyl(c[0], y0, c[1], 6.2, 5.6, 1.6, 28, hex(W));                                                               // inner stepped plinth
+  cyl(c[0], y0 + 1.6, c[1], 5.8, 5.4, .3, 28, hex(G));
+  cyl(c[0], y0 + 1.9, c[1], 5.2, 4.8, 1.2, 28, hex(W2));
+  cyl(c[0], y0 + 3.1, c[1], 5.3, 5.3, .22, 28, hex(G2));
+  // blue underwater lights ring + gold studs on the coping
+  for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; cyl(c[0] + Math.cos(a) * (RBX.basinR - .5), y0 + .56, c[1] + Math.sin(a) * (RBX.basinR - .5), .22, .22, .06, 6, hex("#bfeaff"), true, hex("#e8f8ff")); }
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; cyl(c[0] + Math.cos(a) * (RBX.basinR + .85), y0 + .87, c[1] + Math.sin(a) * (RBX.basinR + .85), .16, .16, .32, 6, hex(G2)); }
+  // hourglass body: tapered glass core, flaring up to the observation ring; ring bands in white and gold
+  const T0 = y0 + 3.3;
+  cyl(c[0], T0, c[1], 4.1, 2.5, 8, 24, hex("#7fb7d6"), false);
+  cyl(c[0], T0 + 8, c[1], 2.5, 1.7, 9, 24, hex("#7fb7d6"), false);
+  cyl(c[0], T0 + 17, c[1], 1.7, 3.3, 8, 24, hex("#7fb7d6"), false);
+  cyl(c[0], T0 + 25, c[1], 3.3, 4.6, 4.2, 24, hex(W));
+  for (const [y, r] of [[2.6, 3.2], [7.5, 2.55], [12.5, 1.9], [17, 2.05], [21, 2.9], [24.6, 3.9]] as [number, number][]) cyl(c[0], T0 + y, c[1], r + .35, r + .35, .3, 24, hex(y > 16 ? G : W));
+  // gold structural legs: eight stacked segments that follow the hourglass curve
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2 + Math.PI / 8;
+    for (const [ya, yb, r] of [[0, 4, 4.9], [4, 8, 4.0], [8, 12, 3.1], [12, 16, 2.5], [16, 20, 2.55], [20, 24, 3.2], [24, 28, 4.1]] as [number, number, number][])
+      box(c[0] + Math.cos(a) * r, T0 + ya, c[1] + Math.sin(a) * r, .52, yb - ya + .05, .52, -a, hex(G), hex(G2));
+  }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; box(c[0] + Math.cos(a) * 5.6, y0 + 1.9, c[1] + Math.sin(a) * 5.6, 1.1, 1.0, 1.1, -a, hex(W)); }
+  // OBSERVATION RING: big illuminated circular section
+  const OB = T0 + 28.4;
+  cyl(c[0], OB, c[1], 4.9, 6.2, .9, 28, hex(G));                                                                   // gold underside
+  cyl(c[0], OB + .9, c[1], 6.2, 6.2, 2.5, 28, hex("#9fd2ee"), false);                                             // glass band
+  for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; box(c[0] + Math.cos(a) * 6.25, OB + .9, c[1] + Math.sin(a) * 6.25, .22, 2.5, .22, -a, hex(G)); }
+  cyl(c[0], OB + 3.4, c[1], 6.5, 6.5, .45, 28, hex(G), true, hex(G2));                                             // gold roof rim
+  cyl(c[0], OB + 3.85, c[1], 5.8, 3.0, 1.1, 24, hex(W));                                                           // roof dome base
+  cyl(c[0], OB + 4.95, c[1], 3.0, 1.2, 1.4, 20, hex(G2));
+  // MICHAEL CITY sign drum (text is a live texture) on a slim gold neck, then the globe stand
+  cyl(c[0], OB + 6.35, c[1], 1.2, 1.2, 1.3, 12, hex(G));
+  cyl(c[0], OB + 7.6, c[1], 4.1, 4.1, 2.7, 28, hex("#14161c"), false);                                            // dark sign band
+  cyl(c[0], OB + 7.45, c[1], 4.3, 4.3, .22, 28, hex(G), true, hex(G2)); cyl(c[0], OB + 10.3, c[1], 4.3, 4.3, .22, 28, hex(G), true, hex(G2));
+  cyl(c[0], OB + 10.5, c[1], 1.0, .7, 1.6, 12, hex(G));                                                           // pedestal under the globe (globe = live)
+  // ---- circular walking path and radial stone paths over the flower rings
+  for (let i = 0; i < N; i++) {
+    const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, g = chunkAt(c[0], c[1]);
+    g.quad(P(a0, .745, domeY(.745) + .035), P(a1, .745, domeY(.745) + .035), P(a1, .715, domeY(.715) + .035), P(a0, .715, domeY(.715) + .035), hex("#d9d2c0"));
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + Math.PI / 4;
+    for (let s = 0; s < 8; s++) { const kk = .58 + s * .052, p = P(a, kk, 0); box(p[0]!, domeY(kk) + .02, p[2]!, 1.5, .08, .55, -a, hex("#d9d2c0")); }
+  }
+  // palms and garden lights around the island
+  for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * Math.PI * 2, p = P(a, .83, 0); palm(p[0]!, p[2]!, 1.25 + rnd("rbp" + i) * .25, "rbpalm" + i); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, p = P(a, .93, 0); cyl(p[0]!, domeY(.93), p[2]!, .05, .05, 1.2, 5, hex("#4a4a4a"), false); cyl(p[0]!, domeY(.93) + 1.2, p[2]!, .16, .12, .22, 6, hex("#ffe6a8"), true, hex("#fff3cf")); }
+  // ---- ENTRANCE SIGN: premium stone foundation, dark panel, gold frame, pillars, crown, flower gardens, palms (the lettering is a live texture)
+  const sx = c[0], sz = c[1] + RBX.signZ, SH = RBX.signHalf;
+  box(sx, PAVE, sz, SH * 2 + 3, .7, 3.6, 0, hex("#d9d2c0"), hex("#e8e2d2"));
+  box(sx, PAVE + .7, sz, SH * 2 + 1, .25, 2.6, 0, hex(G));
+  box(sx, PAVE + .95, sz, SH * 2 - 3.4, 5.4, .7, 0, hex("#10131c"), hex("#222633"));
+  box(sx, PAVE + .95, sz + .36, SH * 2 - 3.2, .22, .12, 0, hex(G)); box(sx, PAVE + 6.1, sz + .36, SH * 2 - 3.2, .22, .12, 0, hex(G));
+  for (const s of [-1, 1]) {
+    box(sx + s * (SH - 1.4), PAVE + .95, sz, 1.5, 6.6, 1.5, 0, hex("#e8e2d2"), hex(G)); box(sx + s * (SH - 1.4), PAVE + 7.55, sz, 1.8, .3, 1.8, 0, hex(G));
+    cyl(sx + s * (SH - 1.4), PAVE + 7.85, sz, .55, .15, .9, 8, hex(G2), true, hex("#fff1b8"));
+    box(sx + s * (SH - 3.2), PAVE + .95, sz, 1.0, 5.4, .8, 0, hex("#e8e2d2")); box(sx + s * (SH - 3.2), PAVE + .95, sz + .42, .18, 5.4, .12, 0, hex(G));
+  }
+  cyl(sx, PAVE + 6.4, sz, 1.4, .3, .8, 6, hex(G2), true, hex("#fff1b8")); for (const k of [-1, 0, 1]) cyl(sx + k * .8, PAVE + 7.2, sz, .22, .05, k ? .6 : 1.0, 5, hex(G2));   // crown
+  for (const s of [-1, 1]) {
+    box(sx + s * 5.2, PAVE + .7, sz + 2.3, 6, .5, 2.2, 0, hex("#3f8a3c")); box(sx + s * 5.2, PAVE + 1.1, sz + 2.3, 5.6, .12, 1.8, 0, hex(s > 0 ? "#ff8fb8" : "#a96bff"));
+    for (let k = 0; k < 7; k++) flowerCluster(sx + s * (2.6 + k * .85), sz + 2.3, PAVE + 1.2, FLOWERS[(k + (s > 0 ? 2 : 0)) % FLOWERS.length]!, "es" + s + k);
+    palm(sx + s * (SH + 1.2), sz - .6, 1.45, "esp" + s); palm(sx + s * (SH + 3.4), sz + 1.2, 1.3, "esq" + s); palm(sx + s * (SH - 5.5), sz - 1.9, 1.3, "esr" + s);
+  }
+  // long pool with jets (live) in front of the sign
+  box(RBX.frontPool[0] + c[0], PAVE, c[1] + RBX.frontPool[1], 15.6, .55, 2.6, 0, hex("#e8e2d2"), hex(G));
+  box(RBX.frontPool[0] + c[0], PAVE + .3, c[1] + RBX.frontPool[1], 14.8, .3, 1.8, 0, hex("#3aa6e6"), hex("#5cc4f5"));
+  // ---- two secondary fountain gardens on the approach
+  for (const [dx, dz] of RBX.fountains) {
+    const fx = c[0] + dx, fz = c[1] + dz, R = RBX.fountainR;
+    cyl(fx, PAVE, fz, R + 1.9, R + 1.9, .3, 28, hex("#d9d2c0"));
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, rr = R + 1.1; flowerCluster(fx + Math.cos(a) * rr, fz + Math.sin(a) * rr, PAVE + .32, FLOWERS[k % FLOWERS.length]!, "sf" + dx + k); }
+    cyl(fx, PAVE + .3, fz, R + .4, R + .35, .7, 28, hex(W), true, hex(G)); cyl(fx, PAVE + .4, fz, R, R, .5, 28, hex("#3aa6e6"), true, hex("#5cc4f5"));
+    cyl(fx, PAVE + .4, fz, .9, .7, 1.0, 12, hex(W)); cyl(fx, PAVE + 1.4, fz, .6, .6, .18, 12, hex(G));
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + .4; palm(fx + Math.cos(a) * (R + 3.0), fz + Math.sin(a) * (R + 3.0), 1.2, "sfp" + dx + k); }
+  }
+
 }
 
 // ---------------------------------------------------------------------------------------------------

@@ -8,6 +8,7 @@
  *  - "map" coordinates are percentages of the master map (0..100, x right, y down). `locations.map_x/map_y` use them.
  *  - "world" coordinates are 3D units (metres). Convert with michaelWorldPoint()/michaelMapPoint().
  */
+import { RBX } from "./roundaboutLayout";
 import { GOV_SOLIDS, govGroundY } from "./governmentGeo";
 import { OASIS_SLOT, OASIS_DOOR, OASIS_TOWER_SLOT, OASIS_TOWER_DOOR, OASIS_TOWER_SLUG, OASIS_TOWER_NAME, OASIS_NODES, OASIS_LINKS, OASIS_BRIDGE, OASIS_NAME, oasisTerrain, oasisHeight, oasisWalkable, oasisBlocked, inOasisBox } from "./oasisIsland";
 import { UNI_SOLIDS, UNI_DOORS, uniGroundY } from "./universityGeo";
@@ -605,6 +606,15 @@ export function michaelStarterHomes(): MichaelStarterHome[] {
 export function michaelSolids(): [number, number, number, number][] {
   const out: [number, number, number, number][] = [];
   for (const l of MICHAEL_LANDMARKS) {
+    if (l.model === "roundabout") {
+      // tower basin (octagon from three overlapping boxes), entrance sign wall + pillars, long pool and the two secondary fountains
+      const R = RBX.basinR + 1.2, k = R * .41;
+      for (const [hx, hz] of [[R, k], [k, R], [R * .8, R * .8]] as [number, number][]) out.push([l.cx, l.cz, hx, hz]);
+      out.push([l.cx, l.cz + RBX.signZ, RBX.signHalf, 1.0]);
+      out.push([l.cx + RBX.frontPool[0], l.cz + RBX.frontPool[1], 7.8, 1.3]);
+      for (const [dx, dz] of RBX.fountains) out.push([l.cx + dx, l.cz + dz, RBX.fountainR + .5, RBX.fountainR + .5]);
+      continue;
+    }
     if (l.kind === "recreation" || l.model === "roundabout" || l.model === "estates" || l.model === "residential" || l.model === "busstop") continue;
     if (l.model === "stadium") { for (const [lx, lz, hx, hz] of STADIUM_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") continue;
