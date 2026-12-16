@@ -95,7 +95,7 @@ export function ClubExtras({ overview = false, pool = true, vip = true }: { over
   });
   return <group>
     {tiles.map(i => <mesh key={i} position={[-3.75 + (i % 4) * 2.5, .03, -2.1 + Math.floor(i / 4) * 1.4]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.3, 1.25]} /><meshStandardMaterial ref={m => { mats.current[i] = m; }} color="#4a2a8a" emissive="#4a2a8a" transparent opacity={.9} /></mesh>)}
-    {overview ? null : [-4.5, -1.5, 1.5, 4.5].map((x, i) => <group key={i} ref={g => { beams.current[i] = g; }} position={[x, 4.9, -2]}><mesh position={[0, -2.5, 0]}><coneGeometry args={[1.1, 5, 14, 1, true]} /><meshBasicMaterial color={["#7c3aed", "#3fb6ff", "#ff4bd8", "#d9b04c"][i]} transparent opacity={.13} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh></group>)}
+    {overview ? null : [-4.5, -1.5, 1.5, 4.5].map((x, i) => <group key={i} ref={g => { beams.current[i] = g; }} position={[x, 4.9, -2]}><mesh position={[0, -2.5, 0]}><coneGeometry args={[1.1, 5, 14, 1, true]} /><meshBasicMaterial color={["#7c3aed", "#3fb6ff", "#ff4bd8", "#d9b04c"][i] ?? "#7c3aed"} transparent opacity={.13} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh></group>)}
     {/* giant LED screen + equalizer */}
     <mesh position={[0, 3.6, -7.2]}><boxGeometry args={[10, 3.2, .15]} /><meshStandardMaterial ref={screen} color="#06060c" emissive="#4a2aff" emissiveIntensity={.9} /></mesh>
     {Array.from({ length: 14 }, (_, i) => <mesh key={i} ref={m => { bars.current[i] = m; }} position={[-3.9 + i * .6, 2, -7.05]}><boxGeometry args={[.4, 1, .08]} /><meshStandardMaterial color="#8ffff0" emissive="#33ffe0" emissiveIntensity={1.4} /></mesh>)}

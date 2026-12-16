@@ -615,7 +615,7 @@ export function michaelSolids(): [number, number, number, number][] {
       for (const [dx, dz] of RBX.fountains) out.push([l.cx + dx, l.cz + dz, RBX.fountainR + .5, RBX.fountainR + .5]);
       continue;
     }
-    if (l.kind === "recreation" || l.model === "roundabout" || l.model === "estates" || l.model === "residential" || l.model === "busstop") continue;
+    if (l.kind === "recreation" || l.model === "estates" || l.model === "residential" || l.model === "busstop") continue;
     if (l.model === "stadium") { for (const [lx, lz, hx, hz] of STADIUM_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
     if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") continue;
     if (l.model === "market_part") continue;
