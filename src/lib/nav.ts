@@ -1,3 +1,4 @@
+import { WORLD_K } from "@/lib/worldScale";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { playerPos } from "@/components/world/playerPos";
@@ -56,4 +57,4 @@ export function tickNav() {
   const dist = remaining(route, p);
   if (route !== S.route || Math.abs(dist - S.dist) > .5) emit({ ...S, route, from, dist });
 }
-export const fmtDist = (m: number) => m >= 1000 ? (m / 1000).toFixed(1) + " KM" : Math.round(m / 5) * 5 + " M";
+export const fmtDist = (d: number) => { const m = d * WORLD_K; return m >= 1000 ? (m / 1000).toFixed(1) + " KM" : Math.round(m / 5) * 5 + " M"; };

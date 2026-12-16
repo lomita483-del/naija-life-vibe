@@ -1,5 +1,6 @@
 // Traffic on the road graph: cars follow lanes, keep a gap, stop at junction lights, give way entering roundabouts,
 // and crawl through the jammed roads where the hawkers work. Pure data so it can be tested in node.
+import { ACTOR } from "@/lib/worldScale";
 import { hash, polyAt, rnd, type Poly } from "./geom";
 import { EDGES, NODES, edgeY, type Edge } from "./worldData";
 
@@ -60,7 +61,7 @@ export function makeTraffic(n:number):Traffic{
   const d=starts[(i*7+3)%starts.length]!,slot=d.cars.length;
   if(d.cars.length>=Math.floor(d.len/12))continue;
   const kind=i%8===0?"danfo":i%11===5?"keke":i%9===4?"okada":i%13===6?"suv":"car";
-  const car:Car={id:i,de:d,t:Math.min(d.len-3,3+slot*12+rnd("c"+i)*5),v:0,speed:kind==="okada"?10:kind==="danfo"?7.5:8.5+rnd("sp"+i)*3,next:null,kind,color:kind==="danfo"||kind==="keke"?"#f2c431":COLOURS[i%COLOURS.length]!,hold:0};
+  const car:Car={id:i,de:d,t:Math.min(d.len-3,3+slot*12+rnd("c"+i)*5),v:0,speed:(kind==="okada"?10:kind==="danfo"?7.5:8.5+rnd("sp"+i)*3)*ACTOR,next:null,kind,color:kind==="danfo"||kind==="keke"?"#f2c431":COLOURS[i%COLOURS.length]!,hold:0};
   car.next=pickNext(d,"n"+i);d.cars.push(car);cars.push(car);
  }
  let seedN=0;
@@ -88,7 +89,7 @@ export function makeTraffic(n:number):Traffic{
    if(isFinite(gap))vmax=Math.min(vmax,Math.sqrt(2*6*Math.max(gap,0)));
    if(d.stop<d.len&&c.t<d.stop+.5&&!green(d,time)){vmax=Math.min(vmax,Math.sqrt(2*6*Math.max(d.stop-c.t,0)));}
    if(c.t>d.len-1.5&&c.next&&!entryClear(c.next,d))vmax=0;
-   c.v+=Math.max(-9*dt,Math.min(3.5*dt,vmax-c.v));if(c.v<0)c.v=0;
+   c.v+=Math.max(-9*dt,Math.min(3.5*ACTOR*dt,vmax-c.v));if(c.v<0)c.v=0;
    c.t+=c.v*dt;
    if(c.t>=d.len){
     if(!c.next||!entryClear(c.next,d)){c.t=d.len-.01;c.v=0;if(!c.next)c.next=pickNext(d,"r"+c.id+":"+(seedN++));continue;}

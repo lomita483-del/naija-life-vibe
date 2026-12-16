@@ -1,4 +1,5 @@
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { ActorScaleCtx } from "@/lib/worldScale";
+import { Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { Html, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -69,12 +70,12 @@ function PlayerNameplate({name,health,energy}:{name:string;health?:number;energy
 }
 /** Global character size: slightly smaller so people read as people next to buildings, cars and doors. */
 const AVATAR_SIZE=.94;
-function FallbackAvatar({name,selected,onClick,scale=1,style={},gender,health,energy}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string;health?:number;energy?:number}) {
- const ref=useRef<THREE.Group>(null);
+function FallbackAvatar({name,selected,onClick,scale:scale0=1,style={},gender,health,energy}:{name:string;selected?:boolean;onClick?:()=>void;scale?:number;style?:AvatarStyle;gender?:string;health?:number;energy?:number}) {
+ const ref=useRef<THREE.Group>(null),ak=useContext(ActorScaleCtx);
  const skin=skinColors[style.skin??"brown"]??style.skin??"#805239";
  const shirt=colorNames[style.shirt??"blue"]??"#2863a4";
  const hairStyle=style.hair??"short";
- return <group ref={ref} scale={scale*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}>
+ return <group ref={ref} scale={scale0*ak*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}>
   <mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.28,.78,5,9]}/><meshStandardMaterial color={shirt}/></mesh>
   <mesh position={[0,1.48,0]} castShadow><sphereGeometry args={[.22,12,10]}/><meshStandardMaterial color={skin}/></mesh>
   <mesh position={[0,1.62,0]} scale={hairStyle==="afro"?[1.38,1.2,1.3]:hairStyle==="fade"?[1,.72,1]:[1,1,1]}><sphereGeometry args={[.225,12,8,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color={colorNames[style.hairColor??"black"]??"#171513"}/></mesh>
@@ -167,7 +168,7 @@ const BUILDS:Record<string,number>={slim:.9,average:1,strong:1.12};
 const asHex=(v:string|undefined,fallback:string)=>v?(v.startsWith("#")?v:colorNames[v]??fallback):fallback;
 
 function Rig({url,gender,style={},animation="idle",name,health,energy,selected,onClick,scale=1,timeScale=1,speedRef,skinTint,clothes,worn}:RigProps){
- const body=useRef<THREE.Group>(null);
+ const body=useRef<THREE.Group>(null),ak=useContext(ActorScaleCtx);
  const procedural=useRef<string>("none");
  const current=useRef<THREE.AnimationAction|null>(null);
  const gltf=useGLTF(url);
@@ -337,7 +338,7 @@ function Rig({url,gender,style={},animation="idle",name,health,energy,selected,o
   g.rotation.z=THREE.MathUtils.damp(g.rotation.z,rz,10,dt);
  });
 
-  return <group scale={scale*(kid?.68:1)*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} {...(health!==undefined?{health}:{})} {...(energy!==undefined?{energy}:{})}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
+  return <group scale={scale*ak*(kid?.68:1)*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} {...(health!==undefined?{health}:{})} {...(energy!==undefined?{energy}:{})}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {

@@ -17,6 +17,7 @@ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { nearestOnPoly } from "@/components/world/geom";
 import type { Location, Player } from "@/lib/game";
 import type { Billboard, NearbyPlayer } from "@/lib/lagosHustle";
+import { ACTOR, ActorScaleCtx } from "@/lib/worldScale";
 import { PlayerAvatar3D, lookExtras, DEFAULT_PLAYER_GLB, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import {
  EDGES, LANDMARKS, MONUMENTS, PLOTS, RAIL, WALK_SPEED, WATER_Y, WORLD, anchorFor, hash, layoutLocations, locationPoint, ridePlan,
@@ -267,7 +268,7 @@ function Traffic({lite=false}:{lite?:boolean}){
   for(const c of simRef.current.cars){const g=refs.current[c.id];if(!g)continue;const p=simRef.current.pose(c);g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;}
  });
  const fileOf=(c:Car):CarFile|null=>lite?null:c.kind==="danfo"?"Taxi":c.kind==="suv"?"SUV":c.kind==="car"?CAR_MODELS[c.id%CAR_MODELS.length]??null:null;
- return <group>{sim.cars.map(c=><group key={c.id} ref={el=>{refs.current[c.id]=el;}}>{c.kind==="danfo"?<GlbBoundary fallback={<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.95}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:8}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.9}/>}</group>)}</group>;
+ return <group>{sim.cars.map(c=><group key={c.id} scale={ACTOR} ref={el=>{refs.current[c.id]=el;}}>{c.kind==="danfo"?<GlbBoundary fallback={<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.95}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:8}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={c.kind} file={fileOf(c)} color={c.color} scale={.9}/>}</group>)}</group>;
 }
 const NPC_HAIR=["black","dark_brown","brown","black","burgundy","dark_brown","black","blonde"] as [string,...string[]];
 const NPC_SKIN=["#8f6446","#c89d7c","#a97a5a","#754b37","#6b4430","#a97a5a"] as [string,...string[]];
@@ -297,7 +298,7 @@ function useEdgeWalker(w:EdgeWalker){
  useFrame(({clock},dt)=>{
   const g=ref.current;if(!g)return;
   const e=w.edge,usable=Math.max(4,e.poly.len-e.trimA-e.trimB-10),span=Math.min(w.span,usable);
-  const move=span/w.speed,cycle=move+w.pause;
+  const move=span/(w.speed*ACTOR),cycle=move+w.pause;
   const t=clock.elapsedTime+w.phase,n=Math.floor(t/cycle),c=t-n*cycle,moving=c<move;
   const u=moving?c/move:1,fwd=n%2===0,s=w.s0+(fwd?u:1-u)*span;
   const sc=Math.min(Math.max(s,e.trimA+3),e.poly.len-e.trimB-3),a=polyAt(e.poly,sc);
@@ -521,7 +522,7 @@ function MichaelTraffic({lite}:{lite:boolean}){
  });
  return <>{cars.map((car,i)=>{
   const v=vehOf(i,lite);
-  return <group key={i} ref={el=>{refs.current[i]=el;}}>{!near.has(i)?null:v.kind==="glb"?
+  return <group key={i} scale={ACTOR} ref={el=>{refs.current[i]=el;}}>{!near.has(i)?null:v.kind==="glb"?
    <GlbBoundary fallback={<CarBox kind="car" color={car.color}/>}><Suspense fallback={<CarBox kind="car" color={car.color}/>}><><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/>{v.name==="moto"&&<Rider x={0} y={.5} z={-.15} shirt={pick(["#d94b3d","#274f70","#d4ad48","#4d805b"],i)} helmet/>}{v.name==="jeep"&&<Rider x={.38} y={.55} z={.25} shirt={pick(["#e1e4e4","#274f70","#8a5a3c"],i)}/>}</></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={v.name==="taxi"?"#f2c431":car.color} scale={v.name==="taxi"?.95:.9}/>}</group>;})}</>;
 }
@@ -576,7 +577,7 @@ function MichaelParkedCars({lite,focus}:{lite:boolean;focus:RefObject<THREE.Vect
  return <>{spots.map((s,n)=>{
   if(!near.has(n))return null;
   const v=vehOf((s as any).body?LOT_CAR_IDX[s.k%LOT_CAR_IDX.length]!:PARK_IDX[s.k%PARK_IDX.length]!,lite),col=(s as any).body??PARK_COLORS[(s.k*3+1)%PARK_COLORS.length]!;
-  return <group key={n} position={[s.x,michaelSurfaceY(s.x,s.z)+.1,s.z]} rotation={[0,s.yaw+((s as any).body?0:n%2?Math.PI:0),0]}>{v.kind==="glb"?
+  return <group key={n} scale={ACTOR} position={[s.x,michaelSurfaceY(s.x,s.z)+.1,s.z]} rotation={[0,s.yaw+((s as any).body?0:n%2?Math.PI:0),0]}>{v.kind==="glb"?
    <GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>
    :<Vehicle kind={v.name==="taxi"?"danfo":v.name==="suv"?"suv":"car"} file={lite?null:v.file??null} color={col} scale={.9}/>}</group>;})}</>;
 }
@@ -831,16 +832,16 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   }
   if(driving){
    p.visible=false;oc.visible=true;pc.visible=false;speedRef.current=0;
-   const throttle=moveInput.fwd,max=(moveInput.run?26:17)*(combat.carHp>0?1:.25);
-   me.v+=throttle*(throttle*me.v<0?16:7)*dt;
+   const throttle=moveInput.fwd,max=(moveInput.run?26:17)*ACTOR*(combat.carHp>0?1:.25);
+   me.v+=throttle*(throttle*me.v<0?16:7)*ACTOR*dt;
    me.v*=Math.pow(throttle===0?.35:.8,dt);
-   me.v=Math.max(-6,Math.min(max,me.v));
-   me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/5));
+   me.v=Math.max(-6*ACTOR,Math.min(max,me.v));
+   me.yaw-=moveInput.turn*dt*1.7*Math.max(-1,Math.min(1,me.v/(5*ACTOR)));
    const nx=me.x+Math.sin(me.yaw)*me.v*dt,nz=me.z+Math.cos(me.yaw)*me.v*dt;
-   if(stand(nx,nz,1.7)){me.x=nx;me.z=nz;}else{if(Math.abs(me.v)>7)crashCar(Math.abs(me.v));me.v*=-.25;}
+   if(stand(nx,nz,1.7*ACTOR)){me.x=nx;me.z=nz;}else{if(Math.abs(me.v)>7*ACTOR)crashCar(Math.abs(me.v)/ACTOR);me.v*=-.25;}
    me.y+=((cityId==="michael_city"?michaelSurfaceY(me.x,me.z):Math.max(.04,surfaceY(me.x,me.z,me.y)))-me.y)*Math.min(1,dt*14);oc.position.set(me.x,me.y,me.z);oc.rotation.order="YXZ";oc.rotation.y=me.yaw;
-   {const k=Math.min(1,dt*6);oc.rotation.z+=((-moveInput.turn*Math.min(1,Math.abs(me.v)/16)*.07)-oc.rotation.z)*k;oc.rotation.x+=((-throttle*Math.min(1,Math.abs(me.v)/10)*.025)-oc.rotation.x)*k;}   // body roll into turns, nose dip / squat on throttle
-   (playerPos as any).speed=me.v;
+   {const k=Math.min(1,dt*6);oc.rotation.z+=((-moveInput.turn*Math.min(1,Math.abs(me.v)/(16*ACTOR))*.07)-oc.rotation.z)*k;oc.rotation.x+=((-throttle*Math.min(1,Math.abs(me.v)/(10*ACTOR))*.025)-oc.rotation.x)*k;}   // body roll into turns, nose dip / squat on throttle
+   (playerPos as any).speed=me.v/ACTOR;
    if(walking)setWalking(false);
    playerPos.inCar=true;playerPos.x=me.x;playerPos.y=me.y;playerPos.z=me.z;playerPos.yaw=me.yaw;
    lastIdle.current=[me.x,me.z];
@@ -851,7 +852,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   if(viewMode==="ground"){
    // camera-relative analogue stick: the character turns toward where the stick points, then walks forward
    const jx=moveInput.turn,jy=moveInput.fwd,mag=Math.min(1,Math.hypot(jx,jy));
-   const locked=combatLocked(),bst=playerPos.boost,sprint=moveInput.run&&!combat.tired,sp=mag>.12&&!locked?(sprint?5.4:2.3)*Math.min(1,.5+mag*.6)*bst.speed*(bst.fly?1.8:1):0;
+   const locked=combatLocked(),bst=playerPos.boost,sprint=moveInput.run&&!combat.tired,sp=mag>.12&&!locked?(sprint?5.4:2.3)*ACTOR*Math.min(1,.5+mag*.6)*bst.speed*(bst.fly?1.8:1):0;
    if(mag>.12&&!locked){const target=playerPos.camYaw-Math.atan2(jx,jy);const d=((target-me.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;me.yaw+=d*(1-Math.exp(-(Math.abs(d)>2.2?22:16)*dt));}
    // smooth acceleration / braking instead of an instant start and stop
    const me2=me as any;const spS=me2.sp??0,ns=spS+(sp-spS)*(1-Math.exp(-(sp>spS?10:14)*dt));me2.sp=ns<.04?0:ns;
@@ -864,32 +865,32 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
     else if(can(me.x+dx,me.z))me.x+=dx;
     else if(can(me.x,me.z+dz))me.z+=dz;
    }
-   speedRef.current=me2.sp;
+   speedRef.current=me2.sp/ACTOR;
    tickCombat(me,String(player.id),dt);
-   tickStamina(sprint&&me2.sp>2.4,dt);
+   tickStamina(sprint&&me2.sp>2.4*ACTOR,dt);
    {const rs=rollSpeed();if(rs>0){const dx=Math.sin(me.yaw)*rs*dt,dz=Math.cos(me.yaw)*rs*dt;if(stand(me.x+dx,me.z+dz,.5)){me.x+=dx;me.z+=dz;}else if(stand(me.x+dx,me.z,.5))me.x+=dx;else if(stand(me.x,me.z+dz,.5))me.z+=dz;}}
-   (playerPos as any).speed=me2.sp;
-   const w=me2.sp>.25;if(w!==walking)setWalking(w);
+   (playerPos as any).speed=me2.sp/ACTOR;
+   const w=me2.sp>.25*ACTOR;if(w!==walking)setWalking(w);
    const sw=cityId==="michael_city"&&!bst.fly&&michaelTerrain(me.x,me.z)===0&&!michaelDeckAt(me.x,me.z)&&!editorCanStand(me.x,me.z);
    swimRef.current=sw;if(sw!==swimming)setSwimming(sw);
    const baseY=sw?WATER_Y-.8+Math.sin(clock.elapsedTime*2.2)*.06:(cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y));
    me.y+=(baseY-me.y)*Math.min(1,dt*(sw?6:14));
    liftRef.current+=((bst.fly?9:bst.levitate?1.8:0)-liftRef.current)*Math.min(1,dt*3);
-   p.position.set(me.x,me.y+liftRef.current+jumpOffset(),me.z);
+   p.position.set(me.x,me.y+liftRef.current+jumpOffset()*ACTOR,me.z);
    faceAngle(p,me.yaw,dt,14);
    const fl=bst.fly&&liftRef.current>2;if(fl!==flying)setFlying(fl);
    p.rotation.order="YXZ";p.rotation.x+=((fl?(sp>0?1.15:.2):sw?(sp>0?1.25:.5):0)-p.rotation.x)*Math.min(1,dt*5);
   }else{
    // Overview remains a playable camera: the left joystick moves the character on the ground.
    const ox=moveInput.turn,oz=moveInput.fwd,mag=Math.min(1,Math.hypot(ox,oz));
-   const speed=(moveInput.run?5.4:2.3)*mag*(playerPos.boost?.speed??1);
+   const speed=(moveInput.run?5.4:2.3)*ACTOR*mag*(playerPos.boost?.speed??1);
    if(mag>.08){
     const dx=ox/Math.max(.001,mag)*speed*dt,dz=-oz/Math.max(.001,mag)*speed*dt;
     const nx=me.x+dx,nz=me.z+dz;
     if(stand(nx,nz,.5)){me.x=nx;me.z=nz;}
     me.yaw=Math.atan2(dx,-dz);
    }
-   speedRef.current=speed;
+   speedRef.current=speed/ACTOR;
    const w=mag>.08;if(w!==walking)setWalking(w);
    me.y=cityId==="michael_city"?michaelSurfaceY(me.x,me.z):surfaceY(me.x,me.z,me.y);
    p.position.set(me.x,me.y+PAVE,me.z);
@@ -900,9 +901,9 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y+liftRef.current:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
  });
  return <>
-  <group ref={car} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
-  <group ref={ownCar} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
-  <group ref={parkedCar} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
+  <group ref={car} scale={ACTOR} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
+  <group ref={ownCar} scale={ACTOR} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
+  <group ref={parkedCar} scale={ACTOR} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>
    <PlayerAvatar3D url={myAvatarUrl(player.gender)} gender={player.gender} name={player.display_name||player.username||"You"} health={Number(player.health??100)} energy={Number(player.energy??100)} animation={cAnim??(flying?"jump":walking?"walk":(emote??(animation||"idle")))} speedRef={speedRef} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style}),...lookExtras(player).faceBuild}} clothes={lookExtras(player).clothes} worn={player.worn} scale={.8}/>
   </group>
@@ -921,11 +922,11 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
   const c=controlsRef.current,cam=camera as THREE.PerspectiveCamera,r=st.current;
   if(mode==="ground"){
    if(c)c.enabled=false;
-   const car=playerPos.inCar,z=camOrbit.zoom*(car?camPref.dist:Math.max(1,camPref.dist));let back=(car?7.4:2.9)*z*Math.cos(camOrbit.pitch*.6),h=(car?3:1.5)*z+Math.sin(camOrbit.pitch)*(car?7:3.2)*z;const lookH=car?1.1:1.5;   // GTA-style: close over-the-shoulder, level horizon, character about 60% of the screen height
+   const car=playerPos.inCar,z=ACTOR*camOrbit.zoom*(car?camPref.dist:Math.max(1,camPref.dist));let back=(car?7.4:2.9)*z*Math.cos(camOrbit.pitch*.6),h=(car?3:1.5)*z+Math.sin(camOrbit.pitch)*(car?7:3.2)*z;const lookH=(car?1.1:1.5)*ACTOR;   // GTA-style: close over-the-shoulder, level horizon, character about 60% of the screen height
    const eagle=!car&&playerPos.boost.fly&&playerPos.eagle>0;if(eagle){/* free look: drag up/down tilts between top-down and horizon, drag sideways spins, pinch/wheel zooms */const el=Math.max(.08,Math.min(1.45,1.0-camOrbit.pitch*1.25)),dist=playerPos.eagle*1.1*camOrbit.zoom;h=dist*Math.sin(el);back=dist*Math.cos(el);}
    if(r.prev!=="ground"||r.snap){r.yaw=playerPos.yaw;r.snap=false;}
    const fp=camPref.first&&!car&&!eagle;playerPos.fp=fp;
-   if(fp){const ay2=r.yaw+camOrbit.yaw;playerPos.camYaw=ay2;const y0=playerPos.y??0,pit=Math.max(-1.1,Math.min(1.1,-camOrbit.pitch*.8));camera.position.set(playerPos.x+Math.sin(ay2)*.12,y0+1.62,playerPos.z+Math.cos(ay2)*.12);camera.lookAt(playerPos.x+Math.sin(ay2)*Math.cos(pit)*5,y0+1.62+Math.sin(pit)*5,playerPos.z+Math.cos(ay2)*Math.cos(pit)*5);if(Math.abs(cam.fov-72)>.1){cam.fov+=(72-cam.fov)*.2;cam.updateProjectionMatrix();}if(c)c.target.set(playerPos.x,0,playerPos.z);r.prev="ground";return;}
+   if(fp){const ay2=r.yaw+camOrbit.yaw;playerPos.camYaw=ay2;const y0=playerPos.y??0,pit=Math.max(-1.1,Math.min(1.1,-camOrbit.pitch*.8));camera.position.set(playerPos.x+Math.sin(ay2)*.12*ACTOR,y0+1.62*ACTOR,playerPos.z+Math.cos(ay2)*.12*ACTOR);camera.lookAt(playerPos.x+Math.sin(ay2)*Math.cos(pit)*5,y0+1.62*ACTOR+Math.sin(pit)*5,playerPos.z+Math.cos(ay2)*Math.cos(pit)*5);if(Math.abs(cam.fov-72)>.1){cam.fov+=(72-cam.fov)*.2;cam.updateProjectionMatrix();}if(c)c.target.set(playerPos.x,0,playerPos.z);r.prev="ground";return;}
    if(car){const diff=((playerPos.yaw-r.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;r.yaw+=diff*(1-Math.exp(-4*dt));
     // when you let go and drive forward the camera swings back behind the car
     if(!camOrbit.dragging&&Math.abs(moveInput.fwd)>.1)camOrbit.yaw*=Math.exp(-1.8*dt);}
@@ -937,7 +938,7 @@ function CameraRig({mode,controlsRef}:{mode:"ground"|"sky";controlsRef:RefObject
    if(!car&&!eagle&&playerPos.stand){let tt=1;while(tt>.28&&!playerPos.stand(playerPos.x+(tx-playerPos.x)*tt,playerPos.z+(tz-playerPos.z)*tt,.2))tt-=.08;if(tt<1){tx=playerPos.x+(tx-playerPos.x)*tt;tz=playerPos.z+(tz-playerPos.z)*tt;hh=h+(1-tt)*2.2;}}
    const k=r.prev!=="ground"?1:1-Math.exp(-14*dt);
    camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(y+hh-camera.position.y)*k;camera.position.z+=(tz-camera.position.z)*k;
-   const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2);
+   const ahead=Math.cos(camOrbit.yaw)*(car?5:2.2)*ACTOR;
    if(eagle)camera.lookAt(playerPos.x,y+1,playerPos.z);else camera.lookAt(playerPos.x+Math.sin(r.yaw)*ahead*.6+Math.cos(ay)*sh,y+lookH,playerPos.z+Math.cos(r.yaw)*ahead*.6-Math.sin(ay)*sh);
    {const sk=performance.now()-combat.shake;if(sk<380){const a=(1-sk/380)*.22;camera.position.x+=(Math.random()-.5)*a;camera.position.y+=(Math.random()-.5)*a;camera.position.z+=(Math.random()-.5)*a;}}
    const fov=car?58+Math.min(16,Math.abs(Number((playerPos as any).speed??0))*.55):52;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*.15;cam.updateProjectionMatrix();}
@@ -1011,7 +1012,7 @@ function RemotePlayer({player,position,onSelect,cityId="michael_city"}:{player:N
   if(s.drv!==drv)setDrv(s.drv);
   if(s.an!==emote)setEmote(s.an);
  });
- return <group ref={ref} position={[position[0],PAVE,position[1]]} visible={false}>{drv&&<CarBox kind="car" color="#c64f37"/>}<group visible={!drv}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} health={Number(player.health??100)} energy={Number(player.energy??100)} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={(walking?"walk":(emote||"idle")) as any} speedRef={speedRef} scale={.72}/></group></group>;
+ return <group ref={ref} position={[position[0],PAVE,position[1]]} visible={false}>{drv&&<group scale={ACTOR}><CarBox kind="car" color="#c64f37"/></group>}<group visible={!drv}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name={player.display_name||player.username} health={Number(player.health??100)} energy={Number(player.energy??100)} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={(walking?"walk":(emote||"idle")) as any} speedRef={speedRef} scale={.72}/></group></group>;
 }
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
@@ -1034,7 +1035,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  useEffect(()=>{const t=window.setInterval(()=>setSky(o=>{const n=skyNow();return JSON.stringify(n)===JSON.stringify(o)?o:n;}),20000);return()=>window.clearInterval(t);},[]);
  useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
- return <>
+ return <ActorScaleCtx.Provider value={ACTOR}>
   <color attach="background" args={[sky.horizon]}/><fog attach="fog" args={[sky.horizon,wxo.fogNear,wxo.fogFar]}/><SkyDome sky={sky} lite={lite}/>
   <ambientLight intensity={sky.ambient}/><hemisphereLight args={[sky.hemiSky,sky.hemiGround,sky.hemi]}/>
   <Sun focus={focus} lite={lite} sky={sky}/>
@@ -1053,5 +1054,5 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
    const [px,pz]=hasWorld?[Number(p.world_x),Number(p.world_z)]:Number.isFinite(Number(p.map_x))&&cityId==="michael_city"?michaelWorldPoint(Number(p.map_x),Number(p.map_y)):[Number.isFinite(Number(p.map_x))?(Number(p.map_x)-50)*4.1:x+Math.cos(angle)*radius,Number.isFinite(Number(p.map_y))?(Number(p.map_y)-50)*3.5:z+Math.sin(angle)*radius];
    return <RemotePlayer key={p.user_id} player={p} position={[px,pz]} {...(onPlayerSelect!==undefined?{onSelect:onPlayerSelect}:{})} cityId={cityId}/>
   })}
- </>;
+ </ActorScaleCtx.Provider>;
 }
