@@ -6833,6 +6833,33 @@ export type Database = {
           },
         ]
       }
+      newcomer_progress: {
+        Row: {
+          claimed_at: string | null
+          created_at: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          created_at?: string
+          player_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          created_at?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newcomer_progress_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nightlife_actions: {
         Row: {
           action_type: string
@@ -9948,6 +9975,7 @@ export type Database = {
         Args: { _kinds: string[]; _what: string }
         Returns: undefined
       }
+      _newcomer_steps: { Args: { me: string }; Returns: Json }
       _notify: {
         Args: { _body: string; _pid: string; _title: string }
         Returns: undefined
@@ -11195,6 +11223,8 @@ export type Database = {
       nc_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       nc_reserve_table: { Args: { _table: string }; Returns: Json }
       nc_tables_status: { Args: { _venue: string }; Returns: Json }
+      newcomer_claim: { Args: Record<PropertyKey, never>; Returns: Json }
+      newcomer_status: { Args: Record<PropertyKey, never>; Returns: Json }
       nightlife_action: { Args: { _action: string }; Returns: Json }
       npc_dialogue: {
         Args: { _action: string; _npc_id: string }
