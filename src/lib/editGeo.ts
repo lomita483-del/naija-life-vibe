@@ -88,7 +88,7 @@ function candidates(x: number, z: number, ground: number): number[] {
 export function editorSurfaceAt(x: number, z: number, ground = 0, cur = playerPos.y): number | null {
   if (!SEGS.length && !POLYS.length) return null;
   const c = candidates(x, z, ground); let best: number | null = null;
-  for (const y of c) if (Math.abs(y - cur) < 2.2 && (best === null || Math.abs(y - cur) < Math.abs(best - cur))) best = y;
+  for (const y of c) if (Math.abs(y - cur) < 2.8 && (best === null || Math.abs(y - cur) < Math.abs(best - cur))) best = y;
   return best;
 }
 export const editorCanStand = (x: number, z: number) => editorSurfaceAt(x, z, 0) !== null;

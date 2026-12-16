@@ -262,7 +262,7 @@ const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", 
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
 const RB_ROADS = new Set([84, 85, 86, 94, 99, 100, 102, 105, 111, 112, 115, 116]);   // indices in the list before retiring
 /** Inner dead-end stubs of the roundabout (they ran into the lawn). Admin pin / fix keys keep the ORIGINAL index (see roadKey). */
-const RETIRED = new Set([15, 18, 33, 42, 46, 48, 49, 56, 104, 108, 210]);   // 48 + 49: the diagonal road and the triangle arc south-east of the hospital loop (removed at the owner's request)
+const RETIRED = new Set([15, 18, 33, 42, 46, 48, 49, 56, 104, 108, 210, 248]);   // 48 + 49: the diagonal road and the triangle arc south-east of the hospital loop (removed at the owner's request)
    // 18 and 42: dead-end stubs at the hospital loop's west corners (they made signal junctions with a leg that leads nowhere)
    // 15 and 210: the loop's old inner diagonal and spur, now inside the hospital lawn
    // 56: the short arterial between the Oasis Night Club plot and the free lot south of it, closed so both form ONE site (forecourt, drop-off and parking)
@@ -689,7 +689,7 @@ export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
   const t = michaelTerrain(x, z);
   if (t === 0 && !edOk) return false;
   if (inOasisBox(x, z)) return oasisWalkable(x, z) && !oasisBlocked(x, z, pad);
-  if (islandOf(x, z)) { if (!islandWalkable(x, z)) return false; solidsCache = solidsCache ?? michaelSolids(); for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false; return true; }
+  if (islandOf(x, z)) { if (!edOk && !islandWalkable(x, z)) return false; solidsCache = solidsCache ?? michaelSolids(); for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false; return true; }
   // keep a little margin from open water
   if (!edOk && michaelTerrain(x + pad * 2, z) === 0 && michaelTerrain(x - pad * 2, z) === 0) return false;
   solidsCache = solidsCache ?? michaelSolids();

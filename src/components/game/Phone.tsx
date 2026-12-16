@@ -148,9 +148,9 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
           </div>
         ) : (
           app !== null && (
-            <div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#f4f5f7] text-[#14181c]">
-          <AppBar title={APPS.find(a=>a.id===app)!.label} onBack={home}/>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className={"relative z-20 flex min-h-0 flex-1 flex-col "+(app==="admin"?"bg-[#050706] text-white":"bg-[#f4f5f7] text-[#14181c]")}>
+          {app!=="admin"&&<AppBar title={APPS.find(a=>a.id===app)!.label} onBack={home}/>}
+          <div className={"min-h-0 flex-1 "+(app==="admin"?"overflow-hidden":"overflow-y-auto")}>
             {app==="bank"&&<BankApp balance={balance} nearby={nearby} onTransfer={onTransfer} preset={payTo} clearPreset={()=>setPayTo(null)}/>}
             {app==="messages"&&<UpdatesApp onSeen={clearUnread}/>}
             {app==="gram"&&<div className="p-3"><SocialFeed/></div>}
@@ -178,7 +178,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="economy"&&<EconomyApp/>}
             {app==="social"&&<SocialApp/>}
             {app==="bets"&&<BetsApp/>}
-            {app==="admin"&&isAdm&&<AdminApp onDone={onClose}/>}
+            {app==="admin"&&isAdm&&<AdminApp onDone={onClose} onBack={home}/>}
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
             </div>
@@ -448,15 +448,16 @@ function ContactsApp({nearby,onPay}:{nearby:NearbyPlayer[];onPay:(p:NearbyPlayer
   </div>;
 }
 
-function AdminApp({onDone}:{onDone:()=>void}){
+function AdminApp({onDone,onBack}:{onDone:()=>void;onBack:()=>void}){
   const[tab,setTab]=useState<"live"|"console">("live");
   const[rows,setRows]=useState<MapMark[]>([]);
   useEffect(()=>{void fetchMarks(new Date(Date.now()-3600_000).toISOString()).then(r=>setRows([...r].reverse())).catch(()=>setRows([]));},[]);
-  if(tab==="console")return <div className="flex h-[68vh] flex-col">
-    <div className="flex gap-2 p-2"><button type="button" onClick={()=>setTab("live")} className="rounded-lg bg-black/10 px-3 py-1.5 text-xs font-bold">← Live tools</button><a href="/admin" target="_blank" rel="noreferrer" className="ml-auto rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white">Open full page</a></div>
+  if(tab==="console")return <div className="flex h-full min-h-[300px] flex-col bg-[#050706]">
+    <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#0b100e] px-3 py-1.5"><button type="button" onClick={()=>setTab("live")} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white">← Live tools</button><a href="/admin" target="_blank" rel="noreferrer" className="ml-auto rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white">Open full page</a></div>
     <iframe title="Admin console" src="/admin" className="min-h-0 w-full flex-1 border-0 bg-[#050706]"/>
   </div>;
-  return <div className="space-y-3 p-3">
+  return <div className="h-full space-y-3 overflow-y-auto bg-[#f4f5f7] p-3 text-[#14181c]">
+    <div className="flex items-center"><button type="button" onClick={onBack} className="rounded-lg bg-black/10 px-3 py-1.5 text-xs font-bold">← Home</button><span className="ml-3 text-sm font-black">Admin</span></div>
     <AdminWallet/>
     <button type="button" onClick={()=>setTab("console")} className="w-full rounded-2xl bg-[#050706] px-4 py-4 text-left text-white shadow"><div className="text-sm font-black">🛡️ Admin Console</div><div className="text-[11px] text-white/60">Players, economy, housing, city, police, jobs, announcements, audit log and everything else.</div></button>
     <div className="rounded-2xl bg-amber-100 p-3 text-xs text-amber-950"><b>Admin tools.</b> While playing, tap the 🛡️ button on the right of the screen for Fly, Levitate and Speed (for you or a chosen player). Spots players mark on the map pop up with a 5-second countdown and teleport you automatically.</div>
