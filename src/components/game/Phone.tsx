@@ -96,16 +96,15 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const hereLabel=useHereLabel(here?.name??"");
 
   return <div className="fixed inset-0 z-[160] grid place-items-center bg-black/80 p-3" onClick={onClose}>
-    <div onClick={e=>e.stopPropagation()} className="relative flex h-[min(780px,92vh)] w-[min(380px,100%)] flex-col overflow-hidden rounded-[3rem] border-[10px] border-[#1b1b1f] bg-black shadow-[0_0_0_2px_#3a3a40,0_30px_80px_rgba(0,0,0,.7)]">
+    <div onClick={e=>e.stopPropagation()} className="relative flex h-[min(640px,94vh)] w-[min(1080px,100%)] flex-col overflow-hidden rounded-[1.8rem] border-[7px] border-[#1b1b1f] bg-black shadow-[0_0_0_2px_#3a3a40,0_30px_80px_rgba(0,0,0,.7)]">
       {/* wallpaper */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#183a5a] via-[#4a2f6b] to-[#e0745a]"/>
       <div className="absolute inset-0 opacity-40" style={{backgroundImage:"radial-gradient(circle at 20% 15%,#7de3c8 0,transparent 38%),radial-gradient(circle at 85% 70%,#ffd27d 0,transparent 42%)"}}/>
 
       {/* status bar + island */}
-      <div className="relative z-30 flex items-center justify-between px-7 pb-1 pt-3 text-[12px] font-semibold text-white">
+      <div className="relative z-30 flex items-center justify-between px-8 pb-1 pt-2.5 text-[13px] font-semibold text-white">
         <span>{time}</span>
-        <span className="absolute left-1/2 top-2.5 h-6 w-24 -translate-x-1/2 rounded-full bg-black"/>
-        <span className="flex items-center gap-1.5"><Signal size={13}/><span className="text-[10px]">5G</span><Wifi size={13}/><Battery size={17}/></span>
+        <span className="flex items-center gap-2"><Signal size={13}/><span className="text-[10px]">5G</span><Wifi size={13}/><Battery size={17}/><button type="button" onClick={onClose} aria-label="Close" className="ml-3 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold">Close ✕</button></span>
       </div>
 
       {locked?<button type="button" onClick={()=>setLocked(false)} className="relative z-20 flex flex-1 flex-col items-center px-6 pt-14 text-white">
@@ -118,28 +117,28 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
         </div>
         <span className="mt-auto pb-5 text-xs font-semibold text-white/80">Tap to unlock</span>
       </button>:<>
-        {app===null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pt-6 [-webkit-overflow-scrolling:touch]" style={{touchAction:"pan-y"}}>
-          <button type="button" onClick={()=>setApp("wrap")} className="group relative mb-4 w-full overflow-hidden rounded-[1.55rem] border border-[#f3d69a]/45 bg-gradient-to-br from-[#162d27] via-[#182126] to-[#41272b] p-4 text-left shadow-[0_14px_36px_rgba(0,0,0,.28)]">
+        {app===null&&<div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-8 pt-3 [-webkit-overflow-scrolling:touch]" style={{touchAction:"pan-y"}}>
+          <div className="mb-4 grid gap-3 sm:grid-cols-2"><button type="button" onClick={()=>setApp("wrap")} className="group relative w-full overflow-hidden rounded-[1.55rem] border border-[#f3d69a]/45 bg-gradient-to-br from-[#162d27] via-[#182126] to-[#41272b] p-4 text-left shadow-[0_14px_36px_rgba(0,0,0,.28)]">
             <span className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 animate-[spin_24s_linear_infinite] rounded-full border border-[#f5d89c]/20"/><span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[pulse_3s_ease-in-out_infinite]"/><span className="pointer-events-none absolute -right-2 -top-3 h-24 w-24 rounded-full border border-[#f5d89c]/15"/>
             <span className="relative flex items-center justify-between"><span className="rounded-full bg-[#f3d69a]/15 px-2.5 py-1 text-[8px] font-black tracking-[.2em] text-[#f5d89c]">OASIS CITY · 2026</span><Sparkles size={18} className="animate-[pulse_2s_ease-in-out_infinite] text-[#f5d89c]"/></span>
             <span className="relative mt-3 block text-[21px] font-black leading-tight text-white">MY WRAP OF THE YEAR</span>
             <span className="relative mt-1 block text-[10px] text-white/65">Your story. Your milestones. Your year in the city.</span>
             <span className="relative mt-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f3d49a] to-[#eaa3b5] px-4 py-2 text-[9px] font-black tracking-wider text-[#17110e]">REVEAL MY YEAR <ChevronRight size={13}/></span>
           </button>
-          <div className="mb-4 rounded-[1.6rem] border border-white/25 bg-white/25 p-3 shadow-xl">
+          <div className="flex items-center rounded-[1.6rem] border border-white/25 bg-white/25 p-3 shadow-xl">
             <button type="button" onClick={()=>setApp("profile")} className="flex w-full items-center gap-3 text-left">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-700 text-white shadow-lg ring-1 ring-white/30"><UserRoundCog size={29}/></span>
               <span className="min-w-0 flex-1"><b className="block text-sm font-black text-white">Profile Settings</b><span className="mt-0.5 block text-[10px] text-white/75">Character, appearance & saved slots</span></span>
               <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-black text-violet-800">OPEN</span>
             </button>
-          </div>
-          <div className="grid grid-cols-5 gap-x-2 gap-y-3.5">
+          </div></div>
+          <div className="grid grid-cols-6 gap-x-3 gap-y-4 sm:grid-cols-8">
             {APPS.filter(a=>a.id!=="profile"&&(a.id!=="admin"||isAdm)&&(a.id!=="office"||isOfficial||isAdm)).map(a=><button key={a.id} type="button" onClick={()=>setApp(a.id)} className="flex flex-col items-center gap-1">
-              <span className={"relative grid h-[42px] w-[42px] place-items-center rounded-[.85rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 [&_svg]:h-[20px] [&_svg]:w-[20px] "+a.grad}>{a.icon}{a.id==="messages"&&unread>0&&<span className="absolute -right-1 -top-1 grid min-w-[16px] place-items-center rounded-full bg-red-500 px-1 text-[9px] font-black text-white">{unread>9?"9+":unread}</span>}</span>
-              <span className="max-w-full truncate text-[9px] font-medium leading-tight text-white drop-shadow">{a.label}</span>
+              <span className={"relative grid h-[58px] w-[58px] place-items-center rounded-[1rem] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/20 [&_svg]:h-[28px] [&_svg]:w-[28px] "+a.grad}>{a.icon}{a.id==="messages"&&unread>0&&<span className="absolute -right-1 -top-1 grid min-w-[16px] place-items-center rounded-full bg-red-500 px-1 text-[9px] font-black text-white">{unread>9?"9+":unread}</span>}</span>
+              <span className="max-w-full truncate text-[12px] font-medium leading-tight text-white drop-shadow">{a.label}</span>
             </button>)}
           </div>
-          <div className="mb-5 mt-6 flex shrink-0 justify-around rounded-[2rem] bg-black/25 p-3">
+          <div className="mx-auto mb-4 mt-5 flex w-full max-w-md shrink-0 justify-around rounded-[2rem] bg-black/25 p-3">
             {(["maps","rides","messages","bank"] as AppId[]).map(id=>{const a=APPS.find(x=>x.id===id)!;return <button key={id} type="button" aria-label={a.label} onClick={()=>setApp(id)} className={"relative grid h-[42px] w-[42px] place-items-center rounded-[.85rem] bg-gradient-to-br text-white shadow-lg [&_svg]:h-[20px] [&_svg]:w-[20px] "+a.grad}>{a.icon}{id==="messages"&&unread>0&&<span className="absolute -right-1 -top-1 grid min-w-[16px] place-items-center rounded-full bg-red-500 px-1 text-[9px] font-black text-white">{unread>9?"9+":unread}</span>}</button>;})}
           </div>
         </div>}
