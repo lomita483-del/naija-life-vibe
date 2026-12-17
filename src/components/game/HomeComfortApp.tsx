@@ -23,9 +23,11 @@ export function HomeComfortApp() {
   const [top, setTop] = useState<Top[]>([]);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tiers, setTiers] = useState<{ basic: number; premium: number; luxury: number } | null>(null);
   const [tab, setTab] = useState<"mine" | "top">("mine");
   const load = useCallback(() => {
     rp<State>("home_comfort").then(v => { setS(v); setTitle(t => t || v.title || ""); }).catch(e => toast.error(e instanceof Error ? e.message : "Could not load your home."));
+    rp<{ basic: number; premium: number; luxury: number }>("home_tiers").then(setTiers).catch(() => undefined);
     rp<Top[]>("home_top").then(setTop).catch(() => undefined);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -55,6 +57,11 @@ export function HomeComfortApp() {
         <div className="grid grid-cols-2 gap-2">{c.zones.map(z => <div key={z.key} className={"rounded-xl p-2 text-xs " + (z.count ? "bg-emerald-50" : "bg-black/5")}><div className="font-bold">{z.icon} {z.label}</div><div className="text-black/60">{z.count} item{z.count === 1 ? "" : "s"} · {z.points} pts</div></div>)}</div>
         {missing.length > 0 && <div className="mt-2 space-y-1 text-[11px] text-black/60">{missing.map(z => <div key={z.key}>💡 {TIPS[z.key]}</div>)}</div>}
       </div>
+      {tiers && <div className="rounded-2xl bg-white p-3 shadow-sm">
+        <div className="mb-2 text-sm font-black">Furniture quality</div>
+        <div className="grid grid-cols-3 gap-2 text-center text-xs"><div className="rounded-xl bg-black/5 p-2"><div className="text-lg font-black">{tiers.basic}</div>Basic</div><div className="rounded-xl bg-sky-50 p-2"><div className="text-lg font-black">{tiers.premium}</div>Premium</div><div className="rounded-xl bg-amber-50 p-2"><div className="text-lg font-black">{tiers.luxury}</div>Luxury</div></div>
+        <div className="mt-1 text-[11px] text-black/50">Premium (₦30k+) and Luxury (₦100k+) pieces add the most comfort points.</div>
+      </div>}
       <div className="rounded-2xl bg-white p-3 shadow-sm">
         <div className="text-sm font-black">Relax at home</div>
         <div className="text-[11px] text-black/50">Restores energy, fun and health. Higher home level = bigger boost. Once every 30 minutes.</div>
