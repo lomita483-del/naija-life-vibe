@@ -106,7 +106,8 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
     if (!force && key === lastIdent) return;
     if (!force && now - lastTrack < 4000) return;                  // presence is rate-limited: at most one update every few seconds
     try {
-      await channel.track(ident);
+      const status = await channel.track(ident);
+      if (status !== "ok") return;
       // Only mark the identity as published after Supabase confirms the track call.
       // Otherwise an intermittent Realtime failure would suppress retries forever
       // until the player's identity changed.
