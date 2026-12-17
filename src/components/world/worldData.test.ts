@@ -19,6 +19,14 @@ describe("open world",()=>{
   const a=locs.map(l=>anchorFor(l));
   for(const p of a)for(const q of a)if(p!==q)expect(buildRidePath(p,q)).not.toBeNull();
  });
+ it("fails closed for city anchors outside the legacy road graph",()=>{
+  const city=[
+   {id:"mc-a",name:"Airport",map_x:48,map_y:12,city_id:"michael_city"},
+   {id:"mc-b",name:"Seaport",map_x:72,map_y:84,city_id:"michael_city"},
+  ];
+  layoutLocations(city);
+  expect(buildRidePath(anchorFor(city[0]!),anchorFor(city[1]!))).toBeNull();
+ });
  it("keeps traffic moving without NaN",()=>{
   const t=makeTraffic(30);let time=0;
   for(let i=0;i<3000;i++){t.step(.1,time);time+=.1;}
