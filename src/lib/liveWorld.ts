@@ -121,7 +121,7 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
   channel.subscribe(status => { if (status === "SUBSCRIBED") { joined = true; void track(true); } });
 
   let lastPose = "", lastSent = 0;
-  const timer = window.setInterval(() => {
+  const heartbeat = () => {
     if (!alive || !joined) return;
     void track();
     const p = self.pose(), key = [p.x.toFixed(2), p.z.toFixed(2), p.yaw.toFixed(2), p.drv, p.an].join(), now = performance.now();
@@ -129,11 +129,18 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
     if (moving ? now - lastSent < SEND_MOVING_MS - 10 : now - lastSent < SEND_IDLE_MS) return;
     lastPose = key; lastSent = now;
     void channel.send({ type: "broadcast", event: "pos", payload: { id: self.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3), sp: +p.sp.toFixed(2), drv: p.drv, vm: p.vm, an: p.an, rd: p.rd ?? "" } });
-  }, 100);
-  // The 100ms heartbeat still supports the 160ms moving-pose send cadence,
-  // while reducing idle timer wakeups compared with a 60ms polling loop.
+  };
+  let timer = 0;
+  const syncHeartbeatRate = () => {
+    if (timer) window.clearInterval(timer);
+    timer = window.setInterval(heartbeat, document.visibilityState === "visible" ? 100 : 1000);
+  };
+  syncHeartbeatRate();
+  document.addEventListener("visibilitychange", syncHeartbeatRate);
+  // Keep the responsive 160ms movement cadence in the foreground; idle/background
+  // tabs use a slower heartbeat to reduce needless timer wakeups and battery use.
   // drop peers that stopped sending (closed the app without leaving cleanly)
   const sweep = window.setInterval(() => { const now = performance.now(); let changed = false; peers.forEach((p, id) => { const last = p.samples[p.samples.length - 1]; if (last && now - last.at > STALE_MS && !(channel.presenceState() as any)[id]) { peers.delete(id); changed = true; } }); if (changed) pushRoster(); }, 4000);
 
-  return () => { rideSend = null; hitSend = null; alive = false; window.clearInterval(timer); window.clearInterval(sweep); window.clearInterval(clockTimer); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
+  return () => { rideSend = null; hitSend = null; alive = false; document.removeEventListener("visibilitychange", syncHeartbeatRate); window.clearInterval(timer); window.clearInterval(sweep); window.clearInterval(clockTimer); void supabase.removeChannel(channel); peers.clear(); onRoster([]); };
 }
