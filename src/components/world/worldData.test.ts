@@ -5,7 +5,7 @@ import { makeTraffic } from "./traffic";
 import { buildWorldGeo } from "./geo";
 
 const NAMES=["National Stadium","Airport","Refinery","Train Station","Motor Park","Filling Station","Balogun Market","Beach","Hospital","School","Church","Bank","Office","Hotel"];
-const locs=NAMES.map((name,i)=>({id:"x"+String(i).padStart(2,"0"),name,map_x:5+i*6,map_y:12+(i*17)%80}));
+const locs=NAMES.map((name,i)=>({id:"x"+String(i).padStart(2,"0"),name,map_x:5+i*6,map_y:12+(i*17)%80,city_id:"oasis"}));
 
 describe("open world",()=>{
  it("has no building on a road or pavement and none off dry level ground",()=>{
