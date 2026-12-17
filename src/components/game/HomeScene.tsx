@@ -1,7 +1,8 @@
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getMyHome } from "@/lib/game";
-import { myAvatarUrl } from "@/lib/characters";
+import { myAvatarUrl, characterUrl } from "@/lib/characters";
+import { rp } from "@/lib/civic";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEmote, stopEmote, playEmote } from "@/lib/emote";
 import { mountOf, baseY, isHost, actionsFor, type HomeAction } from "@/lib/homeItems";
@@ -331,11 +332,34 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
    {Array.from({length:estateFloors>=3?Math.max(floorLevel,topShown):1},(_,i)=>i+1).map(fn=><group key={"fl"+fn} position={[0,(fn-1)*FLOOR_H,0]}>{extras.filter(e=>(placements[e.pid]?.f??1)===fn).map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(fn!==floorLevel)return;if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}</group>)}
    {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={FLOOR_H-.4} night={1} seed={2} trees={2}/>}
    <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
+   {floorLevel<=1&&<HomeResidents/>}
   </group>
   <RoomCamera mode={cameraMode} position={position} facing={facing} floorLevel={floorLevel}/>
  </>;
 }
 
+type Resident={key:string;name:string;gender:"male"|"female";kind:"child"|"help";scale:number};
+function kidSize(age:number){return Math.max(.3,Math.min(.9,.3+age*.035));}
+function ResidentWalker({r,i,bound}:{r:Resident;i:number;bound:number}){
+ const ref=useRef<THREE.Group>(null),goal=useRef({x:(i%2?1:-1)*(1.5+i),z:-1.5+i,wait:Math.random()*3}),st=useRef({x:(i%2?1:-1)*(1.5+i),z:-1.5+i});
+ const[walking,setWalking]=useState(false),mv=useRef(false);
+ useFrame((_,dt)=>{const g=ref.current;if(!g)return;dt=Math.min(dt,.05);const s=st.current,t=goal.current;
+  const dx=t.x-s.x,dz=t.z-s.z,d=Math.hypot(dx,dz);let m=false;
+  if(d>.15){const sp=(r.kind==="child"?.9:1.1)*dt;s.x+=dx/d*sp;s.z+=dz/d*sp;m=true;g.rotation.y+=((((Math.atan2(dx,dz)-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2))-Math.PI)*(1-Math.exp(-8*dt));}
+  else{t.wait-=dt;if(t.wait<=0){t.x=(Math.random()*2-1)*bound;t.z=(Math.random()*2-1)*bound;t.wait=3+Math.random()*7;}}
+  g.position.set(s.x,0,s.z);if(m!==mv.current){mv.current=m;setWalking(m);}});
+ return <group ref={ref}><PlayerAvatar3D url={r.kind==="child"?characterUrl("kid",r.gender)+"&ks="+r.scale.toFixed(2):avatarUrlFor(r.gender)} gender={r.gender} name={r.name} animation={walking?"walk":"idle"} {...(r.kind==="help"?{style:{shirt:"#2f7d5b"}}:{})}/></group>;
+}
+function HomeResidents(){
+ const[list,setList]=useState<Resident[]>([]);
+ useEffect(()=>{let on=true;void rp<{children:any[];help:{name:string;gender:string}|null}>("household_view").then(v=>{if(!on)return;
+  const out:Resident[]=[];
+  for(const c of v.children??[]){if(c.at_school)continue;out.push({key:"c"+c.id,name:c.name,gender:c.gender==="female"?"female":"male",kind:"child",scale:kidSize(Number(c.age)||5)});}
+  if(v.help)out.push({key:"help",name:v.help.name,gender:v.help.gender==="male"?"male":"female",kind:"help",scale:1});
+  setList(out);}).catch(()=>{});return()=>{on=false;};},[]);
+ const b=Math.max(1.5,getHomeSize()/2-1.6);
+ return <>{list.map((r,i)=><ResidentWalker key={r.key} r={r} i={i} bound={b}/>)}</>;
+}
 export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPhone,onOpenNeeds,onAction,action,progress,onCancel}:{player:Player;housingTier:number;state:HustleState|null;balance:number;mood:number;onExit:()=>void;onOpenPhone:()=>void;onOpenNeeds:()=>void;onAction:(action:string,label:string,duration:number)=>void;action:Activity|null;progress:number;onCancel:()=>void}){
  const[homeN,setHomeN]=useState(14);setHomeSize(homeN);
  const[estateFloors,setEstateFloors]=useState(1),[floorLevel,setFloorLevel]=useState(1),[climbTo,setClimbTo]=useState(0);

@@ -739,7 +739,7 @@ export function michaelGroundY(x: number, z: number): number {
 /** Ride time in seconds between two WORLD points. */
 export function michaelTripSeconds(from: [number, number], to: [number, number], mode: string): number {
   const distance = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  const speed = mode === "suv" ? 22 : mode === "bike" ? 17 : mode === "uber" || mode === "indrive" ? 19 : 15;
+  const speed = mode === "suv" ? 22 : mode === "bike" ? 17 : mode === "pilot" ? 40 : mode === "uber" || mode === "indrive" ? 19 : 15;
   return Math.max(7, Math.min(60, distance / speed + 5));
 }
 

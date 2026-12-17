@@ -145,6 +145,21 @@ const RIDE_LOOK:Record<string,{file:CarFile|null;color:string;scale:number}>={
  suv:{file:"SUV",color:"#243247",scale:.95},
 };
 
+function Helicopter(){
+ const rotor=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null);
+ useFrame((_,dt)=>{if(rotor.current)rotor.current.rotation.y+=dt*28;if(tail.current)tail.current.rotation.x+=dt*30;});
+ return <group position={[0,5,0]}>
+  <mesh position={[0,.9,0]} castShadow><boxGeometry args={[1.5,1.4,3]}/><meshStandardMaterial color="#d93a2f"/></mesh>
+  <mesh position={[0,1,1.3]}><boxGeometry args={[1.3,.9,.8]}/><meshStandardMaterial color="#9fd3f0" metalness={.4} roughness={.2}/></mesh>
+  <mesh position={[0,1.1,-2.6]}><boxGeometry args={[.3,.3,3]}/><meshStandardMaterial color="#d93a2f"/></mesh>
+  <mesh position={[0,1.5,-3.9]}><boxGeometry args={[.1,1,.5]}/><meshStandardMaterial color="#d93a2f"/></mesh>
+  <mesh position={[0,1.75,0]}><cylinderGeometry args={[.1,.1,.4,8]}/><meshStandardMaterial color="#333"/></mesh>
+  <group ref={rotor} position={[0,2,0]}><mesh><boxGeometry args={[6.5,.05,.28]}/><meshStandardMaterial color="#222"/></mesh><mesh rotation={[0,Math.PI/2,0]}><boxGeometry args={[6.5,.05,.28]}/><meshStandardMaterial color="#222"/></mesh></group>
+  <group ref={tail} position={[.2,1.5,-3.9]}><mesh><boxGeometry args={[.05,1,.15]}/><meshStandardMaterial color="#222"/></mesh></group>
+  <mesh position={[.7,-.1,0]}><boxGeometry args={[.1,.1,2.6]}/><meshStandardMaterial color="#222"/></mesh>
+  <mesh position={[-.7,-.1,0]}><boxGeometry args={[.1,.1,2.6]}/><meshStandardMaterial color="#222"/></mesh>
+ </group>;
+}
 function RoofBoard({item,x,z,y}:{item:Billboard;x:number;z:number;y:number}){
  const tone=item.tone||"#d5a642";
  const face=(rot:number)=><group rotation={[0,rot,0]}>
@@ -902,7 +917,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y+liftRef.current:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
  });
  return <>
-  <group ref={car} scale={ACTOR} visible={false}>{rideMode==="bike"?<Vehicle kind="okada" file={null} color={look.color} scale={1}/>:rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
+  <group ref={car} scale={ACTOR} visible={false}>{rideMode==="pilot"?<Helicopter/>:rideMode==="bike"?<Vehicle kind="okada" file={null} color={look.color} scale={1}/>:rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
   <group ref={ownCar} scale={ACTOR} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={parkedCar} scale={ACTOR} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>

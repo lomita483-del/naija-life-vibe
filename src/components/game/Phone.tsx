@@ -7,12 +7,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, recordWrapCharacterUsage, type Player } from "@/lib/game";
+import { HireApp, FamilyApp } from "@/components/game/LifeServicesApp";
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi, Shirt, Sparkles } from "lucide-react";
 import { WardrobePanel } from "@/components/game/Wardrobe";
 import { airOverview, type AirOverview } from "@/lib/airport";
 import { NcTicketsApp } from "@/components/game/NcTicketsApp";
 import { toast } from "sonner";
-import { Bike, ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
+import { Baby, BriefcaseBusiness, Bike, ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
 import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
 import { GovernmentApp, PoliticsApp, SocialApp, BetsApp } from "@/components/game/CivicApps2";
 import { rp } from "@/lib/civic";
@@ -31,8 +32,8 @@ import { FactionsApp } from "@/components/game/FactionsApp";
 import { MessengerApp } from "@/components/game/MessengerApp";
 import { MyWrapApp } from "@/components/game/MyWrapApp";
 
-type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions"|"tickets";
-type Mode="danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car";
+type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions"|"tickets"|"hire"|"family";
+type Mode="danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car"|"driver"|"pilot";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"wrap",label:"My Wrap 2026",icon:<Sparkles size={26}/>,grad:"from-amber-200 via-rose-300 to-emerald-500"},
@@ -64,6 +65,8 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"politics",label:"Politics & Vote",icon:<Vote size={26}/>,grad:"from-blue-600 to-green-600"},
   {id:"social",label:"Love & Social",icon:<Heart size={26}/>,grad:"from-pink-500 to-fuchsia-600"},
   {id:"bets",label:"Bets & Casino",icon:<Dices size={26}/>,grad:"from-purple-600 to-indigo-700"},
+  {id:"hire",label:"Hire",icon:<BriefcaseBusiness size={26}/>,grad:"from-sky-500 to-indigo-700"},
+  {id:"family",label:"Family",icon:<Baby size={26}/>,grad:"from-pink-400 to-orange-500"},
   {id:"admin",label:"Admin",icon:<ShieldCheck size={26}/>,grad:"from-amber-500 to-red-700"},
   {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
 ];
@@ -178,6 +181,8 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="economy"&&<EconomyApp/>}
             {app==="social"&&<SocialApp/>}
             {app==="bets"&&<BetsApp/>}
+            {app==="hire"&&<HireApp/>}
+            {app==="family"&&<FamilyApp/>}
             {app==="admin"&&isAdm&&<AdminApp onDone={onClose} onBack={home}/>}
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
@@ -291,6 +296,8 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
   const[dest,setDest]=useState<Location|null>(initialDest);
   const[mode,setMode]=useState<Mode>("uber");
   const[q,setQ]=useState("");
+  const[staffRoles,setStaffRoles]=useState<string[]>([]);
+  useEffect(()=>{let on=true;void rp<{catalog:{id:string;role:string}[];mine:{staff_id:string;status:string}[]}>("staff_state").then(r=>{if(!on)return;const act=new Set(r.mine.filter(m=>m.status==="active").map(m=>m.staff_id));setStaffRoles(r.catalog.filter(c=>act.has(c.id)).map(c=>c.role));}).catch(()=>undefined);return()=>{on=false;};},[]);
   const from:[number,number]=here?locationPoint(here) as [number,number]:[30,30];
   const eta=(l:Location,m:Mode)=>{try{return tripSeconds(from,locationPoint(l) as [number,number],m);}catch{return 0;}};
   const list=useMemo(()=>{const s=q.trim().toLowerCase();return locations.filter(l=>String(l.id)!==String(here?.id)&&(!s||String(l.name).toLowerCase().includes(s)));},[locations,q,here]);
@@ -308,10 +315,12 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
       <div className="mt-3 grid grid-cols-2 gap-2">
        <button type="button" onClick={()=>setMode("walk")} className={"rounded-xl border p-3 text-left "+(mode==="walk"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🚶 Walk myself</span><span className="text-[10px] text-black/45">Free · {fmtEta(eta(dest,"walk"))}</span></button>
        <button type="button" onClick={()=>setMode("car")} className={"rounded-xl border p-3 text-left "+(mode==="car"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🚘 Drive my car</span><span className="text-[10px] text-black/45">Your owned vehicle · {fmtEta(eta(dest,"car"))}</span></button>
+       {staffRoles.includes("driver")&&<button type="button" onClick={()=>setMode("driver")} className={"rounded-xl border p-3 text-left "+(mode==="driver"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🧑‍✈️ My driver</span><span className="text-[10px] text-black/45">Drives you in your car · no fare · {fmtEta(eta(dest,"uber"))}</span></button>}
+       {staffRoles.includes("pilot")&&<button type="button" onClick={()=>setMode("pilot")} className={"rounded-xl border p-3 text-left "+(mode==="pilot"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🚁 My pilot</span><span className="text-[10px] text-black/45">Helicopter · ₦15,000 · {fmtEta(Math.max(8,Math.round(eta(dest,"uber")/2.4)))}</span></button>}
       </div>
-      <button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:String(dest.id),mode}}));onBooked();}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-black text-white"><Navigation size={16}/>Confirm {MODES.find(m=>m.id===mode)?.label??(mode==="walk"?"Walk": "Drive my car")}</button>
+      <button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent("lagos-book-ride",{detail:{locationId:String(dest.id),mode}}));onBooked();}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-black py-3.5 text-sm font-black text-white"><Navigation size={16}/>Confirm {MODES.find(m=>m.id===mode)?.label??(mode==="walk"?"Walk":mode==="driver"?"My driver":mode==="pilot"?"My pilot":"Drive my car")}</button>
       <button type="button" onClick={()=>setDest(null)} className="mt-2 w-full py-2 text-xs font-bold text-black/50">Change destination</button>
-      <p className="text-center text-[10px] text-black/40">{mode==="walk"?"Walking is free.":mode==="car"?"No ride fare. Your owned vehicle is required.":"Ride fare is charged when confirmed."}</p>
+      <p className="text-center text-[10px] text-black/40">{mode==="walk"?"Walking is free.":mode==="driver"?"Your hired driver takes you to wherever you marked. Wages are in the Hire app.":mode==="pilot"?"Helicopter flight fee is charged when confirmed.":mode==="car"?"No ride fare. Your owned vehicle is required.":"Ride fare is charged when confirmed."}</p>
     </>}
   </div>;
 }

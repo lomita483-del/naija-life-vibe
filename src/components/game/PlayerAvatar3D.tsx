@@ -172,7 +172,7 @@ function Rig({url,gender,style={},animation="idle",name,health,energy,selected,o
  const procedural=useRef<string>("none");
  const current=useRef<THREE.AnimationAction|null>(null);
  const gltf=useGLTF(url);
- const imported=url.includes("/imported/"),kid=url.includes("kid=1"),only=/[?&]only=([A-Za-z0-9_]+)/.exec(url)?.[1];
+ const imported=url.includes("/imported/"),kid=url.includes("kid=1"),kidScale=Number(/[?&]ks=([0-9.]+)/.exec(url)?.[1])||.68,only=/[?&]only=([A-Za-z0-9_]+)/.exec(url)?.[1];
  const scene=useMemo(()=>{const c=clone(gltf.scene);if(only)c.children.forEach(ch=>{if(/Rig$/.test(ch.name)&&ch.name!==only)ch.visible=false;});return c;},[gltf.scene,only]);
  // imported characters come in arbitrary units: normalise them to a 1.75 m person standing on the ground
  const fit=useMemo(()=>{if(!imported)return{s:1,y:0};scene.updateMatrixWorld(true);const b=new THREE.Box3();scene.traverse(o=>{if(o.visible&&(o as THREE.Mesh).isMesh)b.expandByObject(o);});let h=b.max.y-b.min.y,minY=b.min.y;
@@ -338,7 +338,7 @@ function Rig({url,gender,style={},animation="idle",name,health,energy,selected,o
   g.rotation.z=THREE.MathUtils.damp(g.rotation.z,rz,10,dt);
  });
 
-  return <group scale={scale*ak*(kid?.68:1)*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} {...(health!==undefined?{health}:{})} {...(energy!==undefined?{energy}:{})}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
+  return <group scale={scale*ak*(kid?kidScale:1)*AVATAR_SIZE} onClick={e=>{e.stopPropagation();onClick?.();}}><group ref={body} scale={[BUILDS[style.build??"average"]??1,1,BUILDS[style.build??"average"]??1]}><group scale={fit.s} position={[0,fit.y,0]}><primitive object={scene}/></group></group>{name&&<PlayerNameplate name={name} {...(health!==undefined?{health}:{})} {...(energy!==undefined?{energy}:{})}/>}{selected&&<mesh position={[0,.03,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.55,.62,32]}/><meshBasicMaterial color="#f4cf70"/></mesh>}</group>;
 }
 
 class AvatarLoadBoundary extends Component<{children:ReactNode;fallback:ReactNode;onFail:()=>void},{failed:boolean}> {
