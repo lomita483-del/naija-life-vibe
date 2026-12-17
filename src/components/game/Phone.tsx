@@ -8,12 +8,13 @@ import { Canvas } from "@react-three/fiber";
 import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { getMyPlayer, loadCharacterSlot, saveCharacterSlot, recordWrapCharacterUsage, type Player } from "@/lib/game";
 import { HireApp, FamilyApp } from "@/components/game/LifeServicesApp";
+import { HomeComfortApp } from "@/components/game/HomeComfortApp";
 import { ArrowLeft, Building2, Gamepad2, Heart, Settings as SettingsIcon, ShoppingBag, Trophy, Banknote, Battery, Bus, Briefcase, CarFront, ChevronRight, MapPin, MessageCircle, Navigation, Plane, Radio, Search, Send, Signal, TrainFront, UserRoundCog, Users, Wifi, Shirt, Sparkles } from "lucide-react";
 import { WardrobePanel } from "@/components/game/Wardrobe";
 import { airOverview, type AirOverview } from "@/lib/airport";
 import { NcTicketsApp } from "@/components/game/NcTicketsApp";
 import { toast } from "sonner";
-import { Baby, BriefcaseBusiness, Bike, ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
+import { Home, Baby, BriefcaseBusiness, Bike, ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
 import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
 import { GovernmentApp, PoliticsApp, SocialApp, BetsApp } from "@/components/game/CivicApps2";
 import { rp } from "@/lib/civic";
@@ -32,7 +33,7 @@ import { FactionsApp } from "@/components/game/FactionsApp";
 import { MessengerApp } from "@/components/game/MessengerApp";
 import { MyWrapApp } from "@/components/game/MyWrapApp";
 
-type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions"|"tickets"|"hire"|"family";
+type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions"|"tickets"|"hire"|"family"|"homeapp";
 type Mode="danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car"|"driver"|"pilot";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
@@ -66,6 +67,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"social",label:"Love & Social",icon:<Heart size={26}/>,grad:"from-pink-500 to-fuchsia-600"},
   {id:"bets",label:"Bets & Casino",icon:<Dices size={26}/>,grad:"from-purple-600 to-indigo-700"},
   {id:"hire",label:"Hire",icon:<BriefcaseBusiness size={26}/>,grad:"from-sky-500 to-indigo-700"},
+  {id:"homeapp",label:"My Home",icon:<Home size={26}/>,grad:"from-emerald-400 to-teal-600"},
   {id:"family",label:"Family",icon:<Baby size={26}/>,grad:"from-pink-400 to-orange-500"},
   {id:"admin",label:"Admin",icon:<ShieldCheck size={26}/>,grad:"from-amber-500 to-red-700"},
   {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
@@ -183,6 +185,7 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
             {app==="bets"&&<BetsApp/>}
             {app==="hire"&&<HireApp/>}
             {app==="family"&&<FamilyApp/>}
+            {app==="homeapp"&&<HomeComfortApp/>}
             {app==="admin"&&isAdm&&<AdminApp onDone={onClose} onBack={home}/>}
             {app==="settings"&&<SettingsApp/>}
             {app==="profile"&&<ProfileApp player={player} onPlayerUpdate={onPlayerUpdate}/>}
