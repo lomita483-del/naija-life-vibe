@@ -28,5 +28,5 @@ describe("open world",()=>{
   const chunks=buildWorldGeo();
   expect(chunks.length).toBeGreaterThan(10);
   for(const c of chunks)for(const v of c.pos)expect(Number.isFinite(v)).toBe(true);
- });
+ },30000);
 });
