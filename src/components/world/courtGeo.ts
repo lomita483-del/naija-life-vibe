@@ -18,7 +18,7 @@ export const COURT_DOORS: Record<string, [number, number]> = {};
 /** Plot-local solids [cx, cz, halfX, halfZ]. */
 export const COURT_SOLIDS: [number, number, number, number][] = [];
 
-let OX = 0, OZ = 0;
+const OX = 0, OZ = 0;
 const solid = (x: number, z: number, hx: number, hz: number) => COURT_SOLIDS.push([x + OX, z + OZ, hx, hz]);
 const sign = (s: UniSign) => { COURT_SIGNS.push({ ...s }); };
 
