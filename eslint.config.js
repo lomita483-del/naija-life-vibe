@@ -1,5 +1,4 @@
 import js from "@eslint/js";
-import eslintPluginPrettier from "eslint-plugin-prettier/recommended";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
@@ -37,8 +36,6 @@ export default tseslint.config(
       // The repository contains legacy formatting and explicit-any usage across many untouched files.
       // Keep CI focused on correctness rules; formatting is handled separately from lint.
       "@typescript-eslint/no-explicit-any": "off",
-      "prettier/prettier": "off",
     },
   },
-  eslintPluginPrettier,
 );
