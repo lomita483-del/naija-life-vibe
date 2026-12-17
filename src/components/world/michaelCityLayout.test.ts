@@ -14,7 +14,7 @@ import {
 } from "./michaelCityLayout";
 
 const requiredNames = [
-  "Airport","Stadium","Club Party","Lounge","Bar","Island (Bridge Access)",
+  "Oasis International Airport","Stadium","Club Party","Lounge","Bar","OASIS ISLAND",
   "Social Grounds","Estates","Retail Shops","Boutique","Car Dealership",
   "City Roundabout","Hospital","Pharmacy","Police Station","Police","EFCC Office",
   "Market Square","Food Stalls","Transit Hub","Movie Theater","Nightlife Venue",
