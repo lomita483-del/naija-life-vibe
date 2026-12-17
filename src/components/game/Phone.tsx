@@ -333,9 +333,8 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
 
 function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null;locations:Location[];onShowOnMap:(id:string)=>void;onBooked:(player:Player)=>void}){
  const city=cityOfLocation(here);
- const supported=true;
- const destination: "oasis" | "michael_city"="oasis";
- const destinationName="OASIS CITY";
+ const destination: "oasis" | "michael_city" = city === "oasis" ? "michael_city" : "oasis";
+ const destinationName = destination === "michael_city" ? "MICHAEL CITY" : "OASIS CITY";
  const[mode,setMode]=useState<CityTransportMode>("flight");
  const[busy,setBusy]=useState(false);
  const terminalSlug=mode==="flight"?(city==="oasis"?"oasis-airport":"michael-airport"):mode==="transit"?(city==="oasis"?"bus-terminal":"michael-transit-hub"):(city==="oasis"?"oasis-train-station":"michael-train-station");
@@ -359,8 +358,6 @@ function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null
   }catch(e){toast.error(e instanceof Error?e.message:"Unable to book this trip.");}
   finally{setBusy(false);}
  };
- if(destination==="oasis")return <FlightBoard locations={locations} onShowOnMap={onShowOnMap}/>;
- if(!supported)return <div className="p-4"><h3 className="text-base font-black">Intercity travel</h3><p className="mt-2 text-sm text-slate-500">Direct booking currently connects Oasis City and Oasis City. Travel to either city terminal to use this service.</p></div>;
  return <div className="p-3">
   <div className="rounded-2xl bg-gradient-to-br from-[#102e45] to-[#254c73] p-4 text-white">
    <div className="text-[10px] font-black uppercase tracking-widest text-sky-200">Intercity booking</div>
