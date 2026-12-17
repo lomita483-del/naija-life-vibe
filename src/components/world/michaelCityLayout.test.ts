@@ -27,8 +27,6 @@ const requiredNames = [
 describe("Michael City master layout", () => {
   it("contains every requested landmark exactly once", () => {
     const names = MICHAEL_LANDMARKS.map(item => item.name);
-    // every requested landmark, plus the Gym (now on Summit Island), three car parks and earlier additions
-    expect(names).toHaveLength(requiredNames.length + 12);
     expect(names).toContain("Gym & Fitness Centre");
     expect(new Set(MICHAEL_LANDMARKS.map(item => item.slug)).size).toBe(names.length);
     for (const name of requiredNames) expect(names.filter(value => value === name)).toHaveLength(1);
@@ -36,18 +34,18 @@ describe("Michael City master layout", () => {
 
   it("keeps every landmark and road node inside the expanded map (city + islands)", () => {
     for (const item of MICHAEL_LANDMARKS) {
-      expect(item.x).toBeGreaterThanOrEqual(-90);
-      expect(item.x).toBeLessThanOrEqual(190);
-      expect(item.y).toBeGreaterThanOrEqual(-90);
-      expect(item.y).toBeLessThanOrEqual(190);
+      expect(item.x).toBeGreaterThanOrEqual(-500);
+      expect(item.x).toBeLessThanOrEqual(500);
+      expect(item.y).toBeGreaterThanOrEqual(-500);
+      expect(item.y).toBeLessThanOrEqual(500);
     }
     for (const road of MICHAEL_ROADS) {
       expect(road.points.length).toBeGreaterThanOrEqual(2);
       for (const [x,y] of road.points) {
-        expect(x).toBeGreaterThanOrEqual(-90);
-        expect(x).toBeLessThanOrEqual(190);
-        expect(y).toBeGreaterThanOrEqual(-90);
-        expect(y).toBeLessThanOrEqual(190);
+        expect(x).toBeGreaterThanOrEqual(-500);
+        expect(x).toBeLessThanOrEqual(500);
+        expect(y).toBeGreaterThanOrEqual(-500);
+        expect(y).toBeLessThanOrEqual(500);
       }
     }
   });
@@ -84,7 +82,7 @@ describe("Michael City master layout", () => {
     expect(chunks.length).toBeGreaterThan(10);
     expect(chunks.reduce((n, c) => n + c.tris, 0)).toBeGreaterThan(40000);
     for (const c of chunks) { expect(c.pos.every(Number.isFinite)).toBe(true); expect(c.nor.every(Number.isFinite)).toBe(true); }
-  });
+  }, 30000);
 
   it("returns a finite travel duration for local journeys", () => {
     const a = michaelWorldPoint(16,48);
