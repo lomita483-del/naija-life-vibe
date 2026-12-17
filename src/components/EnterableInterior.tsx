@@ -137,7 +137,7 @@ function FollowCam({position,kind,bnd}:{position:[number,number];kind:VenueGroup
   if(kind!=="football"){cx=Math.max(-bnd[0],Math.min(bnd[0],cx));cz=Math.max(bnd[1],Math.min(bnd[2],cz));}
   const cb=GOV.on?govCamBlocked:activeBlocked;
   const rayFree=(hd:number)=>{if(!cb)return 1;let tt=1;const ex=tgt.current.x-Math.sin(hd)*back,ez=tgt.current.z-Math.cos(hd)*back;while(tt>.3&&cb(tgt.current.x+(ex-tgt.current.x)*tt,tgt.current.z+(ez-tgt.current.z)*tt))tt-=.08;return tt;};
-  let shrink=cb?rayFree(heading):1;
+  const shrink=cb?rayFree(heading):1;
   // Do not rotate the orbit repeatedly when a wall is behind the player: that caused visible camera oscillation. The camera is smoothly shortened instead.
   // pull in instantly when a wall is behind, ease back out smoothly so orbiting never snaps or stalls
   const sm=smooth.current;if(shrink<sm.t)sm.t=shrink;else sm.t+=(shrink-sm.t)*(1-Math.exp(-6*dt));
