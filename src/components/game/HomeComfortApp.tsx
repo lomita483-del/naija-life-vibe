@@ -24,6 +24,7 @@ export function HomeComfortApp() {
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [tiers, setTiers] = useState<{ basic: number; premium: number; luxury: number } | null>(null);
+  const [tour, setTour] = useState<{ owner: string; title: string; score: { level_name: string; score: number }; highlights: { name: string; icon: string }[] } | null>(null);
   const [tab, setTab] = useState<"mine" | "top">("mine");
   const load = useCallback(() => {
     rp<State>("home_comfort").then(v => { setS(v); setTitle(t => t || v.title || ""); }).catch(e => toast.error(e instanceof Error ? e.message : "Could not load your home."));
@@ -77,11 +78,14 @@ export function HomeComfortApp() {
         </div>
       </div>
     </>}
+    {tab === "top" && tour && <div className="rounded-2xl bg-white p-3 shadow-sm"><div className="flex items-center justify-between"><div><div className="text-sm font-black">{tour.title || tour.owner + "'s home"}</div><div className="text-[11px] text-black/50">{tour.score.level_name} · {tour.score.score} pts</div></div><button onClick={() => setTour(null)} className="rounded-full bg-black/5 px-3 py-1 text-xs font-bold">Close</button></div>
+      <div className="mt-2 text-[11px] font-bold text-black/50">Showpieces</div><div className="mt-1 grid grid-cols-2 gap-1 text-xs">{tour.highlights.map((x, i) => <div key={i} className="truncate rounded-lg bg-black/5 px-2 py-1">{x.icon} {x.name}</div>)}</div></div>}
     {tab === "top" && <div className="space-y-2">
       {top.length === 0 && <div className="rounded-2xl bg-white p-4 text-center text-sm text-black/50">No homes on the showcase yet. Be the first!</div>}
       {top.map((h, i) => <div key={h.owner} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
         <div className="w-6 text-center text-sm font-black text-black/40">{i + 1}</div>
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-black">{h.title || h.name + "'s home"}</div><div className="truncate text-[11px] text-black/50">{h.name} · {h.level_name} · {h.score} pts</div></div>
+        <button onClick={() => void rp<any>("home_tour", { _owner: h.owner }).then(setTour).catch(e => toast.error(e instanceof Error ? e.message : "Could not open the tour."))} className="rounded-full bg-black/5 px-3 py-1.5 text-xs font-bold">Tour</button>
         <button disabled={busy || h.mine || h.liked_today} onClick={() => void run("home_like", { _owner: h.owner })} className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 disabled:opacity-40">❤ {h.likes}</button>
       </div>)}
     </div>}

@@ -1,5 +1,6 @@
 import { DailyReward } from "@/components/game/DailyReward";
 import { NewcomerGuide } from "@/components/game/NewcomerGuide";
+import { WeatherOverlay } from "@/components/game/WeatherOverlay";
 import { LAST_SEEN } from "@/lib/lastSeen";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CityEditorPanel } from "@/components/game/CityEditorPanel";
@@ -292,6 +293,7 @@ function Game(){
   </div>}
 
   <AnimWheel/>
+  {!homeSceneOpen&&<WeatherOverlay/>}
   {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} state={state} balance={Number(state?.balance??player.balance??0)} mood={mood} onExit={()=>{setHomeSceneOpen(false);void(async()=>{try{await returnHome();const hp=await getMyPlayer();if(hp)setPlayer(hp);}catch{/* keep current location */}})();}} onOpenPhone={()=>setPhoneOpen(true)} onOpenNeeds={()=>{setNeedsTab("Needs");setNeedsOpen(true);}} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
   {needsOpen&&<NeedsSheet key={needsTab} state={state} players={nearby} initialTab={needsTab} busy={activityBusy||!!activity} onClose={()=>setNeedsOpen(false)} onStartJob={startJobFromSheet} onSelectPlayer={p=>{setNeedsOpen(false);setSelectedNearby(p);}}/>}
   {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onShowOnMap={id=>{setFocusId(id);setTab("map");setPhoneOpen(false);}} onPlayerUpdate={setPlayer}/>}

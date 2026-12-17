@@ -266,7 +266,7 @@ function HomeYard({player,position,setPosition,animation,lite}:{player:Player;po
   {([[-15,14],[15,14],[-17,-2],[17,-2],[-6,-15],[6,-15]] as const).map(([x,z],i)=><group key={"tr"+i} position={[x,0,z]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[.2,.3,2.4,8]}/><meshStandardMaterial color="#6b4a30"/></mesh><mesh position={[0,3.1,0]}><sphereGeometry args={[1.6,12,10]}/><meshStandardMaterial color="#2f7d3f"/></mesh></group>)}
   {[-2.2,2.2].map(x=><mesh key={"pl"+x} position={[x,.4,-5.2]}><cylinderGeometry args={[.5,.4,.8,10]}/><meshStandardMaterial color="#8a5a3c"/></mesh>)}
   {[-2.2,2.2].map(x=><mesh key={"pf"+x} position={[x,1.05,-5.2]}><sphereGeometry args={[.55,10,8]}/><meshStandardMaterial color="#3a8a45"/></mesh>)}
-  {xm&&<XmasYard lite={lite}/>}<Walker player={player} position={position} mode={animation}/><RoomCamera mode="Yard" position={position} facing={{current:Math.PI}}/>
+  <YardPet/>{xm&&<XmasYard lite={lite}/>}<Walker player={player} position={position} mode={animation}/><RoomCamera mode="Yard" position={position} facing={{current:Math.PI}}/>
  </group>;
 }
 
@@ -340,6 +340,26 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
  </>;
 }
 
+function YardPet(){
+ const[pet,setPet]=useState<{kind:string;name:string}|null>(null);
+ const ref=useRef<THREE.Group>(null),st=useRef({x:5,z:8,tx:5,tz:8,w:0,t:0});
+ useEffect(()=>{let on=true;void rp<{pet:{kind:string;name:string}|null}>("yard_state").then(v=>{if(on)setPet(v.pet);}).catch(()=>{});return()=>{on=false;};},[]);
+ useFrame((_,dt)=>{const g=ref.current,s=st.current;if(!g)return;dt=Math.min(dt,.05);s.t+=dt;const dx=s.tx-s.x,dz=s.tz-s.z,d=Math.hypot(dx,dz);
+  if(d>.2){const sp=1.6*dt;s.x+=dx/d*sp;s.z+=dz/d*sp;g.rotation.y=Math.atan2(dx,dz);g.position.y=Math.abs(Math.sin(s.t*12))*.05;}
+  else{g.position.y=0;s.w-=dt;if(s.w<=0){s.tx=(Math.random()*2-1)*9;s.tz=3+Math.random()*10;s.w=2+Math.random()*5;}}
+  g.position.x=s.x;g.position.z=s.z;});
+ if(!pet)return null;
+ const dog=pet.kind==="dog",c=dog?"#a9743d":"#d9d2c5",k=dog?1:.78;
+ return <group ref={ref} scale={k}>
+  <mesh position={[0,.42,0]} castShadow><boxGeometry args={[.34,.3,.78]}/><meshStandardMaterial color={c}/></mesh>
+  <mesh position={[0,.62,.46]} castShadow><boxGeometry args={[.28,.26,.3]}/><meshStandardMaterial color={c}/></mesh>
+  <mesh position={[0,.58,.64]}><boxGeometry args={[.14,.1,.12]}/><meshStandardMaterial color="#2b2118"/></mesh>
+  <mesh position={[.1,.78,.44]}><boxGeometry args={[.07,.14,.07]}/><meshStandardMaterial color={dog?"#6e4723":c}/></mesh>
+  <mesh position={[-.1,.78,.44]}><boxGeometry args={[.07,.14,.07]}/><meshStandardMaterial color={dog?"#6e4723":c}/></mesh>
+  <mesh position={[0,.55,-.5]} rotation={[.7,0,0]}><boxGeometry args={[.07,.07,.4]}/><meshStandardMaterial color={c}/></mesh>
+  {[[.12,.2],[-.12,.2],[.12,-.2],[-.12,-.2]].map(([x,z],i)=><mesh key={i} position={[x!,.14,z!]}><boxGeometry args={[.08,.28,.08]}/><meshStandardMaterial color={c}/></mesh>)}
+ </group>;
+}
 type Resident={key:string;name:string;gender:"male"|"female";kind:"child"|"help";scale:number};
 function kidSize(age:number){return Math.max(.3,Math.min(.9,.3+age*.035));}
 function ResidentWalker({r,i,bound}:{r:Resident;i:number;bound:number}){
