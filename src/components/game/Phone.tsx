@@ -1,5 +1,5 @@
 import { PhoneRealMap } from "@/components/MiniMap";
-import { cityOfLocation } from "@/lib/city";
+import { cityOfLocation, oppositeCity } from "@/lib/city";
 import { useHereLabel } from "@/lib/herePlace";
 import { EconomyApp } from "@/components/game/EconomyApp";
 import { CHARACTERS, characterUrl, getPreferredCharacter, setPreferredCharacter } from "@/lib/characters";
@@ -332,7 +332,7 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
 
 function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null;locations:Location[];onShowOnMap:(id:string)=>void;onBooked:(player:Player)=>void}){
  const city=cityOfLocation(here);
- const destination: "oasis" | "michael_city" = city === "oasis" ? "michael_city" : "oasis";
+ const destination = oppositeCity(city);
  const destinationName = destination === "michael_city" ? "MICHAEL CITY" : "OASIS CITY";
  const[mode,setMode]=useState<CityTransportMode>("flight");
  const[busy,setBusy]=useState(false);
