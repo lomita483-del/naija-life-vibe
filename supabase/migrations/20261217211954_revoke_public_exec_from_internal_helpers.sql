@@ -11,7 +11,7 @@ begin
     join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public'
       and p.prosecdef
-      and p.proname like '\\_%' escape '\\'
+      and left(p.proname,1) = '_'
       and (
         has_function_privilege('anon',p.oid,'EXECUTE')
         or has_function_privilege('authenticated',p.oid,'EXECUTE')
