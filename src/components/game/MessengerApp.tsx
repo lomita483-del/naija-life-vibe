@@ -24,18 +24,20 @@ export function MessengerApp({ nearby }: { nearby: ReactNode }) {
   const [tab, setTab] = useState<"chats" | "add" | "nearby" | "settings">("chats");
   const [open, setOpen] = useState<DmChat | null>(null);
   const [err, setErr] = useState("");
+  const [messageRevision, setMessageRevision] = useState(0);
   const reload = useCallback(() => { void dmMe().then(setMe).catch(e => setErr(e.message)); }, []);
   useEffect(() => { reload(); }, [reload]);
-  useLiveMessages(reload);
+  // Keep one Realtime subscription for this app and let the active screen refresh from it.
+  useLiveMessages(() => { reload(); setMessageRevision(n => n + 1); });
   if (err && !me) return <p className="p-6 text-center text-xs text-red-600">{err}</p>;
   if (!me) return <p className="p-6 text-center text-xs text-black/45">Loading…</p>;
   if (!me.number) return <SimCard me={me} onDone={reload} />;
-  if (open) return <Thread chat={open} me={me} onBack={() => { setOpen(null); reload(); }} />;
+  if (open) return <Thread chat={open} me={me} revision={messageRevision} onBack={() => { setOpen(null); reload(); }} />;
   const tabs: [typeof tab, string][] = [["chats", "Chats"], ["add", "Add"], ["nearby", "Nearby"], ["settings", "Settings"]];
   return <div className="flex min-h-[60vh] flex-col">
     <div className="flex items-center justify-between bg-emerald-700 px-3 py-2 text-white"><b className="text-sm">Messenger</b><span className="text-[10px] opacity-80">{me.number}</span></div>
     <div className="flex bg-emerald-700/90 text-[11px] font-black text-white">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className={"flex-1 border-b-2 py-2 " + (tab === k ? "border-white" : "border-transparent opacity-70")}>{l}{k === "chats" && me.unread > 0 ? " (" + me.unread + ")" : ""}</button>)}</div>
-    {tab === "chats" && <Chats onOpen={setOpen} goAdd={() => setTab("add")} />}
+    {tab === "chats" && <Chats revision={messageRevision} onOpen={setOpen} goAdd={() => setTab("add")} />}
     {tab === "add" && <Add onOpen={c => { setOpen(c); }} />}
     {tab === "nearby" && <div>{nearby}</div>}
     {tab === "settings" && <Settings me={me} onSaved={reload} />}
@@ -54,11 +56,10 @@ function SimCard({ me, onDone }: { me: DmMe; onDone: () => void }) {
   </div>;
 }
 
-function Chats({ onOpen, goAdd }: { onOpen: (c: DmChat) => void; goAdd: () => void }) {
+function Chats({ onOpen, goAdd, revision }: { onOpen: (c: DmChat) => void; goAdd: () => void; revision: number }) {
   const [rows, setRows] = useState<DmChat[] | null>(null);
   const fetchRows = useCallback(() => { void dmList().then(setRows).catch(() => {}); }, []);
-  useEffect(() => { fetchRows(); }, [fetchRows]);
-  useLiveMessages(fetchRows, 8000);
+  useEffect(() => { fetchRows(); }, [fetchRows, revision]);
   if (!rows) return <p className="p-6 text-center text-xs text-black/45">Loading…</p>;
   if (!rows.length) return <div className="p-6 text-center text-xs text-black/50">No chats yet.<br /><button type="button" onClick={goAdd} className="mt-2 rounded-full bg-emerald-600 px-4 py-2 font-black text-white">Add a contact</button></div>;
   return <div className="space-y-1.5 p-3">{rows.map(c => <button type="button" key={c.id} onClick={() => onOpen(c)} className="flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left shadow-sm">
@@ -90,12 +91,11 @@ function Settings({ me, onSaved }: { me: DmMe; onSaved: () => void }) {
     {rows.map(([k, t, d]) => <button type="button" key={k} onClick={() => set(k)} className="flex w-full items-center justify-between rounded-xl bg-white p-3 text-left shadow-sm"><span><b className="block text-sm">{t}</b><span className="text-[10px] text-black/50">{d}</span></span><span className={"h-6 w-11 rounded-full p-0.5 " + (p[k] ? "bg-emerald-500" : "bg-slate-300")}><i className={"block h-5 w-5 rounded-full bg-white transition " + (p[k] ? "translate-x-5" : "")} /></span></button>)}</div>;
 }
 
-function Thread({ chat, me, onBack }: { chat: DmChat; me: DmMe; onBack: () => void }) {
+function Thread({ chat, me, onBack, revision }: { chat: DmChat; me: DmMe; onBack: () => void; revision: number }) {
   const [msgs, setMsgs] = useState<DmMsg[]>([]), [text, setText] = useState(""), [reply, setReply] = useState<DmMsg | null>(null), [pay, setPay] = useState(false), [amt, setAmt] = useState(""), [rec, setRec] = useState(false), [info, setInfo] = useState<DmChat>(chat);
   const end = useRef<HTMLDivElement>(null), mr = useRef<MediaRecorder | null>(null), chunks = useRef<Blob[]>([]), stopT = useRef(0);
   const load = useCallback(() => { void dmThread(chat.id).then(m => setMsgs(m)).catch(() => {}); void dmList().then(l => { const f = l.find(x => x.id === chat.id); if (f) setInfo(f); }).catch(() => {}); }, [chat.id]);
-  useEffect(() => { load(); }, [load]);
-  useLiveMessages(load, 6000);
+  useEffect(() => { load(); }, [load, revision]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
   const send = async (kind: "text" | "voice" | "money", body: string, amount?: number) => {
     try { const r = await dmSend(chat.id, kind, body, reply?.id, amount); if (!r.ok) { toast.error(r.message ?? "Not sent"); return false; } setReply(null); load(); if (kind === "money") refreshPlayer(); return true; } catch (e: any) { toast.error(e.message); return false; }
