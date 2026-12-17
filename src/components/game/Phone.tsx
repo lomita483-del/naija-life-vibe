@@ -338,7 +338,10 @@ function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null
  const[busy,setBusy]=useState(false);
  const terminalSlug=mode==="flight"?(city==="oasis"?"oasis-airport":"michael-airport"):mode==="transit"?(city==="oasis"?"bus-terminal":"michael-transit-hub"):(city==="oasis"?"oasis-train-station":"michael-train-station");
  const terminal=locations.find(l=>String(l.slug)===terminalSlug&&String(l.city_id??"michael_city")===city)??null;
+ const destinationTerminalSlug=mode==="flight"?(destination==="oasis"?"oasis-airport":"michael-airport"):mode==="transit"?(destination==="oasis"?"bus-terminal":"michael-transit-hub"):(destination==="oasis"?"oasis-train-station":"michael-train-station");
+ const destinationTerminal=locations.find(l=>String(l.slug)===destinationTerminalSlug&&String(l.city_id??"michael_city")===destination)??null;
  const atTerminal=!!terminal&&String(terminal.id)===String(here?.id);
+ const routeAvailable=!!terminal&&!!destinationTerminal;
  const options:[CityTransportMode,string,string,string][]=[
   ["flight","Flight","₦18,000","5 min"],
   ["transit","Intercity Transit","₦8,500","25 min"],
@@ -372,7 +375,8 @@ function CityTravelApp({here,locations,onShowOnMap,onBooked}:{here:Location|null
    <b className="mt-1 block text-sm">{terminal?.name??"Terminal not found"}</b>
    <p className="mt-1 text-[10px] text-slate-500">{atTerminal?"You are at the correct departure terminal.":"You must be physically at this terminal before the server accepts a booking."}</p>
   </div>
-  <button type="button" disabled={busy||!terminal} onClick={()=>void book()} className="mt-3 w-full rounded-xl bg-sky-700 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"Booking…":atTerminal?"Book ticket to "+destinationName:"Go to "+(terminal?.name??"terminal")}</button>
+  {!destinationTerminal&&<p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] font-semibold text-amber-800">This route is not available yet: the {destinationName} arrival terminal is not active in the city data.</p>}
+  <button type="button" disabled={busy||!terminal||!destinationTerminal} onClick={()=>void book()} className="mt-3 w-full rounded-xl bg-sky-700 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"Booking…":!routeAvailable?"Route unavailable":atTerminal?"Book ticket to "+destinationName:"Go to "+(terminal?.name??"terminal")}</button>
   <p className="mt-2 text-center text-[9px] text-slate-400">Tickets are charged securely by the game server. Your character and inventory are preserved.</p>
  </div>;
 }
