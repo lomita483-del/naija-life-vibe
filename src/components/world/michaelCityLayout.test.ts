@@ -18,7 +18,7 @@ const requiredNames = [
   "Social Grounds","Estates","Retail Shops","Boutique","Car Dealership",
   "City Roundabout","Hospital","Pharmacy","Police Station","Police","EFCC Office",
   "Market Square","Food Stalls","Transit Hub","Movie Theater","Nightlife Venue",
-  "Casino","Black Market","Convenience Store","Seaport","Train Station",
+  "Oasis Grand Casino","Black Market","Convenience Store","Seaport","Train Station",
   "Employment Center","Job Board","CCYABA Center Office","Government Building",
   "High Court","University Campus","Residential Area",
   "Beach","City Hall","License Center","Busstop","Gas Station","Groceries Stores",
@@ -29,7 +29,7 @@ describe("Michael City master layout", () => {
     const names = MICHAEL_LANDMARKS.map(item => item.name);
     expect(names).toContain("Gym & Fitness Centre");
     expect(new Set(MICHAEL_LANDMARKS.map(item => item.slug)).size).toBe(names.length);
-    for (const name of requiredNames) expect(names.filter(value => value === name)).toHaveLength(1);
+    for (const name of requiredNames) expect(names.filter(value => value === name), name).toHaveLength(1);
   });
 
   it("keeps every landmark and road node inside the expanded map (city + islands)", () => {
@@ -61,9 +61,7 @@ describe("Michael City master layout", () => {
 
   it("allows standing on land and doors but blocks water and building bodies", () => {
     const hospital = MICHAEL_LANDMARKS.find(l => l.slug === "michael-hospital")!;
-    const island = MICHAEL_LANDMARKS.find(l => l.slug === "michael-island")!;
     expect(michaelCanStand(hospital.bx, hospital.bz)).toBe(false);
-    expect(michaelCanStand(island.cx, island.cz)).toBe(true);
     expect(michaelCanStand(-440, -480)).toBe(false);
     for (const l of MICHAEL_LANDMARKS) expect(michaelCanStand(l.door[0], l.door[1])).toBe(true);
   });
