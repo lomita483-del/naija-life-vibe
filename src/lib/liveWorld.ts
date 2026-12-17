@@ -86,8 +86,12 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
   channel.on("broadcast", { event: "pos" }, ({ payload }: { payload: any }) => {
     const id = String(payload?.id ?? ""); if (!id || id === self.id) return;
     const peer = peers.get(id); if (!peer) return;                  // identity arrives through presence first
+    // Realtime broadcasts are client supplied. Reject malformed or implausible poses
+    // before they reach the 3D scene, and bound optional strings to keep payloads small.
+    const x = Number(payload?.x), z = Number(payload?.z), yaw = Number(payload?.yaw), speed = Number(payload?.sp ?? 0);
+    if (![x, z, yaw, speed].every(Number.isFinite) || Math.abs(x) > 5000 || Math.abs(z) > 5000 || Math.abs(yaw) > Math.PI * 4 || speed < 0 || speed > 100) return;
     const at = performance.now(), s = peer.samples;
-    s.push({ x: +payload.x, z: +payload.z, yaw: +payload.yaw || 0, sp: +payload.sp || 0, drv: !!payload.drv, vm: String(payload.vm ?? ""), an: String(payload.an ?? ""), rd: String(payload.rd ?? ""), at });
+    s.push({ x, z, yaw, sp: speed, drv: payload?.drv === true, vm: String(payload?.vm ?? "").slice(0, 48), an: String(payload?.an ?? "").slice(0, 48), rd: String(payload?.rd ?? "").slice(0, 48), at });
     while (s.length > 8) s.shift();
   });
 
@@ -124,7 +128,9 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
     if (moving ? now - lastSent < SEND_MOVING_MS - 10 : now - lastSent < SEND_IDLE_MS) return;
     lastPose = key; lastSent = now;
     void channel.send({ type: "broadcast", event: "pos", payload: { id: self.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3), sp: +p.sp.toFixed(2), drv: p.drv, vm: p.vm, an: p.an, rd: p.rd ?? "" } });
-  }, 60);
+  }, 100);
+  // The 100ms heartbeat still supports the 160ms moving-pose send cadence,
+  // while reducing idle timer wakeups compared with a 60ms polling loop.
   // drop peers that stopped sending (closed the app without leaving cleanly)
   const sweep = window.setInterval(() => { const now = performance.now(); let changed = false; peers.forEach((p, id) => { const last = p.samples[p.samples.length - 1]; if (last && now - last.at > STALE_MS && !(channel.presenceState() as any)[id]) { peers.delete(id); changed = true; } }); if (changed) pushRoster(); }, 4000);
 
