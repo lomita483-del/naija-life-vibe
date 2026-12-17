@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { rp } from "@/lib/civic";
+import { playEmote, stopEmote } from "@/lib/emote";
 import { setHomeLook, useHomeLook, type Lights, type Bright } from "@/lib/homeLook";
 import { STATIONS, playStation, radioNow, onRadio } from "@/lib/homeRadio";
 
@@ -38,7 +39,10 @@ export function YardPanel({ onClose }: { onClose: () => void }) {
   useEffect(load, []);
   const run = async (fn: string, args: Record<string, unknown>) => {
     setBusy(true);
-    try { const r = await rp<{ message?: string }>(fn, args); if (r?.message) toast.success(r.message); window.dispatchEvent(new CustomEvent("lagos-refresh-player")); load(); }
+    try { const r = await rp<{ message?: string }>(fn, args); if (r?.message) toast.success(r.message);
+      const em = fn === "yard_chore" ? (args._kind === "garden" ? "UAL_Farm_Watering" : "UAL_Interact") : args._action === "play" ? "UAL_Jump_Loop" : args._action === "feed" ? "UAL_PickUp_Table" : null;
+      if (em) { playEmote(em); window.setTimeout(() => stopEmote(), 3500); }
+      window.dispatchEvent(new CustomEvent("lagos-refresh-player")); load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Something went wrong."); }
     finally { setBusy(false); }
   };

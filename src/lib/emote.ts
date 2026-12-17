@@ -16,22 +16,36 @@ export const useEmote = (): string | null => useSyncExternalStore(
   () => null,
 );
 
-export type EmoteDef = { key: string; label: string; icon: string };
+export type EmoteCat = "Social" | "Moves" | "Rest" | "Activity" | "Fun" | "Fight";
+export type EmoteDef = { key: string; label: string; icon: string; cat?: EmoteCat };
 /** Every animation imported so far: the Universal Animation Library clips plus the game's own state clips. */
+const E = (cat: EmoteCat, key: string, label: string, icon: string): EmoteDef => ({ key, label, icon, cat });
 export const EMOTES: EmoteDef[] = [
-  { key: "UAL_Idle_Loop", label: "Idle", icon: "🧍" }, { key: "UAL_Walk_Loop", label: "Walk", icon: "🚶" },
-  { key: "UAL_Walk_Formal_Loop", label: "Formal walk", icon: "🕴️" }, { key: "UAL_Jog_Fwd_Loop", label: "Jog", icon: "🏃" },
-  { key: "UAL_Sprint_Loop", label: "Sprint", icon: "💨" }, { key: "UAL_Crouch_Idle_Loop", label: "Crouch", icon: "🧎" },
-  { key: "UAL_Crouch_Fwd_Loop", label: "Sneak", icon: "🥷" }, { key: "UAL_Jump_Start", label: "Jump start", icon: "⬆️" },
-  { key: "UAL_Jump_Loop", label: "Jump", icon: "🦘" }, { key: "UAL_Jump_Land", label: "Land", icon: "⬇️" },
-  { key: "UAL_Roll", label: "Roll", icon: "🤸" }, { key: "UAL_Sitting_Enter", label: "Sit down", icon: "🪑" },
-  { key: "UAL_Sitting_Idle_Loop", label: "Sit", icon: "🛋️" }, { key: "UAL_Sitting_Talking_Loop", label: "Sit & talk", icon: "🗣️" },
-  { key: "UAL_Sitting_Exit", label: "Stand up", icon: "🧍‍♂️" }, { key: "UAL_Idle_Talking_Loop", label: "Talk", icon: "💬" },
-  { key: "UAL_Dance_Loop", label: "Dance", icon: "💃" }, { key: "UAL_Driving_Loop", label: "Drive", icon: "🚗" },
-  { key: "UAL_Interact", label: "Interact", icon: "👆" }, { key: "UAL_PickUp_Table", label: "Pick up", icon: "📦" },
-  { key: "UAL_Push_Loop", label: "Push", icon: "🫸" }, { key: "UAL_Fixing_Kneeling", label: "Fix", icon: "🔧" },
-  { key: "UAL_Punch_Cross", label: "Punch", icon: "🥊" }, { key: "UAL_Punch_Jab", label: "Jab", icon: "👊" },
-  { key: "UAL_Hit_Chest", label: "Hit", icon: "💥" }, { key: "UAL_Death01", label: "Fall", icon: "😵" },
-  { key: "dance", label: "Party dance", icon: "🕺" }, { key: "eat", label: "Eat", icon: "🍲" },
-  { key: "work", label: "Work", icon: "💼" }, { key: "bathe", label: "Bathe", icon: "🚿" },
+  E("Social", "UAL_Idle_Talking_Loop", "Talk", "💬"), E("Social", "UAL_Sitting_Talking_Loop", "Sit & talk", "🗣️"),
+  E("Social", "UAL_Yes", "Yes", "👍"), E("Social", "UAL_Idle_No_Loop", "No", "🙅"),
+  E("Social", "UAL_Idle_FoldArms_Loop", "Arms folded", "🤨"), E("Social", "UAL_Idle_TalkingPhone_Loop", "On the phone", "📱"),
+  E("Social", "UAL_Idle_Lantern_Loop", "Hold lantern", "🏮"), E("Social", "UAL_Idle_Rail_Call", "Call out", "📣"),
+  E("Moves", "UAL_Walk_Loop", "Walk", "🚶"), E("Moves", "UAL_Walk_Formal_Loop", "Formal walk", "🕴️"),
+  E("Moves", "UAL_Walk_Carry_Loop", "Carry", "📦"), E("Moves", "UAL_Jog_Fwd_Loop", "Jog", "🏃"),
+  E("Moves", "UAL_Sprint_Loop", "Sprint", "💨"), E("Moves", "UAL_Crouch_Idle_Loop", "Crouch", "🧎"),
+  E("Moves", "UAL_Crouch_Fwd_Loop", "Sneak", "🥷"), E("Moves", "UAL_Roll", "Roll", "🤸"),
+  E("Moves", "UAL_Slide_Loop", "Slide", "🛷"), E("Moves", "UAL_ClimbUp_1m", "Climb up", "🧗"),
+  E("Moves", "UAL_Jump_Loop", "Jump", "🦘"), E("Moves", "UAL_NinjaJump_Idle_Loop", "Ninja jump", "🥋"),
+  E("Rest", "UAL_Sitting_Enter", "Sit down", "🪑"), E("Rest", "UAL_Sitting_Idle_Loop", "Sit", "🛋️"),
+  E("Rest", "UAL_Sitting_Exit", "Stand up", "🧍‍♂️"), E("Rest", "UAL_Idle_Loop", "Idle", "🧍"),
+  E("Rest", "UAL_LayToIdle", "Get up", "🛏️"), E("Rest", "UAL_Zombie_Idle_Loop", "Zombie idle", "🧟"),
+  E("Activity", "UAL_Consume", "Eat / drink", "🥤"), E("Activity", "UAL_Farm_Watering", "Water plants", "🚿"),
+  E("Activity", "UAL_Farm_PlantSeed", "Plant seed", "🌱"), E("Activity", "UAL_Farm_Harvest", "Harvest", "🌾"),
+  E("Activity", "UAL_TreeChopping_Loop", "Chop wood", "🪓"), E("Activity", "UAL_Chest_Open", "Open chest", "🧰"),
+  E("Activity", "UAL_Interact", "Interact", "👆"), E("Activity", "UAL_PickUp_Table", "Pick up", "🫳"),
+  E("Activity", "UAL_Push_Loop", "Push", "🫸"), E("Activity", "UAL_Fixing_Kneeling", "Fix", "🔧"),
+  E("Activity", "UAL_Driving_Loop", "Drive", "🚗"), E("Activity", "UAL_OverhandThrow", "Throw", "🤾"),
+  E("Fun", "UAL_Dance_Loop", "Dance", "💃"), E("Fun", "dance", "Party dance", "🕺"),
+  E("Fun", "UAL_Zombie_Walk_Fwd_Loop", "Zombie walk", "🧟‍♂️"), E("Fun", "UAL_Zombie_Scratch", "Zombie scratch", "🫨"),
+  E("Fun", "UAL_Death01", "Fall", "😵"), E("Fun", "UAL_Hit_Knockback", "Knocked back", "🌀"),
+  E("Fun", "eat", "Eat (pose)", "🍲"), E("Fun", "work", "Work (pose)", "💼"), E("Fun", "bathe", "Bathe", "🚿"),
+  E("Fight", "UAL_Punch_Jab", "Jab", "👊"), E("Fight", "UAL_Punch_Cross", "Punch", "🥊"),
+  E("Fight", "UAL_Melee_Hook", "Hook", "🥊"), E("Fight", "UAL_Hit_Chest", "Hit", "💥"),
+  E("Fight", "UAL_Idle_Shield_Loop", "Guard", "🛡️"), E("Fight", "UAL_Shield_Dash", "Dash", "⚡"),
 ];
+export const EMOTE_CATS: EmoteCat[] = ["Social", "Moves", "Rest", "Activity", "Fun", "Fight"];
