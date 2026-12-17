@@ -121,8 +121,15 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const smooth=useSmooth();
   useEffect(()=>{
     const syncVisibility=()=>setPageVisible(document.visibilityState==="visible");
+    const syncGraphics=()=>setLite(isLiteGraphics());
     document.addEventListener("visibilitychange",syncVisibility);
-    return()=>document.removeEventListener("visibilitychange",syncVisibility);
+    window.addEventListener("phone-settings-changed",syncGraphics);
+    window.addEventListener("storage",syncGraphics);
+    return()=>{
+      document.removeEventListener("visibilitychange",syncVisibility);
+      window.removeEventListener("phone-settings-changed",syncGraphics);
+      window.removeEventListener("storage",syncGraphics);
+    };
   },[]);
   // The city is built in small slices with a progress bar, so phones never freeze on start-up.
   const [glKey,setGlKey]=useState(0),glTries=useRef(0);
