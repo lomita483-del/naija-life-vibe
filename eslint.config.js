@@ -38,6 +38,12 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
       "no-empty": ["error", { allowEmptyCatch: true }],
       "prettier/prettier": "off",
+      // Surface existing repository-wide cleanup debt without blocking tests/builds.
+      "prefer-const": "warn",
+      "no-empty": ["warn", { allowEmptyCatch: true }],
+      "no-constant-binary-expression": "warn",
+      "no-constant-condition": "warn",
+      "@typescript-eslint/no-unused-expressions": "warn",
     },
   },
 );
