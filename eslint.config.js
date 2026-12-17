@@ -36,7 +36,6 @@ export default tseslint.config(
       // The repository contains legacy formatting and explicit-any usage across many untouched files.
       // Keep CI focused on correctness rules; formatting is handled separately from lint.
       "@typescript-eslint/no-explicit-any": "off",
-      "no-empty": ["error", { allowEmptyCatch: true }],
       "prettier/prettier": "off",
       // Surface existing repository-wide cleanup debt without blocking tests/builds.
       "prefer-const": "warn",
