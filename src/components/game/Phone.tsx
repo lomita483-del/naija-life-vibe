@@ -12,7 +12,7 @@ import { WardrobePanel } from "@/components/game/Wardrobe";
 import { airOverview, type AirOverview } from "@/lib/airport";
 import { NcTicketsApp } from "@/components/game/NcTicketsApp";
 import { toast } from "sonner";
-import { ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
+import { Bike, ShieldCheck, Landmark, ShieldAlert, HeartPulse, Scale, Vote, Dices, IdCard, Landmark as GovIcon } from "lucide-react";
 import { StreetsApp, HealthApp, CourtsApp, CityServicesApp } from "@/components/game/CivicApps";
 import { GovernmentApp, PoliticsApp, SocialApp, BetsApp } from "@/components/game/CivicApps2";
 import { rp } from "@/lib/civic";
@@ -32,7 +32,7 @@ import { MessengerApp } from "@/components/game/MessengerApp";
 import { MyWrapApp } from "@/components/game/MyWrapApp";
 
 type AppId="wrap"|"wardrobe"|"bank"|"messages"|"gram"|"maps"|"rides"|"contacts"|"profile"|"travel"|"jobs"|"games"|"settings"|"relations"|"companies"|"stores"|"achievements"|"admin"|"mbank"|"streets"|"health"|"courts"|"services"|"gov"|"politics"|"social"|"bets"|"economy"|"office"|"factions"|"tickets";
-type Mode="danfo"|"uber"|"indrive"|"suv"|"walk"|"car";
+type Mode="danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car";
 
 const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"wrap",label:"My Wrap 2026",icon:<Sparkles size={26}/>,grad:"from-amber-200 via-rose-300 to-emerald-500"},
@@ -67,7 +67,7 @@ const APPS:{id:AppId;label:string;icon:ReactNode;grad:string}[]=[
   {id:"admin",label:"Admin",icon:<ShieldCheck size={26}/>,grad:"from-amber-500 to-red-700"},
   {id:"settings",label:"Settings",icon:<SettingsIcon size={26}/>,grad:"from-zinc-400 to-zinc-600"},
 ];
-const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Bus",icon:Bus},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
+const MODES:{id:Mode;label:string;icon:typeof Bus}[]=[{id:"danfo",label:"Bus",icon:Bus},{id:"bike",label:"Bike (Okada)",icon:Bike},{id:"uber",label:"Uber",icon:CarFront},{id:"indrive",label:"InDrive",icon:CarFront},{id:"suv",label:"SUV",icon:CarFront}];
 const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60))} min`;
 
 function useClock(){const[now,setNow]=useState(new Date());useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),15000);return()=>window.clearInterval(t);},[]);return now;}
@@ -304,7 +304,7 @@ function RidesApp({locations,here,initialDest,onBooked}:{locations:Location[];he
       <label className="mb-2 mt-3 flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-sm"><Search size={15} className="text-black/40"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search destination" className="w-full bg-transparent text-sm outline-none"/></label>
       <div className="space-y-1.5">{list.map(l=><button key={String(l.id)} type="button" onClick={()=>setDest(l)} className="flex w-full items-center justify-between rounded-xl bg-white px-3 py-2.5 text-left text-sm font-bold shadow-sm"><span className="truncate">{l.name}</span><span className="text-[11px] font-semibold text-black/40">{fmtEta(eta(l,"uber"))}</span></button>)}</div>
     </>:<>
-      <div className="mt-3 space-y-1.5">{MODES.map(m=>{const Icon=m.icon;return <button key={m.id} type="button" onClick={()=>setMode(m.id)} className={"flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left "+(mode===m.id?"border-black bg-white":"border-transparent bg-white/70")}><Icon size={22}/><span className="flex-1 text-sm font-black">{m.label}<span className="ml-2 text-[11px] font-semibold text-black/45">₦{({danfo:300,uber:2500,indrive:2500,suv:10000} as Record<string,number>)[m.id]?.toLocaleString()}</span></span><span className="text-xs font-bold text-black/55">{fmtEta(eta(dest,m.id))}</span></button>;})}</div>
+      <div className="mt-3 space-y-1.5">{MODES.map(m=>{const Icon=m.icon;return <button key={m.id} type="button" onClick={()=>setMode(m.id)} className={"flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left "+(mode===m.id?"border-black bg-white":"border-transparent bg-white/70")}><Icon size={22}/><span className="flex-1 text-sm font-black">{m.label}<span className="ml-2 text-[11px] font-semibold text-black/45">₦{({danfo:300,bike:1000,uber:2500,indrive:2500,suv:10000} as Record<string,number>)[m.id]?.toLocaleString()}</span></span><span className="text-xs font-bold text-black/55">{fmtEta(eta(dest,m.id))}</span></button>;})}</div>
       <div className="mt-3 grid grid-cols-2 gap-2">
        <button type="button" onClick={()=>setMode("walk")} className={"rounded-xl border p-3 text-left "+(mode==="walk"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🚶 Walk myself</span><span className="text-[10px] text-black/45">Free · {fmtEta(eta(dest,"walk"))}</span></button>
        <button type="button" onClick={()=>setMode("car")} className={"rounded-xl border p-3 text-left "+(mode==="car"?"border-black bg-white":"border-transparent bg-white/70")}><span className="block text-sm font-black">🚘 Drive my car</span><span className="text-[10px] text-black/45">Your owned vehicle · {fmtEta(eta(dest,"car"))}</span></button>

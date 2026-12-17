@@ -137,7 +137,8 @@ function faceAngle(g:THREE.Object3D,target:number,dt:number,rate=10){
  const diff=((target-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
  g.rotation.y+=diff*(1-Math.exp(-rate*dt));
 }
-const RIDE_LOOK:Record<string,{file:CarFile;color:string;scale:number}>={
+const RIDE_LOOK:Record<string,{file:CarFile|null;color:string;scale:number}>={
+ bike:{file:null,color:"#e0702a",scale:1},
  danfo:{file:"Taxi",color:"#f7c21b",scale:.95},
  uber:{file:"Taxi",color:"#e9b923",scale:.95},
  indrive:{file:"SportsCar2",color:"#1fae63",scale:.9},
@@ -760,7 +761,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
  const planRef=useRef<{plan:any;t0:number}|null>(null);
  const[walking,setWalking]=useState(false);const[flying,setFlying]=useState(false);const[swimming,setSwimming]=useState(false);const swimRef=useRef(false); const emote=useEmote();useCombat();const cAnim=combatAnim();useEffect(()=>{if(walking)stopEmote();},[walking]);
  const look=RIDE_LOOK[rideMode??"danfo"]??RIDE_LOOK["danfo"]!;
- useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj"));}catch{/* optional */}},[]);
+ useMemo(()=>{try{Object.values(RIDE_LOOK).forEach(l=>{if(l.file)useLoader.preload(OBJLoader,CARS_DIR+l.file+".obj");});}catch{/* optional */}},[]);
  // the idle spot only follows the destination once the trip is over, so the player is never teleported ahead of the car
  const[settled,setSettled]=useState<Vec>(end);
  useEffect(()=>{if(!moving)setSettled(end);},[end[0],end[1],moving]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -901,7 +902,7 @@ function Avatar({start,end,moving,player,animation,rideMode=null,viewMode="sky",
   playerPos.inCar=false;playerPos.x=me.x;playerPos.y=viewMode==="ground"?me.y+liftRef.current:0;playerPos.z=me.z;playerPos.yaw=me.yaw;
  });
  return <>
-  <group ref={car} scale={ACTOR} visible={false}>{rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
+  <group ref={car} scale={ACTOR} visible={false}>{rideMode==="bike"?<Vehicle kind="okada" file={null} color={look.color} scale={1}/>:rideMode==="danfo"?<GlbBoundary fallback={<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}><Suspense fallback={null}><GlbModel url="/models/vehicles/bus.glb" fit={{z:9}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={look.file} color={look.color} scale={look.scale}/>}</group>
   <group ref={ownCar} scale={ACTOR} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={parkedCar} scale={ACTOR} visible={false}>{myCar?.kind==="glb"?<GlbBoundary fallback={<Vehicle kind="car" file="SportsCar" color="#c0392b" scale={.95}/>}><Suspense fallback={null}><GlbModel url={myCar.file} fit={{z:4.2}} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind={myCar?.file==="Taxi"?"danfo":"car"} file={(myCar?.file as CarFile)||"SportsCar"} color={myCar?.file==="Taxi"?"#f2c431":"#c0392b"} scale={.95}/>}</group>
   <group ref={person} position={[idlePos[0],PAVE,idlePos[1]]}>

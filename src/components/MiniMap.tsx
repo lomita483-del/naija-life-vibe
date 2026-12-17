@@ -1,6 +1,6 @@
 import { cityOfLocation } from "@/lib/city";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { Bus, CarFront, MapPin, Navigation, Search, X } from "lucide-react";
+import { Bike, Bus, CarFront, MapPin, Navigation, Search, X } from "lucide-react";
 import type { Location } from "@/lib/game";
 import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/world/worldData";
 import { playerPos } from "@/components/world/playerPos";
@@ -53,9 +53,10 @@ function michaelTerrainImage(){
  michaelTerrainCanvas=c;return c;
 }
 
-export type RideMode="danfo"|"uber"|"indrive"|"suv";
+export type RideMode="danfo"|"uber"|"indrive"|"suv"|"bike";
 const MODES:{id:RideMode;label:string;icon:typeof Bus;note:string}[]=[
   {id:"danfo",label:"Danfo",icon:Bus,note:"₦300 · cheapest"},
+  {id:"bike",label:"Bike",icon:Bike,note:"₦1,000 · okada"},
   {id:"uber",label:"Uber",icon:CarFront,note:"₦2,500"},
   {id:"indrive",label:"InDrive",icon:CarFront,note:"₦2,500 · quick"},
   {id:"suv",label:"SUV",icon:CarFront,note:"₦10,000 · premium"},

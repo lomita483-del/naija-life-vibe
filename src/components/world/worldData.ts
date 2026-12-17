@@ -648,7 +648,7 @@ export function pathAt(p:RidePath,s:number){
 }
 
 export const WALK_SPEED=2.4;
-export const RIDE_SPEED:Record<string,number>={danfo:9,uber:13,indrive:12,suv:13};
+export const RIDE_SPEED:Record<string,number>={danfo:9,bike:11,uber:13,indrive:12,suv:13};
 export type RidePlan={total:number;at:(t:number)=>{car:{x:number;y:number;z:number;yaw:number;visible:boolean};person:{x:number;z:number;yaw:number;visible:boolean;walking:boolean};phase:"approach"|"board"|"ride"|"exit"|"done"}};
 const smoothU=(u:number)=>{const c=clamp(u,0,1);return c*c*(3-2*c);};
 export function makeRidePlan(a:Anchor,b:Anchor,mode:string):RidePlan{

@@ -112,7 +112,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [inviteName,setInviteName]=useState("");
   const [interiorLocation,setInteriorLocation]=useState<Location|null>(null);
   const [traveling,setTraveling]=useState(false);
-  const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv"|"walk"|"car">("danfo");
+  const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car">("danfo");
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
   const [lite,setLite]=useState(()=>isLiteGraphics());
@@ -259,7 +259,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   },[nearDoor,player.location_id,moving,driving,interiorOpen]);
   // the phone and other screens can ask for the map or a ride
   useEffect(()=>{
-    const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"|"job"}|undefined;const l=d?.locationId?cityLocations.find(x=>String(x.id)===String(d.locationId)):null;if(!l)return;
+    const book=(e:Event)=>{const d=(e as CustomEvent).detail as {locationId?:string;mode?:"danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car"|"job"}|undefined;const l=d?.locationId?cityLocations.find(x=>String(x.id)===String(d.locationId)):null;if(!l)return;
       setSelected(l);setRideMode(d?.mode==="job"?"uber":d?.mode??"uber");window.dispatchEvent(new CustomEvent("lagos-ride-arriving",{detail:{locationId:l.id,mode:d?.mode==="job"?"uber":d?.mode??"uber"}}));
       if(d?.mode==="job"){
         setDriving(false);moveInput.fwd=0;moveInput.turn=0;setMoving(true);setTraveling(true);setTravelTarget(locationPoint(l));
@@ -291,7 +291,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     window.addEventListener("lagos-teleport-location",tp);return()=>window.removeEventListener("lagos-teleport-location",tp);
   });
   // "Travel" always travels when the selected place is not where the player is.
-  const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"|"walk"|"car"=rideMode)=>{
+  const travel=async(target:Location|null=selected,rideBy:"danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car"=rideMode)=>{
     if(!target||target.id===player.location_id||moving||player.is_banned||player.is_frozen) return;
     if(String(target.city_id??"michael_city")!==cityId){toast.info("Use the Airport, Transit Hub or Train Station to book travel between cities.");return;}
     const selected=target,rideMode=rideBy==="walk"||rideBy==="car"?"uber":rideBy;

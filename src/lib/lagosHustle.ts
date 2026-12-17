@@ -19,7 +19,7 @@ export async function initializeLagosHustle(background:HustleBackground){const{d
 export async function getHustleState(){if(isGuest())return guestHustleState() as HustleState;const{data,error}=await db.rpc("get_lagos_hustle_state");if(error)throw error;return data as HustleState|null;}
 export async function tickHustle(){if(isGuest())return guestHustleState() as HustleState;const{data,error}=await db.rpc("tick_lagos_hustle");if(error)throw error;return data as HustleState|null;}
 export async function hustleAction(action:string){const{data,error}=await db.rpc("lagos_hustle_action",{_action:action});if(error)throw asError(error);return data as {message:string;cost:number;reward:number;balance:number};}
-export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
+export async function travelHustle(locationId:string,mode:"danfo"|"uber"|"indrive"|"suv"|"bike"){const{data,error}=await db.rpc("lagos_hustle_travel",{_location_id:locationId,_mode:mode});if(error)throw asError(error);return data as {message:string;cost:number;delay:number};}
 export type CityTransportMode="flight"|"transit"|"train";
 export type CityTransportBooking={booking_id:string;mode:CityTransportMode;fare:number;eta_minutes:number;origin_city_id:string;destination_city_id:string;destination_location_id:string;already_booked:boolean};
 export async function bookCityTransport(destinationCityId:"oasis"|"michael_city",mode:CityTransportMode,requestId?:string){
