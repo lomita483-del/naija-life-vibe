@@ -297,8 +297,8 @@ function InteriorScene({player,guests,npcs,position,onPosition,kind,animation,lo
 
 export function EnterableInterior({player,location,onExit}:{player:Player;location:Location;onExit:()=>void}) {
  const jailed=location.slug==="michael-police-station"&&Boolean(player.jail_until&&new Date(player.jail_until).getTime()>Date.now());
- // Police HQ plan coordinates place the holding cells in the west ground-floor wing (x -20..-16, z 30..37).
- const cellPos:[number,number]=[-18,33.5];
+ // Match the holding-cell interaction point in the Police HQ interior layout.
+ const cellPos:[number,number]=[9.4,-2.2];
  const startPos:[number,number]=jailed?cellPos:getVenueGroupKind(location)==="football"?[0,70]:String(location.city_id??"")==="michael_city"?michaelInteriorStart(location):[0,3];
  const [position,setPosition]=useState<[number,number]>(startPos);
  useEffect(()=>{if(jailed){setPosition(cellPos);OWN.x=cellPos[0];OWN.z=cellPos[1];OWN.on=false;}},[jailed,location.id]);
