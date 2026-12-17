@@ -604,7 +604,9 @@ const pathCache=new Map<string,RidePath|null>();
 export function buildRidePath(a:Anchor,b:Anchor):RidePath|null{
  const k=`${a.edge}:${Math.round(a.s)}:${a.side}>${b.edge}:${Math.round(b.s)}:${b.side}`;
  if(pathCache.has(k))return pathCache.get(k)!;
- const eA=EDGE_BY_ID[a.edge]!,eB=EDGE_BY_ID[b.edge]!;
+ const eA=EDGE_BY_ID[a.edge],eB=EDGE_BY_ID[b.edge];
+ // A stale or cross-world anchor must fail closed instead of crashing the render loop.
+ if(!eA||!eB){pathCache.set(k,null);return null;}
  const dA:DirEdge={e:eA,dir:dirOfDoor(a)},dB:DirEdge={e:eB,dir:dirOfDoor(b)};
  if(eA.oneWay&&dA.dir<0||eB.oneWay&&dB.dir<0){pathCache.set(k,null);return null;}
  const pts:Vec[]=[],ys:number[]=[];
