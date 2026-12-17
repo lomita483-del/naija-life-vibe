@@ -88,7 +88,7 @@ export async function ensureLagosSystems(){const{error}=await db.rpc("ensure_lag
 export async function getLagosInventory(){const{data,error}=await db.rpc("lagos_inventory");if(error)throw error;return(data??[]) as InventoryRow[];}
 export async function buyLagosItem(itemId:string,discount=0){const{data,error}=await db.rpc("lagos_buy_item",{_item_id:itemId,_discount:discount});if(error)throw error;return data as {item_id:string;paid:number;discount:number};}
 export async function equipLagosItem(id:string){const{data,error}=await db.rpc("lagos_equip_item",{_inventory_id:id});if(error)throw error;return data;}
-export async function useLagosItem(id:string){const{data,error}=await db.rpc("lagos_use_item",{_inventory_id:id});if(error)throw error;return data;}
+export async function consumeLagosItem(id:string){const{data,error}=await db.rpc("lagos_use_item",{_inventory_id:id});if(error)throw error;return data;}
 export async function getLagosPrices(){const{data,error}=await db.rpc("lagos_current_prices");if(error)throw error;return data as {btc_ngn:number;usd_ngn:number;candle:number};}
 export async function tradeLagos(asset:"BTC"|"USD",side:"buy"|"sell",quantity:number){const{data,error}=await db.rpc("lagos_trade",{_asset:asset,_side:side,_quantity:quantity});if(error)throw error;return data as {asset:string;side:string;quantity:number;price:number;total:number};}
 export async function getLagosTradeAccount(){const{data,error}=await db.rpc("lagos_trade_account");if(error)throw error;return(data??{btc_qty:0,usd_qty:0}) as {btc_qty:number;usd_qty:number};}
