@@ -101,8 +101,16 @@ export function joinLiveWorld(cityId: string, self: LiveSelf, onRoster: (r: Live
     const ident = self.identity(), key = JSON.stringify(ident), now = Date.now();
     if (!force && key === lastIdent) return;
     if (!force && now - lastTrack < 4000) return;                  // presence is rate-limited: at most one update every few seconds
-    lastIdent = key; lastTrack = now;
-    try { await channel.track(ident); } catch { /* retried on the next tick */ }
+    try {
+      await channel.track(ident);
+      // Only mark the identity as published after Supabase confirms the track call.
+      // Otherwise an intermittent Realtime failure would suppress retries forever
+      // until the player's identity changed.
+      lastIdent = key;
+      lastTrack = Date.now();
+    } catch {
+      // Leave lastIdent/lastTrack unchanged so the next heartbeat retries.
+    }
   };
 
   channel.subscribe(status => { if (status === "SUBSCRIBED") { joined = true; void track(true); } });
