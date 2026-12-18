@@ -47,8 +47,8 @@ function DPad({onMove}:{onMove:(x:number,z:number)=>void}){return <div className
 function Joystick(){
   const base=useRef<HTMLDivElement>(null);
   const[knob,setKnob]=useState<[number,number]>([0,0]);
-  const R=34;
-  const set=(e:RPointerEvent)=>{const r=base.current!.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}setKnob([dx,dy]);moveInput.fwd=Math.abs(dy)<8?0:-dy/R;moveInput.turn=Math.abs(dx)<8?0:dx/R;};
+  const radius=()=>Math.max(34,(base.current?.clientWidth??92)*.38);
+  const set=(e:RPointerEvent)=>{const r=base.current!.getBoundingClientRect(),R=radius();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}setKnob([dx,dy]);moveInput.fwd=Math.abs(dy)<8?0:-dy/R;moveInput.turn=Math.abs(dx)<8?0:dx/R;};
   const end=()=>{setKnob([0,0]);moveInput.fwd=0;moveInput.turn=0;};
   useEffect(()=>{const up=()=>end();window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);window.addEventListener('blur',up);return()=>{window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);window.removeEventListener('blur',up);end();};},[]);// eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={base} className="pointer-events-auto relative h-[92px] w-[92px] touch-none select-none rounded-full border-2 border-white/70 bg-black/25 shadow-xl backdrop-blur"
