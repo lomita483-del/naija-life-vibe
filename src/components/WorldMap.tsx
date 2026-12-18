@@ -118,7 +118,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
   const [lite,setLite]=useState(()=>isLiteGraphics());
   const [pageVisible,setPageVisible]=useState(()=>typeof document==="undefined"||document.visibilityState==="visible");
-  const smooth=useSmooth();\n  const graphics=getGraphicsProfile();
+  const smooth=useSmooth();
+  const graphics=getGraphicsProfile();
   useEffect(()=>{
     const syncVisibility=()=>setPageVisible(document.visibilityState==="visible");
     const syncGraphics=()=>setLite(isLiteGraphics());
