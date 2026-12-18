@@ -634,3 +634,10 @@ body.oasis-hud-editing .oasis-hud-dragging {
 }
 .oasis-hud-editor { pointer-events:none; }
 .oasis-hud-editor button { pointer-events:auto; }
+
+/* Top-right tool buttons (view toggle, animations, admin tools) sit in a row beside the minimap, below the wallet row,
+   so they no longer pile on top of the wallet, gems, bell and settings. */
+button[aria-label="View from above"],
+button[aria-label="Back to behind-the-character view"] { top:calc(78px + env(safe-area-inset-top)) !important; right:calc(max(18px,env(safe-area-inset-right)) + var(--mm,156px) + 10px) !important; }
+button[aria-label="Animations"] { top:calc(78px + env(safe-area-inset-top)) !important; right:calc(max(18px,env(safe-area-inset-right)) + var(--mm,156px) + 54px) !important; }
+button[aria-label="Admin tools"] { top:calc(78px + env(safe-area-inset-top)) !important; right:calc(max(18px,env(safe-area-inset-right)) + var(--mm,156px) + 98px) !important; }

@@ -1010,13 +1010,13 @@ function NavLayer({cityId}:{cityId:string}){
 function RemotePlayerNameplate({player}:{player:NearbyPlayer}) {
  const hp=Math.max(0,Math.min(100,Number(player.health??100)));
  const hpColor=hp>50?"#36d68a":hp>25?"#f3bd4e":"#ef5350";
- return <Html position={[0,1.66,0]} center distanceFactor={5.4} zIndexRange={[25,0]} style={{pointerEvents:"none"}}>
-  <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:2,whiteSpace:"nowrap",fontFamily:"system-ui,sans-serif",filter:"drop-shadow(0 1px 2px rgba(0,0,0,.85))"}}>
-   <div style={{display:"flex",alignItems:"center",gap:5,maxWidth:150}}>
-    <span style={{width:20,height:20,flex:"0 0 20px",display:"grid",placeItems:"center",borderRadius:"50%",background:"rgba(12,22,30,.94)",border:"1px solid rgba(242,207,112,.95)",color:"#f8d77a",fontSize:9,fontWeight:700,lineHeight:1}}>{Math.max(1,Math.floor(Number(player.level??1)))}</span>
-    <span style={{maxWidth:124,overflow:"hidden",textOverflow:"ellipsis",color:"rgba(255,255,255,.94)",fontSize:10,fontWeight:500,lineHeight:"12px",letterSpacing:".01em"}}>{player.display_name||player.username||"Player"}</span>
+ return <Html position={[0,1.4,0]} center distanceFactor={3.0} zIndexRange={[25,0]} style={{pointerEvents:"none"}}>
+  <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,whiteSpace:"nowrap",fontFamily:"inherit",filter:"drop-shadow(0 1px 2px rgba(0,0,0,.9))"}}>
+   <div style={{display:"flex",alignItems:"center",gap:4,maxWidth:130}}>
+    <span style={{width:15,height:15,flex:"0 0 15px",display:"grid",placeItems:"center",borderRadius:"50%",background:"rgba(8,20,16,.78)",border:"1px solid rgba(255,214,120,.9)",color:"#ffe08a",fontSize:8,fontWeight:600,lineHeight:1}}>{Math.max(1,Math.floor(Number(player.level??1)))}</span>
+    <span style={{maxWidth:96,overflow:"hidden",textOverflow:"ellipsis",color:"#fff",fontSize:9,fontWeight:500,lineHeight:"11px",letterSpacing:".01em"}}>{player.display_name||player.username||"Player"}</span>
    </div>
-   <div style={{height:3,width:Math.min(112,Math.max(64,(player.display_name||player.username||"Player").length*5.1)),marginLeft:25,overflow:"hidden",borderRadius:4,background:"rgba(255,255,255,.22)"}}>
+   <div style={{height:3,width:52,overflow:"hidden",borderRadius:3,background:"rgba(0,0,0,.5)"}}>
     <div style={{height:"100%",width:hp+"%",background:hpColor,borderRadius:4,transition:"width .18s linear"}}/>
    </div>
   </div>
