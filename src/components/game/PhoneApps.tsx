@@ -194,9 +194,9 @@ export function StoresApp({ balance, onChanged }: { balance: number; onChanged?:
 }
 
 /* ============================== SETTINGS ============================== */
-type HudLayout = { identityX:number; identityY:number; walletX:number; walletY:number; quickX:number; quickY:number; joystickX:number; joystickY:number; actionsX:number; actionsY:number; mapX:number; mapY:number };
+type HudLayout = { identityX:number; identityY:number; walletX:number; walletY:number; quickX:number; quickY:number; joystickX:number; joystickY:number; actionsX:number; actionsY:number; mapX:number; mapY:number; locationX:number; locationY:number };
 const HUD_LAYOUT_KEY = "oasis-city-hud-layout-v1";
-const HUD_DEFAULT:HudLayout = {identityX:0,identityY:0,walletX:0,walletY:0,quickX:0,quickY:0,joystickX:0,joystickY:0,actionsX:0,actionsY:0,mapX:0,mapY:0};
+const HUD_DEFAULT:HudLayout = {identityX:0,identityY:0,walletX:0,walletY:0,quickX:0,quickY:0,joystickX:0,joystickY:0,actionsX:0,actionsY:0,mapX:0,mapY:0,locationX:0,locationY:0};
 function readHudLayout():HudLayout { try { const v=JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY)||"{}"); return Object.fromEntries(Object.keys(HUD_DEFAULT).map(k=>[k,Math.max(-1000,Math.min(1000,Number(v[k]??0)||0))])) as HudLayout; } catch { return HUD_DEFAULT; } }
 function writeHudLayout(v:HudLayout) { try { localStorage.setItem(HUD_LAYOUT_KEY,JSON.stringify(v)); window.dispatchEvent(new CustomEvent("oasis-hud-layout-changed",{detail:v})); } catch {/* device storage unavailable */} }
 
@@ -213,7 +213,7 @@ export function SettingsApp() {
       {id:"joystick",label:"Movement joystick",selector:".game-world-joystick"},
       {id:"actions",label:"Action buttons",selector:".game-world-actions"},
       {id:"map",label:"Minimap",selector:".game-minimap"},
-      {id:"map",label:"Location label",selector:".game-location-sheet"},
+      {id:"location",label:"Location label",selector:".game-location-sheet"},
     ];
     const cleanups:Array<()=>void>=[];
     const active=new Map<string,{pointer:number;x:number;y:number;startX:number;startY:number;target:HTMLElement}>();
