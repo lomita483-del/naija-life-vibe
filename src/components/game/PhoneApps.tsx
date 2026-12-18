@@ -194,13 +194,37 @@ export function StoresApp({ balance, onChanged }: { balance: number; onChanged?:
 }
 
 /* ============================== SETTINGS ============================== */
+type HudLayout = { identityX:number; identityY:number; walletX:number; walletY:number; quickX:number; quickY:number; joystickX:number; joystickY:number; actionsX:number; actionsY:number; mapX:number; mapY:number };
+const HUD_LAYOUT_KEY = "oasis-city-hud-layout-v1";
+const HUD_DEFAULT:HudLayout = {identityX:0,identityY:0,walletX:0,walletY:0,quickX:0,quickY:0,joystickX:0,joystickY:0,actionsX:0,actionsY:0,mapX:0,mapY:0};
+function readHudLayout():HudLayout { try { const v=JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY)||"{}"); return Object.fromEntries(Object.keys(HUD_DEFAULT).map(k=>[k,Math.max(-180,Math.min(180,Number(v[k]??0)||0))])) as HudLayout; } catch { return HUD_DEFAULT; } }
+function writeHudLayout(v:HudLayout) { try { localStorage.setItem(HUD_LAYOUT_KEY,JSON.stringify(v)); window.dispatchEvent(new CustomEvent("oasis-hud-layout-changed",{detail:v})); } catch {/* device storage unavailable */} }
+
 export function SettingsApp() {
   const [s, setS] = useState<PhoneSettings>(() => loadSettings());
+  const [hud,setHud] = useState<HudLayout>(() => readHudLayout());
+  const setHudValue=(key:keyof HudLayout,value:number)=>{const next={...hud,[key]:value};setHud(next);writeHudLayout(next);};
   const set = (patch: Partial<PhoneSettings>) => { const n = { ...s, ...patch }; setS(n); saveSettings(n); };
   const Seg = <T extends string>({ value, options, onPick }: { value: T; options: { id: T; label: string }[]; onPick: (v: T) => void }) => <div className="flex gap-1 rounded-xl bg-black/5 p-1">{options.map(o => <button key={o.id} onClick={() => onPick(o.id)} className={"flex-1 rounded-lg px-2 py-1.5 text-[11px] font-black " + (value === o.id ? "bg-white shadow text-emerald-700" : "text-black/50")}>{o.label}</button>)}</div>;
   return <div className="space-y-4 p-3">
     <Section title="Graphics"><div className={card + " space-y-2"}><Seg value={s.graphics} options={[{ id: "auto", label: "Auto" }, { id: "lite", label: "Lite (faster)" }, { id: "high", label: "High" }]} onPick={v => set({ graphics: v })} /><p className="text-[10px] text-black/45">Lite turns off shadows and some detail for slower phones. Reopen the map to apply it.</p></div></Section>
     <Section title="Controls"><div className={card + " space-y-3"}><div><div className="mb-1 text-xs font-bold">Joystick size</div><Seg value={s.joystick} options={[{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }]} onPick={v => set({ joystick: v })} /></div><div><div className="mb-1 text-xs font-bold">Camera inside buildings</div><Seg value={s.interiorView} options={[{ id: "third", label: "Third person" }, { id: "overview", label: "Overview" }]} onPick={v => set({ interiorView: v })} /></div></div></Section>
+    <Section title="HUD layout"><div className={card+" space-y-4"}>
+      <p className="text-[10px] text-black/50">Move each gameplay HUD group to a comfortable position. Changes apply immediately and are saved on this device.</p>
+      {([
+        ["identity","Character profile", "identityX","identityY"],
+        ["wallet","Wallet and top shortcuts","walletX","walletY"],
+        ["quick","Phone and Bag buttons","quickX","quickY"],
+        ["joystick","Movement joystick","joystickX","joystickY"],
+        ["actions","Right-side action buttons","actionsX","actionsY"],
+        ["map","Minimap and location label","mapX","mapY"],
+      ] as const).map(([id,label,x,y])=><div key={id} className="space-y-2">
+        <div className="flex items-center justify-between"><b className="text-xs">{label}</b><button type="button" onClick={()=>{setHudValue(x,0);setHudValue(y,0);}} className="text-[10px] font-bold text-emerald-700">Reset</button></div>
+        <label className="flex items-center gap-2 text-[10px] text-black/55"><span className="w-5">X</span><input aria-label={label+" horizontal position"} type="range" min={-180} max={180} step={2} value={hud[x]} onChange={e=>setHudValue(x,Number(e.target.value))} className="w-full accent-emerald-600"/><span className="w-9 text-right tabular-nums">{hud[x]}px</span></label>
+        <label className="flex items-center gap-2 text-[10px] text-black/55"><span className="w-5">Y</span><input aria-label={label+" vertical position"} type="range" min={-180} max={180} step={2} value={hud[y]} onChange={e=>setHudValue(y,Number(e.target.value))} className="w-full accent-emerald-600"/><span className="w-9 text-right tabular-nums">{hud[y]}px</span></label>
+      </div>)}
+      <button type="button" onClick={()=>{setHud(HUD_DEFAULT);writeHudLayout(HUD_DEFAULT);}} className="w-full rounded-xl border border-emerald-700/20 bg-emerald-50 py-2.5 text-xs font-black text-emerald-800">Reset all HUD positions</button>
+    </div></Section>
     <Section title="Season"><div className={card + " text-xs font-bold"}>🌬️ Harmattan season: dry, dusty and windy across Oasis City.</div></Section>
     <Section title="Camera"><div className={card + " space-y-2"}><div className="flex items-center justify-between text-xs font-bold"><span>View</span><div className="flex gap-1">{(["third", "first"] as const).map(v => <button key={v} onClick={() => set({ view: v })} className={"rounded-lg px-3 py-1 " + (s.view === v ? "bg-emerald-600 text-white" : "bg-black/10")}>{v === "third" ? "Third person" : "First person"}</button>)}</div></div><div className="flex items-center justify-between text-xs font-bold"><span>Third-person camera distance</span><span className="text-black/50">{s.cameraDistance <= .65 ? "Close" : s.cameraDistance >= 1.2 ? "Far" : "Medium"}</span></div><input type="range" min={0.5} max={1.6} step={0.05} value={s.cameraDistance} onChange={e => set({ cameraDistance: Number(e.target.value) })} className="w-full accent-emerald-600" /><p className="text-[10px] text-black/45">Slide left to bring the camera closer to your character, right to see more around you. You can still pinch to zoom in the game.</p></div></Section>
     <Section title="Phone"><div className={card + " flex items-center justify-between"}><span className="text-xs font-bold">24-hour clock</span><button onClick={() => set({ clock24: !s.clock24 })} className={"h-7 w-12 rounded-full p-0.5 transition " + (s.clock24 ? "bg-emerald-600" : "bg-black/20")}><span className={"block h-6 w-6 rounded-full bg-white shadow transition " + (s.clock24 ? "translate-x-5" : "")} /></button></div></Section>
