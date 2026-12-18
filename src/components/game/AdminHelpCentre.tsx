@@ -56,7 +56,7 @@ export function AdminHelpCentre({ myLocationId }: { myLocationId?: string }) {
       const reply = note.trim() || (status === "resolved" ? "Request marked as resolved." : "Request accepted and is being investigated.");
       const previous = String(selected.resolution ?? "").trim();
       const entry = `[${new Date().toLocaleString()}] ${role.replaceAll("_", " ").toUpperCase()}: ${reply}`;
-      const transcript = [previous, entry].filter(Boolean).join("\\n\\n").slice(-8000);
+      const transcript = [previous, entry].filter(Boolean).join("\n\n").slice(-8000);
       await adminMutation("report_update", {
         id: selected.id,
         status,
