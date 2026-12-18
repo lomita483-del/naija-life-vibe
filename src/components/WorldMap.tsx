@@ -185,7 +185,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     if(!player.id)return;
     const self:LiveSelf={
       id:String(player.id),
-      identity:()=>{const q=selfRef.current.player;return{user_id:String(q.id),location_id:String(q.location_id??""),username:q.username,display_name:q.display_name,avatar:q.avatar,gender:q.gender,skin_tone:q.skin_tone,hair_style:q.hair_style,hair_color:q.hair_color,shirt_color:q.shirt_color,outfit_style:q.outfit_style,health:Math.round(Number(q.health??100)),energy:Math.round(Number(q.energy??100))} as LiveIdentity;},
+      identity:()=>{const q=selfRef.current.player;return{user_id:String(q.id),location_id:String(q.location_id??""),username:q.username,display_name:q.display_name,avatar:q.avatar,gender:q.gender,skin_tone:q.skin_tone,hair_style:q.hair_style,hair_color:q.hair_color,shirt_color:q.shirt_color,outfit_style:q.outfit_style,health:Math.round(Number(q.health??100)),energy:Math.round(Number(q.energy??100)),level:Math.max(1,Math.floor(Number(q.level??1)))} as LiveIdentity;},
       pose:()=>({x:playerPos.x,z:playerPos.z,yaw:playerPos.yaw,sp:Number((playerPos as any).speed??0),drv:Boolean(playerPos.inCar),vm:String((playerPos as any).vehicleModel??""),an:String(combatAnim()??getEmote()??selfRef.current.anim??""),rd:playerPos.rideWith??""}),
     };
     return joinLiveWorld(cityId,self,roster=>setNearby(roster.map(r=>({...r,balance:0,housing_tier:0,title:null,style_rating:0,phone_model:"",vehicle_item_id:null,net_worth:0,online:true} as unknown as NearbyPlayer))));
