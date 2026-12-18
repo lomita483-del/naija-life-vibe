@@ -26,7 +26,7 @@ import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
 import { KnockNotifier } from "@/components/game/KnockNotifier";
 import { AdminOverlay } from "@/components/game/AdminOverlay";
-import { TopHud, NeedsStrip, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, ActivityBar, STATS, type Activity } from "@/components/game/GameHud";
+import { TopHud, LocationSheet, BottomNav, NeedsSheet, PhoneSheet, ActivityBar, STATS, type Activity } from "@/components/game/GameHud";
 import { getCurrentUser, getMyPlayer, getLocations, getMyHome, returnHome, type Player, type Location } from "@/lib/game";
 import { getHustleState, hustleAction, tickHustle, getLagosLeaderboard, sendLagosChat, subscribeLagosChat, formatNaira, transferLagosCash, setLagosPresence, ensureLagosSystems, beginHomeAction, cancelHomeAction, beginWorkShift, cancelWorkShift, getWorkStatus, isWorkJob, WORK_JOBS, getPlayerJobStatus, startPlayerJobShift, skipPlayerJobToday, completePlayerJobInteraction, endPlayerJobShift, type PlayerJobStatus, type HustleState, type LeaderboardRow, type NearbyPlayer } from "@/lib/lagosHustle";
 
@@ -279,8 +279,7 @@ function Game(){
   {!homeSceneOpen&&<DailyReward ready={!!player}/>}
   {!homeSceneOpen&&<NewcomerGuide ready={!!player}/>}
   <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<TopHud player={player} state={state} balance={Number(state?.balance??player.balance??0)} unread={unread} onCash={()=>openPhone("bank")} onPremium={()=>openPhone("stores")} onNotifications={()=>openPhone("messages")} onSettings={()=>openPhone("settings")}/>}
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} player={player} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<TopHud player={player} state={state} balance={Number(state?.balance??player.balance??0)} unread={unread} onOpenProfile={()=>{setNeedsTab("Needs");setNeedsOpen(true);}} onCash={()=>openPhone("bank")} onPremium={()=>openPhone("stores")} onNotifications={()=>openPhone("messages")} onSettings={()=>openPhone("settings")}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<LocationSheet locationName={hereLabel} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<BottomNav onPhone={()=>openPhone()} onBag={()=>setTab("inventory")}/>}
