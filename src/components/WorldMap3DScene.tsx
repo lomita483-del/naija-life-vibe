@@ -1010,7 +1010,7 @@ function NavLayer({cityId}:{cityId:string}){
 function RemotePlayerNameplate({player}:{player:NearbyPlayer}) {
  const hp=Math.max(0,Math.min(100,Number(player.health??100)));
  const hpColor=hp>50?"#36d68a":hp>25?"#f3bd4e":"#ef5350";
- return <Html position={[0,2.55,0]} center distanceFactor={5.4} zIndexRange={[25,0]} style={{pointerEvents:"none"}}>
+ return <Html position={[0,1.66,0]} center distanceFactor={5.4} zIndexRange={[25,0]} style={{pointerEvents:"none"}}>
   <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:2,whiteSpace:"nowrap",fontFamily:"system-ui,sans-serif",filter:"drop-shadow(0 1px 2px rgba(0,0,0,.85))"}}>
    <div style={{display:"flex",alignItems:"center",gap:5,maxWidth:150}}>
     <span style={{width:20,height:20,flex:"0 0 20px",display:"grid",placeItems:"center",borderRadius:"50%",background:"rgba(12,22,30,.94)",border:"1px solid rgba(242,207,112,.95)",color:"#f8d77a",fontSize:9,fontWeight:700,lineHeight:1}}>{Math.max(1,Math.floor(Number(player.level??1)))}</span>
