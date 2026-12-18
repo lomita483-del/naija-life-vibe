@@ -7,10 +7,10 @@ import { AdminHelpCentre } from "@/components/game/AdminHelpCentre";
 type Target = { id: string; name: string } | null;
 
 /** Mounted for everyone: applies boosts set by admins. Admin-only UI (teleport popup, side buttons) shows for admins. */
-export function AdminOverlay({ myPlayerId }: { myPlayerId: string }) {
+export function AdminOverlay({ myPlayerId, myLocationId }: { myPlayerId: string; myLocationId?: string }) {
   const admin = useGameAdmin();
   useEffect(() => startBoostPolling(), []);
-  return <>{admin && <AdminTools myPlayerId={myPlayerId} />}<AdminHelpCentre /></>;
+  return <>{admin && <AdminTools myPlayerId={myPlayerId} />}<AdminHelpCentre myLocationId={myLocationId} /></>;
 }
 
 function AdminTools({ myPlayerId }: { myPlayerId: string }) {
