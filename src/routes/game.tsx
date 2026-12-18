@@ -223,7 +223,9 @@ function Game(){
    }else if(cmd==="/chat"){
     window.dispatchEvent(new CustomEvent("oasis-open-world-chat"));
     toast.message("Nearby chat opened.");
-   }else if(cmd==="/admin"||cmd==="/helpqueue"){
+   }else if(cmd==="/helpqueue"){
+    window.dispatchEvent(new CustomEvent("oasis-open-admin-help-centre"));
+   }else if(cmd==="/admin"){
     await navigate({to:"/admin"});
    }else if(cmd==="/players"){
     toast("Players at your location",{description:nearby.length?nearby.map(p=>p.display_name||p.username).slice(0,8).join(", "):"No other players are nearby right now."});
