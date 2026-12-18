@@ -14,7 +14,7 @@ type Mine = {
 } | null;
 type Phase = "driving" | "walking" | "treating" | "done";
 
-function Paramedic({ group, phase, elapsed }: { group: React.RefObject<THREE.Group>; phase: Phase; elapsed: number }) {
+function Paramedic({ group, phase }: { group: React.RefObject<THREE.Group>; phase: Phase }) {
   const leftArm = useRef<THREE.Group>(null), rightArm = useRef<THREE.Group>(null);
   const leftLeg = useRef<THREE.Group>(null), rightLeg = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -73,7 +73,7 @@ export function AmbulanceResponse({ focus, lite }: { focus: RefObject<THREE.Vect
     if(!mine||mine.rescue_type!=="npc"||Number(mine.ambulance_remaining)>0||startSent.current)return;
     startSent.current=true;
     void playerEmergencyNpcTreatmentStart().then(()=>{
-      treatmentAt.current=performance.now();setElapsed(0);setPhase("walking");
+      treatmentAt.current=performance.now();setPhase("walking");
     }).catch(error=>{startSent.current=false;console.warn("NPC paramedic could not start treatment yet.",error);});
   },[mine?.id,mine?.ambulance_remaining,mine?.rescue_type]);
 
@@ -89,7 +89,7 @@ export function AmbulanceResponse({ focus, lite }: { focus: RefObject<THREE.Vect
     const flash=Math.floor(clock.elapsedTime*6)%2===0;
     if(red.current)red.current.emissiveIntensity=flash?2.4:.15;if(blue.current)blue.current.emissiveIntensity=flash?.15:2.4;
     if(phase==="walking"||phase==="treating"){
-      const e=(performance.now()-treatmentAt.current)/1000;setElapsed(e);
+      const e=(performance.now()-treatmentAt.current)/1000;
       const fromX=vanTarget[0]-1.3,fromZ=vanTarget[1]+.2,toX=target[0]+1.0,toZ=target[1]+.2;
       const walk=Math.min(1,e/2.2);
       if(paramedic.current){paramedic.current.position.set(fromX+(toX-fromX)*walk,0,fromZ+(toZ-fromZ)*walk);paramedic.current.rotation.y=Math.atan2(target[0]-toX,target[1]-toZ);}
@@ -116,7 +116,7 @@ export function AmbulanceResponse({ focus, lite }: { focus: RefObject<THREE.Vect
       {[[-1,1.8],[1,1.8],[-1,-1.8],[1,-1.8]].map(([x,z],k)=><mesh key={k} position={[x!*1.05,.42,z!]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.42,.42,.3,10]}/><meshStandardMaterial color="#1b1b1b"/></mesh>)}
       {!lite&&<pointLight position={[0,3,1.6]} intensity={40} distance={14} color="#ff4a4a"/>}
     </group>
-    <Paramedic group={paramedic} phase={phase} elapsed={elapsed}/>
-    {phase==="treating"&&<group position={[target[0]+1,target[1]+.25,target[1]+.2]}><mesh><ringGeometry args={[.45,.52,24]}/><meshBasicMaterial color="#52d69a" transparent opacity={.8}/></mesh></group>}
+    <Paramedic group={paramedic} phase={phase}/>
+    {phase==="treating"&&<group position={[target[0]+1,.25,target[1]+.2]}><mesh><ringGeometry args={[.45,.52,24]}/><meshBasicMaterial color="#52d69a" transparent opacity={.8}/></mesh></group>}
   </group>;
 }
