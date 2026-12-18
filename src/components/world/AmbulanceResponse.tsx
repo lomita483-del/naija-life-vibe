@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { supabase } from "@/integrations/supabase/client";
 import { michaelRoute } from "@/components/world/michaelCityLayout";
 import { playerEmergencyStatus, playerEmergencyNpcTreatmentStart, playerEmergencyNpcArrive } from "@/lib/playerEmergency";
 
@@ -43,8 +44,11 @@ function Paramedic({ group, phase }: { group: RefObject<THREE.Group | null>; pha
   </group>;
 }
 
-export function AmbulanceResponse({ focus, lite }: { focus: RefObject<THREE.Vector3>; lite: boolean }) {
+export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { focus: RefObject<THREE.Vector3>; lite: boolean; cityId?: string }) {
   const [mine,setMine] = useState<Mine>(null);
+  const [remoteMine,setRemoteMine] = useState<Mine>(null);
+  const visibleMine = mine ?? remoteMine;
+  const remoteOnly = !mine && !!remoteMine;
   const [phase,setPhase] = useState<Phase>("driving");
   const [elapsed,setElapsed] = useState(0);
   const base = useRef<Mine>(null), syncAt = useRef(0), treatmentAt = useRef(0);
