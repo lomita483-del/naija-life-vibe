@@ -605,3 +605,32 @@
 .game-world-actions { translate:var(--hud-actions-x,0px) var(--hud-actions-y,0px) !important; }
 .game-minimap,
 .game-location-sheet { translate:var(--hud-map-x,0px) var(--hud-map-y,0px) !important; }
+
+/* Direct-manipulation HUD editor: COD-style touch-and-drag on the real controls. */
+body.oasis-hud-editing .oasis-hud-draggable {
+  pointer-events:auto !important;
+  touch-action:none !important;
+  cursor:grab !important;
+  outline:2px solid rgba(45,230,160,.95) !important;
+  outline-offset:5px !important;
+  filter:drop-shadow(0 0 7px rgba(45,230,160,.45));
+  position:relative;
+}
+body.oasis-hud-editing .oasis-hud-draggable::after {
+  content:attr(data-hud-edit-label);
+  position:absolute;
+  left:50%;top:-22px;transform:translateX(-50%);
+  padding:3px 7px;border-radius:6px;
+  background:#0b2119;color:#b8ffe0;
+  border:1px solid rgba(45,230,160,.7);
+  font-size:9px;font-weight:800;line-height:1.2;
+  white-space:nowrap;pointer-events:none;z-index:10000;
+}
+body.oasis-hud-editing .oasis-hud-dragging {
+  cursor:grabbing !important;
+  outline-color:#ffe08a !important;
+  filter:drop-shadow(0 0 11px rgba(255,210,90,.8));
+  z-index:10001 !important;
+}
+.oasis-hud-editor { pointer-events:none; }
+.oasis-hud-editor button { pointer-events:auto; }
