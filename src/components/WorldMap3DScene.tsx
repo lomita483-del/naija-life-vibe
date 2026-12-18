@@ -1024,6 +1024,7 @@ function RemotePlayerNameplate({player}:{player:NearbyPlayer}) {
 }
 function RemotePlayer({player,position,onSelect,cityId="michael_city"}:{player:NearbyPlayer;position:Vec;onSelect?:(p:NearbyPlayer)=>void;cityId?:string}){
  const ref=useRef<THREE.Group>(null),speedRef=useRef(0),last=useRef<[number,number]|null>(null);
+ const longPressTimer=useRef<number|undefined>(undefined),longPressed=useRef(false);
  const[walking,setWalking]=useState(false),[drv,setDrv]=useState(false),[emote,setEmote]=useState("");
  // Position, heading, walking, emote and vehicle all come from the live broadcast stream (src/lib/liveWorld.ts), interpolated a little in the past.
  useFrame((_,dt)=>{
@@ -1043,7 +1044,11 @@ function RemotePlayer({player,position,onSelect,cityId="michael_city"}:{player:N
   if(s.drv!==drv)setDrv(s.drv);
   if(s.an!==emote)setEmote(s.an);
  });
- return <group ref={ref} position={[position[0],PAVE,position[1]]} visible={false}><RemotePlayerNameplate player={player}/>{drv&&<group scale={ACTOR}><CarBox kind="car" color="#c64f37"/></group>}<group visible={!drv}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name="" health={Number(player.health??100)} energy={Number(player.energy??100)} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>onSelect?.(player)} animation={(walking?"walk":(emote||"idle")) as any} speedRef={speedRef} scale={.72}/></group></group>;
+ const clearHold=()=>{if(longPressTimer.current!==undefined)window.clearTimeout(longPressTimer.current);longPressTimer.current=undefined;};
+ return <group ref={ref} position={[position[0],PAVE,position[1]]} visible={false}
+  onPointerDown={e=>{e.stopPropagation();clearHold();longPressed.current=false;longPressTimer.current=window.setTimeout(()=>{longPressed.current=true;window.dispatchEvent(new CustomEvent("oasis-player-long-press",{detail:{player}}));},650);}}
+  onPointerUp={clearHold} onPointerCancel={clearHold} onPointerLeave={clearHold}>
+  <RemotePlayerNameplate player={player}/>{drv&&<group scale={ACTOR}><CarBox kind="car" color="#c64f37"/></group>}<group visible={!drv}><PlayerAvatar3D url={myAvatarUrl((player as any).gender)} gender={(player as any).gender==="female"?"female":"male"} name="" health={Number(player.health??100)} energy={Number(player.energy??100)} style={{...(player.skin_tone===undefined?{}:{skin:player.skin_tone}),...(player.hair_style===undefined?{}:{hair:player.hair_style}),...(player.hair_color===undefined?{}:{hairColor:player.hair_color}),shirt:player.shirt_color||player.avatar,...(player.outfit_style===undefined?{}:{outfit:player.outfit_style})}} onClick={()=>{if(!longPressed.current)onSelect?.(player);longPressed.current=false;}} animation={(walking?"walk":(emote||"idle")) as any} speedRef={speedRef} scale={.72}/></group></group>;
 }
 
 export function CityScene({locations,player,selected,onSelect,moving,travelTarget,controlsRef,cameraTarget,billboards=[],nearby=[],onPlayerSelect,lite=false,avatarAnimation,rideMode=null,viewMode="sky",driving=false}:{locations:Location[];player:Player;selected:Location|null;onSelect:(l:Location)=>void;moving:boolean;travelTarget:[number,number];controlsRef:RefObject<ControlsRef|null>;cameraTarget:[number,number];billboards?:Billboard[];nearby?:NearbyPlayer[];onPlayerSelect?:(p:NearbyPlayer)=>void;lite?:boolean;avatarAnimation?:string;rideMode?:string|null;viewMode?:"ground"|"sky";driving?:boolean}){
