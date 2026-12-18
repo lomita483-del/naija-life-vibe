@@ -530,3 +530,22 @@
   .oasis-network { right:8px !important; bottom:5px !important; padding:3px 6px !important; font-size:8px !important; }
   .oasis-camera-buttons { left:clamp(112px,16vw,190px) !important; bottom:calc(105px + env(safe-area-inset-bottom)) !important; }
 }
+
+/* Final placement corrections: wallet occupies the top row; map sits below it. */
+.game-minimap { top:calc(74px + env(safe-area-inset-top)) !important; }
+.game-location-collapsed,
+.game-location-open { top:calc(74px + env(safe-area-inset-top) + var(--mm) + 8px) !important; }
+.game-world-actions > div { display:contents !important; }
+.game-world-actions > button,
+.game-world-actions > div > button { flex:0 0 auto !important; }
+.game-world-actions > div > button[aria-label="Jump"],
+.game-world-actions > div > button[aria-label="Roll"],
+.game-world-actions > div:first-child > button { display:none !important; }
+.game-world-actions > div:nth-child(2) > button[aria-label="Toggle run"] { order:2 !important; }
+.game-world-actions > div:last-child > button:first-child { order:3 !important; }
+.game-world-actions > div:last-child > button[aria-label="Punch"] { order:1 !important; font-size:23px !important; }
+@media (orientation:landscape) and (max-height:560px) {
+  .game-minimap { top:calc(43px + env(safe-area-inset-top)) !important; }
+  .game-location-collapsed,
+  .game-location-open { top:calc(43px + env(safe-area-inset-top) + var(--mm) + 5px) !important; }
+}
