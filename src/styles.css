@@ -549,3 +549,8 @@
   .game-location-collapsed,
   .game-location-open { top:calc(43px + env(safe-area-inset-top) + var(--mm) + 5px) !important; }
 }
+
+/* Character needs are now shown only inside the character profile sheet. */
+.oasis-needs { display:none !important; }
+.oasis-identity { cursor:pointer !important; }
+.oasis-identity:focus-visible { outline:2px solid #f2cf73 !important; outline-offset:5px !important; border-radius:14px !important; }
