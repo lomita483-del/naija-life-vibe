@@ -20,7 +20,8 @@ import { WorldMap } from "@/components/WorldMap";
 import { locationPoint } from "@/components/WorldMap3DScene";
 import { Bar, Action, ding } from "@/components/game/GamePrimitives";
 import { AnimWheel } from "@/components/game/AnimWheel";
-import { VitalsBar, CameraButtons, InfoStrip } from "@/components/game/CityHud";
+import { CameraButtons, InfoStrip } from "@/components/game/CityHud";
+import { useUpdatesUnread } from "@/components/game/Phone";
 import { HomeScene, animationForActivity } from "@/components/game/HomeScene";
 import { InventoryPanel, MarketPanel, TradingPanel, EncounterModal, RosterDrawer, SocialFeed } from "@/components/game/GamePanels";
 import { KnockNotifier } from "@/components/game/KnockNotifier";
@@ -52,6 +53,9 @@ function Game(){
  useEffect(()=>{let ok=true;const t=window.setTimeout(()=>ok&&setRoadsReady(true),3000);void Promise.all([loadFurn(ROADS),loadFurn(HIDE),loadFurn(MC_PINS)]).finally(()=>{if(ok)setRoadsReady(true);});return()=>{ok=false;window.clearTimeout(t);};},[]);
  const[needsTab,setNeedsTab]=useState<"Needs"|"Career">("Needs");
  const[phoneOpen,setPhoneOpen]=useState(false);
+ const[phoneDestination,setPhoneDestination]=useState<"bank"|"messages"|"settings"|"stores"|null>(null);
+ const[unread,clearUnread]=useUpdatesUnread(!!player);
+ const openPhone=(destination:"bank"|"messages"|"settings"|"stores"|null=null)=>{setPhoneDestination(destination);setPhoneOpen(true);};
  const[homeSceneOpen,setHomeSceneOpen]=useState(false);
  const rideHome=async()=>{
   if(workLock.on){toast.info("You are on shift. End your shift first.");return;}
@@ -261,7 +265,7 @@ function Game(){
  const panelOpen=tab!=="world"&&tab!=="map"&&tab!=="phone";
  const mapOpen=tab==="map";
  const mood=Number(player.happiness??player.mood??90);
- return <main className="relative h-[100dvh] min-h-0 overflow-hidden bg-[#05030a] text-white">
+ return <main className="oasis-hud relative h-[100dvh] min-h-0 overflow-hidden bg-[#05030a] text-white">
   {moneyFx&&<motion.div initial={{y:20,opacity:0,scale:.8}} animate={{y:-35,opacity:1,scale:1}} exit={{opacity:0}} className={"pointer-events-none fixed left-1/2 top-24 z-[200] -translate-x-1/2 rounded-full px-4 py-2 text-lg font-black shadow-2xl "+(moneyFx.positive?"bg-emerald-400 text-black":"bg-red-400 text-black")}>{moneyFx.text}</motion.div>}
   {state&&Math.min(Number(state.hunger),Number(state.energy),Number(state.hygiene),Number(state.bladder),Number(state.fun),Number(state.social))<10&&<motion.div initial={{opacity:0}} animate={{opacity:[0,.35,0,.25,0]}} transition={{duration:1.2,repeat:Infinity}} className="pointer-events-none fixed inset-0 z-[150] border-[5px] border-red-500/60 bg-red-500/5"/>}
 
@@ -271,15 +275,15 @@ function Game(){
   <KnockNotifier/>
   <AdminOverlay myPlayerId={String(player.id)}/>
   {!homeSceneOpen&&!panelOpen&&<ViewKey/>}
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<><VitalsBar health={Number(state?.health??player.health??100)} energy={Number(state?.energy??player.energy??100)}/><CameraButtons/><InfoStrip id={String(player.id).replace(/\D/g,"").slice(0,5)||String(player.id).slice(0,5)} city={cityOfLocation(locations.find(l=>String(l.id)===String(player.location_id)))==="michael_city"?"Oasis City RP":"Oasis City"} clock={gameClock} {...(Number(state?.energy??100)<20?{warning:"Low energy"}:Number(state?.hunger??100)<20?{warning:"Hungry"}:{})}/></>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<><CameraButtons/><InfoStrip id={String(player.id).replace(/\D/g,"").slice(0,5)||String(player.id).slice(0,5)} city="Oasis City RP" clock={gameClock} {...(Number(state?.energy??100)<20?{warning:"Low energy"}:Number(state?.hunger??100)<20?{warning:"Hungry"}:{})}/></>}
   {!homeSceneOpen&&<DailyReward ready={!!player}/>}
   {!homeSceneOpen&&<NewcomerGuide ready={!!player}/>}
   <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
-  {!mapOpen&&!homeSceneOpen&&<TopHud clock={gameClock} mood={mood} playersHere={nearby.length} balance={Number(state?.balance??player.balance??0)}/>}
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<TopHud player={player} state={state} balance={Number(state?.balance??player.balance??0)} unread={unread} onCash={()=>openPhone("bank")} onPremium={()=>openPhone("stores")} onNotifications={()=>openPhone("messages")} onSettings={()=>openPhone("settings")}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<NeedsStrip state={state} player={player} onOpen={()=>{setNeedsTab("Needs");setNeedsOpen(true);}}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<LocationSheet locationName={hereLabel} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}
-  {!homeSceneOpen&&<BottomNav tab={tab==="world"?"":tab} onHome={()=>void rideHome()} onBuy={()=>setTab(tab==="market"?"world":"market")} onMap={()=>setTab(mapOpen?"world":"map")} onPhone={()=>setPhoneOpen(true)}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<BottomNav onPhone={()=>openPhone()} onBag={()=>setTab("inventory")}/>}
 
   {panelOpen&&<div className="fixed inset-x-2 bottom-[84px] top-[60px] z-[85] overflow-y-auto rounded-[1.5rem] border border-white/10 bg-[#080a0c]/95 shadow-2xl backdrop-blur-xl">
    <div className="sticky top-0 z-10 flex gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080a0c]/95 p-2">{PANEL_TABS.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={"shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black "+(tab===id?"bg-emerald-400 text-black":"bg-white/10")}>{label}</button>)}<button onClick={()=>setTab("world")} className="ml-auto shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-black">✕</button></div>
@@ -294,7 +298,7 @@ function Game(){
   <AnimWheel/>
   {homeSceneOpen&&<HomeScene player={player} housingTier={state?.housing_tier??1} state={state} balance={Number(state?.balance??player.balance??0)} mood={mood} onExit={()=>{setHomeSceneOpen(false);void(async()=>{try{await returnHome();const hp=await getMyPlayer();if(hp)setPlayer(hp);}catch{/* keep current location */}})();}} onOpenPhone={()=>setPhoneOpen(true)} onOpenNeeds={()=>{setNeedsTab("Needs");setNeedsOpen(true);}} onAction={(id,label,duration)=>void startActivity(id,label,duration)} action={activity} progress={activityProgress} onCancel={cancelActivity}/>}
   {needsOpen&&<NeedsSheet key={needsTab} state={state} players={nearby} initialTab={needsTab} busy={activityBusy||!!activity} onClose={()=>setNeedsOpen(false)} onStartJob={startJobFromSheet} onSelectPlayer={p=>{setNeedsOpen(false);setSelectedNearby(p);}}/>}
-  {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onShowOnMap={id=>{setFocusId(id);setTab("map");setPhoneOpen(false);}} onPlayerUpdate={setPlayer}/>}
+  {phoneOpen&&<PhoneSheet player={player} locations={locations} nearby={nearby} balance={Number(state?.balance??player.balance??0)} {...(phoneDestination?{initialApp:phoneDestination}:{})} unread={unread} onUpdatesSeen={clearUnread} onClose={()=>setPhoneOpen(false)} onTransfer={sendTo} onShowOnMap={id=>{setFocusId(id);setTab("map");setPhoneOpen(false);}} onPlayerUpdate={setPlayer}/>}
   {jobPrompt&&!jobShift&&<div className="fixed inset-0 z-[185] grid place-items-center bg-black/70 p-4 backdrop-blur-sm"><div className="w-full max-w-sm rounded-[2rem] border border-emerald-300/20 bg-[#0b1718] p-5 text-white shadow-2xl"><div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.18em] text-emerald-300"><BriefcaseBusiness size={15}/> Work reminder · Lagos time</div><h2 className="mt-3 text-2xl font-black">Time to go to work?</h2><p className="mt-2 text-sm leading-relaxed text-white/65">Your {jobStatus?.job?.title??"job"} shift is ready. Accept and your ride will pick you up from home and take you to work. You'll be on duty for 30 minutes.</p><div className="mt-4 rounded-2xl bg-white/[.06] p-3"><div className="text-[10px] text-white/45">FULL SHIFT PAY</div><div className="mt-1 text-xl font-black text-emerald-300">{formatNaira(Number(jobStatus?.job?.base_pay??0))}</div><div className="mt-1 text-[10px] text-white/45">Start between 9:00 AM and 11:00 AM · Early finish is paid proportionally</div></div><div className="mt-4 grid grid-cols-2 gap-2"><button onClick={()=>void skipDailyJob()} className="rounded-xl bg-white/10 py-3 text-xs font-black">Skip work today</button><button onClick={()=>void startDailyJob()} className="rounded-xl bg-emerald-400 py-3 text-xs font-black text-black">Accept & go to work</button></div><button onClick={()=>{setJobPrompt(false);setJobPromptDismissed(true);}} className="mt-3 w-full py-2 text-[10px] text-white/45">Remind me later</button></div></div>}
   {jobShift&&<JobShiftOverlay jobTitle={jobShift.jobTitle} startedAt={jobShift.startedAt} scheduledEndAt={jobShift.scheduledEndAt} sceneCount={jobShift.sceneCount} onChoice={submitWorkScene} onEnd={finishDailyJob}/>}
   {jobCommute&&<div className="fixed inset-0 z-[195] grid place-items-center bg-[#06110f]/85 p-6 text-center text-white backdrop-blur-xl"><div className="w-full max-w-xs rounded-[2rem] border border-emerald-300/20 bg-[#0d2422] p-6 shadow-2xl"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300"><BriefcaseBusiness size={30}/></div><h2 className="mt-4 text-xl font-black">{jobCommute==="to-work"?"Your ride is on the way":"Your shift is over"}</h2><p className="mt-2 text-xs leading-relaxed text-white/65">{jobCommute==="to-work"?"Your driver has picked you up. You're travelling to your workplace.":"Your driver is taking you home to rest, eat, chill or sleep."}</p><div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-full origin-left animate-[progress_7s_linear] rounded-full bg-emerald-400"/></div><div className="mt-3 text-[10px] font-bold text-emerald-200">{jobCommute==="to-work"?"EN ROUTE TO WORK":"RETURNING HOME"}</div></div></div>}

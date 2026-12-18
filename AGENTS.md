@@ -14,3 +14,5 @@ The city presence subscription is owned by one shared client-side manager in `sr
 Installability uses a manifest and static icons only; do not add an app-shell service worker unless offline use is explicitly requested, to preserve live Supabase behavior and avoid stale preview assets.
 
 Keep TypeScript strict compiler options enabled; repair diagnostics with local narrowing and accurate types to preserve safety checks.
+
+The game is built on three.js with the `3d-game` skill. Before any change to the game, its rendering or its performance, small fixes included, read that skill when it is in your skill list. Why: flicker, freezes and lag in a three.js scene have causes that the obvious fix misses.

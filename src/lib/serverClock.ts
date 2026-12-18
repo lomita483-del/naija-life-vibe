@@ -5,9 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
  * so two players standing side by side saw different cars. Every client measures its offset to the database clock
  * (taking the sample with the shortest round trip) and everything that must line up between players uses `serverNow()`.
  */
-let offsetMs = 0, synced = false, inflight: Promise<void> | null = null;
+let offsetMs = 0, synced = false, lastRttMs: number | null = null, inflight: Promise<void> | null = null;
 export const serverNow = () => Date.now() + offsetMs;
 export const clockSynced = () => synced;
+export const serverRttMs = () => lastRttMs;
 export function syncServerClock(): Promise<void> {
   if (inflight) return inflight;
   inflight = (async () => {
@@ -22,7 +23,7 @@ export function syncServerClock(): Promise<void> {
         if (!best || rtt < best.rtt) best = { rtt, off };
       } catch { /* try again */ }
     }
-    if (best) { offsetMs = best.off; synced = true; }
+    if (best) { offsetMs = best.off; lastRttMs = best.rtt; synced = true; }
   })().finally(() => { inflight = null; });
   return inflight;
 }

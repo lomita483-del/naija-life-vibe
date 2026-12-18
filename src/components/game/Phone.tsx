@@ -78,8 +78,8 @@ const fmtEta=(s:number)=>s<60?`${Math.round(s)}s`:`${Math.max(1,Math.round(s/60)
 
 function useClock(){const[now,setNow]=useState(new Date());useEffect(()=>{const t=window.setInterval(()=>setNow(new Date()),15000);return()=>window.clearInterval(t);},[]);return now;}
 
-export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShowOnMap,onPlayerUpdate}:{
-  player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;
+export function Phone({player,locations,nearby,balance,initialApp,unread:providedUnread,onUpdatesSeen,onClose,onTransfer,onShowOnMap,onPlayerUpdate}:{
+  player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;initialApp?:AppId;unread?:number;onUpdatesSeen?:()=>void;onClose:()=>void;
   onTransfer:(id:string,amount:number)=>Promise<void>;
   onShowOnMap:(locationId:string)=>void;
   onPlayerUpdate:(player:Player)=>void;
@@ -89,9 +89,11 @@ export function Phone({player,locations,nearby,balance,onClose,onTransfer,onShow
   const [isOfficial,setIsOfficial]=useState(false);
   useEffect(()=>{let live=true;void rp<any>("gov_overview").then(g=>{if(live)setIsOfficial(((g?.my_offices??[]) as string[]).length>0);}).catch(()=>{});return()=>{live=false;};},[]);
   const markLoc=(l:Location)=>{try{const p=locationPoint(l);markSpot(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));setNav(String(l.name),p[0],p[1],String(l.city_id??"michael_city"));}catch{/* optional */}};
-  const[locked,setLocked]=useState(true);
-  const[app,setApp]=useState<AppId|null>(null);
-  const[unread,clearUnread]=useUpdatesUnread(true);
+  const[locked,setLocked]=useState(!initialApp);
+  const[app,setApp]=useState<AppId|null>(initialApp??null);
+  const[localUnread,clearLocalUnread]=useUpdatesUnread(providedUnread===undefined);
+  const unread=providedUnread??localUnread;
+  const clearUnread=()=>{clearLocalUnread();onUpdatesSeen?.();};
   const[payTo,setPayTo]=useState<NearbyPlayer|null>(null);
   const[gpsTarget,setGpsTarget]=useState<Location|null>(null);
   const time=now.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit",hour12:!loadSettings().clock24});
@@ -248,7 +250,7 @@ const UPD_SEEN="oasis-updates-seen";
 const readSeen=()=>{try{return Number(localStorage.getItem(UPD_SEEN)||0);}catch{return 0;}};
 const markSeen=()=>{try{localStorage.setItem(UPD_SEEN,String(Date.now()));}catch{/* storage blocked */}};
 /** Count of updates newer than the last time the Updates app was opened (for the icon badge). */
-function useUpdatesUnread(active:boolean){
+export function useUpdatesUnread(active:boolean){
   const[n,setN]=useState(0);
   useEffect(()=>{if(!active)return;let alive=true;const run=()=>{void rp<UpdateItem[]>("updates_feed").then(r=>{if(!alive)return;const seen=readSeen();setN(r.filter(x=>new Date(x.at).getTime()>seen).length);}).catch(()=>{});};run();const t=window.setInterval(run,30000);return()=>{alive=false;window.clearInterval(t);};},[active]);
   return [n,()=>{markSeen();setN(0);}] as const;

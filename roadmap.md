@@ -1,3 +1,4 @@
-- [ ] Add home-screen installation metadata, app icons, and mobile safe-area settings without adding offline caching.
-- [ ] Give each content page its own app-specific title and description.
-- [ ] Confirm the preview compiles and the install files are served correctly.
+- [ ] Trace the existing HUD data and controls on the latest main revision.
+- [ ] Implement the reference landscape HUD with live character, wallet, needs, map and network values.
+- [ ] Verify joystick/actions, phone shortcuts, responsive rendering, focused tests, lint, typecheck and production build.
+- [ ] Commit the validated HUD changes to main without publishing.

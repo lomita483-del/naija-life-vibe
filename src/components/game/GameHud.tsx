@@ -1,35 +1,67 @@
 import { useState } from "react";
-import { Home, Map, ShoppingBag, Smartphone, LayoutGrid } from "lucide-react";
+import { Banknote, BedDouble, Bell, Crown, Droplets, Gem, Heart, Map, Package, Plus, Settings, Smartphone, Smile, UserRound, Users, Zap } from "lucide-react";
 import { Bar, Skill } from "@/components/game/GamePrimitives";
 import { Phone } from "@/components/game/Phone";
+import { characterProgress, percent } from "@/lib/hud";
 import { formatNaira, WORK_JOBS, type HustleState, type NearbyPlayer } from "@/lib/lagosHustle";
 import type { Location, Player } from "@/lib/game";
 
 export const STATS=[["hunger","Hunger","🍲"],["energy","Energy","⚡"],["hygiene","Hygiene","🧼"],["bladder","Bladder","🚻"],["fun","Fun","🎮"],["social_status","Social Status","✨"],["health","Health","❤️"]] as const;
 
 export type Activity={id:string;label:string;duration:number;started:number;kind:"home"|"work"};
+export type PhoneDestination="bank"|"messages"|"settings"|"stores";
 
-/** Top pill (clock, mood, players here) and balance. */
-export function TopHud({clock,mood,playersHere,balance}:{clock:Date;mood:number;playersHere:number;balance:number}){
- return <header className="game-hud-top pointer-events-none fixed left-0 right-0 top-0 z-[90] flex items-start justify-between gap-2 pl-3 pb-3 pt-[calc(.75rem+env(safe-area-inset-top))] sm:pl-5 sm:pb-5 sm:pt-[calc(1.25rem+env(safe-area-inset-top))]" style={{ paddingRight: "calc(var(--mm,156px) + 160px)" }}>
-  <div className="pointer-events-auto flex max-w-[62%] items-center gap-2 rounded-full border border-white/10 bg-[#091511]/85 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="text-xs">◷</span><b className="text-xs">{clock.toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit"})}</b><span className="text-white/30">·</span><span className="text-[10px] text-emerald-200">🙂 {mood>=80?"Very happy":mood>=60?"Happy":mood>=40?"Okay":"Low mood"}</span></div>
-  <div className="pointer-events-auto rounded-full border border-emerald-300/20 bg-[#091511]/90 px-3 py-2 text-xs font-black text-emerald-200 shadow-xl">{formatNaira(balance)}</div>
+const AVATAR_COLORS:Record<string,string>={"avatar-coral":"#b85248","avatar-emerald":"#19745b","avatar-cobalt":"#315b9a","avatar-gold":"#a77b24","avatar-violet":"#70509b","avatar-sunset":"#a45c37"};
+
+/** Saved character identity at top-left; live wallet and shortcuts at top-right. */
+export function TopHud({player,state,balance,unread,onCash,onPremium,onNotifications,onSettings}:{player:Player;state:HustleState|null;balance:number;unread:number;onCash:()=>void;onPremium:()=>void;onNotifications:()=>void;onSettings:()=>void}){
+ const name=String(player.display_name||player.username||"Player");
+ const title=String(player.title??"").trim();
+ const progress=characterProgress(state);
+ const avatar=String(player.avatar??"");
+ const avatarImage=/^(https?:\/\/|\/)(?!.*\.glb(?:$|\?))/i.test(avatar)?avatar:null;
+ const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()??"").join("")||"OC";
+ const premiumValue=player.diamond_balance??player.diamonds??player.premium_balance;
+ const premium=premiumValue!==null&&premiumValue!==undefined&&Number.isFinite(Number(premiumValue))?Number(premiumValue):null;
+ return <header className="game-hud-top oasis-hud-top pointer-events-none fixed inset-x-0 top-0 z-[90]">
+  <section className="oasis-identity pointer-events-auto" aria-label="Character status">
+   <div className="oasis-avatar" style={{background:AVATAR_COLORS[avatar]??String(player.shirt_color??"#263e38")}}>
+    {avatarImage?<img src={avatarImage} alt=""/>:<UserRound aria-hidden="true" size={25}/>}<span>{initials}</span>
+   </div>
+   <div className="min-w-0 flex-1">
+    <div className="flex items-center gap-1.5"><h1 data-testid="hud-character-name" className="truncate text-[13px] font-black uppercase tracking-wide text-white">{name}</h1>{title&&<Crown className="shrink-0 text-[#f2cf73]" size={14} aria-label={title}/>}</div>
+    <div className="mt-0.5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-wider text-white/55"><span className="text-[#f2cf73]">Level {progress.level}</span>{title&&<span className="truncate">{title}</span>}<span className="ml-auto tabular-nums">{progress.xp} XP</span></div>
+    <div className="oasis-xp-track" role="progressbar" aria-label="Character skill XP" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.xp}><span style={{width:progress.xp+"%"}}/></div>
+   </div>
+  </section>
+  <section className="oasis-wallet pointer-events-auto" aria-label="Wallet and game shortcuts">
+   <div className="oasis-currency"><Banknote size={16} className="text-[#f2cf73]"/><strong>{formatNaira(balance)}</strong><button type="button" aria-label="Add cash" onClick={onCash}><Plus size={13}/></button></div>
+   <div className="oasis-currency" title={premium===null?"Premium currency is not available yet":"Premium diamond balance"}><Gem size={15} className="text-[#75e6ef]"/><strong>{premium===null?"—":premium.toLocaleString("en-NG")}</strong><button type="button" aria-label="Open premium store" onClick={onPremium}><Plus size={13}/></button></div>
+   <button type="button" className="oasis-round-button relative" aria-label={unread?`Notifications, ${unread} unread`:"Notifications"} onClick={onNotifications}><Bell size={18}/>{unread>0&&<span className="oasis-unread">{unread>99?"99+":unread}</span>}</button>
+   <button type="button" className="oasis-round-button" aria-label="Settings" onClick={onSettings}><Settings size={18}/></button>
+  </section>
  </header>;
 }
 
-/** Compact needs strip (icon + mini bar). Tap opens the full sheet. */
-export function NeedsStrip({state,onOpen}:{state:HustleState|null;onOpen:()=>void}){
- return <div className="game-needs-strip fixed left-3 top-[calc(76px+env(safe-area-inset-top))] z-[90] flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-[#091511]/85 p-2 shadow-xl backdrop-blur-xl">
-  {STATS.slice(0,6).map(([k,,icon])=>{const value=Number(state?.[k]??75);const color=value<20?"bg-red-400":value<45?"bg-amber-300":"bg-emerald-400";return <button key={k} onClick={onOpen} className="flex w-[116px] items-center gap-2 text-left"><span className="w-4 text-center text-xs">{icon}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><span className={"block h-full rounded-full "+color} style={{width:Math.max(0,Math.min(100,value))+"%"}}/></span></button>;})}
-  <button onClick={onOpen} className="mt-1 rounded-lg bg-white/10 px-2 py-1 text-[9px] font-black">NEEDS · GOALS · SKILLS</button>
- </div>;
+/** Six separate live needs pills. The game's hunger need feeds hydration and energy feeds sleep recovery. */
+export function NeedsStrip({state,player,onOpen}:{state:HustleState|null;player:Player;onOpen:()=>void}){
+ const energy=percent(state?.energy??player.energy);
+ const needs=[
+  {id:"health",label:"Health",value:percent(state?.health??player.health),icon:Heart},
+  {id:"energy",label:"Energy",value:energy,icon:Zap},
+  {id:"hydration",label:"Hydration",hint:"Hydration / hunger need",value:percent(state?.hunger??player.hunger),icon:Droplets},
+  {id:"mood",label:"Mood and fun",value:percent(state?.fun??player.happiness??player.mood),icon:Smile},
+  {id:"sleep",label:"Sleep",hint:"Sleep / energy recovery",value:energy,icon:BedDouble},
+  {id:"social",label:"Social",value:percent(state?.social),icon:Users},
+ ];
+ return <div className="game-needs-strip oasis-needs fixed z-[90]">{needs.map(({id,label,hint,value,icon:Icon})=><button type="button" key={id} data-testid={`need-${id}`} title={hint??label} aria-label={`${label} ${value} percent`} onClick={onOpen} className={`oasis-need oasis-need-${id}`}><Icon size={15}/><span className="oasis-need-track"><span style={{width:value+"%"}}/></span><b>{value}</b><span className="sr-only">%</span></button>)}</div>;
 }
 
 /** Bottom sheet for the current location. */
 export function LocationSheet({locationName,mood,spots,onSpot,players,youName,onOpenPeople,onSelectPlayer,msg,setMsg,onSend,onGoHome,onGoTo}:{locationName:string;mood:string;spots:Location[];onSpot:(l:Location)=>void;players:NearbyPlayer[];youName:string;onOpenPeople:()=>void;onSelectPlayer:(p:NearbyPlayer)=>void;msg:string;setMsg:(v:string)=>void;onSend:()=>void;onGoHome:()=>void;onGoTo:()=>void}){
   const[open,setOpen]=useState(false);   // collapsed by default so it never blocks the game view
-  if(!open)return <button type="button" onClick={()=>setOpen(true)} style={{ left: 150 }} className="game-location-sheet fixed bottom-[calc(18px+env(safe-area-inset-bottom))] z-[90] flex max-w-[190px] items-center gap-1.5 rounded-full border border-white/20 bg-[#08130f]/85 px-3 py-1.5 text-[11px] font-black text-white shadow-xl backdrop-blur"><span>📍</span><span className="truncate">{locationName}</span><span className="text-emerald-300">▲</span></button>;
-  return <div className="game-location-sheet fixed bottom-[calc(64px+env(safe-area-inset-bottom))] left-3 right-3 z-[90] mx-auto max-w-2xl rounded-[1.7rem] border border-white/15 bg-[#08130f]/90 p-3 shadow-2xl backdrop-blur-2xl">
+  if(!open)return <button type="button" aria-label={`Current location: ${locationName}. Open nearby panel`} onClick={()=>setOpen(true)} className="game-location-sheet game-location-collapsed fixed z-[90] flex items-center gap-1.5 rounded-full border border-[#d8b85c]/45 bg-[#08130f]/85 px-3 py-1.5 text-[11px] font-black text-white shadow-xl backdrop-blur"><span className="text-[#75e6ef]">📍</span><span className="truncate">{locationName}</span><span className="text-[#f2cf73]">▲</span></button>;
+  return <div className="game-location-sheet game-location-open fixed z-[90] overflow-y-auto rounded-[1.7rem] border border-white/15 bg-[#08130f]/90 p-3 shadow-2xl backdrop-blur-2xl">
   <div className="flex items-start gap-2"><button type="button" aria-label="Collapse" onClick={()=>setOpen(false)} className="order-last grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-black">▼</button><div className="min-w-0 flex-1"><p className="text-[8px] font-black uppercase tracking-[.2em] text-emerald-300">You are at</p><h2 className="truncate text-lg font-black">{locationName}</h2><p className="truncate text-[10px] text-white/45">{mood}</p></div><button onClick={onOpenPeople} className="rounded-xl bg-white/10 px-3 py-2 text-[10px] font-bold">👥 {players.length} here</button></div>
   <div className="mt-2 grid grid-cols-2 gap-2"><button onClick={onGoHome} className="rounded-xl bg-emerald-400 px-3 py-2 text-[11px] font-black text-black">🏠 Ride home</button><button onClick={onGoTo} className="rounded-xl bg-white/10 px-3 py-2 text-[11px] font-black">📍 Go to…</button></div>
   {spots.length>0&&<><p className="mt-2 text-[8px] font-black uppercase tracking-[.2em] text-white/40">Spots nearby · tap to see them on the map</p><div className="mt-1 flex touch-pan-x gap-1.5 overflow-x-auto overscroll-x-contain">{spots.map(s=><button key={String(s.id)} onClick={()=>onSpot(s)} className="shrink-0 rounded-full border border-white/10 bg-white/[.06] px-3 py-1.5 text-[9px] font-bold">{s.name}</button>)}</div></>}
@@ -38,12 +70,12 @@ export function LocationSheet({locationName,mood,spots,onSpot,players,youName,on
  </div>;
 }
 
-/** Bottom navigation: Home, Buy, Map and the phone button. */
-export function BottomNav({tab,onHome,onBuy,onMap,onPhone}:{tab:string;onHome:()=>void;onBuy:()=>void;onMap:()=>void;onPhone:()=>void}){
- const items:[string,string,typeof Home,()=>void][]=[["dashboard","Ride home",Home,onHome],["market","Buy",ShoppingBag,onBuy],["map","Map",Map,onMap],["phone","Phone",Smartphone,onPhone],["lobby","Lobby",LayoutGrid,()=>{window.location.assign("/lobby");}]];
- return <nav className="game-bottom-nav pointer-events-none fixed bottom-[calc(.5rem+env(safe-area-inset-bottom))] left-1/2 z-[95] -translate-x-1/2"><div className="pointer-events-auto grid grid-cols-5 gap-1 rounded-full border border-white/10 bg-[#070d0a]/80 px-1.5 py-1 shadow-xl backdrop-blur-xl">
-  {items.map(([id,label,Icon,onClick])=><button key={id} onClick={onClick} className={"flex w-14 flex-col items-center gap-0.5 rounded-full py-1 text-[8px] font-black "+(tab===id?"bg-emerald-400/15 text-emerald-200":"text-white/45")}><Icon size={15}/>{label}</button>)}
- </div></nav>;
+/** Reference quick actions: the existing phone and inventory handlers beside the joystick. */
+export function BottomNav({onPhone,onBag}:{onPhone:()=>void;onBag:()=>void}){
+ return <nav className="game-bottom-nav oasis-quick-actions pointer-events-auto fixed z-[95]" aria-label="Quick actions">
+  <button type="button" onClick={onPhone} className="oasis-quick-button"><Smartphone size={20}/><span>Phone</span></button>
+  <button type="button" onClick={onBag} className="oasis-quick-button"><Package size={20}/><span>Bag</span></button>
+ </nav>;
 }
 
 /** Progress bar for any running activity (home action or work shift) when the home scene is closed. */
@@ -81,6 +113,6 @@ export function NeedsSheet({state,players,initialTab="Needs",busy,onClose,onStar
 }
 
 /** The smartphone: lock screen, home screen and apps (bank, messages, maps, rides, gigs, contacts). */
-export function PhoneSheet({player,locations,nearby,balance,onClose,onTransfer,onShowOnMap,onPlayerUpdate}:{player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;onClose:()=>void;onTransfer:(id:string,amount:number)=>Promise<void>;onShowOnMap:(locationId:string)=>void;onPlayerUpdate:(player:Player)=>void}){
-  return <Phone player={player} locations={locations} nearby={nearby} balance={balance} onClose={onClose} onTransfer={onTransfer} onShowOnMap={onShowOnMap} onPlayerUpdate={onPlayerUpdate}/>;
+export function PhoneSheet({player,locations,nearby,balance,initialApp,unread,onUpdatesSeen,onClose,onTransfer,onShowOnMap,onPlayerUpdate}:{player:Player;locations:Location[];nearby:NearbyPlayer[];balance:number;initialApp?:PhoneDestination;unread?:number;onUpdatesSeen?:()=>void;onClose:()=>void;onTransfer:(id:string,amount:number)=>Promise<void>;onShowOnMap:(locationId:string)=>void;onPlayerUpdate:(player:Player)=>void}){
+  return <Phone player={player} locations={locations} nearby={nearby} balance={balance} {...(initialApp?{initialApp}:{})} {...(unread===undefined?{}:{unread})} {...(onUpdatesSeen?{onUpdatesSeen}:{})} onClose={onClose} onTransfer={onTransfer} onShowOnMap={onShowOnMap} onPlayerUpdate={onPlayerUpdate}/>;
 }
