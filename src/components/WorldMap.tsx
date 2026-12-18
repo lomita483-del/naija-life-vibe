@@ -29,7 +29,8 @@ import { setNav, clearNav, tickNav, useNav, fmtDist } from "@/lib/nav";
 import { getEmote } from "@/lib/emote";
 import { MISSIONS, useMissions, addProgress, claimMission, syncClaimed } from "@/lib/missions";
 import { startDelivery, cancelDelivery, checkDelivery, getDelivery, deliverySubscribe } from "@/lib/delivery";
-import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat } from "@/lib/combat";
+import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat, finishKnockout, resumeKnockout } from "@/lib/combat";
+import { playerEmergencyStatus, playerEmergencyRequest, playerEmergencyNpcArrive, playerEmergencyRespawn } from "@/lib/playerEmergency";
 import { MarketPanel } from "@/components/game/MarketUi";
 import { nearestMarketStall } from "@/components/world/marketGeo";
 import { VIL_PLACES } from "@/components/world/village";
@@ -605,14 +606,61 @@ function PunchButton(){
 /** Health bar, red hit flash and knocked-out screen. Subscribes to hits sent by other players. */
 function CombatOverlay(){
  useCombat();
+ const [emergency,setEmergency]=useState<any>(null);
+ const [busy,setBusy]=useState(false);
+ const [clock,setClock]=useState(Date.now());
  useEffect(()=>onHit(m=>receiveHit(m.dmg)),[]);
- const flash=performance.now()-combat.hurtAt<350,hp=Math.round(combat.hp);
+ useEffect(()=>{
+  let alive=true,arriving=false;
+  const poll=async()=>{
+   try{
+    const s=await playerEmergencyStatus();
+    if(!alive)return;
+    setEmergency(s?.mine??null);
+    if(s?.mine)resumeKnockout();
+    if(s?.mine?.rescue_type==="npc"&&Number(s.mine.ambulance_remaining)<=0&&!arriving){
+     arriving=true;
+     try{const r=await playerEmergencyNpcArrive();if(alive){finishKnockout(Number(r?.health??75));setEmergency(null);toast.success(r?.message??"The ambulance team revived you.");}}
+     catch(e){arriving=false;console.warn("NPC ambulance arrival pending.",e);}
+    }
+   }catch(e){console.warn("Emergency status unavailable.",e);}
+  };
+  void poll();const t=window.setInterval(()=>{setClock(Date.now());void poll();},1000);
+  return()=>{alive=false;window.clearInterval(t);};
+ },[]);
+ const act=async(fn:()=>Promise<any>,revive=false)=>{
+  setBusy(true);try{const r=await fn();if(revive){finishKnockout(Number(r?.health??25));setEmergency(null);}else{const s=await playerEmergencyStatus();setEmergency(s?.mine??null);}toast.success(r?.message??"Emergency request updated.");}
+  catch(e){toast.error((e as Error).message??"Emergency request failed.");}
+  finally{setBusy(false);}
+ };
+ const flash=performance.now()-combat.hurtAt<350,hp=Math.round(combat.hp),remaining=Math.max(0,Number(emergency?.remaining??10));
+ const decisionReady=!!emergency&&remaining<=0;
  return <>
   {flash&&<div className="pointer-events-none absolute inset-0 z-40" style={{boxShadow:"inset 0 0 90px 24px rgba(220,30,30,.55)"}}/>}
   {(hp<100||combat.ko)&&<div className="pointer-events-none absolute left-1/2 top-3 z-50 w-40 -translate-x-1/2"><div className="h-2 overflow-hidden rounded-full bg-black/50"><div className="h-full" style={{width:hp+"%",background:hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350"}}/></div></div>}
   {combat.stamina<99&&!combat.ko&&<div className="pointer-events-none absolute left-1/2 top-[18px] z-50 w-40 -translate-x-1/2"><div className="mt-1 h-1 overflow-hidden rounded-full bg-black/40"><div className="h-full" style={{width:combat.stamina+"%",background:combat.tired?"#ef5350":"#7cc4ff"}}/></div></div>}
   {combat.carHp<100&&<div className="pointer-events-none absolute left-1/2 top-8 z-50 w-32 -translate-x-1/2 text-center"><div className="text-[9px] font-black text-white/90" style={{textShadow:"0 0 3px #000"}}>{combat.carHp>0?"CAR DAMAGE":"CAR WRECKED – get out to repair"}</div><div className="h-1.5 overflow-hidden rounded-full bg-black/50"><div className="h-full bg-orange-400" style={{width:combat.carHp+"%"}}/></div></div>}
-  {combat.ko&&<div className="pointer-events-none absolute inset-0 z-50 grid place-items-center bg-black/55"><div className="text-center"><div className="text-3xl font-black tracking-widest text-red-500">KNOCKED OUT</div><div className="text-xs text-white/80">Getting back up…</div></div></div>}
+  {combat.ko&&<div className="absolute inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
+   <div className="w-full max-w-sm rounded-3xl border border-rose-300/30 bg-[#101b19]/95 p-5 text-center text-white shadow-2xl">
+    <div className="text-3xl font-black tracking-widest text-rose-400">KNOCKED OUT</div>
+    <p className="mt-2 text-sm text-white/75">You are critically injured. Stay down while help is arranged.</p>
+    {!emergency?<div className="mt-4 text-xs text-white/60">Connecting to emergency services…</div>:<>
+     <div className="mt-4 rounded-2xl bg-white/5 p-3">
+      <div className="text-[10px] uppercase tracking-[.2em] text-white/45">{emergency.rescue_type?"Emergency response window":"Medical decision available in"}</div>
+      <div className="mt-1 text-4xl font-black tabular-nums text-amber-300">{remaining>0?remaining+"s":"READY"}</div>
+      {emergency.rescue_type==="npc"&&<p className="mt-1 text-xs text-emerald-200">{Number(emergency.ambulance_remaining)>0?"NPC ambulance en route · "+emergency.ambulance_remaining+"s":"NPC ambulance has arrived. Treatment in progress…"}</p>}
+      {emergency.rescue_type==="ems"&&<p className="mt-1 text-xs text-sky-200">{emergency.responder_name?"Accepted by "+emergency.responder_name:"Waiting for an online hospital emergency worker to accept your call."}</p>}
+      {!emergency.rescue_type&&<p className="mt-1 text-xs text-white/55">Emergency options unlock when this countdown ends.</p>}
+     </div>
+     {decisionReady&&!emergency.rescue_type&&<div className="mt-4 grid gap-2">
+      <button disabled={busy} onClick={()=>void act(()=>playerEmergencyRequest("npc"))} className="rounded-xl bg-amber-300 px-4 py-3 text-sm font-black text-[#17221d] disabled:opacity-50">🚑 NPC ambulance · ₦50,000</button>
+      <button disabled={busy} onClick={()=>void act(()=>playerEmergencyRequest("ems"))} className="rounded-xl border border-sky-300/40 bg-sky-500/15 px-4 py-3 text-sm font-bold text-sky-100 disabled:opacity-50">Request real EMS worker · ₦35,000 on acceptance</button>
+     </div>}
+     {decisionReady&&emergency.rescue_type&&<p className="mt-3 text-xs text-white/65">You may keep waiting for medical assistance, or choose to respawn now.</p>}
+     {decisionReady&&<button disabled={busy} onClick={()=>void act(playerEmergencyRespawn,true)} className="mt-3 w-full rounded-xl border border-rose-300/40 bg-rose-500/15 px-4 py-3 text-sm font-black text-rose-100 disabled:opacity-50">Die & respawn</button>}
+    </>}
+   </div>
+  </div>}
  </>;
 }
 
