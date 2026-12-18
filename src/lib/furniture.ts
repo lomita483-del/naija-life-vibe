@@ -28,10 +28,10 @@ export function useCatalog() {
   return list;
 }
 export function useOwned() {
-  const [owned, setOwned] = useState<Owned[]>([]);
-  const reload = useCallback(() => { void furnitureMine().then(setOwned).catch(() => undefined); }, []);
+  const [owned, setOwned] = useState<Owned[]>([]), [loaded, setLoaded] = useState(false);
+  const reload = useCallback(() => { void furnitureMine().then(o => { setOwned(o); setLoaded(true); }).catch(() => setLoaded(true)); }, []);
   useEffect(reload, [reload]);
-  return { owned, reload };
+  return { owned, reload, loaded };
 }
 export function useBuildingItems(slug: string, enabled: boolean) {
   const [items, setItems] = useState<BItem[]>([]);

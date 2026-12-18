@@ -8,6 +8,7 @@ import { HomeMenu, YardPanel } from "@/components/game/HomeMenu";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEmote, stopEmote, playEmote } from "@/lib/emote";
 import { mountOf, baseY, isHost, actionsFor, type HomeAction } from "@/lib/homeItems";
+import { estateStock, STOCK_MARK, stockPid, stockItemId, type Rect as StockRect } from "@/lib/estateDecor";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -413,7 +414,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const[selected,setSelected]=useState<InteriorObjectKey|null>(null);
  const[placements,setPlacements]=useState<Placements>({});
  const[arranging,setArranging]=useState(false),[picked,setPicked]=useState<string|null>(null),[panelMin,setPanelMin]=useState(false);
- const catalog=useCatalog(),{owned,reload:reloadOwned}=useOwned();const[shopOpen,setShopOpen]=useState(false);
+ const catalog=useCatalog(),{owned,reload:reloadOwned,loaded:ownedLoaded}=useOwned();const[shopOpen,setShopOpen]=useState(false);
  const[cart,setCart]=useState<{cid:string;item:Furn}[]>([]);
  const[styleSaved,setStyleSaved]=useState<{wall:string|null;tile:string|null}>({wall:null,tile:null});
  const[styleDraft,setStyleDraft]=useState<{wall:string|null;tile:string|null}>({wall:null,tile:null});
@@ -422,13 +423,15 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const[interactId,setInteractId]=useState<string|null>(null);
  const[localAct,setLocalAct]=useState<{label:string;until:number;duration:number}|null>(null);
  useEffect(()=>{let alive=true;void homeStyleGet().then(h=>{if(!alive)return;const v={wall:h.wall,tile:h.tile};setStyleSaved(v);setStyleDraft(v);setStylePrices({paint:h.paint_price,tile:h.tile_price,tax:Number(h.sales_tax)||0});}).catch(()=>undefined);return()=>{alive=false;};},[]);
- const extras=[...owned.filter(o=>!o.stored).map(o=>({pid:"pf:"+o.id,item:catalog.find(c=>c.id===o.item_id)!})).filter(e=>e.item),...cart.map(c=>({pid:"cart:"+c.cid,item:c.item}))];
+ // stock = the furniture every estate comes with (free, not owned); a placement with f:0 means the player removed it
+ const stockExtras=Object.keys(placements).filter(k=>k.startsWith("sd:")&&k!==STOCK_MARK&&(placements[k]?.f??1)>0).map(k=>({pid:k,item:catalog.find(c=>c.id===stockItemId(k))!})).filter(e=>e.item);
+ const extras=[...owned.filter(o=>!o.stored).map(o=>({pid:"pf:"+o.id,item:catalog.find(c=>c.id===o.item_id)!})).filter(e=>e.item),...stockExtras,...cart.map(c=>({pid:"cart:"+c.cid,item:c.item}))];
  const styleCost=(styleDraft.wall!==styleSaved.wall?stylePrices.paint:0)+(styleDraft.tile!==styleSaved.tile?stylePrices.tile:0);
  const cartCost=cart.reduce((a,c)=>a+c.item.price,0)+styleCost;
  const cartWithTax=Math.ceil(cartCost*(1+stylePrices.tax/100));
  const storedItems=owned.filter(o=>o.stored).map(o=>({id:o.id,item:catalog.find(c=>c.id===o.item_id)!})).filter(e=>e.item);
  const[furnBusy,setFurnBusy]=useState(false);
- const storePicked=async(sell:boolean)=>{if(!picked||!picked.startsWith("pf:")||furnBusy)return;const id=picked.slice(3);setFurnBusy(true);try{if(sell){const r=await furnitureSell(id);toast.success(r.message);window.dispatchEvent(new CustomEvent("lagos-refresh-player"));}else{await furnitureSetStored(id,true);toast.success("Moved to storage.");}setPicked(null);reloadOwned();}catch(e){toast.error((e as Error).message);}finally{setFurnBusy(false);}};
+ const storePicked=async(sell:boolean)=>{if(picked?.startsWith("sd:")){const cur=placements[picked];if(cur){savePlacements({...placements,[picked]:{...cur,f:0}});toast.success("Removed from your home.");}setPicked(null);return;}if(!picked||!picked.startsWith("pf:")||furnBusy)return;const id=picked.slice(3);setFurnBusy(true);try{if(sell){const r=await furnitureSell(id);toast.success(r.message);window.dispatchEvent(new CustomEvent("lagos-refresh-player"));}else{await furnitureSetStored(id,true);toast.success("Moved to storage.");}setPicked(null);reloadOwned();}catch(e){toast.error((e as Error).message);}finally{setFurnBusy(false);}};
  const placeStored=async(id:string)=>{if(furnBusy)return;setFurnBusy(true);try{await furnitureSetStored(id,false);reloadOwned();setShopOpen(false);setPicked("pf:"+id);toast.success("Placed in your home. Tap the floor to move it.");}catch(e){toast.error((e as Error).message);}finally{setFurnBusy(false);}};
  const wallsKey="michael-home-walls-"+player.id;
  const[goneWalls,setGoneWalls]=useState<string[]>([]);
@@ -458,6 +461,19 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  })();return()=>{on=false;};},[player.id]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{if(!layoutReady||!Object.keys(placements).length)return;const t=window.setTimeout(()=>{void(typedSupabase as any).rpc("home_layout_save",{_placements:placements,_walls:goneWalls});},1500);return()=>window.clearTimeout(t);},[layoutReady,placements,goneWalls]);
  const savePlacements=(next:Placements)=>{setPlacements(next);try{localStorage.setItem(layoutKey,JSON.stringify(next));}catch{}};
+ // First time an estate is opened, furnish every floor from the catalogue (free). Never overwrites anything the player already placed.
+ useEffect(()=>{
+  if(!layoutReady||!ownedLoaded||!isEstate||estateFloors<3||!catalog.length||placements[STOCK_MARK])return;
+  const size=getHomeSize(),[cx,cz]=coreOrigin(size),rect=(x:number,z:number,w:number,d:number,rot:number):StockRect=>{const q=Math.abs(Math.sin(rot))>.7;return{cx:x,cz:z,hx:(q?d:w)/2,hz:(q?w:d)/2};};
+  const mine:Record<number,StockRect[]>={1:[],2:[],3:[]};
+  for(const e of extras){const pl=placements[e.pid];if(!pl||e.item.category==="Walls")continue;(mine[pl.f??1]??=[]).push(rect(pl.x,pl.z,e.item.size_w,e.item.size_d,pl.rot));}
+  for(const o of [...INTERIOR_OBJECTS.map(o=>o.id),...HOME_DECOR.map(d=>d.id)]){const q=placementOf(placements,o);mine[1]!.push({cx:q.x,cz:q.z,hx:1.3,hz:1.3});}
+  const have=new Set(catalog.map(c=>c.id));
+  const spots=estateStock({size,core:{x:cx,z:cz,rot:coreRot()},floors:estateFloors,blocked:f=>mine[f]??[]}).filter(sp=>have.has(sp.id));
+  const next:Placements={...placements,[STOCK_MARK]:{x:0,z:0,rot:0,f:0}};
+  spots.forEach((sp,i)=>{next[stockPid(i,sp.id)]={x:sp.x,z:sp.z,rot:sp.rot,f:sp.f};});
+  savePlacements(next);
+ },[layoutReady,ownedLoaded,isEstate,estateFloors,catalog.length,placements]);// eslint-disable-line react-hooks/exhaustive-deps
  const wallLines=()=>{const N=getHomeSize(),h=N/2;const per=[{x:0,z:-h,rot:0,len:N},{x:0,z:h,rot:0,len:N},{x:-h,z:0,rot:Math.PI/2,len:N},{x:h,z:0,rot:Math.PI/2,len:N}];
   const inner=floorLevel>1&&multiF?upperWallSegs(N,floorLevel).filter(g=>!goneWalls.includes(g.id)&&(!g.hidden||placements["uw:"+g.id])).map(g=>{const q=placements["uw:"+g.id];return q?{x:q.x,z:q.z,rot:q.rot,len:g.len}:{x:g.x,z:g.z,rot:g.rot,len:g.len};}):innerWallList(N).filter(w=>!goneWalls.includes(w.id)).map(w=>{const q=placements["iw:"+w.id];return q?{x:q.x,z:q.z,rot:q.rot,len:w.len}:{x:w.x,z:w.z,rot:w.rot,len:w.len};});return[...per,...inner];};
  /** Hang a wall item on the nearest wall face, facing into the room. */
