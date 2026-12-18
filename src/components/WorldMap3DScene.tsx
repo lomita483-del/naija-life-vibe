@@ -1064,7 +1064,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const wxo=useMemo(()=>xmas?{sky:snowSky(sky0),fogNear:Math.max(40,70-wx.rain*25),fogFar:Math.max(250,380-wx.rain*80)}:applyWeather(sky0,wx),[xmas,sky0,wx]);
  const sky=wxo.sky;
  useEffect(()=>{const t=window.setInterval(()=>setSky(o=>{const n=skyNow();return JSON.stringify(n)===JSON.stringify(o)?o:n;}),20000);return()=>window.clearInterval(t);},[]);
- useEffect(()=>{gl.shadowMap.enabled=!lite;},[gl,lite]);
+ // The Canvas-level adaptive graphics profile owns shadow-map enablement; do not override it here.
  useFrame(()=>{const c=controlsRef.current;if(c)focus.current.copy(c.target);});
  return <ActorScaleCtx.Provider value={ACTOR}>
   <color attach="background" args={[sky.horizon]}/><fog attach="fog" args={[sky.horizon,wxo.fogNear,wxo.fogFar]}/><SkyDome sky={sky} lite={lite}/>
