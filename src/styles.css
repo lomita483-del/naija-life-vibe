@@ -556,3 +556,41 @@
 .oasis-identity:focus-visible { outline:2px solid #f2cf73 !important; outline-offset:5px !important; border-radius:14px !important; }
 
 .oasis-identity { appearance:none !important; border:0 !important; font:inherit !important; background:transparent !important; }
+
+
+/* Screenshot revision: quick actions hug the left edge above the joystick;
+   combat / movement actions sit lower on the right edge. */
+.game-bottom-nav {
+  left:max(12px,env(safe-area-inset-left)) !important;
+  right:auto !important;
+  top:42% !important;
+  bottom:auto !important;
+  transform:translateY(-50%) !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:8px !important;
+}
+.game-world-actions {
+  top:auto !important;
+  bottom:calc(7px + env(safe-area-inset-bottom)) !important;
+  right:max(12px,env(safe-area-inset-right)) !important;
+  transform:none !important;
+  gap:7px !important;
+}
+@media (orientation:landscape) and (max-height:560px) {
+  .game-bottom-nav {
+    left:max(8px,env(safe-area-inset-left)) !important;
+    top:43% !important;
+    bottom:auto !important;
+    transform:translateY(-50%) !important;
+    gap:6px !important;
+  }
+  .oasis-quick-button { width:42px !important;height:42px !important; }
+  .game-world-actions {
+    top:auto !important;
+    bottom:calc(7px + env(safe-area-inset-bottom)) !important;
+    right:max(8px,env(safe-area-inset-right)) !important;
+    transform:none !important;
+    gap:5px !important;
+  }
+}
