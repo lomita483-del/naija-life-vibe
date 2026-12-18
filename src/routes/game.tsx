@@ -17,6 +17,7 @@ import { JobShiftOverlay } from "@/components/game/JobShiftOverlay";
 import { toast } from "sonner";
 import { achievementsList } from "@/lib/phoneApps";
 import { WorldMap } from "@/components/WorldMap";
+import { playerEmergencyRespawn } from "@/lib/playerEmergency";
 import { locationPoint } from "@/components/WorldMap3DScene";
 import { Bar, Action, ding } from "@/components/game/GamePrimitives";
 import { AnimWheel } from "@/components/game/AnimWheel";
@@ -199,6 +200,38 @@ function Game(){
  const flashMoney=(text:string,positive:boolean)=>{setMoneyFx({text,positive});window.setTimeout(()=>setMoneyFx(null),1100);};
  const refresh=async()=>{const[s,p]=await Promise.all([getHustleState(),getMyPlayer()]);setState(s);if(p)setPlayer(p);};
  const refreshRef=useRef(refresh);refreshRef.current=refresh;
+ const sendWorldChat=async()=>{
+  if(!player)return;
+  const raw=msg.trim();if(!raw)return;
+  const [command,...rest]=raw.split(/\\s+/);const arg=rest.join(" ").trim();const cmd=command.toLowerCase();
+  try{
+   if(cmd==="/commands"||cmd==="/help-commands"){
+    toast("World chat commands",{description:"/help [message] · /respawn · /players · /where · /me [action]"});
+   }else if(cmd==="/respawn"){
+    const result=await playerEmergencyRespawn();
+    const updated=await getMyPlayer();if(updated)setPlayer(updated);
+    window.dispatchEvent(new CustomEvent("oasis-hospital-respawn",{detail:{locationId:(result as any)?.location_id}}));
+    toast.success("Hospital respawn",{description:(result as any)?.message||"You have been moved to the hospital."});
+   }else if(cmd==="/help"){
+    const description=arg||"Player requested an admin's assistance from World Chat.";
+    const {error}=await (supabase as any).rpc("submit_player_report",{_reported_player_id:null,_category:"World Chat Admin Help",_description:description,_evidence:{source:"world_chat",player_id:player.id,display_name:player.display_name||player.username,location_id:player.location_id}});
+    if(error)throw error;
+    toast.success("Admin help request sent",{description:"Your request has been added to the admin reports queue."});
+   }else if(cmd==="/players"){
+    toast("Players at your location",{description:nearby.length?nearby.map(p=>p.display_name||p.username).slice(0,8).join(", "):"No other players are nearby right now."});
+   }else if(cmd==="/where"){
+    toast("Your current location",{description:hereLabel});
+   }else if(cmd==="/me"){
+    if(!arg)throw new Error("Usage: /me [action]");
+    await sendLagosChat(player.id,player.display_name||player.username||"Player",`* ${player.display_name||player.username||"Player"} ${arg} *`,player.location_id);
+   }else if(cmd.startsWith("/")){
+    throw new Error("Unknown command. Type /commands to see available commands.");
+   }else{
+    await sendLagosChat(player.id,player.display_name||player.username||"Player",raw,player.location_id);
+   }
+   setMsg("");
+  }catch(e){toast.error(e instanceof Error?e.message:"Could not send world chat command.");}
+ };
  useEffect(()=>{const h=()=>{void refreshRef.current().catch(()=>undefined);};window.addEventListener("lagos-refresh-player",h);const t=window.setInterval(h,15000);return()=>{window.removeEventListener("lagos-refresh-player",h);window.clearInterval(t);};},[]);
  const resolveEncounter=async(choice:string)=>{if(!encounter)return;try{const {data,error}=await supabase.rpc("lagos_apply_encounter",{_event_type:encounter.type,_choice:choice});if(error)throw error;toast.success("Encounter resolved",{description:(typeof data==="object"&&data!==null&&!Array.isArray(data)&&data["success"])?"You handled it successfully.":"The street did not go your way."});setEncounter(null);await refresh()}catch(e){toast.error(e instanceof Error?e.message:"Encounter failed")}};
  const sendTo=async(id:string,amount:number)=>{if(!id||!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid recipient and amount.");await transferLagosCash(id,amount);ding("down");toast.success("Naira sent");await refresh()};
@@ -287,7 +320,7 @@ function Game(){
   {!homeSceneOpen&&<NewcomerGuide ready={!!player}/>}
   <CityEditorPanel cityId={cityOfLocation(locations.find(l=>l.id===player.location_id))}/>
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<TopHud player={player} state={state} balance={Number(state?.balance??player.balance??0)} unread={unread} onOpenProfile={()=>{setNeedsTab("Needs");setNeedsOpen(true);}} onCash={()=>openPhone("bank")} onPremium={()=>openPhone("stores")} onNotifications={()=>openPhone("messages")} onSettings={()=>openPhone("settings")}/>}
-  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<LocationSheet locationName={hereLabel} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendLagosChat(player.id,player.display_name,msg,player.location_id).then(()=>setMsg("")).catch(err=>toast.error(err.message));}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
+  {!mapOpen&&!homeSceneOpen&&!panelOpen&&<LocationSheet locationName={hereLabel} mood={state?.active_event||"A new day in Lagos. Make it count."} spots={spots} onSpot={l=>{setFocusId(String(l.id));setTab("map");}} players={nearby} locationId={String(player.location_id??"")} youName={player.display_name||player.username||"You"} onOpenPeople={()=>setRosterOpen(true)} onSelectPlayer={setSelectedNearby} msg={msg} setMsg={setMsg} onSend={()=>{void sendWorldChat();}} onGoHome={()=>void rideHome()} onGoTo={()=>setTab("map")}/>}
   {activity&&!homeSceneOpen&&<ActivityBar activity={activity} progress={activityProgress} onCancel={cancelActivity} className={mapOpen?"bottom-[84px] left-3 right-3":"left-[168px] right-3 top-[76px]"}/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<BottomNav onPhone={()=>openPhone()} onBag={()=>setTab("inventory")}/>}
 
