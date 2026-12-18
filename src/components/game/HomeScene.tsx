@@ -550,7 +550,7 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const[homeItems,setHomeItems]=useState(0);
  const[rideWalking,setRideWalking]=useState(false);
  const[rideMessage,setRideMessage]=useState("");
- useEffect(()=>{setLite(isLiteGraphics());},[]);
+ useEffect(()=>{const sync=()=>setLite(isLiteGraphics());sync();window.addEventListener("phone-settings-changed",sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener("phone-settings-changed",sync);window.removeEventListener("storage",sync);};},[]);
  useEffect(()=>{let alive=true;void import("@/lib/game").then(async m=>{try{const h=await m.getMyHome();if(alive){setHomeName(h.home?.name||"Your Home");setHomeItems(h.items.length);}}catch{}});return()=>{alive=false;};},[]);
  // Keyboard walking (WASD / arrows) on desktop.
  useEffect(()=>{
