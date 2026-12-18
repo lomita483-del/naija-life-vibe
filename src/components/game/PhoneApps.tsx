@@ -203,7 +203,8 @@ function writeHudLayout(v:HudLayout) { try { localStorage.setItem(HUD_LAYOUT_KEY
 export function SettingsApp() {
   const [s, setS] = useState<PhoneSettings>(() => loadSettings());
   const [hud,setHud] = useState<HudLayout>(() => readHudLayout());
-  const setHudValue=(key:keyof HudLayout,value:number)=>{const next={...hud,[key]:value};setHud(next);writeHudLayout(next);};
+  const setHudValues=(patch:Partial<HudLayout>)=>{const next={...hud,...patch};setHud(next);writeHudLayout(next);};
+  const setHudValue=(key:keyof HudLayout,value:number)=>setHudValues({[key]:value});
   const set = (patch: Partial<PhoneSettings>) => { const n = { ...s, ...patch }; setS(n); saveSettings(n); };
   const Seg = <T extends string>({ value, options, onPick }: { value: T; options: { id: T; label: string }[]; onPick: (v: T) => void }) => <div className="flex gap-1 rounded-xl bg-black/5 p-1">{options.map(o => <button key={o.id} onClick={() => onPick(o.id)} className={"flex-1 rounded-lg px-2 py-1.5 text-[11px] font-black " + (value === o.id ? "bg-white shadow text-emerald-700" : "text-black/50")}>{o.label}</button>)}</div>;
   return <div className="space-y-4 p-3">
@@ -219,7 +220,7 @@ export function SettingsApp() {
         ["actions","Right-side action buttons","actionsX","actionsY"],
         ["map","Minimap and location label","mapX","mapY"],
       ] as const).map(([id,label,x,y])=><div key={id} className="space-y-2">
-        <div className="flex items-center justify-between"><b className="text-xs">{label}</b><button type="button" onClick={()=>{setHudValue(x,0);setHudValue(y,0);}} className="text-[10px] font-bold text-emerald-700">Reset</button></div>
+        <div className="flex items-center justify-between"><b className="text-xs">{label}</b><button type="button" onClick={()=>setHudValues({[x]:0,[y]:0})} className="text-[10px] font-bold text-emerald-700">Reset</button></div>
         <label className="flex items-center gap-2 text-[10px] text-black/55"><span className="w-5">X</span><input aria-label={label+" horizontal position"} type="range" min={-180} max={180} step={2} value={hud[x]} onChange={e=>setHudValue(x,Number(e.target.value))} className="w-full accent-emerald-600"/><span className="w-9 text-right tabular-nums">{hud[x]}px</span></label>
         <label className="flex items-center gap-2 text-[10px] text-black/55"><span className="w-5">Y</span><input aria-label={label+" vertical position"} type="range" min={-180} max={180} step={2} value={hud[y]} onChange={e=>setHudValue(y,Number(e.target.value))} className="w-full accent-emerald-600"/><span className="w-9 text-right tabular-nums">{hud[y]}px</span></label>
       </div>)}
