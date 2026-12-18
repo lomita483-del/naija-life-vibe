@@ -1,5 +1,5 @@
 import { SpendHistory } from "./SpendHistory";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";\nimport { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { COMPANY_INDUSTRIES, achievementsList, affinityLabel, bankOverview, bankSavingsMove, companyCash, companyCollect, companyFound, companyHire, companyLeaveOrFire, companyRespondInvite, companyStatus, companyUpgrade, gameState, gameSubmit, loadSettings, relEnd, relHangout, relList, relRequest, relRespond, saveSettings, storeCatalog, type Achievement, type BankOverview, type CompanyStatus, type GameState, type PhoneSettings, type Relationship, type StoreItem } from "@/lib/phoneApps";
 import { supabase } from "@/integrations/supabase/client";
@@ -202,30 +202,84 @@ function writeHudLayout(v:HudLayout) { try { localStorage.setItem(HUD_LAYOUT_KEY
 
 export function SettingsApp() {
   const [s, setS] = useState<PhoneSettings>(() => loadSettings());
-  const [hud,setHud] = useState<HudLayout>(() => readHudLayout());
+  const [hud,setHud] = useState<HudLayout>(() => readHudLayout());\n  const [hudEditor,setHudEditor] = useState(false);
   const setHudValues=(patch:Partial<HudLayout>)=>{const next={...hud,...patch};setHud(next);writeHudLayout(next);};
-  const setHudValue=(key:keyof HudLayout,value:number)=>setHudValues({[key]:value});
+  const setHudValue=(key:keyof HudLayout,value:number)=>setHudValues({[key]:value});\n  useEffect(()=>{
+    if(!hudEditor)return;
+    const groups=[
+      {id:"identity",label:"Player profile",selector:".oasis-identity"},
+      {id:"wallet",label:"Wallet & shortcuts",selector:".oasis-wallet"},
+      {id:"quick",label:"Phone & bag",selector:".game-bottom-nav"},
+      {id:"joystick",label:"Movement joystick",selector:".game-world-joystick"},
+      {id:"actions",label:"Action buttons",selector:".game-world-actions"},
+      {id:"map",label:"Minimap",selector:".game-minimap"},
+      {id:"map",label:"Location label",selector:".game-location-sheet"},
+    ];
+    const cleanups:Array<()=>void>=[];
+    const active=new Map<string,{pointer:number;x:number;y:number;startX:number;startY:number;target:HTMLElement}>();
+    let current=readHudLayout();
+    const apply=(id:string,x:number,y:number)=>{
+      const nx=Math.round(Math.max(-window.innerWidth*.45,Math.min(window.innerWidth*.45,x)));
+      const ny=Math.round(Math.max(-window.innerHeight*.45,Math.min(window.innerHeight*.45,y)));
+      const next={...current,[id+"X"]:nx,[id+"Y"]:ny} as HudLayout;current=next;
+      document.documentElement.style.setProperty("--hud-"+id+"-x",nx+"px");
+      document.documentElement.style.setProperty("--hud-"+id+"-y",ny+"px");
+      setHud(next);
+    };
+    document.body.classList.add("oasis-hud-editing");
+    groups.forEach(group=>{
+      document.querySelectorAll<HTMLElement>(group.selector).forEach(target=>{
+        target.dataset.hudEditLabel=group.label;
+        target.classList.add("oasis-hud-draggable");
+        const down=(event:PointerEvent)=>{
+          if(event.button!==0&&event.pointerType!=="touch")return;
+          event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+          const id=group.id,old=active.get(id);
+          if(old)return;
+          const rect=target.getBoundingClientRect();
+          active.set(id,{pointer:event.pointerId,x:event.clientX,y:event.clientY,startX:current[(id+"X") as keyof HudLayout] as number,startY:current[(id+"Y") as keyof HudLayout] as number,target});
+          try{target.setPointerCapture(event.pointerId);}catch{}
+          target.classList.add("oasis-hud-dragging");
+        };
+        const move=(event:PointerEvent)=>{
+          const drag=active.get(group.id);if(!drag||drag.pointer!==event.pointerId)return;
+          event.preventDefault();event.stopPropagation();
+          apply(group.id,drag.startX+event.clientX-drag.x,drag.startY+event.clientY-drag.y);
+        };
+        const up=(event:PointerEvent)=>{
+          const drag=active.get(group.id);if(!drag||drag.pointer!==event.pointerId)return;
+          event.preventDefault();event.stopPropagation();active.delete(group.id);
+          drag.target.classList.remove("oasis-hud-dragging");
+          writeHudLayout(current);
+        };
+        target.addEventListener("pointerdown",down,true);
+        target.addEventListener("pointermove",move,true);
+        target.addEventListener("pointerup",up,true);
+        target.addEventListener("pointercancel",up,true);
+        cleanups.push(()=>{target.removeEventListener("pointerdown",down,true);target.removeEventListener("pointermove",move,true);target.removeEventListener("pointerup",up,true);target.removeEventListener("pointercancel",up,true);target.classList.remove("oasis-hud-draggable","oasis-hud-dragging");delete target.dataset.hudEditLabel;});
+      });
+    });
+    return()=>{cleanups.forEach(fn=>fn());document.body.classList.remove("oasis-hud-editing");};
+  },[hudEditor]);
+
   const set = (patch: Partial<PhoneSettings>) => { const n = { ...s, ...patch }; setS(n); saveSettings(n); };
   const Seg = <T extends string>({ value, options, onPick }: { value: T; options: { id: T; label: string }[]; onPick: (v: T) => void }) => <div className="flex gap-1 rounded-xl bg-black/5 p-1">{options.map(o => <button key={o.id} onClick={() => onPick(o.id)} className={"flex-1 rounded-lg px-2 py-1.5 text-[11px] font-black " + (value === o.id ? "bg-white shadow text-emerald-700" : "text-black/50")}>{o.label}</button>)}</div>;
   return <div className="space-y-4 p-3">
     <Section title="Graphics"><div className={card + " space-y-2"}><Seg value={s.graphics} options={[{ id: "auto", label: "Auto" }, { id: "lite", label: "Lite (faster)" }, { id: "high", label: "High" }]} onPick={v => set({ graphics: v })} /><p className="text-[10px] text-black/45">Lite turns off shadows and some detail for slower phones. Reopen the map to apply it.</p></div></Section>
     <Section title="Controls"><div className={card + " space-y-3"}><div><div className="mb-1 text-xs font-bold">Joystick size</div><Seg value={s.joystick} options={[{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }]} onPick={v => set({ joystick: v })} /></div><div><div className="mb-1 text-xs font-bold">Camera inside buildings</div><Seg value={s.interiorView} options={[{ id: "third", label: "Third person" }, { id: "overview", label: "Overview" }]} onPick={v => set({ interiorView: v })} /></div></div></Section>
-    <Section title="HUD layout"><div className={card+" space-y-4"}>
-      <p className="text-[10px] text-black/50">Move each gameplay HUD group to a comfortable position. Changes apply immediately and are saved on this device.</p>
-      {([
-        ["identity","Character profile", "identityX","identityY"],
-        ["wallet","Wallet and top shortcuts","walletX","walletY"],
-        ["quick","Phone and Bag buttons","quickX","quickY"],
-        ["joystick","Movement joystick","joystickX","joystickY"],
-        ["actions","Right-side action buttons","actionsX","actionsY"],
-        ["map","Minimap and location label","mapX","mapY"],
-      ] as const).map(([id,label,x,y])=><div key={id} className="space-y-2">
-        <div className="flex items-center justify-between"><b className="text-xs">{label}</b><button type="button" onClick={()=>setHudValues({[x]:0,[y]:0})} className="text-[10px] font-bold text-emerald-700">Reset</button></div>
-        <label className="flex items-center gap-2 text-[10px] text-black/55"><span className="w-5">X</span><input aria-label={label+" horizontal position"} type="range" min={-180} max={180} step={2} value={hud[x]} onChange={e=>setHudValue(x,Number(e.target.value))} className="w-full accent-emerald-600"/><span className="w-9 text-right tabular-nums">{hud[x]}px</span></label>
-        <label className="flex items-center gap-2 text-[10px] text-black/55"><span className="w-5">Y</span><input aria-label={label+" vertical position"} type="range" min={-180} max={180} step={2} value={hud[y]} onChange={e=>setHudValue(y,Number(e.target.value))} className="w-full accent-emerald-600"/><span className="w-9 text-right tabular-nums">{hud[y]}px</span></label>
-      </div>)}
-      <button type="button" onClick={()=>{setHud(HUD_DEFAULT);writeHudLayout(HUD_DEFAULT);}} className="w-full rounded-xl border border-emerald-700/20 bg-emerald-50 py-2.5 text-xs font-black text-emerald-800">Reset all HUD positions</button>
+    <Section title="HUD layout"><div className={card+" space-y-3"}>
+      <div className="rounded-xl bg-emerald-50 p-3"><b className="block text-xs text-emerald-900">Drag your HUD like Call of Duty</b><p className="mt-1 text-[10px] leading-relaxed text-emerald-900/70">Open the layout editor to see your real gameplay HUD. Touch and hold any highlighted control, drag it anywhere on screen, then release to save its position.</p></div>
+      <button type="button" onClick={()=>setHudEditor(true)} className="w-full rounded-xl bg-emerald-600 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/20">Open HUD layout editor</button>
+      <div className="flex items-center justify-between text-[10px] text-black/45"><span>Saved on this device</span><button type="button" onClick={()=>{setHud(HUD_DEFAULT);writeHudLayout(HUD_DEFAULT);}} className="font-bold text-emerald-700">Reset all positions</button></div>
     </div></Section>
+    {hudEditor&&typeof document!=="undefined"&&createPortal(<div className="oasis-hud-editor fixed inset-0 z-[9999]" role="dialog" aria-modal="true" aria-label="HUD layout editor">
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-[#07130f]/95 px-4 py-3 text-white shadow-xl backdrop-blur-xl">
+        <div><b className="block text-sm">HUD Layout Editor</b><span className="text-[10px] text-white/65">Touch, hold and drag any highlighted control</span></div>
+        <button type="button" onClick={()=>setHudEditor(false)} className="rounded-full bg-emerald-500 px-4 py-2 text-xs font-black text-white">Done</button>
+      </div>
+      <div className="absolute bottom-0 inset-x-0 bg-[#07130f]/95 px-4 py-3 text-center text-[10px] text-white/75 backdrop-blur-xl">Drag the actual HUD elements. Your changes save when you release. Tap Done when finished.</div>
+      <div className="pointer-events-none absolute inset-0 border-2 border-emerald-400/25"/>
+    </div>,document.body)}
     <Section title="Season"><div className={card + " text-xs font-bold"}>🌬️ Harmattan season: dry, dusty and windy across Oasis City.</div></Section>
     <Section title="Camera"><div className={card + " space-y-2"}><div className="flex items-center justify-between text-xs font-bold"><span>View</span><div className="flex gap-1">{(["third", "first"] as const).map(v => <button key={v} onClick={() => set({ view: v })} className={"rounded-lg px-3 py-1 " + (s.view === v ? "bg-emerald-600 text-white" : "bg-black/10")}>{v === "third" ? "Third person" : "First person"}</button>)}</div></div><div className="flex items-center justify-between text-xs font-bold"><span>Third-person camera distance</span><span className="text-black/50">{s.cameraDistance <= .65 ? "Close" : s.cameraDistance >= 1.2 ? "Far" : "Medium"}</span></div><input type="range" min={0.5} max={1.6} step={0.05} value={s.cameraDistance} onChange={e => set({ cameraDistance: Number(e.target.value) })} className="w-full accent-emerald-600" /><p className="text-[10px] text-black/45">Slide left to bring the camera closer to your character, right to see more around you. You can still pinch to zoom in the game.</p></div></Section>
     <Section title="Phone"><div className={card + " flex items-center justify-between"}><span className="text-xs font-bold">24-hour clock</span><button onClick={() => set({ clock24: !s.clock24 })} className={"h-7 w-12 rounded-full p-0.5 transition " + (s.clock24 ? "bg-emerald-600" : "bg-black/20")}><span className={"block h-6 w-6 rounded-full bg-white shadow transition " + (s.clock24 ? "translate-x-5" : "")} /></button></div></Section>
