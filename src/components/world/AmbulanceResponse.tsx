@@ -117,23 +117,26 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
   },[mine?.id,mine?.ambulance_remaining,mine?.rescue_type]);
 
   useFrame(({clock})=>{
-    if(!mine||!ambulance.current)return;
-    const remaining=Math.max(0,Number(base.current?.ambulance_remaining??mine.ambulance_remaining??ETA_SECONDS)-(performance.now()-syncAt.current)/1000);
+    if(!visibleMine||!ambulance.current)return;
+    const active = visibleMine;
+    const remaining=Math.max(0,Number(base.current?.ambulance_remaining??active.ambulance_remaining??ETA_SECONDS)-(performance.now()-syncAt.current)/1000);
     const progress=Math.min(1,Math.max(0,1-remaining/ETA_SECONDS)),distance=progress*route.total;
     let i=1;while(i<route.cum.length-1&&route.cum[i]!<distance)i++;
     const a=route.pts[i-1]!,b=route.pts[i]!,seg=Math.max(.001,route.cum[i]!-route.cum[i-1]!),t=Math.min(1,Math.max(0,(distance-route.cum[i-1]!)/seg));
-    const driving=phase==="driving";
+    const remoteElapsed = active.npc_treatment_started_at ? Math.max(0,(Date.now()-new Date(active.npc_treatment_started_at).getTime())/1000) : 0;
+    const visualPhase: Phase = remoteOnly ? (!active.npc_treatment_started_at ? "driving" : remoteElapsed < 2.2 ? "walking" : "treating") : phase;
+    const driving=visualPhase==="driving";
     if(driving){ambulance.current.position.set(a[0]+(b[0]-a[0])*t,0,a[1]+(b[1]-a[1])*t);ambulance.current.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);}
     else {ambulance.current.position.set(vanTarget[0],0,vanTarget[1]);ambulance.current.rotation.y=Math.atan2(target[0]-vanTarget[0],target[1]-vanTarget[1]);}
     const flash=Math.floor(clock.elapsedTime*6)%2===0;
     if(red.current)red.current.emissiveIntensity=flash?2.4:.15;if(blue.current)blue.current.emissiveIntensity=flash ? .15 : 2.4;
-    if(phase==="walking"||phase==="treating"){
-      const e=(performance.now()-treatmentAt.current)/1000;
+    if(visualPhase==="walking"||visualPhase==="treating"){
+      const e=remoteOnly ? remoteElapsed : (performance.now()-treatmentAt.current)/1000;
       const fromX=vanTarget[0]-1.3,fromZ=vanTarget[1]+.2,toX=target[0]+1.0,toZ=target[1]+.2;
       const walk=Math.min(1,e/2.2);
       if(paramedic.current){paramedic.current.position.set(fromX+(toX-fromX)*walk,0,fromZ+(toZ-fromZ)*walk);paramedic.current.rotation.y=Math.atan2(target[0]-toX,target[1]-toZ);}
-      if(e>=2.2&&phase==="walking")setPhase("treating");
-      if(e>=7.2&&phase!=="done"&&!finishSent.current){
+      if(!remoteOnly&&e>=2.2&&phase==="walking")setPhase("treating");
+      if(!remoteOnly&&e>=7.2&&phase!=="done"&&!finishSent.current){
         finishSent.current=true;setPhase("done");
         void playerEmergencyNpcArrive().then(r=>{
           window.dispatchEvent(new CustomEvent("oasis-emergency-rescued",{detail:{health:Number(r?.health??50)}}));
@@ -143,7 +146,8 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
     }
   });
 
-  if(!mine||mine.rescue_type!=="npc")return null;
+  if(!visibleMine||visibleMine.rescue_type!=="npc")return null;
+  const activePhase: Phase = remoteOnly ? (visibleMine.npc_treatment_started_at ? (Date.now()-new Date(visibleMine.npc_treatment_started_at).getTime()<2200 ? "walking" : "treating") : "driving") : phase;
   return <group>
     <group ref={ambulance}>
       <mesh position={[0,1.15,0]} castShadow><boxGeometry args={[2.1,1.9,5.2]}/><meshStandardMaterial color="#f6f6f2" roughness={.5}/></mesh>
@@ -155,7 +159,7 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
       {[[-1,1.8],[1,1.8],[-1,-1.8],[1,-1.8]].map(([x,z],k)=><mesh key={k} position={[x!*1.05,.42,z!]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.42,.42,.3,10]}/><meshStandardMaterial color="#1b1b1b"/></mesh>)}
       {!lite&&<pointLight position={[0,3,1.6]} intensity={40} distance={14} color="#ff4a4a"/>}
     </group>
-    <Paramedic group={paramedic} phase={phase}/>
-    {phase==="treating"&&<group position={[target[0]+1,.25,target[1]+.2]}><mesh><ringGeometry args={[.45,.52,24]}/><meshBasicMaterial color="#52d69a" transparent opacity={.8}/></mesh></group>}
+    <Paramedic group={paramedic} phase={activePhase}/>
+    {activePhase==="treating"&&<group position={[target[0]+1,.25,target[1]+.2]}><mesh><ringGeometry args={[.45,.52,24]}/><meshBasicMaterial color="#52d69a" transparent opacity={.8}/></mesh></group>}
   </group>;
 }
