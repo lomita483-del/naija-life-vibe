@@ -1,5 +1,6 @@
 import { SpendHistory } from "./SpendHistory";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";\nimport { createPortal } from "react-dom";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { COMPANY_INDUSTRIES, achievementsList, affinityLabel, bankOverview, bankSavingsMove, companyCash, companyCollect, companyFound, companyHire, companyLeaveOrFire, companyRespondInvite, companyStatus, companyUpgrade, gameState, gameSubmit, loadSettings, relEnd, relHangout, relList, relRequest, relRespond, saveSettings, storeCatalog, type Achievement, type BankOverview, type CompanyStatus, type GameState, type PhoneSettings, type Relationship, type StoreItem } from "@/lib/phoneApps";
 import { supabase } from "@/integrations/supabase/client";
