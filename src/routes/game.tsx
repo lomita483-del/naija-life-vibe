@@ -83,6 +83,18 @@ function Game(){
  useEffect(()=>{const open=()=>{if(workLock.on){toast.info("You are on shift. End your shift first.");return;}setHomeSceneOpen(true);};window.addEventListener("lagos-open-home",open);return()=>window.removeEventListener("lagos-open-home",open);},[]);
  useEffect(()=>{const open=()=>setPhoneOpen(true);window.addEventListener("lagos-open-phone",open);return()=>window.removeEventListener("lagos-open-phone",open);},[]);
  useEffect(()=>{const handler=(event:Event)=>{const p=(event as CustomEvent).detail?.player as NearbyPlayer|undefined;if(!p?.username)return;void relRequest(p.username,"friend").then(()=>toast.success("Friend request sent",{description:"Your request was sent to "+(p.display_name||p.username)+"."})).catch(e=>toast.error(e instanceof Error?e.message:"Could not send friend request."));};window.addEventListener("oasis-player-long-press",handler);return()=>window.removeEventListener("oasis-player-long-press",handler);},[]);
+ useEffect(()=>{
+  if(!player)return;
+  let alive=true,channel:any=null;
+  void getCurrentUser().then(user=>{
+   if(!alive||!user?.id)return;
+   channel=supabase.channel("oasis-admin-help-replies:"+user.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"admin_reports",filter:"reporter_user_id=eq."+user.id},payload=>{
+    const row=payload.new as any;
+    if(row?.resolution)toast.message("Admin response",{description:String(row.resolution).slice(0,240)});
+   }).subscribe();
+  }).catch(()=>{});
+  return()=>{alive=false;if(channel)void supabase.removeChannel(channel);};
+ },[player?.id]);
  const[locations,setLocations]=useState<Location[]>([]);
  const[locationName,setLocationName]=useState("Lagos Hustle");
  const hereLabel=useHereLabel(locationName);
