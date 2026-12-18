@@ -61,9 +61,9 @@ function Game(){
  useEffect(()=>{let ok=true;const t=window.setTimeout(()=>ok&&setRoadsReady(true),3000);void Promise.all([loadFurn(ROADS),loadFurn(HIDE),loadFurn(MC_PINS)]).finally(()=>{if(ok)setRoadsReady(true);});return()=>{ok=false;window.clearTimeout(t);};},[]);
  const[needsTab,setNeedsTab]=useState<"Needs"|"Career">("Needs");
  const[phoneOpen,setPhoneOpen]=useState(false);
- const[phoneDestination,setPhoneDestination]=useState<"bank"|"messages"|"settings"|"stores"|null>(null);
+ const[phoneDestination,setPhoneDestination]=useState<"bank"|"messages"|"settings"|"stores"|"relations"|null>(null);
  const[unread,clearUnread]=useUpdatesUnread(!!player);
- const openPhone=(destination:"bank"|"messages"|"settings"|"stores"|null=null)=>{setPhoneDestination(destination);setPhoneOpen(true);};
+ const openPhone=(destination:"bank"|"messages"|"settings"|"stores"|"relations"|null=null)=>{setPhoneDestination(destination);setPhoneOpen(true);};
  const[homeSceneOpen,setHomeSceneOpen]=useState(false);
  const rideHome=async()=>{
   if(workLock.on){toast.info("You are on shift. End your shift first.");return;}
@@ -207,7 +207,7 @@ function Game(){
   const [command,...rest]=raw.split(/\\s+/);const arg=rest.join(" ").trim();const cmd=command.toLowerCase();
   try{
    if(cmd==="/commands"||cmd==="/help-commands"){
-    toast("World chat commands",{description:"/help [message] · /respawn · /players · /where · /me [action] · /chat · /admin · /helpqueue"});
+    toast("World chat commands",{description:"/help [message] · /respawn · /players · /where · /me [action] · /chat · /friends · /admin · /helpqueue"});
    }else if(cmd==="/respawn"){
     const result=await playerEmergencyRespawn();
     const updated=await getMyPlayer();if(updated)setPlayer(updated);
@@ -218,6 +218,8 @@ function Game(){
     const {error}=await (supabase as any).rpc("submit_player_report",{_reported_player_id:null,_category:"World Chat Admin Help",_description:description,_evidence:{source:"world_chat",player_id:player.id,display_name:player.display_name||player.username,location_id:player.location_id}});
     if(error)throw error;
     toast.success("Admin help request sent",{description:"Your request has been added to the admin reports queue."});
+   }else if(cmd==="/friends"){
+    openPhone("relations");
    }else if(cmd==="/chat"){
     window.dispatchEvent(new CustomEvent("oasis-open-world-chat"));
     toast.message("Nearby chat opened.");
