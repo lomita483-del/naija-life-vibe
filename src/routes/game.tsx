@@ -215,7 +215,7 @@ function Game(){
     toast.success("Hospital respawn",{description:(result as any)?.message||"You have been moved to the hospital."});
    }else if(cmd==="/help"){
     const description=arg||"Player requested an admin's assistance from World Chat.";
-    const {error}=await (supabase as any).rpc("submit_player_report",{_reported_player_id:null,_category:"World Chat Admin Help",_description:description,_evidence:{source:"world_chat",player_id:player.id,display_name:player.display_name||player.username,location_id:player.location_id}});
+    const {error}=await (supabase as any).rpc("submit_player_report",{_reported_player_id:null,_category:"World Chat Admin Help",_description:description,_evidence:{source:"world_chat",player_id:player.id,user_id:player.user_id??null,display_name:player.display_name||player.username,location_id:player.location_id}});
     if(error)throw error;
     toast.success("Admin help request sent",{description:"Your request has been added to the admin reports queue."});
    }else if(cmd==="/friends"){
