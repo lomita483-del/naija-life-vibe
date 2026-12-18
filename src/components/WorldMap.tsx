@@ -639,8 +639,8 @@ function CombatOverlay(){
   {(hp<100||combat.ko)&&<div className="pointer-events-none absolute left-1/2 top-3 z-50 w-40 -translate-x-1/2"><div className="h-2 overflow-hidden rounded-full bg-black/50"><div className="h-full" style={{width:hp+"%",background:hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350"}}/></div></div>}
   {combat.stamina<99&&!combat.ko&&<div className="pointer-events-none absolute left-1/2 top-[18px] z-50 w-40 -translate-x-1/2"><div className="mt-1 h-1 overflow-hidden rounded-full bg-black/40"><div className="h-full" style={{width:combat.stamina+"%",background:combat.tired?"#ef5350":"#7cc4ff"}}/></div></div>}
   {combat.carHp<100&&<div className="pointer-events-none absolute left-1/2 top-8 z-50 w-32 -translate-x-1/2 text-center"><div className="text-[9px] font-black text-white/90" style={{textShadow:"0 0 3px #000"}}>{combat.carHp>0?"CAR DAMAGE":"CAR WRECKED – get out to repair"}</div><div className="h-1.5 overflow-hidden rounded-full bg-black/50"><div className="h-full bg-orange-400" style={{width:combat.carHp+"%"}}/></div></div>}
-  {combat.ko&&<div className="absolute inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
-   <div className="w-full max-w-sm rounded-3xl border border-rose-300/30 bg-[#101b19]/95 p-5 text-center text-white shadow-2xl">
+  {combat.ko&&<div className="pointer-events-none absolute inset-0 z-[120] flex items-end justify-center overflow-y-auto p-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+   <div className="pointer-events-auto max-h-[68vh] w-full max-w-sm overflow-y-auto rounded-3xl border border-rose-300/30 bg-[#101b19]/90 p-4 text-center text-white shadow-2xl backdrop-blur-sm">
     <div className="text-3xl font-black tracking-widest text-rose-400">KNOCKED OUT</div>
     <p className="mt-2 text-sm text-white/75">You are critically injured. Stay down while help is arranged.</p>
     {!emergency?<div className="mt-4 text-xs text-white/60">Connecting to emergency services…</div>:<>
