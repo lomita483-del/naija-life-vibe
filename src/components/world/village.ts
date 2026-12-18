@@ -148,6 +148,7 @@ export function villageSolids(): [number, number, number, number][] {
   for (const [tx, tz, tr] of REFINERY_TANKS) out.push([tx, tz, tr, tr]);
   out.push([(r.x0 + r.x1) / 2 - 30, r.z1 - 24, 13, 9], [r.x0 + 40, r.z0 + 30, 9, 9]);
   out.push([VIL_PLACES.square.x, VIL_PLACES.square.z, 5.5, 5.5]);   // meeting pavilion
+  out.push([VIL_STAGE.x, VIL_STAGE.z, VIL_STAGE.hw, VIL_STAGE.hd]);   // cultural stage
   { const mk = VIL_PLACES.market; for (const v of villageMarketSolids((mk.x0 + mk.x1) / 2, (mk.z0 + mk.z1) / 2)) out.push(v); }   // village market square stalls, buildings and kiosks
   // checkpoint booths in the median / either side of the bridge lanes
   const gz = VIL_BRIDGE.checkpointZ;
@@ -155,5 +156,17 @@ export function villageSolids(): [number, number, number, number][] {
   return out;
 }
 export const REFINERY_TANKS: [number, number, number][] = [[205, -1100, 14], [245, -1100, 14], [285, -1100, 14], [215, -1150, 11], [255, -1150, 11], [295, -1150, 11], [320, -1070, 10]];
+
+/** Beach pier on the village's east coast: a straight deck with a T-head. Segments are [ax, az, bx, bz, width]. Deck surface is 0.5 high (same as the bridge). */
+export const VIL_PIER = { y: .5, segs: [[372, -850, 458, -850, 6], [461, -862, 461, -838, 10]] as [number, number, number, number, number][] };
+export function onVillagePier(x: number, z: number, pad = .6) {
+  for (const [ax, az, bx, bz, w] of VIL_PIER.segs) {
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    if (Math.hypot(x - ax - dx * t, z - az - dz * t) < w / 2 + pad) return true;
+  }
+  return false;
+}
+/** Cultural stage west of the central square (centre, half width, half depth). */
+export const VIL_STAGE = { x: -10, z: -740, hw: 4.5, hd: 7.5 };
 
 export const inVillage = (x: number, z: number) => x > VIL.x0 - 40 && x < VIL.x1 + 40 && z > VIL.z0 - 40 && z < VIL.z1 + 10;

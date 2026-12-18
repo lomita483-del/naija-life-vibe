@@ -4,7 +4,7 @@ import { box, cyl, disc, strip, palm, tree, hex, shade, chunkAt, flag, parkedCar
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
 import { marketCompound, VMARKET } from "./marketGeo";
 import type { GF } from "./governmentGeo";
-import { VIL, VIL_BRIDGE, VIL_ROADS, VIL_COMPOUNDS, VIL_SHOPS, VIL_PLACES, REFINERY_TANKS, villageD, villageTerrain, type Compound } from "./village";
+import { VIL, VIL_BRIDGE, VIL_ROADS, VIL_COMPOUNDS, VIL_SHOPS, VIL_PLACES, VIL_PIER, VIL_STAGE, REFINERY_TANKS, villageD, villageTerrain, type Compound } from "./village";
 
 /** Signs drawn as floating labels by the scene (text cannot be baked into vertex colours). */
 export type VillageSign = { x: number; y: number; z: number; text: string; tone: "green" | "dark" | "blue" | "red"; big?: boolean };
@@ -118,6 +118,59 @@ function square() {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .15, rr = 23.5, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr; if (Math.abs(px - x) < 4.5 && Math.abs(pz - z) > 12) continue; box(px, 0, pz, 2.2, .9, 1.4, -a, hex("#8a6a43")); cyl(px, 1.2, pz, 1.6, .15, .9, 10, hex(tones[i % tones.length]!), true); cyl(px, 0, pz, .05, .05, 1.9, 5, hex("#555"), false); }
   box(x + 11, 0, z + 21, .25, 2.4, .25, 0, hex("#5b4630")); box(x + 11, 1.5, z + 21, 3.2, 1.6, .15, .4, hex("#e9e1c8"), hex("#5b4630"));      // noticeboard
   VILLAGE_SIGNS.push({ x: x + 11, y: 3.4, z: z + 21, text: "VILLAGE NOTICEBOARD", tone: "dark" }, { x, y: 8.3, z, text: "CENTRAL VILLAGE SQUARE", tone: "blue" });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// cultural stage beside the square: raised stage, carved arch, drum circle, totem poles and festival bunting
+// ---------------------------------------------------------------------------------------------------
+function culturalStage() {
+  const { x, z, hw, hd } = VIL_STAGE, wood = hex("#7a4e2b"), dark = hex("#4a2f1b");
+  disc(x + 7, .055, z, 16, 24, hex("#d3a874"));                                                   // swept plaza in front
+  box(x, 0, z, hw * 2, 1, hd * 2, 0, hex("#9b6b3d"), dark);                                        // raised stage
+  box(x - hw + .4, 1, z, .5, 5, hd * 2 - .6, 0, dark);                                             // back wall (west)
+  for (const dz of [-hd + .6, hd - .6]) { cyl(x + hw - .6, 1, z + dz, .28, .28, 4.4, 8, wood, false); cyl(x - hw + 1, 1, z + dz, .28, .28, 4.4, 8, wood, false); }
+  box(x + hw - .6, 5.2, z, .6, .5, hd * 2, 0, hex("#2f9e6a"), dark);                              // arch beam, green
+  box(x + hw - .6, 5.7, z, .6, .3, hd * 2, 0, hex("#f2c230"), dark);                               // gold trim
+  for (let i = 0; i < 3; i++) box(x + hw + 1.2 + i * 1.2, 0, z, 1.2, .2 + i * .0, hd * 2, 0, hex("#b08850"));  // front steps
+  // drum circle in front of the stage
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, dx = x + 11 + Math.cos(a) * 3, dz = z + Math.sin(a) * 3; cyl(dx, 0, dz, .55, .42, 1.1, 10, hex(i % 2 ? "#a2552f" : "#7a4e2b"), true, hex("#e9d9b0")); }
+  // two totem poles with carved bands
+  for (const dz of [-hd - 2.5, hd + 2.5]) {
+    cyl(x + 3, 0, z + dz, .45, .45, 7, 8, hex("#6b4a2f"), true);
+    for (let k = 0; k < 4; k++) box(x + 3, 1.2 + k * 1.5, z + dz, 1.1, .5, 1.1, k * .6, hex(["#d94f3d", "#f2c230", "#2f9e6a", "#2f6fb0"][k]!));
+  }
+  // bunting between the posts and the pavilion ring
+  const tones = ["#d94f3d", "#2f6fb0", "#f2c230", "#2f9e6a", "#e07b39"];
+  for (let i = 0; i < 14; i++) { const t = i / 13; box(x + hw - .6 + t * 14, 5.5 - Math.sin(t * Math.PI) * .9, z - hd + t * hd * 2 * .0, .5, .5, .05, 0, hex(tones[i % 5]!)); }
+  VILLAGE_SIGNS.push({ x: x + hw - .6, y: 6.8, z, text: "VILLAGE CULTURAL STAGE", tone: "green" });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// beach pier: timber deck over the water with posts, rails, lamps, a T-head with benches, fishing boats and a beacon
+// ---------------------------------------------------------------------------------------------------
+function beachPier() {
+  const deck = hex("#9a7448"), plank = hex("#7d5a35"), post = hex("#4f3822"), rope = hex("#d8cba0");
+  const [ax, az, bx] = VIL_PIER.segs[0]!, headZ = VIL_PIER.segs[1]![1] + 12;
+  const len = bx - ax;
+  box((ax + bx) / 2, .25, az, len, .25, 6, 0, deck);                                              // main deck, top at .5
+  for (let u = ax + 2; u < bx; u += 4) box(u, .5, az, .12, .02, 6, 0, plank);                     // plank seams
+  box(461, .25, headZ, 10, .25, 24, 0, deck);                                                      // T-head, top at .5
+  for (let w = headZ - 11; w <= headZ + 11; w += 4) box(461, .5, w, 10, .02, .12, 0, plank);
+  for (let u = ax; u <= bx; u += 8) for (const s of [-2.8, 2.8]) cyl(u, -1.2, az + s, .22, .22, 1.9, 6, post, false);   // pier posts
+  for (const zz of [headZ - 11, headZ + 11]) for (const xx of [456.5, 465.5]) cyl(xx, -1.2, zz, .22, .22, 1.9, 6, post, false);
+  // rails along both sides of the main deck, and round the head
+  for (const s of [-2.9, 2.9]) { box((ax + 6 + bx) / 2, .5, az + s, len - 6, .08, .08, 0, rope); box((ax + 6 + bx) / 2, 1.05, az + s, len - 6, .08, .08, 0, post); for (let u = ax + 6; u <= bx; u += 5) cyl(u, .5, az + s, .08, .08, 1.0, 5, post, false); }
+  box(466.2, .5, headZ, .08, .55, 24, 0, rope); for (let w = headZ - 11; w <= headZ + 11; w += 5.5) cyl(466.2, .5, w, .08, .08, 1.0, 5, post, false);
+  // lamps and benches
+  for (let u = ax + 12; u < bx; u += 16) for (const s of [-2.9, 2.9]) { cyl(u, .5, az + s, .07, .07, 3, 5, hex("#2a2a2a"), false); box(u, 3.4, az + s, .4, .3, .4, 0, hex("#ffe9a8")); }
+  for (const w of [headZ - 6, headZ + 6]) box(459, .5, w, .6, .45, 2.4, 0, hex("#7b5636"));
+  // beacon at the very end
+  cyl(461, .5, headZ, .9, .55, 6, 8, hex("#e8e0cc"), true); cyl(461, 6.5, headZ, .7, .7, .9, 8, hex("#ffd36a"), true); cyl(461, 7.4, headZ, 1, .1, .6, 8, hex("#d94f3d"), true);
+  // fishing boats tied up on both sides of the pier
+  for (const [bxx, bzz, yy] of [[418, az - 7, .2], [436, az + 7.5, -.1], [470, headZ - 4, .1]] as [number, number, number][]) {
+    box(bxx, -.4, bzz, 7, .9, 2.4, yy, hex("#2f6fb0")); box(bxx, .45, bzz, 6.4, .2, 1.9, yy, hex("#e9e1c8")); box(bxx - 1.6, .65, bzz, 1.6, 1.3, 1.5, yy, hex("#d94f3d")); cyl(bxx + 1.2, .6, bzz, .06, .06, 2.4, 5, hex("#555"), false);
+  }
+  VILLAGE_SIGNS.push({ x: ax + 4, y: 4.2, z: az - 4, text: "VILLAGE BEACH PIER", tone: "blue" });
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -349,7 +402,7 @@ function reservedSigns() { VIL_PLACES.reserved.forEach(q => { const x = (q.x0 + 
 
 export function buildVillage() {
   VILLAGE_SIGNS.length = 0;
-  land(); dirtRoads(); checkpoint(); square(); shops(); market(); mechanic(); farms(); refinery();
+  land(); dirtRoads(); checkpoint(); square(); culturalStage(); beachPier(); shops(); market(); mechanic(); farms(); refinery();
   VIL_COMPOUNDS.forEach(compound); reservedSigns(); vegetation();
   VILLAGE_SIGNS.push({ x: 40, y: 7, z: -1050, text: "OUTSKIRTS · SMALL FARMS & BUSHLAND", tone: "green" }, { x: -120, y: 7, z: -745, text: "TRADITIONAL COMMUNITY", tone: "green" }, { x: 240, y: 7, z: -815, text: "RESIDENTIAL COMMUNITY", tone: "green" });
   void Y_BR;

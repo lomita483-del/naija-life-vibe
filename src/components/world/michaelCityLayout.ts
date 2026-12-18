@@ -20,7 +20,7 @@ import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
 import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
-import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids } from "./village";
+import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
 import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
@@ -686,6 +686,7 @@ export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
   const es = editorSurfaceAt(x, z, 0), edOk = es !== null;
   if (edOk && es! > 1.2) return true;
   if (michaelDeckAt(x, z)) return true;
+  if (onVillagePier(x, z, 0)) return true;
   const t = michaelTerrain(x, z);
   if (t === 0 && !edOk) return false;
   if (inOasisBox(x, z)) return oasisWalkable(x, z) && !oasisBlocked(x, z, pad);
@@ -726,6 +727,7 @@ export function michaelGroundY(x: number, z: number): number {
     const dx = x - uniLm.cx, dz = z - uniLm.cz;
     if (dx > -150 && dx < 125 && dz > -115 && dz < 262) { const sn = Math.sin(uniLm.yaw), cs = Math.cos(uniLm.yaw), g = uniGroundY(dx * cs - dz * sn, dx * sn + dz * cs); if (g >= 0) return g; }
   }
+  if (onVillagePier(x, z, .3)) return VIL_PIER.y;
   const oh = oasisHeight(x, z);
   if (oh !== null) return oasisTerrain(x, z) > 0 || oh > .2 ? Math.max(.04, oh) : .04;
   const road = roadNear(x, z);
