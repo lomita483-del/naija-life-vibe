@@ -68,11 +68,11 @@ export function tickCombat(me: { x: number; z: number; yaw: number }, selfId: st
   }
 }
 /** Someone hit us. */
-export function receiveHit(dmg: number) {
+export function receiveHit(dmg: number, position?: { x: number; z: number; city?: string }) {
   if (combat.ko) return;
   const now = performance.now();
   combat.hp = Math.max(0, combat.hp - dmg); combat.hitAt = now; combat.hurtAt = now; combat.shake = now;
-  if (combat.hp <= 0) { combat.ko = true; combat.koAt = now; void playerEmergencyKnockout().catch(error => console.warn("Could not persist knockout state.", error)); }
+  if (combat.hp <= 0) { combat.ko = true; combat.koAt = now; void playerEmergencyKnockout(Number(position?.x ?? 0), Number(position?.z ?? 0), String(position?.city ?? "michael_city")).catch(error => console.warn("Could not persist knockout state.", error)); }
   emit(); later(HIT_MS);
 }
 
