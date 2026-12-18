@@ -116,13 +116,13 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   const [rideMode,setRideMode]=useState<"danfo"|"uber"|"indrive"|"suv"|"bike"|"walk"|"car"|"pilot">("danfo");
   const [nearby,setNearby]=useState<NearbyPlayer[]>([]);
   const [profile,setProfile]=useState<NearbyPlayer|null>(null);
-  const [lite,setLite]=useState(()=>isLiteGraphics());
+  const [lite,setLite]=useState(()=>isLiteGraphics());\n  const [graphicsRevision,setGraphicsRevision]=useState(0);
   const [pageVisible,setPageVisible]=useState(()=>typeof document==="undefined"||document.visibilityState==="visible");
   const smooth=useSmooth();
-  const graphics=getGraphicsProfile();
+  const graphics=getGraphicsProfile();\n  void graphicsRevision;
   useEffect(()=>{
     const syncVisibility=()=>setPageVisible(document.visibilityState==="visible");
-    const syncGraphics=()=>setLite(isLiteGraphics());
+    const syncGraphics=()=>{setLite(isLiteGraphics());setGraphicsRevision(v=>v+1);};
     document.addEventListener("visibilitychange",syncVisibility);
     window.addEventListener("phone-settings-changed",syncGraphics);
     window.addEventListener("storage",syncGraphics);
