@@ -22,7 +22,7 @@ import { syncServerClock } from "@/lib/serverClock";
 export type LiveIdentity = {
   user_id: string; username: string; display_name: string; avatar: string; location_id: string;
   gender?: string; skin_tone?: string; hair_style?: string; hair_color?: string; shirt_color?: string; outfit_style?: string;
-  health: number; energy: number;
+  health: number; energy: number; level?: number;
 };
 export type LivePose = { x: number; z: number; yaw: number; sp: number; drv: boolean; vm: string; an: string; rd?: string };
 /** Ride sharing: a driver invites a player on foot; the player accepts and sits in the car until they get out. */
@@ -86,6 +86,7 @@ function cleanIdent(raw: any, id: string): LiveIdentity {
     location_id: str(r.location_id, 64) ?? "",
     health: pct(r.health),
     energy: pct(r.energy),
+    level: Number.isFinite(Number(r.level)) ? Math.max(1, Math.min(999, Math.floor(Number(r.level)))) : 1,
   };
   for (const k of ["gender", "skin_tone", "hair_style", "hair_color", "shirt_color", "outfit_style"]) { const v = str(r[k]); if (v !== undefined) out[k] = v; }
   return out as unknown as LiveIdentity;
