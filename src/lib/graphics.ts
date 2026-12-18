@@ -25,7 +25,7 @@ export function getGraphicsProfile(): GraphicsProfile {
  // Modern 8-core phones with 6GB+ RAM should not be forced into low-quality rendering.
  const capable=cores>=8&&(memory===0||memory>=6);
  if(phone&&!capable)return {tier:"low",dpr:[.85,1],antialias:false,shadows:false};
- return {tier:"balanced",dpr:[1,1.2],antialias:true,shadows:!phone};
+ return {tier:"balanced",dpr:[1,1.2],antialias:true,shadows:!phone||capable};
 }
 
 export function isLiteGraphics():boolean{return getGraphicsProfile().tier==="low";}
