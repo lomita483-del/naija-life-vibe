@@ -545,13 +545,13 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const stick=useRef<StickValue>({x:0,y:0}).current;
  const facing=useRef(Math.PI);
  const modeRef=useRef<CamMode>("Third");modeRef.current=cameraMode;
- const[lite,setLite]=useState(false);
- const graphics=getGraphicsProfile();
+ const[lite,setLite]=useState(false);\n const[graphicsRevision,setGraphicsRevision]=useState(0);
+ const graphics=getGraphicsProfile();\n void graphicsRevision;
  const[homeName,setHomeName]=useState("Your Home");
  const[homeItems,setHomeItems]=useState(0);
  const[rideWalking,setRideWalking]=useState(false);
  const[rideMessage,setRideMessage]=useState("");
- useEffect(()=>{const sync=()=>setLite(isLiteGraphics());sync();window.addEventListener("phone-settings-changed",sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener("phone-settings-changed",sync);window.removeEventListener("storage",sync);};},[]);
+ useEffect(()=>{const sync=()=>{setLite(isLiteGraphics());setGraphicsRevision(v=>v+1);};sync();window.addEventListener("phone-settings-changed",sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener("phone-settings-changed",sync);window.removeEventListener("storage",sync);};},[]);
  useEffect(()=>{let alive=true;void import("@/lib/game").then(async m=>{try{const h=await m.getMyHome();if(alive){setHomeName(h.home?.name||"Your Home");setHomeItems(h.items.length);}}catch{}});return()=>{alive=false;};},[]);
  // Keyboard walking (WASD / arrows) on desktop.
  useEffect(()=>{
