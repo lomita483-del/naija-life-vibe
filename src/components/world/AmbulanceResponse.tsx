@@ -87,7 +87,7 @@ export function AmbulanceResponse({ focus, lite }: { focus: RefObject<THREE.Vect
     if(driving){ambulance.current.position.set(a[0]+(b[0]-a[0])*t,0,a[1]+(b[1]-a[1])*t);ambulance.current.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);}
     else {ambulance.current.position.set(vanTarget[0],0,vanTarget[1]);ambulance.current.rotation.y=Math.atan2(target[0]-vanTarget[0],target[1]-vanTarget[1]);}
     const flash=Math.floor(clock.elapsedTime*6)%2===0;
-    if(red.current)red.current.emissiveIntensity=flash?2.4:.15;if(blue.current)blue.current.emissiveIntensity=flash?.15:2.4;
+    if(red.current)red.current.emissiveIntensity=flash?2.4:.15;if(blue.current)blue.current.emissiveIntensity=flash ? .15 : 2.4;
     if(phase==="walking"||phase==="treating"){
       const e=(performance.now()-treatmentAt.current)/1000;
       const fromX=vanTarget[0]-1.3,fromZ=vanTarget[1]+.2,toX=target[0]+1.0,toZ=target[1]+.2;
