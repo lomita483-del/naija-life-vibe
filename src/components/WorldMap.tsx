@@ -612,7 +612,7 @@ function CombatOverlay(){
  useEffect(()=>onHit(m=>receiveHit(m.dmg,playerPos)),[]);
  useEffect(()=>{const rescued=(e:Event)=>{const health=Number((e as CustomEvent).detail?.health??50);finishKnockout(health);setEmergency(null);toast.success("NPC paramedic treatment complete · 50% health restored.");};window.addEventListener("oasis-emergency-rescued",rescued);return()=>window.removeEventListener("oasis-emergency-rescued",rescued);},[]);
  useEffect(()=>{
-  let alive=true,arriving=false;
+  let alive=true;
   const poll=async()=>{
    try{
     const s=await playerEmergencyStatus();
