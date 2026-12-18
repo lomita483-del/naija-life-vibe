@@ -45,6 +45,13 @@ const PANEL_TABS=[["dashboard","Life"],["market","Market"],["trading","Trading"]
 
 function Game(){
  const navigate=useNavigate();
+ useEffect(()=>{
+  const apply=(raw?:any)=>{let v=raw;try{if(!v)v=JSON.parse(localStorage.getItem("oasis-city-hud-layout-v1")||"{}");}catch{v={};}
+   const keys=["identity","wallet","quick","joystick","actions","map"];
+   for(const key of keys){const x=Math.max(-180,Math.min(180,Number(v?.[key+"X"]??0)||0));const y=Math.max(-180,Math.min(180,Number(v?.[key+"Y"]??0)||0));document.documentElement.style.setProperty("--hud-"+key+"-x",x+"px");document.documentElement.style.setProperty("--hud-"+key+"-y",y+"px");}
+  };
+  apply();const changed=(e:Event)=>apply((e as CustomEvent).detail);window.addEventListener("oasis-hud-layout-changed",changed);return()=>window.removeEventListener("oasis-hud-layout-changed",changed);
+ },[]);
  const[player,setPlayer]=useState<Player|null>(null);
  const[state,setState]=useState<HustleState|null>(null);
  const[tab,setTab]=useState("world");
