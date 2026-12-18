@@ -14,7 +14,7 @@ type Mine = {
 } | null;
 type Phase = "driving" | "walking" | "treating" | "done";
 
-function Paramedic({ group, phase }: { group: RefObject<THREE.Group>; phase: Phase }) {
+function Paramedic({ group, phase }: { group: RefObject<THREE.Group | null>; phase: Phase }) {
   const leftArm = useRef<THREE.Group>(null), rightArm = useRef<THREE.Group>(null);
   const leftLeg = useRef<THREE.Group>(null), rightLeg = useRef<THREE.Group>(null);
   useFrame(() => {
