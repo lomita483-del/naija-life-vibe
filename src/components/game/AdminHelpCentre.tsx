@@ -38,6 +38,7 @@ export function AdminHelpCentre() {
     setRows(queue);
     setSelectedId(current => current && queue.some(x => x.id === current) ? current : queue[0]?.id ?? null);
   }, []);
+  useEffect(() => { const openQueue = () => setOpen(true); window.addEventListener("oasis-open-admin-help-centre", openQueue); return () => window.removeEventListener("oasis-open-admin-help-centre", openQueue); }, []);
   useEffect(() => {
     let alive = true;
     const tick = async () => { try { await refresh(); if (alive) setError(""); } catch (e) { if (alive) setError(e instanceof Error ? e.message : "Could not refresh help requests."); } };
