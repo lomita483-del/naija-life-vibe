@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { HeartPulse, X } from "lucide-react";
 import { naira } from "@/lib/civic";
 import * as H from "@/lib/hospital";
+import { playerEmergencyStatus, playerEmergencyAccept, playerEmergencyComplete } from "@/lib/playerEmergency";
 import type { HospAction } from "@/components/game/hospitalInteriors";
 
 /** OASIS CITY HEALTH: the hospital panel (walk-up desks) and the phone app share this component. */
@@ -143,8 +144,8 @@ function Bills({ run, busy }: { run: Run; busy: boolean }) {
 }
 
 function Emergency({ ov, run, busy, acc }: { ov: H.HospOverview; run: Run; busy: boolean; acc: H.HospAccess }) {
-  const [note, setNote] = useState(""), [st, setSt] = useState<any>(null), arrived = useRef("");
-  const poll = useCallback(() => void H.hospAmbStatus().then(setSt).catch(() => {}), []);
+  const [note, setNote] = useState(""), [st, setSt] = useState<any>(null), [rescueCalls, setRescueCalls] = useState<any[]>([]), arrived = useRef("");
+  const poll = useCallback(() => { void H.hospAmbStatus().then(setSt).catch(() => {}); if (acc.staff) void playerEmergencyStatus().then(s => setRescueCalls(s.open ?? [])).catch(() => {}); }, [acc.staff]);
   useEffect(() => { poll(); const t = window.setInterval(poll, 2000); return () => window.clearInterval(t); }, [poll]);
   const m = st?.mine;
   useEffect(() => { if (m && m.remaining <= 0 && arrived.current !== m.id) { arrived.current = m.id; void run(() => H.hospAmbArrive(m.id)); } }, [m, run]);
@@ -164,7 +165,17 @@ function Emergency({ ov, run, busy, acc }: { ov: H.HospOverview; run: Run; busy:
       {tp.length === 0 && <div className="text-xs text-white/60">Nobody waiting.</div>}
       {tp.map(q => <Row key={q.id}><span>#{q.ticket} {q.name} · level {q.priority}</span><span className="flex items-center gap-1"><select className="rounded bg-white/10 px-1 py-1 text-[11px] [&>option]:text-black" value={lvl} onChange={e => setLvl(+e.target.value)}>{[1, 2, 3].map(n => <option key={n}>{n}</option>)}</select>
         <button disabled={busy} className={ghost} onClick={() => void run(() => H.hospTriage(q.player, lvl, q.complaint ?? ""))}>Triage</button></span></Row>)}
-      {st?.open?.length > 0 && <div className="border-t border-white/10 pt-2 text-xs"><b>Ambulance calls:</b> {st.open.map((o: any) => o.name + (o.note ? " (" + o.note + ")" : "")).join(", ")}</div>}</div>}
+      {st?.open?.length > 0 && <div className="border-t border-white/10 pt-2 text-xs"><b>Ambulance calls:</b> {st.open.map((o: any) => o.name + (o.note ? " (" + o.note + ")" : "")).join(", ")}</div>}
+      <div className="border-t border-white/10 pt-3"><div className="mb-2 text-xs font-black">Knocked-out player rescue requests</div>
+       {rescueCalls.length===0 ? <p className="text-[11px] text-white/55">No active player rescue requests.</p> : <div className="space-y-2">{rescueCalls.map((q:any)=><div key={q.id} className="rounded-xl bg-white/5 p-2">
+        <div className="text-xs font-bold">{q.name}</div><div className="text-[10px] text-white/55">Location: {q.location_id??"Unknown"} · Real EMS request</div>
+        {q.responder_id ? <div className="mt-1 text-[10px] text-sky-200">Accepted by {q.responder_name??"a responder"}</div> : <div className="mt-1 text-[10px] text-amber-200">Awaiting an emergency worker</div>}
+        <div className="mt-2 flex gap-2">
+         {!q.responder_id&&<button disabled={busy} className={btn} onClick={()=>void run(()=>playerEmergencyAccept(q.id),"Emergency accepted")}>Accept · ₦35,000</button>}
+         {q.is_responder&&<button disabled={busy} className={btn} onClick={()=>void run(()=>playerEmergencyComplete(q.id),"Player revived")}>Arrived · Revive player</button>}
+        </div>
+       </div>)}</div>}
+      </div></div>}
   </>;
 }
 
