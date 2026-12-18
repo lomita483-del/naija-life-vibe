@@ -1299,6 +1299,31 @@ export type Database = {
         }
         Relationships: []
       }
+      child_catalog: {
+        Row: {
+          bio: string
+          gender: string
+          id: string
+          name: string
+          start_age: number
+        }
+        ComputedFields: never
+        Insert: {
+          bio?: string
+          gender: string
+          id: string
+          name: string
+          start_age: number
+        }
+        Update: {
+          bio?: string
+          gender?: string
+          id?: string
+          name?: string
+          start_age?: number
+        }
+        Relationships: []
+      }
       city_edits: {
         Row: {
           city: string
@@ -1326,6 +1351,33 @@ export type Database = {
           kind?: string
         }
         Relationships: []
+      }
+      city_event_joins: {
+        Row: {
+          day: string
+          event: string
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          event: string
+          player_id: string
+        }
+        Update: {
+          day?: string
+          event?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "city_event_joins_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       city_furn_overrides: {
         Row: {
@@ -4395,6 +4447,143 @@ export type Database = {
           },
         ]
       }
+      home_likes: {
+        Row: {
+          day: string
+          liker_id: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          liker_id: string
+          owner_id: string
+        }
+        Update: {
+          day?: string
+          liker_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_likes_liker_id_fkey"
+            columns: ["liker_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_likes_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_party: {
+        Row: {
+          ends_at: string
+          host_id: string
+          started_at: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          ends_at: string
+          host_id: string
+          started_at?: string
+          title?: string
+        }
+        Update: {
+          ends_at?: string
+          host_id?: string
+          started_at?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_party_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_party_guests: {
+        Row: {
+          guest_id: string
+          host_id: string
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          guest_id: string
+          host_id: string
+          started_at: string
+        }
+        Update: {
+          guest_id?: string
+          host_id?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_party_guests_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_party_guests_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_showcase: {
+        Row: {
+          best_level: number
+          is_public: boolean
+          likes: number
+          player_id: string
+          relax_at: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_level?: number
+          is_public?: boolean
+          likes?: number
+          player_id: string
+          relax_at?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          best_level?: number
+          is_public?: boolean
+          likes?: number
+          player_id?: string
+          relax_at?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_showcase_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hosp_access_log: {
         Row: {
           at: string
@@ -7288,6 +7477,89 @@ export type Database = {
           },
         ]
       }
+      player_children: {
+        Row: {
+          adopted_at: string
+          catalog_id: string
+          fed_at: string | null
+          gender: string
+          grade: number
+          id: string
+          last_school_day: string | null
+          last_tick: string
+          mood: number
+          name: string
+          neglect_since: string | null
+          played_at: string | null
+          player_id: string
+          satiety: number
+          school: boolean
+          start_age: number
+          status: string
+          studied_at: string | null
+          tuition_through: string | null
+          _child_json: Json | null
+        }
+        ComputedFields: "_child_json"
+        Insert: {
+          adopted_at?: string
+          catalog_id: string
+          fed_at?: string | null
+          gender: string
+          grade?: number
+          id?: string
+          last_school_day?: string | null
+          last_tick?: string
+          mood?: number
+          name: string
+          neglect_since?: string | null
+          played_at?: string | null
+          player_id: string
+          satiety?: number
+          school?: boolean
+          start_age: number
+          status?: string
+          studied_at?: string | null
+          tuition_through?: string | null
+        }
+        Update: {
+          adopted_at?: string
+          catalog_id?: string
+          fed_at?: string | null
+          gender?: string
+          grade?: number
+          id?: string
+          last_school_day?: string | null
+          last_tick?: string
+          mood?: number
+          name?: string
+          neglect_since?: string | null
+          played_at?: string | null
+          player_id?: string
+          satiety?: number
+          school?: boolean
+          start_age?: number
+          status?: string
+          studied_at?: string | null
+          tuition_through?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_children_catalog_id_fkey"
+            columns: ["catalog_id"]
+            isOneToOne: false
+            referencedRelation: "child_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_children_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_encounters: {
         Row: {
           id: number
@@ -7378,6 +7650,36 @@ export type Database = {
           },
         ]
       }
+      player_goal: {
+        Row: {
+          ambition: string
+          chosen_at: string
+          claimed: string[]
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambition: string
+          chosen_at?: string
+          claimed?: string[]
+          player_id: string
+        }
+        Update: {
+          ambition?: string
+          chosen_at?: string
+          claimed?: string[]
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_goal_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_home_style: {
         Row: {
           player_id: string
@@ -7455,6 +7757,33 @@ export type Database = {
             foreignKeyName: "player_homes_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_household: {
+        Row: {
+          auto_pay: boolean
+          last_help: string | null
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_pay?: boolean
+          last_help?: string | null
+          player_id: string
+        }
+        Update: {
+          auto_pay?: boolean
+          last_help?: string | null
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_household_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
             referencedRelation: "players"
             referencedColumns: ["id"]
           },
@@ -7898,6 +8227,49 @@ export type Database = {
           },
         ]
       }
+      player_staff: {
+        Row: {
+          hired_on: string
+          id: string
+          paid_through: string
+          player_id: string
+          staff_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          hired_on?: string
+          id?: string
+          paid_through?: string
+          player_id: string
+          staff_id: string
+          status?: string
+        }
+        Update: {
+          hired_on?: string
+          id?: string
+          paid_through?: string
+          player_id?: string
+          staff_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_staff_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_staff_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_wardrobe: {
         Row: {
           acquired_at: string
@@ -7927,6 +8299,48 @@ export type Database = {
             foreignKeyName: "player_wardrobe_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_yard: {
+        Row: {
+          dishes_at: string | null
+          garden_at: string | null
+          pet_adopted_at: string | null
+          pet_fed_at: string | null
+          pet_kind: string | null
+          pet_name: string | null
+          pet_played_at: string | null
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dishes_at?: string | null
+          garden_at?: string | null
+          pet_adopted_at?: string | null
+          pet_fed_at?: string | null
+          pet_kind?: string | null
+          pet_name?: string | null
+          pet_played_at?: string | null
+          player_id: string
+        }
+        Update: {
+          dishes_at?: string | null
+          garden_at?: string | null
+          pet_adopted_at?: string | null
+          pet_fed_at?: string | null
+          pet_kind?: string | null
+          pet_name?: string | null
+          pet_played_at?: string | null
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_yard_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
             referencedRelation: "players"
             referencedColumns: ["id"]
           },
@@ -9066,6 +9480,40 @@ export type Database = {
           },
         ]
       }
+      staff_catalog: {
+        Row: {
+          bio: string
+          daily_wage: number
+          enabled: boolean
+          gender: string
+          id: string
+          name: string
+          role: string
+          skill: number
+        }
+        ComputedFields: never
+        Insert: {
+          bio?: string
+          daily_wage: number
+          enabled?: boolean
+          gender?: string
+          id: string
+          name: string
+          role: string
+          skill?: number
+        }
+        Update: {
+          bio?: string
+          daily_wage?: number
+          enabled?: boolean
+          gender?: string
+          id?: string
+          name?: string
+          role?: string
+          skill?: number
+        }
+        Relationships: []
+      }
       street_deliveries: {
         Row: {
           last_paid_at: string
@@ -9808,6 +10256,15 @@ export type Database = {
       }
       _can_set_economy: { Args: { _pid: string }; Returns: boolean }
       _ce_admin: { Args: Record<PropertyKey, never>; Returns: string }
+      _child_json: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["player_children"]["Row"],
+            Database["public"]["Tables"]["player_children"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       _club_hype: {
         Args: {
           _amount: number
@@ -9851,6 +10308,7 @@ export type Database = {
       _fac_need: { Args: { _f: string; _pid: string }; Returns: undefined }
       _fac_rank: { Args: { _f: string; _pid: string }; Returns: number }
       _fac_title: { Args: { _f: string; _pid: string }; Returns: string }
+      _goal_miles: { Args: { _a: string; _pid: string }; Returns: Json }
       _gov_audit: {
         Args: { _action: string; _actor: string; _detail?: Json; _ref?: string }
         Returns: undefined
@@ -9938,9 +10396,18 @@ export type Database = {
       _h_points: { Args: { _n: number; _pid: string }; Returns: undefined }
       _h_pos: { Args: { _pid: string }; Returns: string }
       _h_reg: { Args: { _pid: string }; Returns: string }
+      _has_staff: { Args: { _role: string; me: string }; Returns: boolean }
+      _home_score: { Args: { _pid: string }; Returns: Json }
+      _home_zone: { Args: { _cat: string; _id: string }; Returns: string }
+      _household_tick: {
+        Args: { force?: boolean; me: string }
+        Returns: undefined
+      }
       _is_admin_pid: { Args: { _pid: string }; Returns: boolean }
       _is_game_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _lagos_today: { Args: Record<PropertyKey, never>; Returns: string }
       _match_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _mins_left: { Args: { _at: string; _cool: string }; Returns: number }
       _mk_at: { Args: { _pid: string }; Returns: undefined }
       _mk_expire: { Args: Record<PropertyKey, never>; Returns: undefined }
       _mk_give: {
@@ -10258,12 +10725,17 @@ export type Database = {
         Args: { _bet: number; _game: string; _pick: string }
         Returns: Json
       }
+      child_adopt: { Args: { _cat: string }; Returns: Json }
+      child_care: { Args: { _action: string; _id: string }; Returns: Json }
+      child_school: { Args: { _id: string; _on: boolean }; Returns: Json }
+      children_state: { Args: Record<PropertyKey, never>; Returns: Json }
       city_edit_delete: { Args: { _id: string }; Returns: boolean }
       city_edit_list: { Args: { _city?: string }; Returns: Json }
       city_edit_save: {
         Args: { _city?: string; _data: Json; _id: string; _kind: string }
         Returns: string
       }
+      city_event_join: { Args: { _event: string }; Returns: Json }
       city_furn_list: { Args: { _building: string }; Returns: Json }
       city_furn_reset: {
         Args: { _building: string; _key?: string }
@@ -10584,6 +11056,9 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      goal_choose: { Args: { _a: string }; Returns: Json }
+      goal_claim: { Args: { _key: string }; Returns: Json }
+      goal_state: { Args: Record<PropertyKey, never>; Returns: Json }
       gov_announce: {
         Args: { _body: string; _title: string }
         Returns: undefined
@@ -10794,13 +11269,26 @@ export type Database = {
         Args: { _case_id: string; _tier: string }
         Returns: Json
       }
+      home_comfort: { Args: Record<PropertyKey, never>; Returns: Json }
       home_layout_get: { Args: Record<PropertyKey, never>; Returns: Json }
       home_layout_save: {
         Args: { _placements: Json; _walls: Json }
         Returns: undefined
       }
+      home_like: { Args: { _owner: string }; Returns: Json }
+      home_parties: { Args: Record<PropertyKey, never>; Returns: Json }
+      home_party_join: { Args: { _host: string }; Returns: Json }
+      home_party_start: { Args: { _title: string }; Returns: Json }
+      home_relax: { Args: Record<PropertyKey, never>; Returns: Json }
+      home_set_showcase: {
+        Args: { _public: boolean; _title: string }
+        Returns: Json
+      }
       home_style_get: { Args: Record<PropertyKey, never>; Returns: Json }
       home_style_set: { Args: { _tile: string; _wall: string }; Returns: Json }
+      home_tiers: { Args: Record<PropertyKey, never>; Returns: Json }
+      home_top: { Args: Record<PropertyKey, never>; Returns: Json }
+      home_tour: { Args: { _owner: string }; Returns: Json }
       hosp_admit: {
         Args: { _patient: string; _reason: string; _ward: string }
         Returns: Json
@@ -10902,6 +11390,9 @@ export type Database = {
       hospital_insure: { Args: Record<PropertyKey, never>; Returns: Json }
       hospital_menu: { Args: Record<PropertyKey, never>; Returns: Json }
       hospital_treat: { Args: { _service: string }; Returns: Json }
+      household_pay: { Args: Record<PropertyKey, never>; Returns: Json }
+      household_set_autopay: { Args: { _on: boolean }; Returns: Json }
+      household_view: { Args: Record<PropertyKey, never>; Returns: Json }
       initialize_lagos_hustle: { Args: { _background: string }; Returns: Json }
       judge_cases: { Args: Record<PropertyKey, never>; Returns: Json }
       judge_rule: {
@@ -10969,6 +11460,16 @@ export type Database = {
       lagos_hustle_begin_work_shift: {
         Args: { _action: string }
         Returns: Json
+      }
+      lagos_hustle_billboards: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          location_id: string
+          message: string
+          title: string
+          tone: string
+        }[]
       }
       lagos_hustle_cancel_home_action: {
         Args: Record<PropertyKey, never>
@@ -11271,6 +11772,8 @@ export type Database = {
         Args: { _activity_id: string }
         Returns: Json
       }
+      pet_adopt: { Args: { _kind: string; _name: string }; Returns: Json }
+      pet_care: { Args: { _action: string }; Returns: Json }
       pharmacy_buy: { Args: { _item: string }; Returns: Json }
       player_search: { Args: { _q: string }; Returns: Json }
       police_arrest: {
@@ -11340,6 +11843,15 @@ export type Database = {
       stadium_cheer: { Args: { _match: string; _team: string }; Returns: Json }
       stadium_match_plan: { Args: { _match: string }; Returns: Json }
       stadium_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_chauffeur_travel: { Args: { _location_id: string }; Returns: Json }
+      staff_fire: { Args: { _staff: string }; Returns: Json }
+      staff_hire: { Args: { _staff: string }; Returns: Json }
+      staff_housekeeper_help: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      staff_pilot_flight: { Args: { _location_id: string }; Returns: Json }
+      staff_state: { Args: Record<PropertyKey, never>; Returns: Json }
       street_delivery_complete: { Args: { _distance: number }; Returns: Json }
       submit_player_report: {
         Args: {
@@ -11611,6 +12123,8 @@ export type Database = {
       wardrobe_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       wardrobe_mine: { Args: Record<PropertyKey, never>; Returns: Json }
       wardrobe_wear: { Args: { _item: string; _slot: string }; Returns: Json }
+      yard_chore: { Args: { _kind: string }; Returns: Json }
+      yard_state: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator" | "player"
