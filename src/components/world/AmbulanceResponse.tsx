@@ -62,6 +62,40 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
     void poll();const timer=window.setInterval(()=>void poll(),1500);return()=>{alive=false;window.clearInterval(timer);};
   },[]);
 
+  // Broadcast the rescue so every client in the city renders the same ambulance and paramedic.
+  // Only the knocked-out player runs the authoritative treatment RPC; other clients render it.
+  useEffect(() => {
+    let alive = true, joined = false;
+    const channel = supabase.channel("ambulance-world:" + cityId, { config: { broadcast: { self: false, ack: false } } });
+    const publish = () => {
+      if (!joined || !mine || mine.rescue_type !== "npc") return;
+      void channel.send({ type: "broadcast", event: "rescue", payload: {
+        id: mine.id, city_id: cityId, status: "active", rescue_type: "npc",
+        knockout_x: mine.knockout_x, knockout_z: mine.knockout_z,
+        ambulance_remaining: mine.ambulance_remaining, npc_treatment_started_at: mine.npc_treatment_started_at
+      } }).catch(() => {});
+    };
+    channel.on("broadcast", { event: "rescue" }, ({ payload }: { payload: any }) => {
+      if (!alive || !payload || payload.city_id !== cityId || payload.rescue_type !== "npc" || payload.status !== "active") return;
+      if (mine?.id && String(payload.id) === mine.id) return;
+      const x = Number(payload.knockout_x), z = Number(payload.knockout_z);
+      if (!Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 5000 || Math.abs(z) > 5000) return;
+      setRemoteMine({ id: String(payload.id), city_id: cityId, status: "active", remaining: 0, rescue_type: "npc",
+        knockout_x: x, knockout_z: z,
+        ambulance_remaining: Math.max(0, Number(payload.ambulance_remaining) || 0),
+        npc_treatment_started_at: typeof payload.npc_treatment_started_at === "string" ? payload.npc_treatment_started_at : null } as Mine);
+      syncAt.current = performance.now();
+    });
+    channel.subscribe(status => { if (status === "SUBSCRIBED") { joined = true; publish(); } });
+    const heartbeat = window.setInterval(publish, 1200);
+    return () => { alive = false; joined = false; window.clearInterval(heartbeat); void supabase.removeChannel(channel); };
+  }, [cityId, mine?.id, mine?.rescue_type, mine?.knockout_x, mine?.knockout_z, mine?.ambulance_remaining, mine?.npc_treatment_started_at]);
+
+  useEffect(() => {
+    if (!remoteMine) return;
+    const timeout = window.setTimeout(() => setRemoteMine(null), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [remoteMine]);
   const target = useMemo<[number,number]>(() => {
     if(mine?.knockout_x!==null&&mine?.knockout_x!==undefined&&mine?.knockout_z!==null&&mine?.knockout_z!==undefined)
       return [mine.knockout_x,mine.knockout_z];
