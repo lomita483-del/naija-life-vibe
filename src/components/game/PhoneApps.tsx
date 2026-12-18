@@ -203,9 +203,11 @@ function writeHudLayout(v:HudLayout) { try { localStorage.setItem(HUD_LAYOUT_KEY
 
 export function SettingsApp() {
   const [s, setS] = useState<PhoneSettings>(() => loadSettings());
-  const [,setHud] = useState<HudLayout>(() => readHudLayout());\n  const [hudEditor,setHudEditor] = useState(false);
+  const [hud,setHud] = useState<HudLayout>(() => readHudLayout());
+  const [hudEditor,setHudEditor] = useState(false);
   const setHudValues=(patch:Partial<HudLayout>)=>{const next={...hud,...patch};setHud(next);writeHudLayout(next);};
-  const setHudValue=(key:keyof HudLayout,value:number)=>setHudValues({[key]:value});\n  useEffect(()=>{
+  const setHudValue=(key:keyof HudLayout,value:number)=>setHudValues({[key]:value});
+  useEffect(()=>{
     if(!hudEditor)return;
     const groups=[
       {id:"identity",label:"Player profile",selector:".oasis-identity"},
