@@ -291,3 +291,242 @@
 /* Right-hand HUD: one shared minimap size so the top row (balance, admin, anim, eye) and the thumb cluster never overlap it. */
 :root { --mm: 156px; }
 @media (max-height: 520px) { :root { --mm: 112px; } }
+
+
+/* OASIS CITY reference HUD — explicit layout styles (the JSX hooks are not layout utilities). */
+:root { --mm: clamp(112px, 24vh, 176px); }
+.oasis-hud-top {
+  position: fixed !important;
+  inset: 0 0 auto 0 !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  height: auto !important;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)) !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  z-index: 120 !important;
+}
+.oasis-identity {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  width: min(410px, 34vw) !important;
+  min-width: 230px !important;
+  min-height: 88px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.oasis-avatar {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 clamp(62px, 7.2vw, 96px) !important;
+  width: clamp(62px, 7.2vw, 96px) !important;
+  height: clamp(62px, 7.2vw, 96px) !important;
+  overflow: hidden !important;
+  border: 3px solid #f1cf69 !important;
+  border-radius: 50% !important;
+  color: white !important;
+  background: #17342e !important;
+  box-shadow: 0 0 0 3px rgba(8,13,18,.88), 0 0 17px rgba(242,203,86,.55) !important;
+}
+.oasis-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.oasis-avatar > svg { position:relative; z-index:1; opacity:.85; }
+.oasis-avatar > span {
+  position:absolute !important;
+  inset:auto 0 5px !important;
+  z-index:2 !important;
+  display:grid !important;
+  place-items:center !important;
+  font-size:10px !important;
+  font-weight:900 !important;
+  color:#fff !important;
+  text-shadow:0 1px 4px #000 !important;
+}
+.oasis-identity h1 { margin:0 !important; max-width:100% !important; font-size:clamp(13px,1.25vw,19px) !important; line-height:1.2 !important; letter-spacing:.025em !important; color:#fff !important; text-shadow:0 2px 5px #000 !important; }
+.oasis-identity .text-\\[9px\\] { font-size:clamp(10px,.75vw,12px) !important; color:rgba(255,255,255,.78) !important; }
+.oasis-xp-track { display:block !important; width:100% !important; height:9px !important; margin-top:7px !important; overflow:hidden !important; border:1px solid rgba(255,255,255,.22) !important; border-radius:99px !important; background:rgba(0,0,0,.68) !important; }
+.oasis-xp-track > span { display:block !important; height:100% !important; border-radius:inherit !important; background:linear-gradient(90deg,#7b22ee,#b43bff) !important; box-shadow:0 0 9px rgba(164,60,255,.7) !important; }
+.oasis-wallet {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:clamp(6px,.7vw,12px) !important;
+  margin:0 !important;
+  padding:0 !important;
+  background:transparent !important;
+}
+.oasis-currency {
+  display:flex !important;
+  align-items:center !important;
+  gap:9px !important;
+  min-width:clamp(132px,14vw,215px) !important;
+  height:clamp(38px,6vh,50px) !important;
+  padding:4px 7px 4px 13px !important;
+  border:1px solid rgba(243,207,105,.75) !important;
+  border-radius:99px !important;
+  color:#fff !important;
+  background:linear-gradient(180deg,rgba(10,17,25,.94),rgba(2,7,12,.88)) !important;
+  box-shadow:0 0 12px rgba(229,187,66,.24), inset 0 0 12px rgba(255,255,255,.035) !important;
+  white-space:nowrap !important;
+}
+.oasis-currency strong { min-width:0 !important; overflow:hidden !important; text-overflow:ellipsis !important; font-size:clamp(11px,1vw,16px) !important; font-weight:800 !important; color:#fff !important; }
+.oasis-currency button {
+  display:grid !important; place-items:center !important; flex:0 0 30px !important;
+  width:30px !important; height:30px !important; border-radius:50% !important;
+  color:#14100a !important; background:#f2c84b !important;
+  box-shadow:0 0 8px rgba(255,207,61,.5) !important;
+}
+.oasis-round-button {
+  position:relative !important; display:grid !important; place-items:center !important;
+  width:clamp(38px,4vw,52px) !important; height:clamp(38px,4vw,52px) !important;
+  flex:0 0 auto !important; border:1px solid rgba(255,255,255,.38) !important;
+  border-radius:50% !important; color:#fff !important;
+  background:rgba(5,11,18,.82) !important; box-shadow:0 3px 12px #0008 !important;
+}
+.oasis-unread { position:absolute !important; top:-5px !important; right:-4px !important; display:grid !important; place-items:center !important; min-width:20px !important; height:20px !important; padding:0 5px !important; border-radius:99px !important; color:#fff !important; background:#ed1d24 !important; font-size:11px !important; font-weight:900 !important; }
+.oasis-needs {
+  position:fixed !important;
+  top:clamp(112px,19vh,145px) !important;
+  left:max(18px,env(safe-area-inset-left)) !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  gap:6px !important;
+  width:auto !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+}
+.oasis-need {
+  display:flex !important; align-items:center !important; gap:7px !important;
+  width:112px !important; min-height:39px !important; padding:4px 9px 4px 5px !important;
+  border:1px solid rgba(255,255,255,.24) !important; border-radius:99px !important;
+  color:#fff !important; background:rgba(2,8,14,.82) !important;
+  box-shadow:0 3px 8px rgba(0,0,0,.4) !important; text-align:left !important;
+}
+.oasis-need > svg { flex:0 0 29px !important; width:29px !important; height:29px !important; padding:5px !important; border:2px solid currentColor !important; border-radius:50% !important; }
+.oasis-need-track { display:block !important; flex:1 1 auto !important; height:4px !important; overflow:hidden !important; border-radius:99px !important; background:rgba(255,255,255,.17) !important; }
+.oasis-need-track > span { display:block !important; height:100% !important; border-radius:99px !important; background:currentColor !important; }
+.oasis-need b { flex:0 0 auto !important; min-width:28px !important; font-size:13px !important; font-weight:800 !important; color:#fff !important; text-align:right !important; }
+.oasis-need-health { color:#ff3b45 !important; }
+.oasis-need-energy { color:#ffd52b !important; }
+.oasis-need-hydration { color:#18cfff !important; }
+.oasis-need-mood { color:#35ef45 !important; }
+.oasis-need-sleep { color:#c35bff !important; }
+.oasis-need-social { color:#27e9e7 !important; }
+.game-minimap { width:var(--mm) !important; height:var(--mm) !important; top:max(12px,env(safe-area-inset-top)) !important; right:max(18px,env(safe-area-inset-right)) !important; border:2px solid #e8c85b !important; box-shadow:0 0 0 3px rgba(0,0,0,.65),0 0 15px rgba(245,204,76,.42) !important; }
+.game-location-collapsed { top:calc(max(12px,env(safe-area-inset-top)) + var(--mm) + 9px) !important; right:max(18px,env(safe-area-inset-right)) !important; left:auto !important; bottom:auto !important; max-width:min(210px,28vw) !important; min-height:29px !important; }
+.game-location-open { top:calc(max(12px,env(safe-area-inset-top)) + var(--mm) + 9px) !important; right:max(18px,env(safe-area-inset-right)) !important; left:auto !important; bottom:auto !important; width:min(360px,36vw) !important; max-height:48vh !important; }
+.game-bottom-nav {
+  left:clamp(145px,18vw,285px) !important;
+  right:auto !important;
+  bottom:calc(16px + env(safe-area-inset-bottom)) !important;
+  top:auto !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:10px !important;
+  width:auto !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  transform:none !important;
+}
+.oasis-quick-button {
+  display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important;
+  gap:2px !important; width:54px !important; height:54px !important; padding:4px !important;
+  border:1px solid #e7c24d !important; border-radius:50% !important;
+  color:#fff !important; background:rgba(3,10,18,.88) !important;
+  box-shadow:0 3px 12px #0008,0 0 8px rgba(237,194,69,.2) !important;
+  font-size:10px !important; font-weight:800 !important;
+}
+.oasis-quick-button svg { width:21px !important; height:21px !important; }
+.game-world-joystick { left:clamp(20px,3.7vw,58px) !important; bottom:calc(17px + env(safe-area-inset-bottom)) !important; }
+.game-world-joystick > div > div { width:clamp(112px,24vh,170px) !important; height:clamp(112px,24vh,170px) !important; border:2px solid #40dfff !important; background:rgba(2,9,18,.32) !important; box-shadow:0 0 12px rgba(27,207,255,.32),inset 0 0 14px rgba(255,255,255,.06) !important; }
+.game-world-joystick > div > div > div:last-child { width:clamp(38px,6vh,48px) !important; height:clamp(38px,6vh,48px) !important; background:rgba(225,231,236,.9) !important; border:2px solid rgba(255,255,255,.95) !important; }
+.game-world-joystick > div > div > span { font-size:14px !important; }
+.game-world-actions {
+  right:max(18px,env(safe-area-inset-right)) !important;
+  top:54% !important;
+  bottom:auto !important;
+  transform:translateY(-50%) !important;
+  align-items:center !important;
+  gap:9px !important;
+}
+.game-world-actions button {
+  display:grid !important; place-items:center !important;
+  min-width:50px !important; width:50px !important; height:50px !important;
+  padding:0 !important; border:1px solid rgba(239,199,77,.8) !important;
+  border-radius:50% !important; background:rgba(3,10,18,.88) !important;
+  color:#fff !important; box-shadow:0 3px 12px #0008,0 0 9px rgba(237,194,69,.16) !important;
+  font-size:0 !important;
+}
+.game-world-actions button svg { width:23px !important; height:23px !important; }
+.game-world-actions > div { gap:8px !important; }
+.oasis-info-brand {
+  left:max(16px,env(safe-area-inset-left)) !important;
+  bottom:calc(8px + env(safe-area-inset-bottom)) !important;
+  display:flex !important; align-items:center !important; gap:9px !important;
+  padding:4px 9px !important; border:1px solid rgba(242,202,76,.35) !important;
+  border-radius:99px !important; color:#fff !important;
+  background:rgba(3,10,15,.76) !important; backdrop-filter:blur(8px) !important;
+  font-size:10px !important; white-space:nowrap !important;
+}
+.oasis-brand { color:#f3d06a !important; font-weight:900 !important; letter-spacing:.04em !important; }
+.oasis-brand b { color:#fff !important; }
+.oasis-info-metric { color:rgba(255,255,255,.8) !important; font-variant-numeric:tabular-nums !important; }
+.oasis-network {
+  right:max(16px,env(safe-area-inset-right)) !important;
+  bottom:calc(8px + env(safe-area-inset-bottom)) !important;
+  display:flex !important; align-items:center !important; gap:6px !important;
+  padding:5px 9px !important; border:1px solid rgba(255,255,255,.2) !important;
+  border-radius:99px !important; color:#fff !important;
+  background:rgba(3,10,15,.78) !important; font-size:10px !important; font-weight:800 !important;
+}
+.oasis-camera-buttons { left:clamp(145px,18vw,285px) !important; bottom:calc(150px + env(safe-area-inset-bottom)) !important; top:auto !important; }
+.oasis-camera-buttons button { width:38px !important; height:38px !important; }
+
+/* Narrow landscape phones: preserve the same composition without collisions. */
+@media (orientation:landscape) and (max-height:560px) {
+  :root { --mm:clamp(88px,20vh,118px); }
+  .oasis-hud-top { padding:7px 10px 0 !important; gap:6px !important; }
+  .oasis-identity { width:min(32vw,285px) !important; min-width:180px !important; min-height:58px !important; gap:8px !important; }
+  .oasis-avatar { flex-basis:clamp(48px,10vh,62px) !important; width:clamp(48px,10vh,62px) !important; height:clamp(48px,10vh,62px) !important; border-width:2px !important; }
+  .oasis-identity h1 { font-size:clamp(10px,1.6vw,14px) !important; }
+  .oasis-xp-track { height:6px !important; margin-top:4px !important; }
+  .oasis-wallet { gap:4px !important; }
+  .oasis-currency { min-width:clamp(95px,13vw,145px) !important; height:32px !important; gap:5px !important; padding:3px 5px 3px 8px !important; }
+  .oasis-currency strong { font-size:10px !important; }
+  .oasis-currency button { width:23px !important; height:23px !important; flex-basis:23px !important; }
+  .oasis-round-button { width:32px !important; height:32px !important; }
+  .oasis-needs { top:70px !important; left:9px !important; gap:3px !important; }
+  .oasis-need { width:88px !important; min-height:28px !important; gap:4px !important; padding:2px 6px 2px 3px !important; }
+  .oasis-need > svg { width:23px !important; height:23px !important; flex-basis:23px !important; padding:4px !important; }
+  .oasis-need b { min-width:22px !important; font-size:10px !important; }
+  .game-location-collapsed { top:calc(8px + var(--mm) + 5px) !important; right:10px !important; }
+  .game-location-open { top:calc(8px + var(--mm) + 5px) !important; right:10px !important; width:min(300px,35vw) !important; }
+  .game-bottom-nav { left:clamp(112px,16vw,190px) !important; bottom:9px !important; gap:6px !important; }
+  .oasis-quick-button { width:42px !important; height:42px !important; font-size:8px !important; }
+  .oasis-quick-button svg { width:17px !important; height:17px !important; }
+  .game-world-joystick { left:8px !important; bottom:8px !important; }
+  .game-world-joystick > div > div { width:clamp(90px,20vh,112px) !important; height:clamp(90px,20vh,112px) !important; }
+  .game-world-joystick > div > div > div:last-child { width:32px !important; height:32px !important; }
+  .game-world-actions { right:10px !important; top:53% !important; gap:5px !important; }
+  .game-world-actions button { width:38px !important; min-width:38px !important; height:38px !important; }
+  .game-world-actions button svg { width:18px !important; height:18px !important; }
+  .oasis-info-brand { left:8px !important; bottom:5px !important; padding:3px 6px !important; font-size:8px !important; }
+  .oasis-network { right:8px !important; bottom:5px !important; padding:3px 6px !important; font-size:8px !important; }
+  .oasis-camera-buttons { left:clamp(112px,16vw,190px) !important; bottom:calc(105px + env(safe-area-inset-bottom)) !important; }
+}
