@@ -594,3 +594,14 @@
     gap:5px !important;
   }
 }
+
+
+/* Player-adjustable HUD layout. Individual translate keeps existing anchors and
+   responsive sizing intact while letting each player personalize placement. */
+.oasis-identity { translate:var(--hud-identity-x,0px) var(--hud-identity-y,0px) !important; }
+.oasis-wallet { translate:var(--hud-wallet-x,0px) var(--hud-wallet-y,0px) !important; }
+.game-bottom-nav { translate:var(--hud-quick-x,0px) var(--hud-quick-y,0px) !important; }
+.game-world-joystick { translate:var(--hud-joystick-x,0px) var(--hud-joystick-y,0px) !important; }
+.game-world-actions { translate:var(--hud-actions-x,0px) var(--hud-actions-y,0px) !important; }
+.game-minimap,
+.game-location-sheet { translate:var(--hud-map-x,0px) var(--hud-map-y,0px) !important; }
