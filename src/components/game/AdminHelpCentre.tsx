@@ -20,7 +20,7 @@ const evidenceOf = (r: HelpReport) => r.evidence && typeof r.evidence === "objec
 const stamp = (v?: string) => v ? new Date(v).toLocaleString() : "Just now";
 
 /** Persistent in-game support queue. It reuses the existing admin_reports queue and role-checked admin_mutation RPC. */
-export function AdminHelpCentre() {
+export function AdminHelpCentre({ myLocationId }: { myLocationId?: string }) {
   const [role, setRole] = useState("player");
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<HelpReport[]>([]);
@@ -65,6 +65,16 @@ export function AdminHelpCentre() {
     finally { setBusy(false); }
   };
 
+  const bringPlayerToAdmin = async () => {
+    const playerId = String(evidenceOf(selected ?? ({} as HelpReport)).player_id ?? "");
+    if (!playerId || !myLocationId) { setError("The player or your current location is unavailable."); return; }
+    setBusy(true); setError("");
+    try {
+      await adminMutation("player_teleport", { player_id: playerId, location_id: myLocationId });
+      setError("Player has been moved to your current location. Their game will refresh the location.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not bring player."); }
+    finally { setBusy(false); }
+  };
   const teleportToPlayer = (offset: 0 | 2) => {
     const userId = String(evidenceOf(selected ?? ({} as HelpReport)).user_id ?? "");
     if (!userId) { setError("This request has no live-world player identity. New help requests will include it."); return; }
@@ -118,10 +128,11 @@ export function AdminHelpCentre() {
             <label className="mt-3 block text-[9px] font-black uppercase tracking-wider text-white/45">Reply to player / resolution</label>
             <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} placeholder="Write a response the player will receive in-game..." className="mt-1 w-full resize-y rounded-xl border border-white/10 bg-black/30 p-3 text-xs outline-none focus:border-emerald-300/40"/>
             <div className="mt-3 flex flex-wrap gap-2">
+              {role !== "support" && Boolean(evidence.player_id) && Boolean(myLocationId) && <button type="button" disabled={busy} onClick={() => void bringPlayerToAdmin()} className="rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-2.5 text-xs font-bold text-violet-100">Bring player to my location</button>}
               {Boolean(evidence.user_id) && role !== "support" && <><button type="button" onClick={() => teleportToPlayer(0)} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2.5 text-xs font-bold text-sky-100">Teleport to player</button><button type="button" onClick={() => teleportToPlayer(2)} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2.5 text-xs font-bold text-sky-100">Teleport 2m away</button></>}
               <button disabled={busy} onClick={() => void act("investigating")} className="rounded-xl bg-amber-300 px-4 py-2.5 text-xs font-black text-black disabled:opacity-50">Accept / In progress</button><button disabled={busy} onClick={() => void act("resolved")} className="rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-black text-black disabled:opacity-50">Resolve request</button>
             </div>
-            <p className="mt-3 text-[9px] text-white/35">Teleport uses the live presence position and works only when the requesting player is visible in the same city. Teleporting across cities, bringing a player to the admin, and 5m player/NPC freeze remain gated until server-side control paths are implemented.</p>
+            <p className="mt-3 text-[9px] text-white/35">Teleport uses the live presence position and works only when the requesting player is visible in the same city. Bring-player moves the player to the admin’s current location through the existing role-checked server action. Exact coordinate arrival and the 5m player/NPC freeze remain gated until their live-world controls are validated.</p>
           </>}
           {error && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-[10px] text-rose-200">{error}</p>}
         </div>
