@@ -14,7 +14,7 @@ export type PhoneDestination="bank"|"messages"|"settings"|"stores";
 const AVATAR_COLORS:Record<string,string>={"avatar-coral":"#b85248","avatar-emerald":"#19745b","avatar-cobalt":"#315b9a","avatar-gold":"#a77b24","avatar-violet":"#70509b","avatar-sunset":"#a45c37"};
 
 /** Saved character identity at top-left; live wallet and shortcuts at top-right. */
-export function TopHud({player,state,balance,unread,onCash,onPremium,onNotifications,onSettings}:{player:Player;state:HustleState|null;balance:number;unread:number;onCash:()=>void;onPremium:()=>void;onNotifications:()=>void;onSettings:()=>void}){
+export function TopHud({player,state,balance,unread,onOpenProfile,onCash,onPremium,onNotifications,onSettings}:{player:Player;state:HustleState|null;balance:number;unread:number;onOpenProfile:()=>void;onCash:()=>void;onPremium:()=>void;onNotifications:()=>void;onSettings:()=>void}){
  const name=String(player.display_name||player.username||"Player");
  const title=String(player.title??"").trim();
  const derivedProgress=characterProgress(state);
@@ -28,7 +28,7 @@ export function TopHud({player,state,balance,unread,onCash,onPremium,onNotificat
  const premiumValue=player.diamond_balance??player.diamonds??player.premium_balance;
  const premium=premiumValue!==null&&premiumValue!==undefined&&Number.isFinite(Number(premiumValue))?Number(premiumValue):null;
  return <header className="game-hud-top oasis-hud-top pointer-events-none fixed inset-x-0 top-0 z-[90]">
-  <section className="oasis-identity pointer-events-auto" aria-label="Character status">
+  <button type="button" className="oasis-identity pointer-events-auto text-left cursor-pointer" aria-label={`Open ${name} character profile, skills and needs`} title="View character skills and needs" onClick={onOpenProfile}>
    <div className="oasis-avatar" style={{background:AVATAR_COLORS[avatar]??String(player.shirt_color??"#263e38")}}>
     {avatarImage?<img src={avatarImage} alt=""/>:<UserRound aria-hidden="true" size={25}/>}<span>{initials}</span>
    </div>
@@ -37,7 +37,7 @@ export function TopHud({player,state,balance,unread,onCash,onPremium,onNotificat
     <div className="mt-0.5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-wider text-white/55"><span className="text-[#f2cf73]">Level {progress.level}</span>{title&&<span className="truncate">{title}</span>}<span className="ml-auto tabular-nums">{progress.xp} XP</span></div>
     <div className="oasis-xp-track" role="progressbar" aria-label="Character skill XP" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.xp}><span style={{width:progress.xp+"%"}}/></div>
    </div>
-  </section>
+  </button>
   <section className="oasis-wallet pointer-events-auto" aria-label="Wallet and game shortcuts">
    <div className="oasis-currency"><Banknote size={16} className="text-[#f2cf73]"/><strong>{formatNaira(balance)}</strong><button type="button" aria-label="Add cash" onClick={onCash}><Plus size={13}/></button></div>
    <div className="oasis-currency" title={premium===null?"Premium currency is not available yet":"Premium diamond balance"}><Gem size={15} className="text-[#75e6ef]"/><strong>{premium===null?"—":premium.toLocaleString("en-NG")}</strong><button type="button" aria-label="Open premium store" onClick={onPremium}><Plus size={13}/></button></div>
