@@ -36,6 +36,13 @@ function build(): UniPlan {
   glow(0, 57.2, 40, .14, GOLD2, 3.0); glow(0, 20.4, 52, .14, "#b27aff", 3.0);
   chandelier(0, 51, 2.0); chandelier(0, 40, 1.8); chandelier(-12, 30, 1.4); chandelier(12, 30, 1.4); chandelier(0, 28, 1.6);
   for (const x of [-16, 16]) for (const z of [38, 46]) { p.box(x, z, 1.2, 1.2, 3.2, "#2a2230"); p.deco(x, z, 1.4, 1.4, .2, GOLD, 2.9, GOLD2); }   // gold-banded columns
+  // luxury dressing: red-carpet runner with gold edging, a marble medallion in the hall, mirrored gold wall panels, neon strips
+  p.floorTint(0, 47.5, 8.4, 21, GOLD); p.floorTint(0, 47.5, 7.2, 20.2, "#7a1020");
+  p.floorTint(0, 31.5, 11, 9, GOLD2); p.floorTint(0, 31.5, 9.6, 7.8, "#2a0e4a"); p.floorTint(0, 31.5, 5.2, 4.4, GOLD); p.floorTint(0, 31.5, 4.2, 3.4, "#4a1c6e");
+  for (const z of [30, 34, 49, 53]) { p.deco(27.55, z, .16, 3.2, 2.5, "#2a1c36", 0.2); p.deco(27.45, z, .06, 2.6, 1.9, "#bfa4d8", 0.5, "#7f5fb0"); p.deco(27.4, z, .08, 3.4, .12, GOLD, 2.6, GOLD2); p.deco(27.4, z, .08, 3.4, .12, GOLD, 0.2, GOLD2); }
+  glow(0, 57.6, 30, .1, "#ff4fa3", 2.6); glow(-27.5, 48, .1, 18, "#9b6bff", 2.8); glow(0, 20.7, 40, .1, "#ffd24a", 2.5);
+  chandelier(0, 31.5, 2.4); chandelier(-12, 44, 1.5); chandelier(12, 50, 1.5);
+  for (const x of [-22, -18, 18, 22]) p.plant(x, 57);
   // reception
   p.counter(-12, 51.5, 10, "#241a30"); p.deco(-12, 51.1, 9.4, .1, .6, PURP2, .6, PURP2); p.label(-12, 53.4, "RECEPTION"); p.npc("Receptionist Zainab", -12, 50.2, "female", PURP2); p.npc("Concierge Kelechi", -8, 50.2, "male", DARK);
   p.deco(-12, 48.7, 8, .2, 2.4, "#0f0b16", 0); p.deco(-12, 48.8, 6.4, .1, .8, GOLD, 1.5, GOLD2); p.label(-12, 47.8, "OASIS GRAND CASINO");

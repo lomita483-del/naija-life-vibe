@@ -207,16 +207,26 @@ export function Matches() {
         {!done && m.ticket && o.at_stadium && <div className="mt-2 grid grid-cols-2 gap-2"><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "home" }, "📣 " + m.home)}>Cheer {m.home}</Btn><Btn tone="amber" disabled={busy} onClick={() => void act("stadium_cheer", { _match: m.id, _team: "away" }, "📣 " + m.away)}>Cheer {m.away}</Btn></div>}
       </Card>; })}</>;
 }
-export function Casino({ here, start }: { here?: string; start?: string }) {
+const GAME_ART: Record<string, { icon: string; title: string; blurb: string; bg: string }> = {
+  slots: { icon: "🎰", title: "Lucky Slots", blurb: "Match the reels. Pays up to ×20.", bg: "from-fuchsia-900 to-purple-950" },
+  roulette: { icon: "🎡", title: "Grand Roulette", blurb: "Red or black ×1.95, green ×14.", bg: "from-emerald-900 to-green-950" },
+  dice: { icon: "🎲", title: "High-Roller Dice", blurb: "Pick the number. Pays ×5.5.", bg: "from-rose-900 to-red-950" },
+  coin: { icon: "🪙", title: "Gold Coin Flip", blurb: "Heads or tails ×1.95.", bg: "from-amber-800 to-yellow-950" },
+};
+/** `only` shows one game on its own panel (one per machine / table); without it the old four-game panel is shown. */
+export function Casino({ here, start, only }: { here?: string; start?: string; only?: string }) {
   const { act, busy } = useRp<any>("rp_status");
   const [game, setGame] = useState(start ?? "coin"); const [pick, setPick] = useState(start === "dice" ? "1" : start === "roulette" ? "red" : start === "slots" ? "spin" : "heads"); const [bet, setBet] = useState("10000"); const [res, setRes] = useState<any>(null);
   const picks: Record<string, string[]> = { coin: ["heads", "tails"], dice: ["1", "2", "3", "4", "5", "6"], roulette: ["red", "black", "green"], slots: ["spin"] };
   const pickGame = (g: string) => { const firstPick = picks[g]?.[0]; if (!firstPick) return; setGame(g); setPick(firstPick); setRes(null); };
   const currentPicks = picks[game] ?? picks["coin"] ?? [];
   const gameOptions: readonly [string, string][] = [["coin", "🪙 Coin"], ["dice", "🎲 Dice"], ["roulette", "🔴 Roulette"], ["slots", "🍒 Slots"]];
-  return <><Card className={here === "michael-casino" ? "bg-emerald-50" : "bg-amber-50"}><p className="text-xs font-bold">{here === "michael-casino" ? "🎰 Welcome to the casino floor!" : "You must be at Oasis Casino to play."}</p></Card>
-    <div className="flex gap-1">{gameOptions.map(([g, l]) => <button key={g} type="button" onClick={() => pickGame(g)} className={"flex-1 rounded-xl py-2 text-[11px] font-black " + (game === g ? "bg-black text-white" : "bg-white")}>{l}</button>)}</div>
-    <Card><div className="flex flex-wrap gap-2">{currentPicks.map(p => <button key={p} type="button" onClick={() => setPick(p)} className={"rounded-xl border px-3 py-2 text-xs font-black capitalize " + (pick === p ? "border-black bg-black text-white" : "border-black/10")}>{p}</button>)}</div>
+  const art = only ? GAME_ART[only] : undefined;
+  return <>{art ? <div className={"rounded-2xl bg-gradient-to-br p-4 text-center text-white " + art.bg}><div className={"text-5xl " + (busy ? "animate-spin" : "")}>{art.icon}</div><div className="mt-1 text-base font-black text-[#f0cf72]">{art.title}</div><div className="text-[11px] text-white/70">{art.blurb}</div></div>
+    : <Card className={here === "michael-casino" ? "bg-emerald-50" : "bg-amber-50"}><p className="text-xs font-bold">{here === "michael-casino" ? "🎰 Welcome to the casino floor!" : "You must be at Oasis Casino to play."}</p></Card>}
+    {!art && <div className="flex gap-1">{gameOptions.map(([g, l]) => <button key={g} type="button" onClick={() => pickGame(g)} className={"flex-1 rounded-xl py-2 text-[11px] font-black " + (game === g ? "bg-black text-white" : "bg-white")}>{l}</button>)}</div>}
+    <Card>{(!art || currentPicks.length > 1) && <div className="flex flex-wrap gap-2">{currentPicks.map(p => <button key={p} type="button" onClick={() => setPick(p)} className={"rounded-xl border px-3 py-2 text-xs font-black capitalize " + (pick === p ? "border-black bg-black text-white" : "border-black/10")}>{p}</button>)}</div>}
+      <div className="mt-2 flex gap-1">{[1000, 5000, 10000, 50000, 100000].map(v => <button key={v} type="button" onClick={() => setBet(String(v))} className={"flex-1 rounded-lg py-1 text-[10px] font-black " + (Number(bet) === v ? "bg-[#d9b04c] text-black" : "bg-black/5")}>{v >= 1000 ? v / 1000 + "k" : v}</button>)}</div>
       <Inp className="mt-2" inputMode="numeric" value={bet} onChange={e => setBet(e.target.value.replace(/\D/g, ""))} placeholder="Bet ₦1,000 – ₦2,000,000" />
       <Btn className="mt-2 w-full" tone="red" disabled={busy || Number(bet) < 1000} onClick={() => void act("casino_play", { _game: game, _bet: Number(bet), _pick: pick }).then(r => setRes(r))}>Play {naira(Number(bet))}</Btn>
       <p className="mt-1 text-[10px] text-black/40">Pays: coin ×1.95 · dice ×5.5 · red/black ×1.95 · green ×14 · slots up to ×20. Gamble responsibly.</p></Card>
