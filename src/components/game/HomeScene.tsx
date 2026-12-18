@@ -545,7 +545,8 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const stick=useRef<StickValue>({x:0,y:0}).current;
  const facing=useRef(Math.PI);
  const modeRef=useRef<CamMode>("Third");modeRef.current=cameraMode;
- const[lite,setLite]=useState(false);\n const graphics=getGraphicsProfile();
+ const[lite,setLite]=useState(false);
+ const graphics=getGraphicsProfile();
  const[homeName,setHomeName]=useState("Your Home");
  const[homeItems,setHomeItems]=useState(0);
  const[rideWalking,setRideWalking]=useState(false);
