@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminConsoleSnapshot, adminMutation, getAdminRole } from "@/lib/game";
+import { adminConsoleSnapshot, adminMutation, adminPlayerDetail, getAdminRole } from "@/lib/game";
 import { supabase } from "@/integrations/supabase/client";
 
 type HelpReport = {
@@ -26,6 +26,7 @@ export function AdminHelpCentre() {
   const [rows, setRows] = useState<HelpReport[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [playerDetail, setPlayerDetail] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
@@ -45,6 +46,7 @@ export function AdminHelpCentre() {
     return () => { alive = false; window.clearInterval(timer); };
   }, [refresh]);
   const selected = useMemo(() => rows.find(x => x.id === selectedId) ?? null, [rows, selectedId]);
+  useEffect(() => { let alive = true; const id = selected ? String(evidenceOf(selected).player_id ?? "") : ""; if (!id) { setPlayerDetail(null); return; } void adminPlayerDetail(id).then(v => { if (alive) setPlayerDetail(v); }).catch(() => { if (alive) setPlayerDetail(null); }); return () => { alive = false; }; }, [selected?.id]);
   const act = async (status: "investigating" | "resolved") => {
     if (!selected || busy) return;
     setBusy(true); setError("");
@@ -86,9 +88,11 @@ export function AdminHelpCentre() {
           {!selected ? <p className="text-xs text-white/45">Select a request to inspect it.</p> : <>
             <div className="flex items-center justify-between gap-2"><h3 className="text-base font-black">{String(evidence.display_name ?? selected.reported_name ?? "Player")}</h3><span className="rounded-full bg-emerald-300/10 px-2 py-1 text-[9px] text-emerald-200">Level / profile available in player admin</span></div>
             <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
-              <div className="rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Player ID</span><p className="mt-1 break-all">{String(evidence.player_id ?? "Not supplied")}</p></div>
-              <div className="rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Location ID</span><p className="mt-1 break-all">{locationId || "Not supplied"}</p></div>
-              <div className="col-span-2 rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Submitted</span><p className="mt-1">{stamp(selected.created_at)}</p></div>
+              <div className="rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Level</span><p className="mt-1 font-bold">{playerDetail?.player?.level ?? "—"}</p></div>
+              <div className="rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Health / Energy</span><p className="mt-1 font-bold">{playerDetail?.player ? String(playerDetail.player.health ?? "—")+"% / "+String(playerDetail.player.energy ?? "—")+"%" : "Loading player…"}</p></div>
+              <div className="rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Current location</span><p className="mt-1 font-bold">{playerDetail?.location?.name ?? (locationId || "Not supplied")}</p></div>
+              <div className="rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Balance</span><p className="mt-1 font-bold">{playerDetail?.player?.balance == null ? "—" : "₦"+Number(playerDetail.player.balance).toLocaleString("en-NG")}</p></div>
+              <div className="col-span-2 rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Player / submitted</span><p className="mt-1 break-all">{String(evidence.player_id ?? "Not supplied")} · {stamp(selected.created_at)}</p></div>
             </div>
             <p className="mt-3 text-[9px] font-black uppercase tracking-wider text-emerald-200">Player's message</p><p className="mt-1 whitespace-pre-wrap rounded-xl bg-white/[.05] p-3 text-xs leading-relaxed text-white/80">{selected.description}</p>
             <label className="mt-3 block text-[9px] font-black uppercase tracking-wider text-white/45">Internal handling note / resolution</label>
