@@ -223,7 +223,7 @@ function Sun({focus,lite,sky}:{focus:RefObject<THREE.Vector3>;lite:boolean;sky:S
   const l=light.current;if(!l)return;const f=focus.current;
   l.position.set(f.x+sky.sunDir[0],f.y+sky.sunDir[1],f.z+sky.sunDir[2]);l.target.position.set(f.x,f.y,f.z);l.target.updateMatrixWorld();
  });
- return <directionalLight ref={light} intensity={sky.sun} color={sky.sunColor} castShadow={!lite} shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
+ return <directionalLight ref={light} intensity={sky.sun} color={sky.sunColor} castShadow={!lite} shadow-mapSize-width={lite?512:768} shadow-mapSize-height={lite?512:768} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-camera-near={1} shadow-camera-far={190} shadow-bias={-.0005}/>;
 }
 
 // ---------------------------------------------------------------------------
