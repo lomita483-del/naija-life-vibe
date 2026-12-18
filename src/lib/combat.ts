@@ -2,8 +2,9 @@
 import { useSyncExternalStore } from "react";
 import { remoteBodies, sendHit } from "@/lib/liveWorld";
 import { addProgress } from "@/lib/missions";
+import { playerEmergencyKnockout } from "@/lib/playerEmergency";
 
-export const PUNCH_MS = 560, HIT_MS = 480, KO_MS = 5500, REGEN_AFTER_MS = 9000, PUNCH_REACH = 2.1;
+export const PUNCH_MS = 560, HIT_MS = 480, KO_MS = 10000, REGEN_AFTER_MS = 9000, PUNCH_REACH = 2.1;
 export const combat = { hp: 100, ko: false, punchAt: 0, punchKind: "punch" as "punch" | "jab", resolved: true, hitAt: 0, koAt: 0, hurtAt: 0, lastPunchAt: 0, jumpAt: 0, rollAt: 0, stamina: 100, tired: false, carHp: 100, crashAt: 0, chain: 0, ver: 0, shake: 0 };
 const subs = new Set<() => void>();
 const emit = () => { combat.ver++; subs.forEach(f => f()); };
@@ -50,7 +51,6 @@ export function tickStamina(sprinting: boolean, dt: number) {
   if (Math.round(combat.stamina) !== before && (Math.round(combat.stamina) % 4 === 0 || combat.tired)) emit();
 }
 export function tickCombat(me: { x: number; z: number; yaw: number }, selfId: string, dt = .016, now = performance.now()) {
-  if (combat.ko && now - combat.koAt > KO_MS) { combat.ko = false; combat.hp = 40; emit(); }
   if (!combat.ko && combat.hp < 100 && now - combat.hurtAt > REGEN_AFTER_MS) { combat.hp = Math.min(100, combat.hp + 3 * dt); if (now - lastEmit > 500) { lastEmit = now; emit(); } }
   if (!combat.resolved && now - combat.punchAt > 200) {
     combat.resolved = true;
@@ -72,7 +72,7 @@ export function receiveHit(dmg: number) {
   if (combat.ko) return;
   const now = performance.now();
   combat.hp = Math.max(0, combat.hp - dmg); combat.hitAt = now; combat.hurtAt = now; combat.shake = now;
-  if (combat.hp <= 0) { combat.ko = true; combat.koAt = now; later(KO_MS); }
+  if (combat.hp <= 0) { combat.ko = true; combat.koAt = now; void playerEmergencyKnockout().catch(error => console.warn("Could not persist knockout state.", error)); }
   emit(); later(HIT_MS);
 }
 
@@ -86,3 +86,8 @@ export function crashCar(v: number) {
   emit();
 }
 export function repairCar() { combat.carHp = 100; emit(); }
+
+/** Restore the local scene after the server confirms a rescue or respawn. */
+export function finishKnockout(health: number) { combat.ko = false; combat.hp = Math.max(1, Math.min(100, Number(health) || 25)); combat.koAt = 0; combat.hurtAt = 0; emit(); }
+/** Re-enter the knocked-out pose after reconnecting while an emergency is still active. */
+export function resumeKnockout() { if (!combat.ko) { combat.ko = true; combat.hp = 0; combat.koAt = performance.now(); emit(); } }
