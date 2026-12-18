@@ -335,7 +335,7 @@ function Game(){
   <div className={"fixed inset-0 "+(mapOpen?"z-[80]":"z-0")}>{roadsReady&&<WorldMap player={{...player,energy:Number(state?.energy??player.energy??100)}} onPlayerChange={setPlayer} immersive={!mapOpen} embedded focusLocationId={focusId} onNearby={setNearby} {...(activity?{avatarAnimation:animationForActivity(activity.id)}:{})}/>}</div>
 
   <KnockNotifier/>
-  <AdminOverlay myPlayerId={String(player.id)}/>
+  <AdminOverlay myPlayerId={String(player.id)} myLocationId={String(player.location_id??"")}/>
   {!homeSceneOpen&&!panelOpen&&<ViewKey/>}
   {!mapOpen&&!homeSceneOpen&&!panelOpen&&<><CameraButtons/><InfoStrip id={String(player.id).replace(/\D/g,"").slice(0,5)||String(player.id).slice(0,5)} city="Oasis City RP" clock={gameClock} {...(Number(state?.energy??100)<20?{warning:"Low energy"}:Number(state?.hunger??100)<20?{warning:"Hungry"}:{})}/></>}
   {!homeSceneOpen&&<DailyReward ready={!!player}/>}
