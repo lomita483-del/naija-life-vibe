@@ -63,6 +63,25 @@ export function AdminHelpCentre() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update this request."); }
     finally { setBusy(false); }
   };
+
+  const teleportToPlayer = (offset: 0 | 2) => {
+    const userId = String(evidenceOf(selected ?? ({} as HelpReport)).user_id ?? "");
+    if (!userId) { setError("This request has no live-world player identity. New help requests will include it."); return; }
+    const requestId = String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+    const onResult = (event: Event) => {
+      const d = (event as CustomEvent).detail ?? {};
+      if (d.requestId !== requestId) return;
+      window.removeEventListener("oasis-admin-teleport-result", onResult);
+      window.clearTimeout(timeout);
+      setError(d.ok ? "" : String(d.message ?? "Teleport failed."));
+    };
+    const timeout = window.setTimeout(() => {
+      window.removeEventListener("oasis-admin-teleport-result", onResult);
+      setError("The player position was not available. Confirm they are online in the same city.");
+    }, 1800);
+    window.addEventListener("oasis-admin-teleport-result", onResult);
+    window.dispatchEvent(new CustomEvent("oasis-admin-teleport-to-player", { detail: { requestId, userId, offset } }));
+  };
   if (!allowed.has(role)) return null;
   const evidence = selected ? evidenceOf(selected) : {};
   const locationId = String(evidence.location_id ?? "");
@@ -97,8 +116,11 @@ export function AdminHelpCentre() {
             <p className="mt-3 text-[9px] font-black uppercase tracking-wider text-emerald-200">Player's message</p><p className="mt-1 whitespace-pre-wrap rounded-xl bg-white/[.05] p-3 text-xs leading-relaxed text-white/80">{selected.description}</p>
             <label className="mt-3 block text-[9px] font-black uppercase tracking-wider text-white/45">Internal handling note / resolution</label>
             <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} placeholder="Record how this request is being handled..." className="mt-1 w-full resize-y rounded-xl border border-white/10 bg-black/30 p-3 text-xs outline-none focus:border-emerald-300/40"/>
-            <div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={() => void act("investigating")} className="rounded-xl bg-amber-300 px-4 py-2.5 text-xs font-black text-black disabled:opacity-50">Accept / In progress</button><button disabled={busy} onClick={() => void act("resolved")} className="rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-black text-black disabled:opacity-50">Resolve request</button></div>
-            <p className="mt-3 text-[9px] text-white/35">This queue uses the existing secure admin reports workflow. Teleport and 5m area-freeze controls are not exposed here until their live-world position and NPC control paths can be validated.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {Boolean(evidence.user_id) && <><button type="button" onClick={() => teleportToPlayer(0)} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2.5 text-xs font-bold text-sky-100">Teleport to player</button><button type="button" onClick={() => teleportToPlayer(2)} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2.5 text-xs font-bold text-sky-100">Teleport 2m away</button></>}
+              <button disabled={busy} onClick={() => void act("investigating")} className="rounded-xl bg-amber-300 px-4 py-2.5 text-xs font-black text-black disabled:opacity-50">Accept / In progress</button><button disabled={busy} onClick={() => void act("resolved")} className="rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-black text-black disabled:opacity-50">Resolve request</button>
+            </div>
+            <p className="mt-3 text-[9px] text-white/35">Teleport uses the live presence position and works only when the requesting player is visible in the same city. Teleporting across cities, bringing a player to the admin, and 5m player/NPC freeze remain gated until server-side control paths are implemented.</p>
           </>}
           {error && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-[10px] text-rose-200">{error}</p>}
         </div>
