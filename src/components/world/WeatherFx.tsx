@@ -34,3 +34,26 @@ export function StormFlash({ storm }: { storm: number }) {
   useFrame(() => { const l = light.current; if (l) l.intensity = flashAt(serverNow(), storm) * 2.6; });
   return <ambientLight ref={light} color="#d6e4ff" intensity={0} />;
 }
+
+/** Harmattan: wind-blown dust specks drifting sideways past the camera, with gusts. `amount` 0..1 sets how many are drawn. */
+export function DustFx({ amount, lite }: { amount: number; lite: boolean }) {
+  const N = lite ? 260 : 900, { camera } = useThree(), ref = useRef<THREE.Points>(null);
+  const [geo, seeds] = useMemo(() => {
+    const g = new THREE.BufferGeometry(), p = new Float32Array(N * 3), s = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) { p.set([(Math.random() - .5) * 80, Math.random() * 18, (Math.random() - .5) * 80], i * 3); s[i * 2] = 2.5 + Math.random() * 4; s[i * 2 + 1] = Math.random() * 6.28; }
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3)); return [g, s] as const;
+  }, [N]);
+  const tex = useMemo(() => { const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d")!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(225,200,150,.9)"); gr.addColorStop(1, "rgba(225,200,150,0)"); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); }, []);
+  useFrame(({ clock }, dt) => {
+    const o = ref.current; if (!o) return; dt = Math.min(dt, .05);
+    const t = clock.elapsedTime, gust = 1 + .8 * Math.max(0, Math.sin(t * .35)) ** 2, a = geo.getAttribute("position") as THREE.BufferAttribute;
+    o.position.set(camera.position.x, Math.max(0, camera.position.y - 4), camera.position.z);
+    for (let i = 0; i < N; i++) {
+      let x = a.getX(i) + seeds[i * 2]! * gust * dt * 1.6, y = a.getY(i) + Math.sin(t * .8 + seeds[i * 2 + 1]!) * dt * .5, z = a.getZ(i) + Math.sin(t * .4 + seeds[i * 2 + 1]!) * dt * .8;
+      if (x > 40) { x = -40; z = (Math.random() - .5) * 80; y = Math.random() * 18; }
+      a.setXYZ(i, x, y, z);
+    }
+    a.needsUpdate = true; geo.setDrawRange(0, Math.max(40, Math.floor(N * Math.min(1, amount))));
+  });
+  return <points ref={ref} geometry={geo} frustumCulled={false}><pointsMaterial map={tex} size={lite ? .7 : .55} sizeAttenuation transparent depthWrite={false} opacity={.55} color="#e6cf9f" /></points>;
+}

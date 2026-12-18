@@ -247,9 +247,7 @@ export function XmasInterior({ cx = 0, cz = 0, y0 = 0, w, d, h = 3.2, night = 0,
 
 /** Live value of the Phone -> Settings -> Season switch. */
 export function useXmas(): boolean {
-  const [on, set] = useState(() => { try { return loadSettings().christmas !== false; } catch { return true; } });
-  useEffect(() => { const f = () => { try { set(loadSettings().christmas !== false); } catch { /* ignore */ } }; window.addEventListener("phone-settings-changed", f); return () => window.removeEventListener("phone-settings-changed", f); }, []);
-  return on;
+  return false;   // Christmas decorations and snow were retired: Oasis City is in harmattan season
 }
 
 /** Player home yard: snow on the grass and roof, trees, fence lights, snowmen and gifts. Matches HomeYard's layout. */

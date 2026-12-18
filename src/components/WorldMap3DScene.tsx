@@ -5,7 +5,7 @@ import { Html, OrbitControls, Line } from "@react-three/drei";
 import { useNav, fmtDist } from "@/lib/nav";
 import { shotReq } from "@/lib/shot";
 import { applyWeather, weatherAt, type Weather } from "@/lib/weather";
-import { RainFx, StormFlash } from "@/components/world/WeatherFx";
+import { RainFx, StormFlash, DustFx } from "@/components/world/WeatherFx";
 import { VIL_BRIDGE } from "@/components/world/village";
 import { VillageCrowd } from "@/components/world/VillageCrowd";
 import { VillageSigns } from "@/components/world/VillageSigns";
@@ -1040,8 +1040,8 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  const smooth=useSmooth();
  // real Nigeria time (WAT): refresh the sky every 20 seconds
  const[sky0,setSky]=useState<Sky>(()=>skyNow());
- const[xmas,setXmas]=useState(()=>{try{return loadSettings().christmas!==false;}catch{return true;}});
- useEffect(()=>{const f=()=>{try{setXmas(loadSettings().christmas!==false);}catch{/* default */}};window.addEventListener("phone-settings-changed",f);return()=>window.removeEventListener("phone-settings-changed",f);},[]);
+ const[xmas,setXmas]=useState(false);
+ useEffect(()=>{const f=()=>{setXmas(false);};window.addEventListener("phone-settings-changed",f);return()=>window.removeEventListener("phone-settings-changed",f);},[]);
  const[wx,setWx]=useState<Weather>(()=>weatherAt());
  useEffect(()=>{const t=window.setInterval(()=>setWx(o=>{const n=weatherAt();return JSON.stringify(n)===JSON.stringify(o)?o:n;}),4000);return()=>window.clearInterval(t);},[]);
  // Christmas on: snow (its strength follows the shared weather). Christmas off: the shared weather itself (cloud, drizzle, rain, thunderstorm, harmattan haze).
@@ -1056,7 +1056,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <ambientLight intensity={sky.ambient}/><hemisphereLight args={[sky.hemiSky,sky.hemiGround,sky.hemi]}/>
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
-  {xmas&&!smooth&&<Snow lite={lite} density={snowD}/>}{!xmas&&wx.rain>.05&&<RainFx amount={wx.rain} storm={wx.storm} lite={lite}/>}{!xmas&&wx.storm>.3&&<StormFlash storm={wx.storm}/>}{xmas&&!smooth&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&!smooth&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
+  {!smooth&&wx.haze>.1&&<DustFx amount={wx.haze} lite={lite}/>}{xmas&&!smooth&&<Snow lite={lite} density={snowD}/>}{!xmas&&wx.rain>.05&&<RainFx amount={wx.rain} storm={wx.storm} lite={lite}/>}{!xmas&&wx.storm>.3&&<StormFlash storm={wx.storm}/>}{xmas&&!smooth&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&!smooth&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
   <WaterSea y={WATER_Y} size={3600} cx={450} cz={-250} night={sky.night} lite={lite}/>
   {cityId==="michael_city"?<><VillageSigns/>{!smooth&&<VillageCrowd lite={lite}/>}<VillageHouses lite={lite}/><ScanGantries lite={lite}/>{NPC_TRAFFIC&&<MichaelTraffic lite={lite}/>}{!smooth&&<MichaelParkedCars lite={lite} focus={focus}/>}{!smooth&&<MichaelSignals lite={lite}/>}<MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&!smooth&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/>{!smooth&&<AmbulanceResponse focus={focus} lite={lite}/>}<GovernmentExtras night={sky.night} lite={lite}/><EstateNameSign night={sky.night}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><PoliceExtras night={sky.night} lite={lite}/><CasinoExtras night={sky.night} lite={lite}/><OasisTowerSign night={sky.night} lite={lite}/><RoundaboutExtras night={sky.night} lite={lite}/><AirportExtras night={sky.night} lite={lite}/><PollingExtras night={sky.night} lite={lite}/><MarketExtras night={sky.night} lite={lite}/><MarketExtras village night={sky.night} lite={lite}/>{!smooth&&<DistantHills/>}<CityRelief/><StadiumExtras night={sky.night} lite={lite}/><OasisExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/>{NPC_TRAFFIC&&<Traffic lite={lite}/>}<People lite={lite}/><Villagers/></></>}
   <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>

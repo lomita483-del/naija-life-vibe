@@ -8,7 +8,7 @@ import { loadEdits, saveEdit, useEditor, edState, curvePts, landOutline, setPick
 import { pieceEnd } from "@/lib/bridgeCatalog";
 import { EDGES } from "@/components/world/worldData";
 import { HIDDEN_EDGES } from "@/components/world/roadHide";
-import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth as MC_W } from "@/components/world/michaelCityLayout";
+import { nearestBuiltinRoad, michaelRoadPts, michaelRoadWidth as MC_W, setEditorBridgeRoutes } from "@/components/world/michaelCityLayout";
 import { nearestOnLine, insertPinAt, resamplePts, type P } from "@/lib/roadTools";
 import { bridgeSamples, landY, rebuildSurfaces, SKIRT, type Sample } from "@/lib/editGeo";
 import { useGLTF } from "@react-three/drei";
@@ -21,6 +21,11 @@ export function CityEditorLayer({ cityId, surfaceY, renderCar }: { cityId: strin
   const ed = useEditor();
   useEffect(() => { void loadEdits(cityId); const t = window.setInterval(() => void loadEdits(cityId), 45000); return () => window.clearInterval(t); }, [cityId]);
   useEffect(() => { rebuildSurfaces(ed.edits, surfaceY); return () => rebuildSurfaces([], surfaceY); }, [ed.edits, surfaceY]);
+  // admin-built bridges become part of the road network so rides, taxis and the GPS route over them
+  useEffect(() => {
+    setEditorBridgeRoutes(ed.edits.filter(e => e.kind === "bridge").map(e => bridgeSamples(e.data ?? {}, surfaceY).map(p => [p.x, p.z] as [number, number])));
+    return () => setEditorBridgeRoutes([]);
+  }, [ed.edits, surfaceY]);
   return <group>
     {ed.edits.map(e => {
       const d = e.data ?? {};

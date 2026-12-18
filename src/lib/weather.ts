@@ -21,7 +21,12 @@ const P: Record<WeatherKind, { cloud: number; rain: number; storm: number; haze:
 const sm = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
 const mixP = (a: typeof P.clear, b: typeof P.clear, t: number) => ({ cloud: a.cloud + (b.cloud - a.cloud) * t, rain: a.rain + (b.rain - a.rain) * t, storm: a.storm + (b.storm - a.storm) * t, haze: a.haze + (b.haze - a.haze) * t });
 
+/** Oasis City is in permanent harmattan: dry, dusty, windy. The strength of the haze drifts a little over time. */
 export function weatherAt(tMs = serverNow()): Weather {
+  const t = tMs / 1000, wobble = .78 + .22 * Math.sin(t / 420) * Math.cos(t / 1130);
+  return { kind: "haze", cloud: .22, rain: 0, storm: 0, haze: wobble, label: "Harmattan haze" };
+}
+export function weatherAtRandom(tMs = serverNow()): Weather {
   const t = tMs / 1000, n = Math.floor(t / SLOT), u = t - n * SLOT, kind = KIND(n);
   let p = P[kind] as typeof P.clear;
   let cur = { ...p } as { cloud: number; rain: number; storm: number; haze: number };

@@ -755,6 +755,22 @@ export function signalFor(ns: boolean, t: number): "g" | "y" | "r" {
 // Road routing: rides and navigation follow the traced road graph
 // -------------------------------------------------------------------------------------------------
 let graph: { adj: Map<number, { to: number; len: number; road: number; rev: boolean }[]>; nodes: [number, number][] } | null = null;
+/** Admin-built bridges that join two parts of the road network. They are routing edges only (the 3D deck comes from the editor layer). */
+const EXTRA_ROADS: { a: number; b: number; pts: [number, number][] }[] = [];
+const roadPts = (i: number): [number, number][] => (i >= MC_ROADS.length ? EXTRA_ROADS[i - MC_ROADS.length]!.pts : MC_ROADS[i]!.pts.map(q => [q[0], q[1]] as [number, number]));
+export const editorBridgePaths = (): [number, number][][] => EXTRA_ROADS.map(r => r.pts);
+export function setEditorBridgeRoutes(bridges: [number, number][][]) {
+  EXTRA_ROADS.length = 0;
+  const base = roadGraph();
+  const snap = (p: [number, number]) => { let best = -1, bd = 45; base.nodes.forEach((n, i) => { if (!base.adj.has(i)) return; const d = Math.hypot(n[0] - p[0], n[1] - p[1]); if (d < bd) { bd = d; best = i; } }); return best; };
+  for (const pts of bridges) {
+    if (pts.length < 2) continue;
+    const a = snap(pts[0]!), b = snap(pts[pts.length - 1]!);
+    if (a < 0 || b < 0 || a === b) continue;
+    EXTRA_ROADS.push({ a, b, pts: [base.nodes[a]!, ...pts, base.nodes[b]!] });
+  }
+  graph = null;
+}
 function roadGraph() {
   if (graph) return graph;
   const nodes = MC_NODES;
@@ -763,6 +779,11 @@ function roadGraph() {
     let len = 0; for (let k = 1; k < r.pts.length; k++) len += Math.hypot(r.pts[k]![0] - r.pts[k - 1]![0], r.pts[k]![1] - r.pts[k - 1]![1]);
     (adj.get(r.a) ?? adj.set(r.a, []).get(r.a)!).push({ to: r.b, len, road: i, rev: false });
     (adj.get(r.b) ?? adj.set(r.b, []).get(r.b)!).push({ to: r.a, len, road: i, rev: true });
+  });
+  EXTRA_ROADS.forEach((r, k) => {
+    const len = routeLen(r.pts), id = MC_ROADS.length + k;
+    (adj.get(r.a) ?? adj.set(r.a, []).get(r.a)!).push({ to: r.b, len, road: id, rev: false });
+    (adj.get(r.b) ?? adj.set(r.b, []).get(r.b)!).push({ to: r.a, len, road: id, rev: true });
   });
   graph = { adj, nodes };
   return graph;
@@ -813,7 +834,7 @@ function nodePath(a: number, b: number): [number, number][] | null {
   }
   if (!prev.has(b)) return null;
   const segs: [number, number][][] = []; let cur = b;
-  while (cur !== a) { const p = prev.get(cur)!; const pts = MC_ROADS[p.road]!.pts.map(q => [q[0], q[1]] as [number, number]); segs.push(p.rev ? pts.reverse() : pts); cur = p.n; }
+  while (cur !== a) { const p = prev.get(cur)!; const pts = roadPts(p.road); segs.push(p.rev ? pts.reverse() : pts); cur = p.n; }
   const out: [number, number][] = []; segs.reverse().forEach(sg => sg.forEach(pt => out.push(pt)));
   return out;
 }

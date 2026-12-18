@@ -6,7 +6,7 @@ import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/wo
 import { playerPos } from "@/components/world/playerPos";
 import { getNav } from "@/lib/nav";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
-import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, VILLAGE_LANDMARKS, michaelWorldPoint, michaelTerrain } from "@/components/world/michaelCityLayout";
+import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, VILLAGE_LANDMARKS, michaelWorldPoint, michaelTerrain, editorBridgePaths } from "@/components/world/michaelCityLayout";
 import { islandHeight } from "@/components/world/islands";
 import { buildMichaelCityGeo, michaelGeoReady } from "@/components/world/michaelCityGeo";
 import { createTopDown } from "@/components/world/michaelTopDown";
@@ -105,6 +105,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
         g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();
       }
     }
+    if(cityId==="michael_city")for(const pts of editorBridgePaths())for(const pass of [0,1]){g.strokeStyle=pass===0?"rgba(49,55,56,.72)":"#b8a47d";g.lineWidth=Math.max(1,(pass===0?10:8.4)*S);g.lineJoin="round";g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();}
     if(!real){for(const h of michaelEstateHomes()){g.fillStyle="rgba(190,140,110,.55)";g.fillRect(X(h.x0),Z(h.z0),(h.x1-h.x0)*S,(h.z1-h.z0)*S);g.fillStyle="#b5694f";g.fillRect(X(h.x-4),Z(h.z-4),8*S,8*S);}
     for(const h of michaelStarterHomes()){g.fillStyle="#4f9d86";g.fillRect(X(h.x-h.w/2),Z(h.z-h.w/2),h.w*S,h.w*S);}}
     g.font=`${Math.round(9*dpr)}px system-ui,sans-serif`;g.textAlign="center";
