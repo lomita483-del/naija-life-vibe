@@ -97,10 +97,10 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
     return () => window.clearTimeout(timeout);
   }, [remoteMine]);
   const target = useMemo<[number,number]>(() => {
-    if(mine?.knockout_x!==null&&mine?.knockout_x!==undefined&&mine?.knockout_z!==null&&mine?.knockout_z!==undefined)
-      return [mine.knockout_x,mine.knockout_z];
+    if(visibleMine?.knockout_x!==null&&visibleMine?.knockout_x!==undefined&&visibleMine?.knockout_z!==null&&visibleMine?.knockout_z!==undefined)
+      return [visibleMine.knockout_x,visibleMine.knockout_z];
     const f=focus.current;return [f?.x??GATE[0],f?.z??GATE[1]];
-  },[mine?.id,mine?.knockout_x,mine?.knockout_z]); // local fallback only for legacy knockout records
+  },[visibleMine?.id,visibleMine?.knockout_x,visibleMine?.knockout_z]); // local fallback only for legacy knockout records
   const vanTarget: [number,number] = [target[0]+4.6,target[1]+2.2];
   const route=useMemo(()=>{
     const pts=michaelRoute(GATE,vanTarget),cum=[0];
