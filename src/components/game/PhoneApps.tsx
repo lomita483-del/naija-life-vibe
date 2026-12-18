@@ -197,12 +197,12 @@ export function StoresApp({ balance, onChanged }: { balance: number; onChanged?:
 type HudLayout = { identityX:number; identityY:number; walletX:number; walletY:number; quickX:number; quickY:number; joystickX:number; joystickY:number; actionsX:number; actionsY:number; mapX:number; mapY:number };
 const HUD_LAYOUT_KEY = "oasis-city-hud-layout-v1";
 const HUD_DEFAULT:HudLayout = {identityX:0,identityY:0,walletX:0,walletY:0,quickX:0,quickY:0,joystickX:0,joystickY:0,actionsX:0,actionsY:0,mapX:0,mapY:0};
-function readHudLayout():HudLayout { try { const v=JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY)||"{}"); return Object.fromEntries(Object.keys(HUD_DEFAULT).map(k=>[k,Math.max(-180,Math.min(180,Number(v[k]??0)||0))])) as HudLayout; } catch { return HUD_DEFAULT; } }
+function readHudLayout():HudLayout { try { const v=JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY)||"{}"); return Object.fromEntries(Object.keys(HUD_DEFAULT).map(k=>[k,Math.max(-1000,Math.min(1000,Number(v[k]??0)||0))])) as HudLayout; } catch { return HUD_DEFAULT; } }
 function writeHudLayout(v:HudLayout) { try { localStorage.setItem(HUD_LAYOUT_KEY,JSON.stringify(v)); window.dispatchEvent(new CustomEvent("oasis-hud-layout-changed",{detail:v})); } catch {/* device storage unavailable */} }
 
 export function SettingsApp() {
   const [s, setS] = useState<PhoneSettings>(() => loadSettings());
-  const [hud,setHud] = useState<HudLayout>(() => readHudLayout());\n  const [hudEditor,setHudEditor] = useState(false);
+  const [,setHud] = useState<HudLayout>(() => readHudLayout());\n  const [hudEditor,setHudEditor] = useState(false);
   const setHudValues=(patch:Partial<HudLayout>)=>{const next={...hud,...patch};setHud(next);writeHudLayout(next);};
   const setHudValue=(key:keyof HudLayout,value:number)=>setHudValues({[key]:value});\n  useEffect(()=>{
     if(!hudEditor)return;
