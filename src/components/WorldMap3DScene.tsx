@@ -1062,7 +1062,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
    if(!pose?.live){window.dispatchEvent(new CustomEvent("oasis-admin-teleport-result",{detail:{requestId,ok:false,message:"That player is not currently visible in this city. Ask them to join your city first."}}));return;}
    const offset=Number(d.offset)===2?2:0;
    const x=pose.x+Math.sin(pose.yaw)*offset,z=pose.z+Math.cos(pose.yaw)*offset;
-   if(!canStand(x,z,.5)){window.dispatchEvent(new CustomEvent("oasis-admin-teleport-result",{detail:{requestId,ok:false,message:"There is no safe standing space beside that player."}}));return;}
+   if(!(cityId==="michael_city"?michaelCanStand(x,z,.5):canStand(x,z,.5))){window.dispatchEvent(new CustomEvent("oasis-admin-teleport-result",{detail:{requestId,ok:false,message:"There is no safe standing space beside that player."}}));return;}
    playerPos.teleport=[x,z];
    window.dispatchEvent(new CustomEvent("oasis-admin-teleport-result",{detail:{requestId,ok:true,message:offset?"Teleported 2 metres from the player.":"Teleported to the player's current position."}}));
   };
