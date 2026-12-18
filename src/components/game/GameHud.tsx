@@ -18,8 +18,9 @@ export function TopHud({player,state,balance,unread,onCash,onPremium,onNotificat
  const name=String(player.display_name||player.username||"Player");
  const title=String(player.title??"").trim();
  const derivedProgress=characterProgress(state);
- const savedLevel=Number(player.level??state?.level??derivedProgress.level);
- const savedXp=Number(player.xp_percent??player.xp??state?.xp_percent??state?.xp??derivedProgress.xp);
+ const savedState=state as (HustleState & {level?:number;xp_percent?:number;xp?:number}) | null;
+ const savedLevel=Number(player.level??savedState?.level??derivedProgress.level);
+ const savedXp=Number(player.xp_percent??player.xp??savedState?.xp_percent??savedState?.xp??derivedProgress.xp);
  const progress={level:Number.isFinite(savedLevel)&&savedLevel>0?Math.floor(savedLevel):derivedProgress.level,xp:Math.max(0,Math.min(100,Number.isFinite(savedXp)?savedXp:derivedProgress.xp))};
  const avatar=String(player.avatar??"");
  const avatarImage=/^(https?:\/\/|\/)(?!.*\.glb(?:$|\?))/i.test(avatar)?avatar:null;
