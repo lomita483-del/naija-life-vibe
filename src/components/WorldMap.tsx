@@ -168,6 +168,7 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
       setCameraTarget(point);setTravelTarget(point);
       controlsRef.current?.target.set(point[0],0,point[1]);controlsRef.current?.update();
       window.dispatchEvent(new CustomEvent("lagos-hospital-respawned",{detail:{locationId:hospital.id,name:hospital.name}}));
+      void getMyPlayer().then(updated=>{if(updated)onPlayerChange(updated);}).catch(()=>{});
     };
     window.addEventListener("oasis-hospital-respawn",respawn);
     return()=>window.removeEventListener("oasis-hospital-respawn",respawn);
@@ -646,7 +647,7 @@ function CombatOverlay(){
   return()=>{alive=false;window.clearInterval(t);};
  },[]);
  const act=async(fn:()=>Promise<any>,revive=false)=>{
-  setBusy(true);try{const r=await fn();if(revive){finishKnockout(Number(r?.health??25));setEmergency(null);}else{const s=await playerEmergencyStatus();setEmergency(s?.mine??null);}toast.success(r?.message??"Emergency request updated.");}
+  setBusy(true);try{const r=await fn();if(revive){finishKnockout(Number(r?.health??25));setEmergency(null);window.dispatchEvent(new CustomEvent("oasis-hospital-respawn",{detail:{locationId:r?.location_id}}));}else{const s=await playerEmergencyStatus();setEmergency(s?.mine??null);}toast.success(r?.message??"Emergency request updated.");}
   catch(e){toast.error((e as Error).message??"Emergency request failed.");}
   finally{setBusy(false);}
  };
