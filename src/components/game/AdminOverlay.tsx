@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchMarks, findPlayers, setBoost, startBoostPolling, teleportTo, useGameAdmin, type Boost, type MapMark } from "@/lib/adminTools";
 import { playerPos } from "@/components/world/playerPos";
 import { toast } from "sonner";
+import { AdminHelpCentre } from "@/components/game/AdminHelpCentre";
 
 type Target = { id: string; name: string } | null;
 
@@ -9,7 +10,7 @@ type Target = { id: string; name: string } | null;
 export function AdminOverlay({ myPlayerId }: { myPlayerId: string }) {
   const admin = useGameAdmin();
   useEffect(() => startBoostPolling(), []);
-  return admin ? <AdminTools myPlayerId={myPlayerId} /> : null;
+  return <>{admin && <AdminTools myPlayerId={myPlayerId} />}<AdminHelpCentre /></>;
 }
 
 function AdminTools({ myPlayerId }: { myPlayerId: string }) {
