@@ -206,7 +206,7 @@ function Game(){
   const [command,...rest]=raw.split(/\\s+/);const arg=rest.join(" ").trim();const cmd=command.toLowerCase();
   try{
    if(cmd==="/commands"||cmd==="/help-commands"){
-    toast("World chat commands",{description:"/help [message] · /respawn · /players · /where · /me [action]"});
+    toast("World chat commands",{description:"/help [message] · /respawn · /players · /where · /me [action] · /chat · /admin · /helpqueue"});
    }else if(cmd==="/respawn"){
     const result=await playerEmergencyRespawn();
     const updated=await getMyPlayer();if(updated)setPlayer(updated);
@@ -217,6 +217,11 @@ function Game(){
     const {error}=await (supabase as any).rpc("submit_player_report",{_reported_player_id:null,_category:"World Chat Admin Help",_description:description,_evidence:{source:"world_chat",player_id:player.id,display_name:player.display_name||player.username,location_id:player.location_id}});
     if(error)throw error;
     toast.success("Admin help request sent",{description:"Your request has been added to the admin reports queue."});
+   }else if(cmd==="/chat"){
+    window.dispatchEvent(new CustomEvent("oasis-open-world-chat"));
+    toast.message("Nearby chat opened.");
+   }else if(cmd==="/admin"||cmd==="/helpqueue"){
+    await navigate({to:"/admin"});
    }else if(cmd==="/players"){
     toast("Players at your location",{description:nearby.length?nearby.map(p=>p.display_name||p.username).slice(0,8).join(", "):"No other players are nearby right now."});
    }else if(cmd==="/where"){
