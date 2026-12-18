@@ -11,7 +11,7 @@ import { relRequest } from "@/lib/phoneApps";
 export const STATS=[["hunger","Hunger","🍲"],["energy","Energy","⚡"],["hygiene","Hygiene","🧼"],["bladder","Bladder","🚻"],["fun","Fun","🎮"],["social_status","Social Status","✨"],["health","Health","❤️"]] as const;
 
 export type Activity={id:string;label:string;duration:number;started:number;kind:"home"|"work"};
-export type PhoneDestination="bank"|"messages"|"settings"|"stores";
+export type PhoneDestination="bank"|"messages"|"settings"|"stores"|"relations";
 
 const AVATAR_COLORS:Record<string,string>={"avatar-coral":"#b85248","avatar-emerald":"#19745b","avatar-cobalt":"#315b9a","avatar-gold":"#a77b24","avatar-violet":"#70509b","avatar-sunset":"#a45c37"};
 
