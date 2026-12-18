@@ -15,7 +15,7 @@ import { workLock } from "@/lib/workLock";
 import { unitDues } from "@/lib/units";
 import { JobShiftOverlay } from "@/components/game/JobShiftOverlay";
 import { toast } from "sonner";
-import { achievementsList } from "@/lib/phoneApps";
+import { achievementsList, relRequest } from "@/lib/phoneApps";
 import { WorldMap } from "@/components/WorldMap";
 import { playerEmergencyRespawn } from "@/lib/playerEmergency";
 import { locationPoint } from "@/components/WorldMap3DScene";
@@ -82,6 +82,7 @@ function Game(){
  useEffect(()=>{if(!player||spawnedRef.current)return;spawnedRef.current=true;void(async()=>{try{const{data}=await(supabase as any).rpc("spawn_without_home");if(data?.moved){const p=await getMyPlayer();if(p){setPlayer(p);window.setTimeout(()=>window.dispatchEvent(new CustomEvent("lagos-teleport-location",{detail:{locationId:data.location_id}})),700);}}}catch{/* spawn stays where it was */}})();},[player]);
  useEffect(()=>{const open=()=>{if(workLock.on){toast.info("You are on shift. End your shift first.");return;}setHomeSceneOpen(true);};window.addEventListener("lagos-open-home",open);return()=>window.removeEventListener("lagos-open-home",open);},[]);
  useEffect(()=>{const open=()=>setPhoneOpen(true);window.addEventListener("lagos-open-phone",open);return()=>window.removeEventListener("lagos-open-phone",open);},[]);
+ useEffect(()=>{const handler=(event:Event)=>{const p=(event as CustomEvent).detail?.player as NearbyPlayer|undefined;if(!p?.username)return;void relRequest(p.username,"friend").then(()=>toast.success("Friend request sent",{description:"Your request was sent to "+(p.display_name||p.username)+"."})).catch(e=>toast.error(e instanceof Error?e.message:"Could not send friend request."));};window.addEventListener("oasis-player-long-press",handler);return()=>window.removeEventListener("oasis-player-long-press",handler);},[]);
  const[locations,setLocations]=useState<Location[]>([]);
  const[locationName,setLocationName]=useState("Lagos Hustle");
  const hereLabel=useHereLabel(locationName);
