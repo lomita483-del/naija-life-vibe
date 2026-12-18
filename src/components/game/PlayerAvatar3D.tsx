@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { garmentMaterial, getGarmentGeometry, resolveGarments } from "@/lib/garments";
 import type { Worn } from "@/lib/clothing";
 import { FPS, armsDownPose, getRetargetRig, loadUal, skeletonBones, type UalSource } from "@/lib/retarget";
+import { levelFor } from "@/lib/hudLevel";
 
 export const DEFAULT_PLAYER_GLB="/models/characters/player.glb";
 export const FEMALE_PLAYER_GLB="/models/characters/player_female.glb";
@@ -57,14 +58,26 @@ function useSharedClips(){
  return clips;
 }
 
-function PlayerNameplate({name,health,energy}:{name:string;health?:number;energy?:number}) {
- const hp=THREE.MathUtils.clamp(Number(health??100),0,100),ep=THREE.MathUtils.clamp(Number(energy??100),0,100);
+/**
+ * Name tag over a player's head: a small circle with their level, their name next to it, and a thin health bar
+ * underneath. No panel behind it, light type, and it sits just above the head instead of floating high over it.
+ * It is drawn for the local player and for every other player (their level and health arrive over the live world).
+ */
+const NAME_Y=2.0;          // height of the tag above the feet, in character units (the head top is about 1.8)
+const NAME_FACTOR=3.0;     // smaller = a smaller tag on screen
+function PlayerNameplate({name,health}:{name:string;health?:number;energy?:number}) {
+ const hp=THREE.MathUtils.clamp(Number(health??100),0,100);
  const hc=hp>50?"#35d07f":hp>25?"#f4b942":"#ef5350";
- // no depth-occlusion raycast (it was costing a raycast per tag per frame); real players only
- return <Html position={[0,2.3,0]} center distanceFactor={4.2} zIndexRange={[20,0]} style={{pointerEvents:"none"}}>
-  <div style={{minWidth:76,maxWidth:112,padding:"3px 6px 4px",borderRadius:999,background:"linear-gradient(180deg,rgba(18,40,33,.88),rgba(8,20,16,.92))",border:"1px solid rgba(255,214,120,.55)",boxShadow:"0 4px 14px rgba(0,0,0,.4)",color:"#fff",fontFamily:"inherit",textAlign:"center",whiteSpace:"nowrap",backdropFilter:"blur(4px)"}}>
-   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:3}}><span style={{width:4,height:4,borderRadius:4,background:hc,boxShadow:"0 0 6px "+hc}}/><span style={{fontSize:9,fontWeight:600,lineHeight:"11px",letterSpacing:.2,overflow:"hidden",textOverflow:"ellipsis",maxWidth:92}}>{name}</span></div>
-   <div style={{display:"flex",gap:3,marginTop:3}}><div style={{height:2.5,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:hp+"%",background:hc,borderRadius:4}}/></div><div style={{height:3,flex:1,background:"rgba(255,255,255,.18)",borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:ep+"%",background:"#42b9e8",borderRadius:4}}/></div></div>
+ const lv=levelFor(name);
+ const shadow="0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.7)";
+ // no depth-occlusion raycast (it was costing a raycast per tag per frame)
+ return <Html position={[0,NAME_Y,0]} center distanceFactor={NAME_FACTOR} zIndexRange={[5,0]} style={{pointerEvents:"none"}}>
+  <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,whiteSpace:"nowrap",fontFamily:"inherit",color:"#fff",textShadow:shadow}}>
+   <div style={{display:"flex",alignItems:"center",gap:4}}>
+    {lv!==null&&<span style={{boxSizing:"border-box",minWidth:15,height:15,padding:"0 3px",borderRadius:999,background:"rgba(8,20,16,.78)",border:"1px solid rgba(255,214,120,.9)",color:"#ffe08a",fontSize:8,fontWeight:600,lineHeight:"13px",textAlign:"center",textShadow:"none"}}>{lv}</span>}
+    <span style={{fontSize:9,fontWeight:500,lineHeight:"11px",letterSpacing:.2,overflow:"hidden",textOverflow:"ellipsis",maxWidth:96}}>{name}</span>
+   </div>
+   <div style={{width:52,height:3,borderRadius:3,overflow:"hidden",background:"rgba(0,0,0,.5)",boxShadow:"0 0 0 .5px rgba(255,255,255,.28)"}}><div style={{height:"100%",width:hp+"%",background:hc,borderRadius:3}}/></div>
   </div>
  </Html>;
 }
