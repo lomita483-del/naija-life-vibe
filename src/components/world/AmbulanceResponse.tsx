@@ -17,7 +17,8 @@ type Phase = "driving" | "walking" | "treating" | "done";
 function Paramedic({ group, phase }: { group: RefObject<THREE.Group | null>; phase: Phase }) {
   const leftArm = useRef<THREE.Group>(null), rightArm = useRef<THREE.Group>(null);
   const leftLeg = useRef<THREE.Group>(null), rightLeg = useRef<THREE.Group>(null);
-  useFrame(() => {
+  useFrame(({clock}) => {
+    const elapsed = clock.elapsedTime;
     const walking = phase === "walking";
     const treating = phase === "treating";
     const swing = Math.sin(elapsed * 8) * .48;
@@ -77,7 +78,7 @@ export function AmbulanceResponse({ focus, lite }: { focus: RefObject<THREE.Vect
     }).catch(error=>{startSent.current=false;console.warn("NPC paramedic could not start treatment yet.",error);});
   },[mine?.id,mine?.ambulance_remaining,mine?.rescue_type]);
 
-  useFrame(({clock},dt)=>{
+  useFrame(({clock})=>{
     if(!mine||!ambulance.current)return;
     const remaining=Math.max(0,Number(base.current?.ambulance_remaining??mine.ambulance_remaining??ETA_SECONDS)-(performance.now()-syncAt.current)/1000);
     const progress=Math.min(1,Math.max(0,1-remaining/ETA_SECONDS)),distance=progress*route.total;
