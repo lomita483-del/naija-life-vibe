@@ -8402,6 +8402,8 @@ export type Database = {
           is_admin: boolean
           is_banned: boolean
           is_frozen: boolean
+          level: number
+          xp_percent: number
           jail_return_location_id: string | null
           jail_until: string | null
           laptop_item_id: string | null
@@ -8452,6 +8454,8 @@ export type Database = {
           is_admin?: boolean
           is_banned?: boolean
           is_frozen?: boolean
+          level?: number
+          xp_percent?: number
           jail_return_location_id?: string | null
           jail_until?: string | null
           laptop_item_id?: string | null
