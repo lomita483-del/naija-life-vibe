@@ -30,7 +30,7 @@ import { getEmote } from "@/lib/emote";
 import { MISSIONS, useMissions, addProgress, claimMission, syncClaimed } from "@/lib/missions";
 import { startDelivery, cancelDelivery, checkDelivery, getDelivery, deliverySubscribe } from "@/lib/delivery";
 import { combat, combatAnim, startPunch, startJump, startRoll, receiveHit, useCombat, finishKnockout, resumeKnockout } from "@/lib/combat";
-import { playerEmergencyStatus, playerEmergencyRequest, playerEmergencyNpcArrive, playerEmergencyRespawn } from "@/lib/playerEmergency";
+import { playerEmergencyStatus, playerEmergencyRequest, playerEmergencyRespawn } from "@/lib/playerEmergency";
 import { MarketPanel } from "@/components/game/MarketUi";
 import { nearestMarketStall } from "@/components/world/marketGeo";
 import { VIL_PLACES } from "@/components/world/village";
@@ -609,7 +609,8 @@ function CombatOverlay(){
  const [emergency,setEmergency]=useState<any>(null);
  const [busy,setBusy]=useState(false);
  const [clock,setClock]=useState(Date.now());
- useEffect(()=>onHit(m=>receiveHit(m.dmg)),[]);
+ useEffect(()=>onHit(m=>receiveHit(m.dmg,playerPos)),[]);
+ useEffect(()=>{const rescued=(e:Event)=>{const health=Number((e as CustomEvent).detail?.health??50);finishKnockout(health);setEmergency(null);toast.success("NPC paramedic treatment complete · 50% health restored.");};window.addEventListener("oasis-emergency-rescued",rescued);return()=>window.removeEventListener("oasis-emergency-rescued",rescued);},[]);
  useEffect(()=>{
   let alive=true,arriving=false;
   const poll=async()=>{
@@ -618,11 +619,9 @@ function CombatOverlay(){
     if(!alive)return;
     setEmergency(s?.mine??null);
     if(s?.mine)resumeKnockout();
-    if(s?.mine?.rescue_type==="npc"&&Number(s.mine.ambulance_remaining)<=0&&!arriving){
-     arriving=true;
-     try{const r=await playerEmergencyNpcArrive();if(alive){finishKnockout(Number(r?.health??75));setEmergency(null);toast.success(r?.message??"The ambulance team revived you.");}}
-     catch(e){arriving=false;console.warn("NPC ambulance arrival pending.",e);}
-    }
+    // NPC rescue completion is driven by the visible ambulance + paramedic scene in the 3D world.
+    // The scene starts treatment after the vehicle reaches the persisted knockout coordinates.
+
    }catch(e){console.warn("Emergency status unavailable.",e);}
   };
   void poll();const t=window.setInterval(()=>{setClock(Date.now());void poll();},1000);
