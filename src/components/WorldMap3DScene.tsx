@@ -1055,6 +1055,20 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  // Every location gets a door in the world; this must run before anything asks for a door position.
  useMemo(()=>{layoutLocations(locations);},[locations]);
  const current=locations.find(l=>l.id===player.location_id),cityId=cityOfLocation(current),cityLocations=locations.filter(l=>String(l.city_id??"michael_city")===cityId),start:Vec=current?locationPoint(current):[30,30];
+ useEffect(()=>{
+  const teleport=(event:Event)=>{
+   const d=(event as CustomEvent).detail??{},requestId=String(d.requestId??""),userId=String(d.userId??"");
+   const pose=userId?sampleRemote(userId):null;
+   if(!pose?.live){window.dispatchEvent(new CustomEvent("oasis-admin-teleport-result",{detail:{requestId,ok:false,message:"That player is not currently visible in this city. Ask them to join your city first."}}));return;}
+   const offset=Number(d.offset)===2?2:0;
+   const x=pose.x+Math.sin(pose.yaw)*offset,z=pose.z+Math.cos(pose.yaw)*offset;
+   if(!canStand(x,z,.5)){window.dispatchEvent(new CustomEvent("oasis-admin-teleport-result",{detail:{requestId,ok:false,message:"There is no safe standing space beside that player."}}));return;}
+   playerPos.teleport=[x,z];
+   window.dispatchEvent(new CustomEvent("oasis-admin-teleport-result",{detail:{requestId,ok:true,message:offset?"Teleported 2 metres from the player.":"Teleported to the player's current position."}}));
+  };
+  window.addEventListener("oasis-admin-teleport-to-player",teleport);
+  return()=>window.removeEventListener("oasis-admin-teleport-to-player",teleport);
+ },[cityId]);
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
  const smooth=useSmooth();
  // real Nigeria time (WAT): refresh the sky every 20 seconds
