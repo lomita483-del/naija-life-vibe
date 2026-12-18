@@ -154,6 +154,24 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
   useEffect(()=>watchOnlinePlayers(player.id,setOnline),[player.id]);
   useEffect(()=>{onNearby?.(nearby);},[nearby]);
   useEffect(()=>{if(!focusLocationId||!locations.length)return;const l=locations.find(x=>String(x.id)===String(focusLocationId));if(l){setSelected(l);const p=locationPoint(l);setCameraTarget(p);controlsRef.current?.target.set(p[0],0,p[1]);controlsRef.current?.update();}},[focusLocationId,locations]);
+  useEffect(()=>{
+    const respawn=(event:Event)=>{
+      const detail=(event as CustomEvent<{locationId?:string}>).detail;
+      const hospital=locations.find(l=>detail?.locationId&&String(l.id)===String(detail.locationId))
+        ?? locations.find(l=>String(l.icon??"").toLowerCase()==="hospital"||/hospital/i.test(String(l.slug??"")+" "+String(l.name??"")));
+      if(!hospital)return;
+      const point=locationPoint(hospital);
+      moveInput.fwd=0;moveInput.turn=0;moveInput.run=false;
+      playerPos.teleport=[point[0],point[1]];
+      setSelected(hospital);setInteriorLocation(null);setInteriorOpen(false);
+      setDriving(false);setMoving(false);setTraveling(false);setViewMode("ground");
+      setCameraTarget(point);setTravelTarget(point);
+      controlsRef.current?.target.set(point[0],0,point[1]);controlsRef.current?.update();
+      window.dispatchEvent(new CustomEvent("lagos-hospital-respawned",{detail:{locationId:hospital.id,name:hospital.name}}));
+    };
+    window.addEventListener("oasis-hospital-respawn",respawn);
+    return()=>window.removeEventListener("oasis-hospital-respawn",respawn);
+  },[locations]);
   const current=locations.find((l)=>String(l.id)===String(player.location_id)) ?? null;
   const cityId=cityOfLocation(current);
   const jailed=Boolean(player.jail_until&&new Date(player.jail_until).getTime()>Date.now());
