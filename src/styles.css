@@ -350,7 +350,7 @@
   text-shadow:0 1px 4px #000 !important;
 }
 .oasis-identity h1 { margin:0 !important; max-width:100% !important; font-size:clamp(13px,1.25vw,19px) !important; line-height:1.2 !important; letter-spacing:.025em !important; color:#fff !important; text-shadow:0 2px 5px #000 !important; }
-.oasis-identity .text-\\[9px\\] { font-size:clamp(10px,.75vw,12px) !important; color:rgba(255,255,255,.78) !important; }
+.oasis-identity .text-\[9px\] { font-size:clamp(10px,.75vw,12px) !important; color:rgba(255,255,255,.78) !important; }
 .oasis-xp-track { display:block !important; width:100% !important; height:9px !important; margin-top:7px !important; overflow:hidden !important; border:1px solid rgba(255,255,255,.22) !important; border-radius:99px !important; background:rgba(0,0,0,.68) !important; }
 .oasis-xp-track > span { display:block !important; height:100% !important; border-radius:inherit !important; background:linear-gradient(90deg,#7b22ee,#b43bff) !important; box-shadow:0 0 9px rgba(164,60,255,.7) !important; }
 .oasis-wallet {
