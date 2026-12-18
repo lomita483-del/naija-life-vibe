@@ -603,8 +603,8 @@
 .game-bottom-nav { translate:var(--hud-quick-x,0px) var(--hud-quick-y,0px) !important; }
 .game-world-joystick { translate:var(--hud-joystick-x,0px) var(--hud-joystick-y,0px) !important; }
 .game-world-actions { translate:var(--hud-actions-x,0px) var(--hud-actions-y,0px) !important; }
-.game-minimap,
-.game-location-sheet { translate:var(--hud-map-x,0px) var(--hud-map-y,0px) !important; }
+.game-minimap { translate:var(--hud-map-x,0px) var(--hud-map-y,0px) !important; }
+.game-location-sheet { translate:var(--hud-location-x,0px) var(--hud-location-y,0px) !important; }
 
 /* Direct-manipulation HUD editor: COD-style touch-and-drag on the real controls. */
 body.oasis-hud-editing .oasis-hud-draggable {
