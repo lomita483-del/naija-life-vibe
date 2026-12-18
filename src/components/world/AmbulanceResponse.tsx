@@ -51,14 +51,14 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
   const remoteOnly = !mine && !!remoteMine;
   const [phase,setPhase] = useState<Phase>("driving");
   const [elapsed,setElapsed] = useState(0);
-  const base = useRef<Mine>(null), syncAt = useRef(0), treatmentAt = useRef(0);
+  const base = useRef<Mine>(null), mineRef = useRef<Mine>(null), syncAt = useRef(0), treatmentAt = useRef(0);
   const startSent = useRef(false), finishSent = useRef(false);
   const ambulance = useRef<THREE.Group>(null), paramedic = useRef<THREE.Group>(null);
   const red = useRef<THREE.MeshStandardMaterial>(null), blue = useRef<THREE.MeshStandardMaterial>(null);
 
   useEffect(() => {
     let alive=true;
-    const poll=async()=>{try{const s=await playerEmergencyStatus();if(!alive)return;const m=(s?.mine?.rescue_type==="npc"?s.mine:null) as Mine;base.current=m;syncAt.current=performance.now();setMine(m);if(!m){setPhase("driving");startSent.current=false;finishSent.current=false;}}catch{/* reconnect on next poll */}};
+    const poll=async()=>{try{const s=await playerEmergencyStatus();if(!alive)return;const m=(s?.mine?.rescue_type==="npc"?s.mine:null) as Mine;base.current=m;mineRef.current=m;syncAt.current=performance.now();setMine(m);if(!m){setPhase("driving");startSent.current=false;finishSent.current=false;}}catch{/* reconnect on next poll */}};
     void poll();const timer=window.setInterval(()=>void poll(),1500);return()=>{alive=false;window.clearInterval(timer);};
   },[]);
 
@@ -68,16 +68,17 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
     let alive = true, joined = false;
     const channel = supabase.channel("ambulance-world:" + cityId, { config: { broadcast: { self: false, ack: false } } });
     const publish = () => {
-      if (!joined || !mine || mine.rescue_type !== "npc") return;
+      const active = mineRef.current;
+      if (!joined || !active || active.rescue_type !== "npc") return;
       void channel.send({ type: "broadcast", event: "rescue", payload: {
-        id: mine.id, city_id: cityId, status: "active", rescue_type: "npc",
-        knockout_x: mine.knockout_x, knockout_z: mine.knockout_z,
-        ambulance_remaining: mine.ambulance_remaining, npc_treatment_started_at: mine.npc_treatment_started_at
+        id: active.id, city_id: cityId, status: "active", rescue_type: "npc",
+        knockout_x: active.knockout_x, knockout_z: active.knockout_z,
+        ambulance_remaining: active.ambulance_remaining, npc_treatment_started_at: active.npc_treatment_started_at
       } }).catch(() => {});
     };
     channel.on("broadcast", { event: "rescue" }, ({ payload }: { payload: any }) => {
       if (!alive || !payload || payload.city_id !== cityId || payload.rescue_type !== "npc" || payload.status !== "active") return;
-      if (mine?.id && String(payload.id) === mine.id) return;
+      if (mineRef.current?.id && String(payload.id) === mineRef.current.id) return;
       const x = Number(payload.knockout_x), z = Number(payload.knockout_z);
       if (!Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 5000 || Math.abs(z) > 5000) return;
       setRemoteMine({ id: String(payload.id), city_id: cityId, status: "active", remaining: 0, rescue_type: "npc",
@@ -89,7 +90,7 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
     channel.subscribe(status => { if (status === "SUBSCRIBED") { joined = true; publish(); } });
     const heartbeat = window.setInterval(publish, 1200);
     return () => { alive = false; joined = false; window.clearInterval(heartbeat); void supabase.removeChannel(channel); };
-  }, [cityId, mine?.id, mine?.rescue_type, mine?.knockout_x, mine?.knockout_z, mine?.ambulance_remaining, mine?.npc_treatment_started_at]);
+  }, [cityId]);
 
   useEffect(() => {
     if (!remoteMine) return;
@@ -140,7 +141,7 @@ export function AmbulanceResponse({ focus, lite, cityId = "michael_city" }: { fo
         finishSent.current=true;setPhase("done");
         void playerEmergencyNpcArrive().then(r=>{
           window.dispatchEvent(new CustomEvent("oasis-emergency-rescued",{detail:{health:Number(r?.health??50)}}));
-          setMine(null);base.current=null;
+          setMine(null);mineRef.current=null;base.current=null;
         }).catch(error=>{finishSent.current=false;setPhase("treating");console.warn("NPC paramedic treatment completion failed.",error);});
       }
     }
