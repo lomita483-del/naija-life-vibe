@@ -1051,7 +1051,6 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
  useMemo(()=>{layoutLocations(locations);},[locations]);
  const current=locations.find(l=>l.id===player.location_id),cityId=cityOfLocation(current),cityLocations=locations.filter(l=>String(l.city_id??"michael_city")===cityId),start:Vec=current?locationPoint(current):[30,30];
  const focus=useRef(new THREE.Vector3(cameraTarget[0],0,cameraTarget[1]));
- const{gl}=useThree();
  const smooth=useSmooth();
  // real Nigeria time (WAT): refresh the sky every 20 seconds
  const[sky0,setSky]=useState<Sky>(()=>skyNow());
