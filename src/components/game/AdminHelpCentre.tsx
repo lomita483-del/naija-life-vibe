@@ -53,11 +53,15 @@ export function AdminHelpCentre({ myLocationId }: { myLocationId?: string }) {
     setBusy(true); setError("");
     try {
       const { data } = await supabase.auth.getUser();
+      const reply = note.trim() || (status === "resolved" ? "Request marked as resolved." : "Request accepted and is being investigated.");
+      const previous = String(selected.resolution ?? "").trim();
+      const entry = `[${new Date().toLocaleString()}] ${role.replaceAll("_", " ").toUpperCase()}: ${reply}`;
+      const transcript = [previous, entry].filter(Boolean).join("\\n\\n").slice(-8000);
       await adminMutation("report_update", {
         id: selected.id,
         status,
-        assigned_to: status === "investigating" ? data.user?.id ?? null : data.user?.id ?? null,
-        resolution: note.trim() || selected.resolution || (status === "resolved" ? "Resolved by in-game support." : "Accepted by in-game support.")
+        assigned_to: data.user?.id ?? null,
+        resolution: transcript
       });
       setNote("");
       await refresh();
@@ -109,7 +113,7 @@ export function AdminHelpCentre({ myLocationId }: { myLocationId?: string }) {
         <div className="min-h-0 overflow-y-auto rounded-2xl border border-white/10 bg-black/20 p-2">
           <div className="mb-2 flex items-center justify-between px-2"><b className="text-xs">Incoming requests</b><span className="text-[10px] text-white/40">{rows.length} open</span></div>
           {rows.length === 0 && <p className="p-4 text-xs text-white/45">No pending World Chat help requests.</p>}
-          {rows.map(r => { const ev = evidenceOf(r); return <button key={r.id} type="button" onClick={() => { setSelectedId(r.id); setNote(r.resolution ?? ""); }} className={"mb-2 w-full rounded-xl border p-3 text-left " + (r.id === selectedId ? "border-emerald-300/50 bg-emerald-300/10" : "border-white/10 bg-white/[.03]")}>
+          {rows.map(r => { const ev = evidenceOf(r); return <button key={r.id} type="button" onClick={() => { setSelectedId(r.id); setNote(""); }} className={"mb-2 w-full rounded-xl border p-3 text-left " + (r.id === selectedId ? "border-emerald-300/50 bg-emerald-300/10" : "border-white/10 bg-white/[.03]")}>
             <div className="flex items-center justify-between gap-2"><b className="truncate text-xs">{String(ev.display_name ?? r.reported_name ?? "Player")}</b><span className="shrink-0 rounded-full bg-amber-300/10 px-2 py-1 text-[9px] text-amber-200">{r.status ?? "open"}</span></div>
             <p className="mt-1 line-clamp-2 text-[11px] text-white/65">{r.description}</p><p className="mt-2 text-[9px] text-white/35">{stamp(r.created_at)}</p>
           </button>; })}
@@ -125,8 +129,8 @@ export function AdminHelpCentre({ myLocationId }: { myLocationId?: string }) {
               <div className="col-span-2 rounded-xl bg-white/[.05] p-3"><span className="text-white/35">Player / submitted</span><p className="mt-1 break-all">{String(evidence.player_id ?? "Not supplied")} · {stamp(selected.created_at)}</p></div>
             </div>
             <p className="mt-3 text-[9px] font-black uppercase tracking-wider text-emerald-200">Player's message</p><p className="mt-1 whitespace-pre-wrap rounded-xl bg-white/[.05] p-3 text-xs leading-relaxed text-white/80">{selected.description}</p>
-            <label className="mt-3 block text-[9px] font-black uppercase tracking-wider text-white/45">Reply to player / resolution</label>
-            <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} placeholder="Write a response the player will receive in-game..." className="mt-1 w-full resize-y rounded-xl border border-white/10 bg-black/30 p-3 text-xs outline-none focus:border-emerald-300/40"/>
+            <label className="mt-3 block text-[9px] font-black uppercase tracking-wider text-white/45">Reply to player / resolution</label>{selected.resolution && <div className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-black/20 p-3 text-[10px] leading-relaxed text-white/55"><b className="mb-1 block text-[9px] uppercase tracking-wider text-emerald-200/70">Saved support history</b>{selected.resolution}</div>}
+            <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} placeholder="Write a new reply. Previous replies are retained in the support history..." className="mt-1 w-full resize-y rounded-xl border border-white/10 bg-black/30 p-3 text-xs outline-none focus:border-emerald-300/40"/>
             <div className="mt-3 flex flex-wrap gap-2">
               {role !== "support" && Boolean(evidence.player_id) && Boolean(myLocationId) && <button type="button" disabled={busy} onClick={() => void bringPlayerToAdmin()} className="rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-2.5 text-xs font-bold text-violet-100">Bring player to my location</button>}
               {Boolean(evidence.user_id) && role !== "support" && <><button type="button" onClick={() => teleportToPlayer(0)} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2.5 text-xs font-bold text-sky-100">Teleport to player</button><button type="button" onClick={() => teleportToPlayer(2)} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2.5 text-xs font-bold text-sky-100">Teleport 2m away</button></>}
