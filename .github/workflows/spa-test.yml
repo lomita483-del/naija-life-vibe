@@ -1,0 +1,17 @@
+name: SPA test
+on:
+  push:
+    branches: [spa-test]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: ANDROID_SPA=1 bun run build 2>&1 | tail -40
+      - run: |
+          find . -path ./node_modules -prune -o \( -name "*.html" -o -name "_shell*" \) -print | head -20
+          ls dist dist/client .output .output/public 2>&1 | head -40
