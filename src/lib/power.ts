@@ -42,8 +42,8 @@ export const switchable = (k: ApplianceKind | null) => !!k && k !== "fridge" && 
 const AKEY = "home-appliances-v1";
 const aSubs = new Set<() => void>();
 let aMap: Record<string, boolean> = (() => { try { return JSON.parse(localStorage.getItem(AKEY) || "{}"); } catch { return {}; } })();
-/** Lights are on by default; everything else starts off. */
-export const applianceOn = (pid: string, k: ApplianceKind | null) => pid in aMap ? !!aMap[pid] : k === "light";
+/** Everything is switched on by default (so a powered home comes alive by itself); speakers start off so music never blasts unasked. */
+export const applianceOn = (pid: string, k: ApplianceKind | null) => pid in aMap ? !!aMap[pid] : k !== "speaker";
 export function setAppliance(pid: string, on: boolean) { aMap = { ...aMap, [pid]: on }; try { localStorage.setItem(AKEY, JSON.stringify(aMap)); } catch { /* optional */ } aSubs.forEach(f => f()); }
 export function useAppliances() { const [, n] = useState(0); useEffect(() => { const f = () => n(x => x + 1); aSubs.add(f); return () => { aSubs.delete(f); }; }, []); return aMap; }
 

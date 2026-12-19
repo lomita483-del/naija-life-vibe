@@ -19,11 +19,12 @@ const DIM: Record<string, [number, number]> = {
   imp_hh_fridge_a: [.9, .6], imp_pk1_stove: [.6, .7], imp_hh_cupboard_sink: [.9, .6], imp_hh_cupboard_b: [.9, .6], imp_hh_cupboard_f: [1.7, .6], imp_hh_dishwasher: [.6, .7], imp_hh_oven: [.7, .7], imp_hh_microwave: [.7, .4], imp_hh_kettle: [.4, .3], imp_hh_washing_machine: [.6, .7],
   imp_hh_toilet: [.6, .8], imp_hh_sink: [.4, .3], imp_hh_shower: [.7, .7], imp_pk1_bathtub: [1.7, .8],
   "lamp-floor": [.4, .4], imp_pk1_table_lamp: [.3, .3], "plant-large": [.6, .6], imp_hh_plant_a: [.5, .5], imp_pk1_potted_plant: [.5, .4], "painting-art": [1, .1], imp_hh_mirror_a: [.7, .1], imp_pk1_standing_mirror: [.6, .6],
-  "rug-persian": [2.4, 1.6], imp_hh_carpet_a: [2.3, 1.2], imp_pk1_rug: [2, 1.4], "gym-bench": [1.4, .5], imp_hh_books_a: [.5, .2],
+  "rug-persian": [2.4, 1.6], imp_hh_carpet_a: [2.3, 1.2], imp_pk1_rug: [2, 1.4], "gym-bench": [1.4, .5], imp_hh_books_a: [.5, .2], imp_hh_ceiling_fan: [2, 2], imp_hh_fan: [.4, .3],
 };
 const dimOf = (id: string): [number, number] => DIM[id] ?? [.6, .6];
 const FLAT = /rug|carpet/;                                                 // lies on the floor: never blocks anything
 const WALLM = /painting|mirror_a|wall_/;                                    // hangs on a wall
+const CEIL = /ceiling_fan/;                                                // hangs from the ceiling
 const TOP = /laptop|monitor|gaming_screen|tv_b|table_lamp|kettle|microwave|books_a/;   // stands on a table or counter below it
 
 export type Side = "N" | "S" | "W" | "E";
@@ -69,7 +70,7 @@ export function estateStock(inp: DecorInput): Spot[] {
     if (Math.abs(x) + rc.hx > lim || Math.abs(z) + rc.hz > lim) return false;                                   // outside the home
     if ((inCore(x - rc.hx, z - rc.hz, .3) || inCore(x + rc.hx, z - rc.hz, .3) || inCore(x - rc.hx, z + rc.hz, .3) || inCore(x + rc.hx, z + rc.hz, .3) || inCore(x, z, .3))) return false;
     const list = placed.get(f) ?? [];
-    const flat = FLAT.test(id), wall = WALLM.test(id), top = TOP.test(id);
+    const flat = FLAT.test(id) || CEIL.test(id), wall = WALLM.test(id), top = TOP.test(id);
     if (!flat && !wall && !top) {
       if (doors(f).some(d => hit(rc, d, 0))) return false;
       if ((inp.blocked?.(f) ?? []).some(b => hit(rc, b))) return false;
@@ -94,6 +95,11 @@ export function estateStock(inp: DecorInput): Spot[] {
     const n: R = { x0: -h, x1: h, z0: -h, z1: h };
     wall(f, n, "N", -9, "painting-art"); wall(f, n, "N", 3, "painting-art"); wall(f, n, "S", -9, "painting-art"); wall(f, n, "S", 9, "painting-art");
   }
+
+  // ceiling fans in the middle of the main rooms (hung from the ceiling, so they never block anything)
+  for (const [f, x, z] of [[2, -9, -11.5], [2, -g * 2.2, 0], [2, g * 2.2, 0], [2, -11.7, 11.6], [2, 0, 11.6], [2, 11.7, 11.6],
+    [3, -11.7, -11], [3, -11.7, 0], [3, -11.7, 11], [3, 1.5, -4], [3, 11, 2], [3, 1.5, 13], [3, 13, 13]] as [number, number, number][]) put(f, "imp_hh_ceiling_fan", x, z);
+  put(1, "imp_hh_ceiling_fan", 0, 0);
 
   // ================= FLOOR 2 =================================================================================================
   {
@@ -159,5 +165,7 @@ export function estateStock(inp: DecorInput): Spot[] {
 
 /** The home scene stores stock pieces as placements with pid `sd:<index>:<catalogue id>`. */
 export const STOCK_MARK = "sd:ready:v1";
+/** v2 = ceiling fans added; homes furnished under v1 only get the fans topped up. */
+export const STOCK_MARK2 = "sd:ready:v2";
 export const stockPid = (i: number, id: string) => "sd:" + i + ":" + id;
 export const stockItemId = (pid: string) => pid.split(":").slice(2).join(":");

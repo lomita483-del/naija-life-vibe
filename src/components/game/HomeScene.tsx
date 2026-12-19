@@ -11,7 +11,7 @@ import { mountOf, baseY, isHost, actionsFor, type HomeAction } from "@/lib/homeI
 import { Spin, LightFx } from "@/components/game/ApplianceFx";
 import { applianceKind, applianceOn, setAppliance, useAppliances, usePower, usePowerTicks, powerNow, toggleDevice, buyFuel, hasPower, lagosNight, WEIGHT, type ApplianceKind } from "@/lib/power";
 import { STATIONS, playStation, radioNow } from "@/lib/homeRadio";
-import { estateStock, STOCK_MARK, stockPid, stockItemId, type Rect as StockRect } from "@/lib/estateDecor";
+import { estateStock, STOCK_MARK, STOCK_MARK2, stockPid, stockItemId, type Rect as StockRect } from "@/lib/estateDecor";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -339,7 +339,7 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
    <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} estateFloors={estateFloors} floorLevel={floorLevel} topShown={topShown} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{HOME_TAP=performance.now();setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
    <DragMove enabled={!!rearrange?.picked&&(cameraMode==='Above'||cameraMode==='Inside')} pos={rearrange?.picked?(rearrange.picked==="lift:core"?coreOrigin(getHomeSize()):(()=>{const q=placementOf(placements,rearrange.picked);return[q.x,q.z] as [number,number];})()):null} onDrag={onMoveItem}/>
    <TapMove enabled={cameraMode==='Above'||cameraMode==='Inside'} onTap={(x,z)=>{if(Math.abs(x)>getHomeSize()/2||Math.abs(z)>getHomeSize()/2)return;setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
-   {Array.from({length:estateFloors>=3?Math.max(floorLevel,topShown):1},(_,i)=>i+1).map(fn=><group key={"fl"+fn} position={[0,(fn-1)*FLOOR_H,0]}>{extras.filter(e=>(placements[e.pid]?.f??1)===fn).map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;const ak=applianceKind(e.item),rn=running(e.pid,ak);return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(fn!==floorLevel)return;if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}>{ak==="fan"?<Spin on={rn}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></Spin>:<FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/>}</group>{rn&&ak&&["light","tv","console","pc","speaker"].includes(ak)&&<LightFx kind={ak as "light"} y={Math.max(.2,e.item.size_h*.7)} real={fn===floorLevel&&!lite&&lit.has(e.pid)}/>}{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}</group>)}
+   {Array.from({length:estateFloors>=3?Math.max(floorLevel,topShown):1},(_,i)=>i+1).map(fn=><group key={"fl"+fn} position={[0,(fn-1)*FLOOR_H,0]}>{extras.filter(e=>(placements[e.pid]?.f??1)===fn).map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;const ak=applianceKind(e.item),rn=running(e.pid,ak);return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(fn!==floorLevel)return;if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}>{ak==="fan"?<Spin on={rn} sway={!/ceiling/.test(((e.item as any).id||"")+"")}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></Spin>:<FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/>}</group>{rn&&ak&&["light","tv","console","pc","speaker"].includes(ak)&&<LightFx kind={ak as "light"} y={Math.max(.2,e.item.size_h*.7)} real={fn===floorLevel&&!lite&&lit.has(e.pid)}/>}{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}</group>)}
    {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={FLOOR_H-.4} night={1} seed={2} trees={2}/>}
    <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
    {floorLevel<=1&&<HomeResidents/>}
@@ -470,15 +470,15 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
  const savePlacements=(next:Placements)=>{setPlacements(next);try{localStorage.setItem(layoutKey,JSON.stringify(next));}catch{}};
  // First time an estate is opened, furnish every floor from the catalogue (free). Never overwrites anything the player already placed.
  useEffect(()=>{
-  if(!layoutReady||!ownedLoaded||!isEstate||estateFloors<3||!catalog.length||placements[STOCK_MARK])return;
-  const size=getHomeSize(),[cx,cz]=coreOrigin(size),rect=(x:number,z:number,w:number,d:number,rot:number):StockRect=>{const q=Math.abs(Math.sin(rot))>.7;return{cx:x,cz:z,hx:(q?d:w)/2,hz:(q?w:d)/2};};
+  if(!layoutReady||!ownedLoaded||!isEstate||estateFloors<3||!catalog.length||placements[STOCK_MARK2])return;
+  const hadV1=!!placements[STOCK_MARK],size=getHomeSize(),[cx,cz]=coreOrigin(size),rect=(x:number,z:number,w:number,d:number,rot:number):StockRect=>{const q=Math.abs(Math.sin(rot))>.7;return{cx:x,cz:z,hx:(q?d:w)/2,hz:(q?w:d)/2};};
   const mine:Record<number,StockRect[]>={1:[],2:[],3:[]};
   for(const e of extras){const pl=placements[e.pid];if(!pl||e.item.category==="Walls")continue;(mine[pl.f??1]??=[]).push(rect(pl.x,pl.z,e.item.size_w,e.item.size_d,pl.rot));}
   for(const o of [...INTERIOR_OBJECTS.map(o=>o.id),...HOME_DECOR.map(d=>d.id)]){const q=placementOf(placements,o);mine[1]!.push({cx:q.x,cz:q.z,hx:1.3,hz:1.3});}
   const have=new Set(catalog.map(c=>c.id));
-  const spots=estateStock({size,core:{x:cx,z:cz,rot:coreRot()},floors:estateFloors,blocked:f=>mine[f]??[]}).filter(sp=>have.has(sp.id));
-  const next:Placements={...placements,[STOCK_MARK]:{x:0,z:0,rot:0,f:0}};
-  spots.forEach((sp,i)=>{next[stockPid(i,sp.id)]={x:sp.x,z:sp.z,rot:sp.rot,f:sp.f};});
+  const spots=estateStock({size,core:{x:cx,z:cz,rot:coreRot()},floors:estateFloors,blocked:f=>mine[f]??[]}).filter(sp=>have.has(sp.id)&&(!hadV1||/ceiling_fan/.test(sp.id)));
+  const next:Placements={...placements,[STOCK_MARK]:{x:0,z:0,rot:0,f:0},[STOCK_MARK2]:{x:0,z:0,rot:0,f:0}};
+  spots.forEach((sp,i)=>{next[stockPid(hadV1?500+i:i,sp.id)]={x:sp.x,z:sp.z,rot:sp.rot,f:sp.f};});
   savePlacements(next);
  },[layoutReady,ownedLoaded,isEstate,estateFloors,catalog.length,placements]);// eslint-disable-line react-hooks/exhaustive-deps
  // ---- electricity: a minute-by-minute meter tick, and the radio plays while any powered speaker is switched on ----

@@ -3,10 +3,10 @@ import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
 
 /** Spins its children around the vertical axis while `on` (ceiling fans). */
-export function Spin({ on, speed = 9, children }: { on: boolean; speed?: number; children: ReactNode }) {
+export function Spin({ on, speed = 9, sway = false, children }: { on: boolean; speed?: number; sway?: boolean; children: ReactNode }) {
   const g = useRef<THREE.Group>(null);
-  const v = useRef(0);
-  useFrame((_, dt) => { const m = g.current; if (!m) return; v.current += ((on ? speed : 0) - v.current) * Math.min(1, dt * 1.6); m.rotation.y += v.current * dt; });
+  const v = useRef(0), t = useRef(0);
+  useFrame((_, dt) => { const m = g.current; if (!m) return; v.current += ((on ? (sway ? 1 : speed) : 0) - v.current) * Math.min(1, dt * 1.6); if (sway) { t.current += v.current * dt * 1.1; m.rotation.y = Math.sin(t.current) * .7; } else m.rotation.y += v.current * dt; });
   return <group ref={g}>{children}</group>;
 }
 
