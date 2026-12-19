@@ -1,3 +1,4 @@
+# The APK now contains the game itself (built from the same commit), so it updates by installing the new APK, not by Lovable Publish.
 # Publishes the Android app as a GitHub Release so players can download and install it, and installed apps can tell when a newer one exists.
 # Every push to main now builds and publishes a new version automatically (1.0.<run number>), so each update = a new version.
 # Or release by hand:  push a tag such as v1.0.1  (git tag v1.0.1 && git push origin v1.0.1)  or Actions -> "Android release" -> Run workflow and type the version.
@@ -35,7 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Version
@@ -43,15 +45,24 @@ jobs:
           V="${VERSION#v}"
           echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version must look like 1.0.1"; exit 1; }
           echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+      # The game itself is built from THIS commit and packed inside the APK, so every release already contains the latest code
+      # (no need to press Publish in Lovable). Only data (accounts, money, other players) still comes from the internet.
+      - name: Build the game into the app
+        run: |
+          bun install --frozen-lockfile
+          ANDROID_SPA=1 bun run build
+          test -f .output/public/_shell.html
       - name: Create the Capacitor wrapper
         run: |
           mkdir wrapper && cd wrapper
           npm init -y >/dev/null
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          mkdir www && echo '<!doctype html><title>Oasis City RP</title>' > www/index.html
+          cp -r ../.output/public www
+          rm -f www/_headers
+          cp www/_shell.html www/index.html
           cat > capacitor.config.json <<JSON
           {"appId":"com.oasiscity.rp","appName":"Oasis City RP","webDir":"www","backgroundColor":"#080a08",
-           "server":{"url":"$GAME_URL","cleartext":false,"androidScheme":"https"},
+           "server":{"cleartext":false,"androidScheme":"https"},
            "android":{"allowMixedContent":false,"appendUserAgent":"OasisCityApp/$APP_VERSION"}}
           JSON
           npx cap add android
