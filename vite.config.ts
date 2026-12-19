@@ -36,6 +36,9 @@ export default defineConfig({
     plugins: [disableTanStackSourceInjection()],
   },
   tanstackStart: {
+    // ANDROID_SPA=1 (set only by the Android release workflow) builds a static single-page app that is bundled inside the APK.
+    // The normal web/Lovable build is unchanged.
+    ...(process.env.ANDROID_SPA ? { spa: { enabled: true } } : {}),
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
