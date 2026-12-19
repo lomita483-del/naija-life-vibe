@@ -25,6 +25,8 @@ export function FurnitureProp({ item, paint }: { item: Furn; paint?: string | nu
     case "plant": return <group><mesh position={[0, .25, 0]}><cylinderGeometry args={[w * .45, w * .35, .5, 12]} /><meshStandardMaterial color="#a8603e" /></mesh><mesh position={[0, h * .65, 0]}><icosahedronGeometry args={[w * .6, 1]} /><meshStandardMaterial color={c} /></mesh></group>;
     case "painting": return <group><M p={[0, 1.5, 0]} a={[w, h, d]} c="#3a2a14" /><M p={[0, 1.5, d / 2 + .01]} a={[w - .12, h - .12, .01]} c={c} /></group>;
     case "bench": return <group><M p={[0, h, 0]} a={[w, .12, d]} c={c} />{[-1, 1].map(x => <M key={x} p={[x * (w / 2 - .1), h / 2, 0]} a={[.08, h, d]} c="#666" />)}</group>;
+    case "generator": return <group><M p={[0, h * .4, 0]} a={[w, h * .7, d]} c="#2b2b2b" r={.6} /><M p={[0, h * .45, 0]} a={[w * .92, h * .5, d * .92]} c={c} /><M p={[0, h * .88, 0]} a={[w * .55, h * .22, d * .6]} c={k} /><M p={[w * .3, h * 1.05, -d * .25]} a={[.06, .3, .06]} c="#777" /><M p={[-w * .2, h * .35, d / 2 + .01]} a={[w * .5, h * .25, .02]} c="#111" /><M p={[w * .3, h * .35, d / 2 + .01]} a={[.1, .1, .02]} c="#ffd24a" /></group>;
+    case "inverter": return <group><M p={[0, h / 2, 0]} a={[w, h, d]} c={c} /><M p={[0, h * .72, d / 2 + .01]} a={[w * .7, h * .22, .02]} c="#102018" r={.3} /><M p={[-w * .2, h * .35, d / 2 + .01]} a={[.07, .07, .02]} c="#35e07a" /><M p={[0, h * .2, d / 2 + .01]} a={[w * .8, h * .12, .02]} c={k} /></group>;
     default: return <M p={[0, h / 2, 0]} a={[w, h, d]} c={c} />;
   }
 }

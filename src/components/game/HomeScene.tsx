@@ -8,6 +8,9 @@ import { HomeMenu, YardPanel } from "@/components/game/HomeMenu";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEmote, stopEmote, playEmote } from "@/lib/emote";
 import { mountOf, baseY, isHost, actionsFor, type HomeAction } from "@/lib/homeItems";
+import { Spin, LightFx } from "@/components/game/ApplianceFx";
+import { applianceKind, applianceOn, setAppliance, useAppliances, usePower, usePowerTicks, powerNow, toggleDevice, buyFuel, hasPower, lagosNight, WEIGHT, type ApplianceKind } from "@/lib/power";
+import { STATIONS, playStation, radioNow } from "@/lib/homeRadio";
 import { estateStock, STOCK_MARK, stockPid, stockItemId, type Rect as StockRect } from "@/lib/estateDecor";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -324,7 +327,11 @@ function EstateDriver({position,setPosition,floorLevel,onFloor,size,onTop}:{posi
  return null;
 }
 function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,player,tier,position,setPosition,selected,setSelected,cameraMode,lite,animation,facing,placements,rearrange,onMoveItem,floorLevel,estateFloors,topShown,onFloor,onTop}:{wallColor:string|null;tileColor:string|null;elevOf:(pid:string)=>number;onInteract:(pid:string)=>void;goneWalls:string[];extras:{pid:string;item:Furn}[];placements:Placements;rearrange:Rearrange|undefined;onMoveItem:(x:number,z:number)=>void;player:Player;tier:number;position:[number,number];setPosition:(p:[number,number])=>void;selected:InteriorObjectKey|null;setSelected:(id:InteriorObjectKey|null)=>void;cameraMode:CamMode;lite:boolean;animation:AvatarMode;facing:{current:number};floorLevel:number;estateFloors:number;topShown:number;onFloor:(n:number)=>void;onTop:(n:number)=>void}){
- const xm=useXmas(),lk=lightFactor(useHomeLook());
+ const pw=usePower(),ap=useAppliances(),powered=hasPower(pw);void ap;
+ const lk=lightFactor(useHomeLook())*(powered?1:lagosNight()?.4:.85),xm=useXmas();
+ const running=(pid:string,k:ApplianceKind|null)=>{if(!k)return false;if(k==="fridge")return powered;if(k==="power")return !!pw?.devices.find(d=>d.id===pid.slice(3))?.on;return powered&&applianceOn(pid,k);};
+ // only the six nearest switched-on lights/screens on this floor cast real light (phones cope badly with more)
+ const lit=new Set(extras.filter(e=>(placements[e.pid]?.f??1)===floorLevel&&["light","tv"].includes(applianceKind(e.item)??"")&&running(e.pid,applianceKind(e.item))).map(e=>({pid:e.pid,d:Math.hypot((placements[e.pid]?.x??0)-position[0],(placements[e.pid]?.z??0)-position[1])})).sort((a,b)=>a.d-b.d).slice(0,6).map(x=>x.pid));
  return cameraMode==="Yard"?<HomeYard player={player} position={position} setPosition={setPosition} animation={animation} lite={lite}/>:<>
   <group>
    {estateFloors>=3&&<EstateDriver position={position} setPosition={setPosition} floorLevel={floorLevel} onFloor={onFloor} size={getHomeSize()} onTop={onTop}/>}
@@ -332,7 +339,7 @@ function HomeWorld({wallColor,tileColor,elevOf,onInteract,goneWalls,extras,playe
    <InteriorRoom ceiling={cameraMode==="Third"||cameraMode==="Eyes"} tier={tier} layout="home" goneWalls={goneWalls} wallColor={wallColor} tileColor={tileColor} placements={placements} selected={selected} onSelect={setSelected} estateFloors={estateFloors} floorLevel={floorLevel} topShown={topShown} {...(rearrange?{rearrange}:{})} onFloorClick={(x,z)=>{HOME_TAP=performance.now();setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
    <DragMove enabled={!!rearrange?.picked&&(cameraMode==='Above'||cameraMode==='Inside')} pos={rearrange?.picked?(rearrange.picked==="lift:core"?coreOrigin(getHomeSize()):(()=>{const q=placementOf(placements,rearrange.picked);return[q.x,q.z] as [number,number];})()):null} onDrag={onMoveItem}/>
    <TapMove enabled={cameraMode==='Above'||cameraMode==='Inside'} onTap={(x,z)=>{if(Math.abs(x)>getHomeSize()/2||Math.abs(z)>getHomeSize()/2)return;setSelected(null);if(rearrange){onMoveItem(x,z);return;}walkTo(position,[x,z]);}}/>
-   {Array.from({length:estateFloors>=3?Math.max(floorLevel,topShown):1},(_,i)=>i+1).map(fn=><group key={"fl"+fn} position={[0,(fn-1)*FLOOR_H,0]}>{extras.filter(e=>(placements[e.pid]?.f??1)===fn).map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(fn!==floorLevel)return;if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></group>{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}</group>)}
+   {Array.from({length:estateFloors>=3?Math.max(floorLevel,topShown):1},(_,i)=>i+1).map(fn=><group key={"fl"+fn} position={[0,(fn-1)*FLOOR_H,0]}>{extras.filter(e=>(placements[e.pid]?.f??1)===fn).map(e=>{const pl=placements[e.pid]??{x:0,z:0,rot:0};const on=rearrange?.picked===e.pid;const ak=applianceKind(e.item),rn=running(e.pid,ak);return <group key={e.pid} position={[pl.x,elevOf(e.pid),pl.z]} rotation={[0,pl.rot,0]} onClick={ev=>{ev.stopPropagation();if(fn!==floorLevel)return;if(rearrange)rearrange.onPick(e.pid);else onInteract(e.pid);}}><group scale={FURN_K(e.item)}>{ak==="fan"?<Spin on={rn}><FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/></Spin>:<FurnitureProp item={e.item} paint={wallColor||"#1d2742"}/>}</group>{rn&&ak&&["light","tv","console","pc","speaker"].includes(ak)&&<LightFx kind={ak as "light"} y={Math.max(.2,e.item.size_h*.7)} real={fn===floorLevel&&!lite&&lit.has(e.pid)}/>}{on&&<mesh position={[0,.06-elevOf(e.pid),0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[Math.max(e.item.size_w,e.item.size_d)*.75,Math.max(e.item.size_w,e.item.size_d)*.75+.12,32]}/><meshBasicMaterial color="#fbbf24"/></mesh>}</group>;})}</group>)}
    {xm&&<XmasInterior w={getHomeSize()-.6} d={getHomeSize()-.6} h={FLOOR_H-.4} night={1} seed={2} trees={2}/>}
    <Walker player={player} position={position} mode={animation} hidden={cameraMode==="Eyes"}/>
    {floorLevel<=1&&<HomeResidents/>}
@@ -474,6 +481,13 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
   spots.forEach((sp,i)=>{next[stockPid(i,sp.id)]={x:sp.x,z:sp.z,rot:sp.rot,f:sp.f};});
   savePlacements(next);
  },[layoutReady,ownedLoaded,isEstate,estateFloors,catalog.length,placements]);// eslint-disable-line react-hooks/exhaustive-deps
+ // ---- electricity: a minute-by-minute meter tick, and the radio plays while any powered speaker is switched on ----
+ const pwS=usePower(),apMap=useAppliances(),loadRef=useRef(0);void apMap;
+ loadRef.current=extras.reduce((t,e)=>{const k=applianceKind(e.item);if(!k||k==="power"||(placements[e.pid]?.f??1)<=0)return t;return t+((k==="fridge"||applianceOn(e.pid,k))?WEIGHT[k]:0);},0);
+ usePowerTicks(()=>loadRef.current);
+ const speakerOn=hasPower(pwS)&&extras.some(e=>applianceKind(e.item)==="speaker"&&(placements[e.pid]?.f??1)>0&&applianceOn(e.pid,"speaker")),radioByUs=useRef(false);
+ useEffect(()=>{if(speakerOn&&!radioNow()){playStation(STATIONS[0]!.id);radioByUs.current=true;}else if(!speakerOn&&radioByUs.current){playStation(null);radioByUs.current=false;}},[speakerOn]);
+ useEffect(()=>()=>{if(radioByUs.current)playStation(null);},[]);
  const wallLines=()=>{const N=getHomeSize(),h=N/2;const per=[{x:0,z:-h,rot:0,len:N},{x:0,z:h,rot:0,len:N},{x:-h,z:0,rot:Math.PI/2,len:N},{x:h,z:0,rot:Math.PI/2,len:N}];
   const inner=floorLevel>1&&multiF?upperWallSegs(N,floorLevel).filter(g=>!goneWalls.includes(g.id)&&(!g.hidden||placements["uw:"+g.id])).map(g=>{const q=placements["uw:"+g.id];return q?{x:q.x,z:q.z,rot:q.rot,len:g.len}:{x:g.x,z:g.z,rot:g.rot,len:g.len};}):innerWallList(N).filter(w=>!goneWalls.includes(w.id)).map(w=>{const q=placements["iw:"+w.id];return q?{x:q.x,z:q.z,rot:q.rot,len:w.len}:{x:w.x,z:w.z,rot:w.rot,len:w.len};});return[...per,...inner];};
  /** Hang a wall item on the nearest wall face, facing into the room. */
@@ -618,9 +632,26 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
    hasLift={multiF} onPickLift={()=>setPicked("lift:core")} storedItems={storedItems} onPlaceStored={id=>void placeStored(id)} wallPieces={goneWalls.filter(id=>innerWallList(getHomeSize()).some(w=>w.id===id)||(multiF&&upperWallSegs(getHomeSize(),floorLevel).some(w=>w.id===id)))} onPlaceWall={id=>{saveGone(goneWalls.filter(x=>x!==id));const n={...placements};delete n[(id.startsWith("u")?"uw:":"iw:")+id];savePlacements(n);setPicked((id.startsWith("u")?"uw:":"iw:")+id);}}
    design={paletteNode} estate={expansionNode}/>}
   {(()=>{
-   const near=!arranging&&!action?extras.map(e=>{const pl=placements[e.pid];return pl&&onF(e.pid)&&!e.pid.startsWith("cart:")&&actionsFor(e.item).length?{e,d:Math.hypot(pl.x-position[0],pl.z-position[1])}:null;}).filter((x):x is {e:{pid:string;item:Furn};d:number}=>!!x&&x.d<1.9).sort((a,b)=>a.d-b.d)[0]:null;
+   const actsFor=(e:{pid:string;item:Furn}):HomeAction[]=>{
+    const k=applianceKind(e.item),base=actionsFor(e.item);
+    if(!k||k==="fridge")return base;
+    if(k==="power"){const d=pwS?.devices.find(x=>x.id===e.pid.slice(3));if(!d)return[];const out:HomeAction[]=[{key:"devpower",label:d.on?"Switch off":"Switch on",icon:"⚡",kind:"local",duration:0}];if(d.kind==="generator")out.push({key:"fuel5",label:"Buy 5 L fuel",icon:"⛽",kind:"local",duration:0},{key:"fuelfull",label:"Fill the tank",icon:"⛽",kind:"local",duration:0});return out;}
+    const on=applianceOn(e.pid,k);return[{key:"power",label:on?"Turn off":"Turn on",icon:on?"🔌":"⚡",kind:"local",duration:0},...base];
+   };
+   const devLine=(e:{pid:string;item:Furn})=>{const d=applianceKind(e.item)==="power"?pwS?.devices.find(x=>x.id===e.pid.slice(3)):null;return d?<p className="mb-2 text-[10px] text-white/70">{d.kind==="generator"?"Fuel "+d.fuel.toFixed(1)+" / "+d.tank+" L · "+(d.on?"running":"off"):"Battery "+d.charge.toFixed(1)+" / "+d.batt+" units · "+(d.on?"on":"off")}</p>:null;};
+   const near=!arranging&&!action?extras.map(e=>{const pl=placements[e.pid];return pl&&onF(e.pid)&&!e.pid.startsWith("cart:")&&actsFor(e).length?{e,d:Math.hypot(pl.x-position[0],pl.z-position[1])}:null;}).filter((x):x is {e:{pid:string;item:Furn};d:number}=>!!x&&x.d<1.9).sort((a,b)=>a.d-b.d)[0]:null;
    const cur=interactId?extras.find(e=>e.pid===interactId):null;
    const run=(a:HomeAction)=>{
+    if(cur&&["power","devpower","fuel5","fuelfull"].includes(a.key)){
+     const k=applianceKind(cur.item);
+     if(a.key==="power"){const on=applianceOn(cur.pid,k);if(!on&&!hasPower(powerNow()))toast.error("There is no power right now.");setAppliance(cur.pid,!on);}
+     else{const fid=cur.pid.slice(3);void(a.key==="devpower"?toggleDevice(fid):buyFuel(fid,a.key==="fuel5"?5:40)).then(m=>toast.success(m)).catch((er:unknown)=>toast.error(er instanceof Error?er.message:"Could not do that."));}
+     setInteractId(null);return;
+    }
+    if(["tv","games","work"].includes(a.key)){
+     if(!hasPower(powerNow())){toast.error("There is no power. Buy units, or start a generator or inverter.");return;}
+     const k=cur?applianceKind(cur.item):null;if(cur&&k&&["tv","console","pc"].includes(k)&&!applianceOn(cur.pid,k)){toast.error("Switch it on first.");return;}
+    }
     const pl=cur?placements[cur.pid]:undefined;
     const idn=((cur?.item as any)?.id||"")+" "+((cur?.item as any)?.name||"");const seatItem=/sofa|couch|armchair|chair|stool|toilet|bench/i.test(idn)&&!/bed/i.test(idn),bedItem=/bed/i.test(idn)&&!/bedside/i.test(idn);
     let pose:{x:number;z:number;y:number;yaw:number;pitch:number}|null=null;
@@ -639,8 +670,10 @@ export function HomeScene({player,housingTier,state,balance,mood,onExit,onOpenPh
     else{if(em)playEmote(em);setLocalAct({label:a.label,until:Date.now()+a.duration*1000,duration:a.duration});window.setTimeout(()=>{stopEmote();setLocalAct(x=>x&&x.until<=Date.now()+50?null:x);},a.duration*1000);}
     setInteractId(null);
    };
+   const pill=pwS?(pwS.source==="grid"?"⚡ Grid · "+Number(pwS.units).toFixed(1)+" units":pwS.source==="generator"?"⛽ Generator running":pwS.source==="inverter"?"🔋 Inverter running":pwS.grid_on?"🕯️ No units · top up in Phone ▸ Power":"🕯️ Power cut"):null;
    return <>
-    {cur&&!arranging&&<div className="absolute inset-x-4 bottom-6 z-40 rounded-2xl border border-emerald-300/30 bg-[#101a14]/95 p-3 shadow-2xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">{cur.item.icon} {cur.item.name}</b><button onClick={()=>setInteractId(null)} className="text-xs text-white/60">✕</button></div>{actionsFor(cur.item).length?<div className="flex flex-wrap gap-1.5">{actionsFor(cur.item).map(a=><button key={a.key} onClick={()=>run(a)} className="rounded-xl bg-emerald-400 px-3 py-2 text-[11px] font-black text-black">{a.icon} {a.label}</button>)}</div>:<p className="text-[10px] text-white/50">Nothing to do with this one. Use Rearrange to move it.</p>}</div>}
+    {pill&&!arranging&&<div className={"pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full border px-2.5 py-0.5 text-[10px] font-bold "+(pwS?.source==="none"?"border-red-400/50 bg-red-950/80 text-red-200":"border-white/15 bg-black/55 text-white/80")}>{pill}</div>}
+    {cur&&!arranging&&<div className="absolute inset-x-4 bottom-6 z-40 rounded-2xl border border-emerald-300/30 bg-[#101a14]/95 p-3 shadow-2xl"><div className="mb-2 flex items-center justify-between"><b className="text-xs">{cur.item.icon} {cur.item.name}</b><button onClick={()=>setInteractId(null)} className="text-xs text-white/60">✕</button></div>{devLine(cur)}{actsFor(cur).length?<div className="flex flex-wrap gap-1.5">{actsFor(cur).map(a=><button key={a.key} onClick={()=>run(a)} className="rounded-xl bg-emerald-400 px-3 py-2 text-[11px] font-black text-black">{a.icon} {a.label}</button>)}</div>:<p className="text-[10px] text-white/50">Nothing to do with this one. Use Rearrange to move it.</p>}</div>}
     {!cur&&near&&<button onClick={()=>setInteractId(near.e.pid)} className="absolute bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-2xl border border-emerald-300/40 bg-[#101a14]/95 px-4 py-2.5 text-xs font-black text-emerald-200 shadow-2xl">{near.e.item.icon} {near.e.item.name} · Interact</button>}
     {localAct&&!action&&<div className="absolute inset-x-4 bottom-24 z-40 flex items-center justify-between rounded-2xl border border-white/10 bg-[#101a14]/95 p-3"><b className="text-xs">{localAct.label}…</b><button onClick={()=>{stopEmote();setLocalAct(null);}} className="text-xs font-bold text-red-300">Stop ×</button></div>}
    </>;})()}
