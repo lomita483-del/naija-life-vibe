@@ -26,7 +26,7 @@ export function regionD(x: number, z: number) {
   return Math.max(outer, regionWater(x, z, wob));
 }
 /** Set by the city layout: is the master-map grid sea at this point of its border? (lets the sea at the grid edge run on as natural bays) */
-export const REG_HOOK: { borderWater: ((x: number, z: number) => boolean) | null } = { borderWater: null };
+export const REG_HOOK: { borderWater: ((x: number, z: number) => boolean) | null; claimed: ((x: number, z: number) => boolean) | null } = { borderWater: null, claimed: null };
 /** Positive inside water that is not the open ocean: bays that continue the city's own coast, and a ring of sea around each standalone island. */
 function regionWater(x: number, z: number, wob: number): number {
   let w = -1e9;
@@ -136,7 +136,7 @@ function flatDist(x: number, z: number): number {
 function rawH(x: number, z: number): number {
   const inl = -regionD(x, z);
   if (inl <= 0) return .04;
-  const base = smooth(0, 320, inl) * smooth(120, 1400, coreDist(x, z));
+  const base = smooth(0, 320, inl) * smooth(450, 2300, coreDist(x, z));
   const f1 = nz(x * .0021, z * .0027), f2 = nz(x * .0049 + 9, z * .0043), f3 = nz(x * .0105, z * .0098 + 3);
   const dc = Math.hypot(x - REG_CENTRE[0], z - REG_CENTRE[1]), m = smooth(1500, 3300, dc);
   let h = base * (4 + 7 * f1 + 4 * f2 + 1.5 * f3) + base * m * (18 + 60 * Math.pow(f1 * .5 + .5, 1.5) + 10 * f2);
@@ -186,6 +186,36 @@ export function regionGroundY(x: number, z: number): number | null {
 // towns and hamlets: plan the buildings once (drawn by regionGeo, blocked by regionBlocked)
 // ---------------------------------------------------------------------------------------------------
 export type RegBld = { x: number; z: number; w: number; d: number; yaw: number; floors: number; kind: "house" | "shop" | "mid"; tint: number };
+
+// ---------------------------------------------------------------------------------------------------
+// suburbs: street-grid districts on the open land around the city core (the core itself is never moved)
+// ---------------------------------------------------------------------------------------------------
+export const SUB_B = 120;
+export type SubBlock = { x: number; z: number; kind: "houses" | "park"; i: number; j: number };
+let subPlan: { blocks: SubBlock[]; streets: Pt[][] } | null = null;
+export function regionSuburbs() {
+  if (subPlan) return subPlan;
+  const blocks: SubBlock[] = [], streets: Pt[][] = [], seen = new Set<string>();
+  const claimed = REG_HOOK.claimed ?? (() => false);
+  const edge = (ax: number, az: number, bx: number, bz: number) => { const k = ax + "," + az + ">" + bx + "," + bz; if (seen.has(k)) return; seen.add(k); streets.push([[ax, az], [(ax + bx) / 2, (az + bz) / 2], [bx, bz]]); };
+  for (let j = -17; j < 17; j++) for (let i = -17; i < 17; i++) {
+    const x0 = i * SUB_B, z0 = j * SUB_B, cx = x0 + SUB_B / 2, cz = z0 + SUB_B / 2, cd = coreDist(cx, cz);
+    if (cd < 30 || cd > 1500) continue;
+    if ((nz(cx * .0075 + 7, cz * .0075 - 3) * .5 + .5) < .42 + .3 * smooth(250, 1500, cd) || rnd(`sub${i},${j}`) < .07) continue;
+    let ok = true;
+    for (const [ox, oz] of [[-52, -52], [0, -52], [52, -52], [-52, 0], [0, 0], [52, 0], [-52, 52], [0, 52], [52, 52]] as const) {
+      const px = cx + ox, pz = cz + oz;
+      if (regionTerrain(px, pz) !== 1 || claimed(px, pz) || regionD(px, pz) > -40 || regionHeight(px, pz) > 4 || !farFromRoads(px, pz, 22) || flatDist(px, pz) < 30) { ok = false; break; }
+      for (const t of REG_TOWNS) if (Math.hypot(px - t.x, pz - t.z) < 280) { ok = false; break; }
+      if (!ok) break;
+    }
+    if (!ok) continue;
+    blocks.push({ x: cx, z: cz, kind: rnd(`subk${i},${j}`) < .16 ? "park" : "houses", i, j });
+    edge(x0, z0, x0 + SUB_B, z0); edge(x0, z0 + SUB_B, x0 + SUB_B, z0 + SUB_B); edge(x0, z0, x0, z0 + SUB_B); edge(x0 + SUB_B, z0, x0 + SUB_B, z0 + SUB_B);
+  }
+  subPlan = { blocks, streets };
+  return subPlan;
+}
 let plan: { blds: RegBld[]; solids: [number, number, number, number][] } | null = null;
 const farFromRoads = (x: number, z: number, r: number) => {
   for (const road of REG_ROADS) for (let i = 0; i < road.length; i += 1) { const p = road[i]!; if (Math.abs(p[0] - x) < r && Math.abs(p[1] - z) < r && Math.hypot(p[0] - x, p[1] - z) < r) return false; }
@@ -225,6 +255,17 @@ export function regionPlan() {
       // face the road: local +z points to the road centre
       const fx = h.tz * side, fz = -h.tx * side, fyaw = Math.atan2(fx, fz);
       add({ x, z, w, d, yaw: fyaw, floors: 1, kind: "house", tint: Math.floor(rnd(key + "t") * 1000) });
+    }
+  }
+  for (const b of regionSuburbs().blocks) {
+    if (b.kind !== "houses") continue;
+    for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const key = `sh${b.i},${b.j}${side}${k}`;
+      if (rnd(key + "s") < .14) continue;
+      const w = 9 + rnd(key + "w") * 6, d = 8 + rnd(key + "d") * 5, off = 9 + d / 2;
+      const x = b.x + (k - 1.5) * 28 + (rnd(key + "x") - .5) * 4, z = b.z + side * (SUB_B / 2 - off);
+      const kind: RegBld["kind"] = rnd(key + "k") < .12 ? "shop" : "house";
+      add({ x, z, w, d, yaw: side < 0 ? Math.PI : 0, floors: kind === "shop" ? 2 : 1 + Math.floor(rnd(key + "f") * 1.7), kind, tint: Math.floor(rnd(key + "t") * 1000) });
     }
   }
   const solids: [number, number, number, number][] = blds.map(b => {

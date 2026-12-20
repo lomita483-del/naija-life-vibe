@@ -10,12 +10,12 @@ export type TopDownImage = { w: number; h: number; data: Uint8ClampedArray };
 export function createTopDown(x0: number, z0: number, x1: number, z1: number, k: number) {
   const w = Math.ceil((x1 - x0) * k), h = Math.ceil((z1 - z0) * k);
   const data = new Uint8ClampedArray(w * h * 4), hb = new Float32Array(w * h).fill(-1e9);
-  // open water behind everything
-  for (let i = 0; i < w * h; i++) { data[i * 4] = 150; data[i * 4 + 1] = 200; data[i * 4 + 2] = 228; data[i * 4 + 3] = 255; }
+  // transparent behind the city: the land and sea underneath are painted by the mainland map layer
+  const put0 = 0; void put0;
   const put = (px: number, pz: number, y: number, r: number, g: number, b: number) => {
     if (px < 0 || pz < 0 || px >= w || pz >= h) return;
     const i = pz * w + px; if (y < hb[i]!) return;
-    hb[i] = y; data[i * 4] = r; data[i * 4 + 1] = g; data[i * 4 + 2] = b;
+    hb[i] = y; data[i * 4] = r; data[i * 4 + 1] = g; data[i * 4 + 2] = b; data[i * 4 + 3] = 255;
   };
   /** Rasterise one chunk of triangles. */
   function addChunk(c: TopDownChunk) {

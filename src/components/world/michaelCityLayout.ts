@@ -380,6 +380,7 @@ export function michaelClaimedLand(x: number, z: number): boolean {
   if (c >= 0 && r >= 0 && c < MC_GRID.cols && r < MC_GRID.rows) return true;
   return !!(islandTerrain(x, z) || oasisTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z) || villageTerrain(x, z));
 }
+REG_HOOK.claimed = michaelClaimedLand;
 /** Terrain class under a world point. */
 export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;

@@ -4,7 +4,7 @@ import { box, gable, windows, strip, disc, cyl, chunkAt, hex, shade, COARSE, typ
 import { offsetPts, type Vec } from "./geom";
 import {
   REG, REG_CELL, REG_GX0, REG_GZ0, REG_BRIDGES, REG_ROADS, REG_TOWNS, REG_HAMLETS, bridgeY, regionTerrain, regionHeight, cornerHeight,
-  regionD, regionNoise as nz, regionPlan, farFromRoads,
+  regionD, regionNoise as nz, regionPlan, farFromRoads, regionSuburbs, regionBlocked, SUB_B,
 } from "./region";
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -105,6 +105,18 @@ export function* buildRegion(claimed: (x: number, z: number) => boolean = () => 
       disc(t.x, y + .1, t.z, 27, 24, WALK); disc(t.x, y + .12, t.z, 8, 16, hex("#6fa7b8")); cyl(t.x, y + .12, t.z, 2.2, 1.6, 1.6, 10, hex("#d8d5cc"));
       for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; tree(t.x + Math.cos(an) * 22, y, t.z + Math.sin(an) * 22, 1.1, i); }
     }
+    // ---- suburb streets: tarmac with pavements, a centre line and a tree every so often
+    for (const st of regionSuburbs().streets) {
+      const pts: Vec[] = [st[0]!, st[1]!, st[2]!] as Vec[];
+      const lv = (o: number) => pts.map(p => regionHeight(p[0], p[1]) + o);
+      strip(offsetPts(pts, -7), offsetPts(pts, 7), lv(.08), lv(.08), WALK);
+      strip(offsetPts(pts, -4.6), offsetPts(pts, 4.6), lv(.1), lv(.1), STREET);
+      const l2 = lv(.12); strip(offsetPts(pts, -.12), offsetPts(pts, .12), l2, l2, LINE);
+    }
+    for (const b of regionSuburbs().blocks) {
+      if (b.kind === "park") { for (let k = 0; k < 9; k++) { const x = b.x - 40 + (k % 3) * 40 + (ih(k, b.i * 7 + b.j) - .5) * 14, z = b.z - 40 + Math.floor(k / 3) * 40 + (ih(k + 9, b.j * 5 + b.i) - .5) * 14; tree(x, regionHeight(x, z), z, 1.2 + ih(k, b.i + b.j) * .9, k + b.i * 13 + b.j); } }
+      else for (const sx of [-1, 1]) { const x = b.x + sx * 22, z = b.z + (ih(b.i, b.j + sx) - .5) * 20; tree(x, regionHeight(x, z), z, 1 + ih(b.j, b.i + sx) * .8, b.i * 7 + b.j + sx); }
+    }
     yield .6;
     const PAL = [hex("#e8d8b8"), hex("#d9c3a0"), hex("#c9d4c0"), hex("#e6c9a8"), hex("#f0e6d0"), hex("#b9c8d4"), hex("#d8b8a0"), hex("#cfd8cf")];
     const ROOFS = [hex("#7a3b2a"), hex("#4a4f52"), hex("#8a4a30"), hex("#3f5a4a"), hex("#6b4a3a")];
@@ -139,7 +151,7 @@ export function* buildRegion(claimed: (x: number, z: number) => boolean = () => 
           const x = cx + (ih(a + k, b * 3) - .5) * REG_CELL * 1.9, z = cz + (ih(a * 5, b + k) - .5) * REG_CELL * 1.9;
           if (regionTerrain(x, z) !== 1) continue;
           const y = regionHeight(x, z); if (y > 70) continue;
-          if (!farFromRoads(x, z, 14) || regionD(x, z) > -25) continue;
+          if (!farFromRoads(x, z, 14) || regionD(x, z) > -25 || regionBlocked(x, z, 6) || suburbNear(x, z)) continue;
           tree(x, y, z, .9 + ih(a * 3 + k, b) * .9, a + b * 31 + k);
         }
       }
@@ -162,4 +174,10 @@ function tree(x: number, y: number, z: number, s: number, seed: number) {
     }
   };
   cone(y + th * .7, 1.9 * s, 3.2 * s, col); cone(y + th + 1.6 * s, 1.3 * s, 2.6 * s, shade(col, 1.08));
+}
+
+/** True inside a suburb block (so the scattered forest trees keep out of streets and yards). */
+function suburbNear(x: number, z: number): boolean {
+  const i = Math.floor(x / SUB_B), j = Math.floor(z / SUB_B);
+  return regionSuburbs().blocks.some(b => b.i === i && b.j === j);
 }
