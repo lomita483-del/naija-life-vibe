@@ -420,6 +420,8 @@ function ThreeMap({player,onPlayerChange,immersive=false,embedded=false,focusLoc
     });
     return()=>{alive=false;};
   },[locations.length]);// eslint-disable-line react-hooks/exhaustive-deps
+  // after boarding a coach the player steps out inside the destination stand
+  useEffect(()=>{const arrived=(e:Event)=>{const id=(e as CustomEvent).detail?.locationId;const l=id?locations.find(x=>String(x.id)===String(id)):null;void getMyPlayer().then(p=>{if(p)onPlayerChange(p);if(!l)return;setSelected(l);setInteriorLocation(l);setInteriorOpen(true);panTo(l);window.dispatchEvent(new CustomEvent("lagos-ride-arrival",{detail:"Arrived at "+l.name}));});};window.addEventListener("lagos-bus-arrived",arrived);return()=>window.removeEventListener("lagos-bus-arrived",arrived);});
   useEffect(()=>{const r=()=>{void getMyPlayer().then(p=>{if(p)onPlayerChange(p);});};window.addEventListener("lagos-refresh-player",r);return()=>window.removeEventListener("lagos-refresh-player",r);});
   // while a work shift runs the player is inside the workplace, not standing outside it
   useEffect(()=>{

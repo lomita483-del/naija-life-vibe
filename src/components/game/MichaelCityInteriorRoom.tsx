@@ -20,7 +20,7 @@ const uniOf = (location: Location) => { const slug = String(location.slug ?? "")
  * z in [-9,9], the street door is at z=+8.65.
  */
 type Rect = [number, number, number, number]; // cx, cz, half width, half depth
-export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: "reception" | "buy" | "rent_estate" | "rent_res" | "dues"; gov?: GovAction; lv?: 0 | 1; dept?: string; court?: string; hosp?: string; home?: string; tp?: [number, number]; pd?: string; casino?: string; cl?: number; vipOnly?: boolean; air?: string; al?: number; poll?: string; mk?: string };
+export type InteriorSpot = { x: number; z: number; icon: string; label: string; line: string; uni?: "admissions" | "matric" | "lectures" | "sub"; auction?: "reception" | "buy" | "rent_estate" | "rent_res" | "dues"; gov?: GovAction; lv?: 0 | 1; dept?: string; court?: string; hosp?: string; home?: string; tp?: [number, number]; pd?: string; casino?: string; cl?: number; vipOnly?: boolean; air?: string; al?: number; poll?: string; mk?: string; bus?: string };
 export type InteriorStaff = { name: string; x: number; z: number; gender: "male" | "female"; shirt: string; lv?: 0 | 1 };
 type Zone = { x: number; z: number; text: string };
 type Layout = { glb?: { url: string; fit: number; rects: Rect[]; w: number; d: number }; start?: [number, number]; floor: string; wall: string; props: ReactNode; blocks: Rect[]; spots: InteriorSpot[]; staff: InteriorStaff[]; zones: Zone[] };
@@ -68,7 +68,7 @@ function layoutFor(model: MichaelModel | undefined, name: string): Layout {
           {ap && <Prop position={[8, .3, 0]} size={[3.4, .6, 2.2]} color="#33373b" />}
         </>,
         blocks: [...[-8, -3, 2, 7].map(x => cBlock(x, -6.5, 3.6)), wBlock(-6, -1, 6, .6), wBlock(6, -1, 6, .6)],
-        spots: [S(0, -4.8, "🎫", desk.split(" ")[0] === "Ticket" ? "Ticket counter" : "Check-in desk", "The agent says tickets are sold on your phone: open Phone → Travel to book a flight, intercity bus or train between Oasis City and Oasis City."), S(0, 1.2, "🛂", "Security gate", "Bags scanned, you're cleared to the departures area.")],
+        spots: [model === "transit" ? { ...S(0, -4.8, "🚌", "Bus ticket counter", "Coaches run between the Transit Hub and the Oasis Mainland towns every 10 minutes. Book a seat, then board at the stand."), bus: "book" } : S(0, -4.8, "🎫", desk.split(" ")[0] === "Ticket" ? "Ticket counter" : "Check-in desk", "The agent says tickets are sold on your phone: open Phone → Travel to book a flight, intercity bus or train between Oasis City and Oasis City."), S(0, 1.2, "🛂", "Security gate", "Bags scanned, you're cleared to the departures area.")],
         staff: [P(ap ? "Check-in Agent" : "Ticket Agent", -3, -8, "female", "#2f5d86"), P("Security Officer", 0, 0, "male", "#2a3138")],
         zones: [{ x: 0, z: -7.4, text: desk }, { x: 0, z: 1.2, text: ap ? "Security" : "Platform access" }, { x: 0, z: 6.4, text: ap ? "Departures lounge" : "Waiting area" }] };
     }
