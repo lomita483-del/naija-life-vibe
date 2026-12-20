@@ -183,6 +183,36 @@ function RoofBoard({item,x,z,y}:{item:Billboard;x:number;z:number;y:number}){
 // (see world/geo.ts); each chunk is culled and shadow-culled on its own.
 // ---------------------------------------------------------------------------
 const worldMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,side:THREE.DoubleSide});
+/** Surface detail for the flat-coloured city: a world-space grain (coarse + fine) plus faint horizontal courses on walls, so concrete, plaster
+ *  and tarmac are no longer one flat colour. No texture files. Fades out with distance, off in Lite mode, and removes itself if the shader fails. */
+const detailU={value:1};
+let detailOk=true;
+worldMat.onBeforeCompile=sh=>{
+ if(!detailOk)return;
+ sh.uniforms.uDetail=detailU;
+ sh.vertexShader=sh.vertexShader
+  .replace("#include <common>","#include <common>\nvarying vec3 vWP;\nvarying vec3 vWN;")
+  .replace("#include <begin_vertex>","#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;\nvWN=normalize(mat3(modelMatrix)*normal);");
+ sh.fragmentShader=sh.fragmentShader
+  .replace("#include <common>",`#include <common>
+varying vec3 vWP;
+varying vec3 vWN;
+uniform float uDetail;
+float dh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float dn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(dh(i),dh(i+vec2(1.0,0.0)),f.x),mix(dh(i+vec2(0.0,1.0)),dh(i+vec2(1.0,1.0)),f.x),f.y);}`)
+  .replace("#include <color_fragment>",`#include <color_fragment>
+if(uDetail>0.5){
+ float fade=1.0-smoothstep(70.0,240.0,length(vViewPosition));
+ if(fade>0.01){
+  vec3 an=abs(vWN);an/=(an.x+an.y+an.z+1e-4);
+  float g1=dn(vWP.xz*0.9)*an.y+dn(vWP.zy*0.9)*an.x+dn(vWP.xy*0.9)*an.z;
+  float g2=dn(vWP.xz*7.0)*an.y+dn(vWP.zy*7.0)*an.x+dn(vWP.xy*7.0)*an.z;
+  float course=smoothstep(0.93,1.0,fract(vWP.y*1.6))*(1.0-an.y);
+  float k=1.0+fade*((g1-0.5)*0.22+(g2-0.5)*0.16-course*0.07);
+  diffuseColor.rgb*=k;
+ }
+}`);
+};
 
 function ChristmasTree({position}:{position:[number,number,number]}){
  return <group position={position} scale={1.15}>
@@ -207,6 +237,13 @@ function StaticWorld({lite,cityId}:{lite:boolean;cityId:string}){
   return{key:c.key,g};
  }),[cityId]);
  useEffect(()=>()=>meshes.forEach(m=>m.g.dispose()),[meshes]);
+ const gl=useThree(st=>st.gl);
+ useEffect(()=>{detailU.value=lite?0:1;},[lite]);
+ useEffect(()=>{
+  const prev=gl.debug.onShaderError;
+  gl.debug.onShaderError=(...a)=>{if(detailOk){detailOk=false;worldMat.needsUpdate=true;console.warn("City surface detail disabled (shader error).");}else prev?.(...a);};
+  return()=>{gl.debug.onShaderError=prev;};
+ },[gl]);
  const refs=useRef<(THREE.Mesh|null)[]>([]),tick=useRef(0);
  // distance culling: chunks that are fully inside the fog (beyond its far plane) are not drawn at all
  useFrame(({camera,scene})=>{
@@ -1090,7 +1127,7 @@ export function CityScene({locations,player,selected,onSelect,moving,travelTarge
   <Sun focus={focus} lite={lite} sky={sky}/>
   <StaticWorld lite={lite} cityId={cityId}/>
   {!smooth&&wx.haze>.1&&<DustFx amount={wx.haze} lite={lite}/>}{xmas&&!smooth&&<Snow lite={lite} density={snowD}/>}{!xmas&&wx.rain>.05&&<RainFx amount={wx.rain} storm={wx.storm} lite={lite}/>}{!xmas&&wx.storm>.3&&<StormFlash storm={wx.storm}/>}{xmas&&!smooth&&cityId==="michael_city"&&<MichaelChristmas lite={lite} night={sky.night}/>}{xmas&&!smooth&&cityId!=="michael_city"&&<ChristmasDecor locations={cityLocations} cityId={cityId}/>}
-  <WaterSea y={WATER_Y} size={3600} cx={450} cz={-250} night={sky.night} lite={lite}/>
+  <WaterSea y={WATER_Y} size={8800} cx={325} cz={-325} night={sky.night} lite={lite}/>
   {cityId==="michael_city"?<><VillageSigns/>{!smooth&&<VillageCrowd lite={lite}/>}<VillageHouses lite={lite}/><ScanGantries lite={lite}/>{NPC_TRAFFIC&&<MichaelTraffic lite={lite}/>}{!smooth&&<MichaelParkedCars lite={lite} focus={focus}/>}{!smooth&&<MichaelSignals lite={lite}/>}<MichaelStreetLights night={sky.night} lite={lite}/><MichaelRoadsideTrees lite={lite} xmas={xmas} night={sky.night}/>{xmas&&!smooth&&<><XmasTower night={sky.night} lite={lite}/><XmasFences night={sky.night} lite={lite}/><XmasStreetSnow night={sky.night} lite={lite}/></>}<MichaelNameSigns/><AmbulanceResponse focus={focus} lite={lite} cityId={cityId}/><GovernmentExtras night={sky.night} lite={lite}/><EstateNameSign night={sky.night}/><UniversityExtras night={sky.night} lite={lite}/><CourtExtras night={sky.night} lite={lite}/><PoliceExtras night={sky.night} lite={lite}/><CasinoExtras night={sky.night} lite={lite}/><OasisTowerSign night={sky.night} lite={lite}/><RoundaboutExtras night={sky.night} lite={lite}/><AirportExtras night={sky.night} lite={lite}/><PollingExtras night={sky.night} lite={lite}/><MarketExtras night={sky.night} lite={lite}/><MarketExtras village night={sky.night} lite={lite}/>{!smooth&&<DistantHills/>}<CityRelief/><StadiumExtras night={sky.night} lite={lite}/><OasisExtras night={sky.night} lite={lite}/><GovProjectsExtras night={sky.night} lite={lite}/><MichaelBillboards night={sky.night} lite={lite}/><MichaelTowerLights night={sky.night}/><VolcanoFx night={sky.night} lite={lite}/><IslandWeather horizon={sky.horizon} lite={lite}/><IslandTents lite={lite}/><MichaelMarketCrowd lite={lite}/><GlbBoundary fallback={null}><Suspense fallback={null}><MichaelGlbBuildings/></Suspense></GlbBoundary><MichaelAmbientNPCs lite={lite}/></>:<><>{!lite&&<Train/>}{!lite&&<Flare/>}<LandmarkSigns/><RoofBoards billboards={billboards}/>{NPC_TRAFFIC&&<Traffic lite={lite}/>}<People lite={lite}/><Villagers/></></>}
   <CityEditorLayer cityId={cityId} surfaceY={cityId==="michael_city"?michaelGroundY:ZERO_Y} renderCar={col=>{const v=vehOf(1,lite);return v.kind==="glb"?<GlbBoundary fallback={<CarBox kind="car" color={col}/>}><Suspense fallback={<CarBox kind="car" color={col}/>}><GlbModel url={v.url!} fit={{z:v.len}} flip={!!v.flip} shadows={false}/></Suspense></GlbBoundary>:<Vehicle kind="car" file={lite?null:v.file??null} color={col} scale={.9}/>;}}/>
   {cityLocations.map(l=><Pin key={String(l.id)} location={l} selected={selected?.id===l.id} onSelect={onSelect}/>)}

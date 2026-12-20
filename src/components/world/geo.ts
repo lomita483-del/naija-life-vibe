@@ -25,8 +25,11 @@ export class Geo{
  quad(a:number[],b:number[],c:number[],d:number[],col:RGB){this.tri(a,b,c,col);this.tri(a,c,d,col);}
 }
 const chunks=new Map<string,Geo>();
+/** While `on`, geometry goes into coarse 256 m chunks ("R,a,b") so very large areas (the mainland) stay a few hundred meshes. */
+export const COARSE={on:false};
+export const COARSE_SIZE=256;
 export function chunkAt(x:number,z:number){
- const k=Math.floor(x/CHUNK)+","+Math.floor(z/CHUNK);let g=chunks.get(k);if(!g){g=new Geo();chunks.set(k,g);}return g;
+ const k=COARSE.on?"R,"+Math.floor(x/COARSE_SIZE)+","+Math.floor(z/COARSE_SIZE):Math.floor(x/CHUNK)+","+Math.floor(z/CHUNK);let g=chunks.get(k);if(!g){g=new Geo();chunks.set(k,g);}return g;
 }
 export const rot=(yaw:number)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return(lx:number,lz:number):[number,number]=>[lx*c+lz*s,-lx*s+lz*c];};
 
@@ -778,8 +781,8 @@ export function beginChunks(){chunks.clear();}
 /** Copy the collected chunks out; safe to call beginChunks() again afterwards. */
 export function collectChunks():Chunk[]{
  return [...chunks.entries()].map(([key,g])=>{
-  const[a,b]=key.split(",").map(Number);
-  return{key,cx:(a!+.5)*CHUNK,cz:(b!+.5)*CHUNK,pos:new Float32Array(g.pos),nor:new Float32Array(g.nor),col:new Float32Array(g.col),tris:g.tris};
+  const parts=key.split(","),coarse=parts[0]==="R",[a,b]=(coarse?parts.slice(1):parts).map(Number),sz=coarse?COARSE_SIZE:CHUNK;
+  return{key,cx:(a!+.5)*sz,cz:(b!+.5)*sz,pos:new Float32Array(g.pos),nor:new Float32Array(g.nor),col:new Float32Array(g.col),tris:g.tris};
  });
 }
 let built:Chunk[]|null=null;

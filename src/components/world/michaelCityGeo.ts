@@ -13,6 +13,7 @@ import { offsetPts, rnd, catmull, type Vec } from "./geom";
 import { governmentHouse } from "./governmentGeo";
 import { universityCampus } from "./universityGeo";
 import { buildVillage } from "./villageGeo";
+import { buildRegion } from "./regionGeo";
 import { courtCompound } from "./courtGeo";
 import { policeCompound } from "./policeGeo";
 import { casinoCompound } from "./casinoGeo";
@@ -1557,6 +1558,7 @@ function* buildSteps(): Generator<number, MichaelChunk[], void> {
   yield .82; buildOasisIsland();
   yield .84; for (const c of COMPOUNDS) walledCompound(c);
   yield .9; buildVillage();
+  for (const p of buildRegion()) yield .9 + p * .05;
   yield .95; fillers();
   TREE_RULES.rb = null; TREE_RULES.keep = 1; TREE_RULES.skip = null; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
   cache = collectChunks();

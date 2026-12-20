@@ -1,0 +1,212 @@
+// OASIS MAINLAND: the wide land that surrounds the city's bay. The city, village and islands (about 1.9 km x 1.7 km) sit in a sea
+// "moat"; around it lies a mainland about 7.25 km across, reached by four long causeway bridges (west, north, east, south), with a
+// ring road, four towns, hamlets, farmland, forest and mountains in the far corners. region.ts is the shared plan (terrain, heights,
+// roads, collision); regionGeo.ts draws it into the same chunks as the city.
+import { smooth, rnd, catmull, type Vec } from "./geom";
+
+export type Pt = [number, number];
+export const REG = { x0: -3300, x1: 3950, z0: -3950, z1: 3300 };
+/** The sea around the city, village and islands. The mainland starts outside this box (with a wobbly shore). */
+export const REG_MOAT = { x0: -900, x1: 1600, z0: -1600, z1: 800 };
+export const REG_CENTRE: Pt = [325, -325];
+export const REG_DECK_Y = .5;
+
+function rr(x: number, z: number, x0: number, x1: number, z0: number, z1: number, r: number) {
+  const qx = Math.abs(x - (x0 + x1) / 2) - ((x1 - x0) / 2 - r), qz = Math.abs(z - (z0 + z1) / 2 - 0) - ((z1 - z0) / 2 - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
+}
+const nz = (a: number, b: number) => Math.sin(a + Math.sin(b * 1.7) * 1.3) * .6 + Math.sin(b * 1.3 - a * .8 + 2) * .4;
+export { nz as regionNoise };
+
+/** Signed distance to the mainland shore: negative = inland of it. */
+export function regionD(x: number, z: number) {
+  const wob = (Math.sin(x * .0047 + z * .0023 + 1.3) * .5 + Math.sin(x * .0021 - z * .0061 + 4.4) * .3 + Math.sin((x + z) * .0113 + 2.1) * .2) * 55 + Math.sin(x * .021 + z * .017) * 8;
+  const outer = rr(x, z, REG.x0, REG.x1, REG.z0, REG.z1, 700) + wob;
+  const moat = -rr(x, z, REG_MOAT.x0, REG_MOAT.x1, REG_MOAT.z0, REG_MOAT.z1, 200) + wob * .6;
+  return Math.max(outer, moat);
+}
+/** 0 water, 1 grass, 2 beach sand. */
+export function regionTerrain(x: number, z: number): number {
+  if (x < REG.x0 - 80 || x > REG.x1 + 80 || z < REG.z0 - 80 || z > REG.z1 + 80) return 0;
+  if (x > REG_MOAT.x0 + 260 && x < REG_MOAT.x1 - 260 && z > REG_MOAT.z0 + 260 && z < REG_MOAT.z1 - 260) return 0;
+  const d = regionD(x, z);
+  return d < -3 ? 1 : d < 1.5 ? 2 : 0;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// causeways, towns, roads
+// ---------------------------------------------------------------------------------------------------
+export type RegBridge = { pts: Pt[]; w: number; name: string };
+export const REG_BRIDGES: RegBridge[] = [
+  { name: "West Causeway", w: 16, pts: [[-491, 50], [-962, 50]] },
+  { name: "East Causeway", w: 16, pts: [[685, -50], [1662, -50]] },
+  { name: "North Causeway", w: 16, pts: [[0, -1243], [0, -1642]] },
+  { name: "South Causeway", w: 16, pts: [[375, 460], [375, 884]] },
+];
+export type RegTown = { name: string; x: number; z: number; ax: "x" | "z" };
+export const REG_TOWNS: RegTown[] = [
+  { name: "Northgate", x: 0, z: -2900, ax: "z" },
+  { name: "Eastfield", x: 2900, z: -50, ax: "x" },
+  { name: "Southport", x: 375, z: 2600, ax: "z" },
+  { name: "Westbrook", x: -2500, z: 50, ax: "x" },
+];
+const dense = (pts: Pt[], step: number): Pt[] => {
+  const out: Pt[] = [pts[0]!];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!, b = pts[i]!, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  }
+  return out;
+};
+const spoke = (ctrl: Pt[]): Pt[] => dense(catmull(ctrl as Vec[], 12) as Pt[], 24);
+/** Highways from each causeway landing to its town, then the ring road that joins the four towns. */
+export const REG_SPOKES: Pt[][] = [
+  spoke([[0, -1642], [0, -1760], [-30, -2100], [30, -2450], [0, -2650], [0, -2900]]),
+  spoke([[1662, -50], [1800, -50], [2150, -85], [2450, -20], [2650, -50], [2900, -50]]),
+  spoke([[375, 884], [375, 1010], [345, 1400], [400, 1900], [375, 2350], [375, 2600]]),
+  spoke([[-962, 50], [-1090, 50], [-1450, 90], [-1900, 15], [-2250, 50], [-2500, 50]]),
+];
+const RING_CTRL: Pt[] = [[-2050, 2300], [-2500, 50], [-2250, -2400], [0, -2900], [2600, -2500], [2900, -50], [2650, 2350], [375, 2600], [-2050, 2300], [-2500, 50]];
+export const REG_RING: Pt[] = (() => {
+  const c = catmull(RING_CTRL as Vec[], 90) as Pt[];
+  return dense(c.slice(90, 90 * 9 + 1), 28);
+})();
+export const REG_ROADS: Pt[][] = [...REG_SPOKES, REG_RING];
+
+/** Spots that are levelled flat: causeway landings, towns and hamlets. [x, z, radius] */
+const FLAT: [number, number, number][] = [];
+for (const b of REG_BRIDGES) { const e = b.pts[b.pts.length - 1]!; FLAT.push([e[0], e[1], 170]); }
+for (const t of REG_TOWNS) FLAT.push([t.x, t.z, 330]);
+export type Hamlet = { x: number; z: number; tx: number; tz: number };
+export const REG_HAMLETS: Hamlet[] = [];
+for (let i = 0; i < 12; i++) {
+  const k = Math.floor((.04 + i / 12 + (i % 2) * .02) * REG_RING.length), p = REG_RING[k]!, q = REG_RING[Math.min(REG_RING.length - 1, k + 1)]!;
+  const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1;
+  if (REG_TOWNS.some(t => Math.hypot(t.x - p[0], t.z - p[1]) < 480)) continue;
+  REG_HAMLETS.push({ x: p[0], z: p[1], tx: dx / l, tz: dz / l });
+  FLAT.push([p[0], p[1], 90]);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// height: smooth rolling land, hills inland and mountains towards the far corners. Sampled on a 32 m grid and interpolated, so the
+// ground you walk on is exactly the ground that is drawn.
+// ---------------------------------------------------------------------------------------------------
+export const REG_CELL = 32;
+export const REG_GX0 = -3296, REG_GZ0 = -3968;
+function rawH(x: number, z: number): number {
+  const inl = -regionD(x, z);
+  if (inl <= 0) return .04;
+  const base = smooth(0, 320, inl);
+  const f1 = nz(x * .0021, z * .0027), f2 = nz(x * .0049 + 9, z * .0043), f3 = nz(x * .0105, z * .0098 + 3);
+  const dc = Math.hypot(x - REG_CENTRE[0], z - REG_CENTRE[1]), m = smooth(1500, 3300, dc);
+  let h = base * (4 + 7 * f1 + 4 * f2 + 1.5 * f3) + base * m * (18 + 60 * Math.pow(f1 * .5 + .5, 1.5) + 10 * f2);
+  for (const [px, pz, R] of FLAT) { const d = Math.hypot(x - px, z - pz); if (d < R * 1.8) h *= smooth(R, R * 1.8, d); }
+  return Math.max(.04, h);
+}
+const hCache = new Map<number, number>();
+function cornerH(i: number, j: number): number {
+  const k = i * 4096 + j, c = hCache.get(k);
+  if (c !== undefined) return c;
+  const v = rawH(REG_GX0 + i * REG_CELL, REG_GZ0 + j * REG_CELL);
+  if (hCache.size > 90000) hCache.clear();
+  hCache.set(k, v); return v;
+}
+/** Ground height (bilinear on the drawn grid). Only meaningful on mainland land. */
+export function regionHeight(x: number, z: number): number {
+  const fx = (x - REG_GX0) / REG_CELL, fz = (z - REG_GZ0) / REG_CELL, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  return cornerH(i, j) * (1 - u) * (1 - v) + cornerH(i + 1, j) * u * (1 - v) + cornerH(i, j + 1) * (1 - u) * v + cornerH(i + 1, j + 1) * u * v;
+}
+export function cornerHeight(i: number, j: number) { return cornerH(i, j); }
+
+const DECK_BB = REG_BRIDGES.map(b => { const xs = b.pts.map(p => p[0]), zs = b.pts.map(p => p[1]), m = b.w / 2 + 2; return [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Math.max(...zs) + m]; });
+/** True on a causeway deck (these cross open water, so the terrain says "water"). */
+export function onRegionDeck(x: number, z: number, pad = 0): boolean {
+  for (let k = 0; k < REG_BRIDGES.length; k++) {
+    const bb = DECK_BB[k]!; if (x < bb[0]! - pad || x > bb[1]! + pad || z < bb[2]! - pad || z > bb[3]! + pad) continue;
+    const b = REG_BRIDGES[k]!;
+    for (let i = 1; i < b.pts.length; i++) {
+      const a = b.pts[i - 1]!, c = b.pts[i]!, dx = c[0] - a[0], dz = c[1] - a[1], l2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+      if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < b.w / 2 + pad) return true;
+    }
+  }
+  return false;
+}
+/** Standing height on the mainland or a causeway; null when the point is not part of it. */
+export function regionGroundY(x: number, z: number): number | null {
+  if (onRegionDeck(x, z, .6)) return REG_DECK_Y;
+  if (regionTerrain(x, z) > 0) return regionHeight(x, z);
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// towns and hamlets: plan the buildings once (drawn by regionGeo, blocked by regionBlocked)
+// ---------------------------------------------------------------------------------------------------
+export type RegBld = { x: number; z: number; w: number; d: number; yaw: number; floors: number; kind: "house" | "shop" | "mid"; tint: number };
+let plan: { blds: RegBld[]; solids: [number, number, number, number][] } | null = null;
+const farFromRoads = (x: number, z: number, r: number) => {
+  for (const road of REG_ROADS) for (let i = 0; i < road.length; i += 1) { const p = road[i]!; if (Math.abs(p[0] - x) < r && Math.abs(p[1] - z) < r && Math.hypot(p[0] - x, p[1] - z) < r) return false; }
+  return true;
+};
+export function regionPlan() {
+  if (plan) return plan;
+  const blds: RegBld[] = [];
+  const add = (b: RegBld) => {
+    if (regionTerrain(b.x, b.z) !== 1 || regionHeight(b.x, b.z) > 3) return;
+    blds.push(b);
+  };
+  for (const t of REG_TOWNS) {
+    for (const line of ["x", "z"] as const) for (const side of [-1, 1]) {
+      let s = 0;
+      for (let u = -210; u <= 210; u += 22) {
+        s++;
+        if (Math.abs(u) < 38) continue;
+        const key = `${t.name}${line}${side}${s}`;
+        if (rnd(key + "skip") < .22) continue;
+        const dist = Math.hypot(u, 14), w = 9 + rnd(key + "w") * 8, d = 8 + rnd(key + "d") * 6, off = 9 + d / 2;
+        const kind: RegBld["kind"] = dist < 90 ? (rnd(key + "k") < .55 ? "mid" : "shop") : dist < 150 ? (rnd(key + "k") < .45 ? "shop" : "house") : "house";
+        const floors = kind === "mid" ? 3 + Math.floor(rnd(key + "f") * 3) : kind === "shop" ? 1 + Math.floor(rnd(key + "f") * 2) : 1 + Math.floor(rnd(key + "f") * 1.6);
+        // line "z" = street runs along z (x fixed); line "x" = street runs along x
+        const x = line === "z" ? t.x + side * off : t.x + u, z = line === "z" ? t.z + u : t.z + side * off;
+        const yaw = line === "z" ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0);
+        // the town's own spoke highway may not run exactly along the street, keep clear of every road except the street we are on
+        add({ x, z, w, d, yaw, floors, kind, tint: Math.floor(rnd(key + "t") * 1000) });
+      }
+    }
+  }
+  for (const [hi, h] of REG_HAMLETS.entries()) {
+    for (let k = 0; k < 8; k++) {
+      const side = k % 2 ? 1 : -1, along = (Math.floor(k / 2) - 1.5) * 24, key = `ham${hi}-${k}`;
+      const w = 6 + rnd(key + "w") * 4, d = 5.5 + rnd(key + "d") * 3, off = 16 + d / 2;
+      const x = h.x + h.tx * along - h.tz * side * off, z = h.z + h.tz * along + h.tx * side * off;
+      // face the road: local +z points to the road centre
+      const fx = h.tz * side, fz = -h.tx * side, fyaw = Math.atan2(fx, fz);
+      add({ x, z, w, d, yaw: fyaw, floors: 1, kind: "house", tint: Math.floor(rnd(key + "t") * 1000) });
+    }
+  }
+  const solids: [number, number, number, number][] = blds.map(b => {
+    const s = Math.abs(Math.sin(b.yaw)), c = Math.abs(Math.cos(b.yaw));
+    return [b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2];
+  });
+  plan = { blds, solids };
+  return plan;
+}
+let grid: Map<string, [number, number, number, number][]> | null = null;
+/** Town and hamlet buildings block movement. */
+export function regionBlocked(x: number, z: number, pad: number): boolean {
+  if (!grid) {
+    grid = new Map();
+    for (const s of regionPlan().solids) {
+      for (let a = Math.floor((s[0] - s[2] - 3) / 64); a <= Math.floor((s[0] + s[2] + 3) / 64); a++) for (let b = Math.floor((s[1] - s[3] - 3) / 64); b <= Math.floor((s[1] + s[3] + 3) / 64); b++) {
+        const k = a + "," + b; const l = grid.get(k); if (l) l.push(s); else grid.set(k, [s]);
+      }
+    }
+  }
+  const l = grid.get(Math.floor(x / 64) + "," + Math.floor(z / 64));
+  if (!l) return false;
+  for (const [cx, cz, hw, hd] of l) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return true;
+  return false;
+}
+/** Beach and shore margin: you cannot stand right at the waterline. */
+export function regionShoreOk(x: number, z: number): boolean { return regionD(x, z) < -2.5; }
+export { farFromRoads };

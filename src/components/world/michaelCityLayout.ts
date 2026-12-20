@@ -20,6 +20,7 @@ import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
 import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
+import { regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
@@ -355,7 +356,7 @@ export function michaelGrid(): Uint8Array {
 export function michaelTerrain(x: number, z: number): number {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
   const c = Math.floor(px / MC_GRID.cell), r = Math.floor(py / MC_GRID.cell);
-  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || oasisTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z) || villageTerrain(x, z);
+  if (c < 0 || r < 0 || c >= MC_GRID.cols || r >= MC_GRID.rows) return islandTerrain(x, z) || oasisTerrain(x, z) || estateTerrain(x, z) || compoundTerrain(x, z) || villageTerrain(x, z) || regionTerrain(x, z);
   return michaelGrid()[r * MC_GRID.cols + c] ?? 0;
 }
 
@@ -687,8 +688,10 @@ export function michaelCanStand(x: number, z: number, pad = 0.5): boolean {
   if (edOk && es! > 1.2) return true;
   if (michaelDeckAt(x, z)) return true;
   if (onVillagePier(x, z, 0)) return true;
+  if (onRegionDeck(x, z, 0)) return true;
   const t = michaelTerrain(x, z);
   if (t === 0 && !edOk) return false;
+  if (!edOk && regionTerrain(x, z) > 0) return regionShoreOk(x, z) && !regionBlocked(x, z, pad);
   if (inOasisBox(x, z)) return oasisWalkable(x, z) && !oasisBlocked(x, z, pad);
   if (islandOf(x, z)) { if (!edOk && !islandWalkable(x, z)) return false; solidsCache = solidsCache ?? michaelSolids(); for (const [cx, cz, hw, hd] of solidsCache) if (Math.abs(x - cx) < hw + pad && Math.abs(z - cz) < hd + pad) return false; return true; }
   // keep a little margin from open water
@@ -728,6 +731,7 @@ export function michaelGroundY(x: number, z: number): number {
     if (dx > -150 && dx < 125 && dz > -115 && dz < 262) { const sn = Math.sin(uniLm.yaw), cs = Math.cos(uniLm.yaw), g = uniGroundY(dx * cs - dz * sn, dx * sn + dz * cs); if (g >= 0) return g; }
   }
   if (onVillagePier(x, z, .3)) return VIL_PIER.y;
+  const rg = regionGroundY(x, z); if (rg !== null) return rg;
   const oh = oasisHeight(x, z);
   if (oh !== null) return oasisTerrain(x, z) > 0 || oh > .2 ? Math.max(.04, oh) : .04;
   const road = roadNear(x, z);
