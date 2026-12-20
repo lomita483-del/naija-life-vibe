@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Activity, AlertTriangle, BarChart3, Building2, Car, CheckCircle2, Coins, Database, Gavel, Home, LayoutDashboard, MapPinned, Megaphone, Package, Radio, RefreshCw, Search, ShieldCheck, Siren, Store, UserCog, Users } from "lucide-react";
+import { AdminCommandFrame } from "@/components/admin/AdminCommandFrame";
 import { NightClubAdmin } from "@/components/admin/NightClubAdmin";
 import { ReleasesAdmin } from "@/components/admin/ReleasesAdmin";
 import { adminConsoleSnapshot, adminMutation, adminPlayerDetail, adminSearchPlayers, getAdminRole, formatNaira } from "@/lib/game";
@@ -39,9 +40,10 @@ function AdminConsole(){
   const select=async(p:any)=>{setSection("players");try{setSelected(await adminPlayerDetail(p.id));}catch(e){alert(e instanceof Error?e.message:"Unable to load player");}};
   const search=async()=>{try{setPlayers(await adminSearchPlayers(query));}catch(e){alert(e instanceof Error?e.message:"Search failed");}};
   if(loading&&!data)return <div className="min-h-screen grid place-items-center bg-[#050706] text-white"><div className="text-center"><ShieldCheck className="mx-auto text-amber-300" size={40}/><p className="mt-3 text-sm text-white/50">Opening secure control room...</p></div></div>;
-  return <div className="min-h-screen bg-[#05070a] bg-[radial-gradient(60%_50%_at_15%_0%,rgba(251,191,36,.10),transparent),radial-gradient(50%_40%_at_100%_10%,rgba(56,189,248,.09),transparent),radial-gradient(40%_40%_at_50%_100%,rgba(16,185,129,.07),transparent)] text-white">
+  return <AdminCommandFrame role={role} stats={data?.stats} health={data?.health}>
+    <div className="min-h-screen bg-[#05070a] bg-[radial-gradient(60%_50%_at_15%_0%,rgba(251,191,36,.10),transparent),radial-gradient(50%_40%_at_100%_10%,rgba(56,189,248,.09),transparent),radial-gradient(40%_40%_at_50%_100%,rgba(16,185,129,.07),transparent)] text-white">
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#05070a]/70 backdrop-blur-2xl"><div className="flex items-center justify-between gap-3 px-4 py-3">
-      <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-amber-300"><ShieldCheck size={20}/></div><div><div className="text-xs font-black tracking-[.25em]">OASIS CITY</div><div className="text-[10px] uppercase tracking-[.18em] text-white/35">Game Master Control</div></div></div>
+      <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-2xl border border-amber-300/30 bg-amber-300/10 text-amber-300"><ShieldCheck size={20}/></div><div><div className="text-xs font-black tracking-[.25em]">OASIS CITY</div><div className="text-[10px] uppercase tracking-[.18em] text-white/35">Administrator Command Center</div></div></div>
       <div className="flex items-center gap-2"><span className="hidden rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase text-emerald-300 sm:inline-flex">{role.replace("_"," ")}</span><button onClick={()=>void load()} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-white/50"><RefreshCw size={15}/></button><button onClick={()=>navigate({to:"/game"})} className="rounded-xl border border-white/10 px-3 py-2 text-xs text-white/50">Back to Life</button></div>
     </div></header>
     <div className="mx-auto flex max-w-[1600px]">
@@ -79,7 +81,7 @@ function AdminConsole(){
         {section==="staff"&&<Staff data={data} mutate={mutate}/>}
       </main>
     </div>
-  </div>;
+  </AdminCommandFrame>;
 }
 
 const GROUPS:[string,string[]][]=[["Overview",["dashboard","analytics"]],["People",["players","staff","reports","police"]],["World",["city","transport","housing","npcs","events","clubhouse","nightclub"]],["Economy & content",["economy","jobs","businesses","items","phone","announcements"]],["Operations",["releases","anti_cheat","audit","system"]]];
