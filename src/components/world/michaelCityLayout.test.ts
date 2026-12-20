@@ -62,7 +62,7 @@ describe("Michael City master layout", () => {
   it("allows standing on land and doors but blocks water and building bodies", () => {
     const hospital = MICHAEL_LANDMARKS.find(l => l.slug === "michael-hospital")!;
     expect(michaelCanStand(hospital.bx, hospital.bz)).toBe(false);
-    expect(michaelCanStand(-440, -480)).toBe(false);
+    expect(michaelCanStand(-440, -300)).toBe(false);
     for (const l of MICHAEL_LANDMARKS) expect(michaelCanStand(l.door[0], l.door[1])).toBe(true);
   });
 
