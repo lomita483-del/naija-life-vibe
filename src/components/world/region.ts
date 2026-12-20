@@ -75,12 +75,19 @@ export const REG_RING: Pt[] = (() => {
   const c = catmull(RING_CTRL as Vec[], 90) as Pt[];
   return dense(c.slice(90, 90 * 9 + 1), 28);
 })();
-export const REG_ROADS: Pt[][] = [...REG_SPOKES, REG_RING];
+/** Outskirts plots: whole compounds moved out of the packed core onto the open land. Stadium: east of the village causeway, door facing it. */
+export const STADIUM_SITE = { x: 820, z: -600 };
+export const STADIUM_JOIN: Pt = [820, -700];
+/** Where the stadium spur ends: the forecourt in front of the stadium door (set from the real door point in michaelCityLayout; kept in step by a test). */
+export const STADIUM_FRONT: Pt = [820, -627.2];
+export const STADIUM_SPUR: Pt[] = Array.from({ length: 12 }, (_, i) => [820, -700 + (STADIUM_FRONT[1] + 700) * i / 11] as Pt);
+export const REG_ROADS: Pt[][] = [...REG_SPOKES, REG_RING, STADIUM_SPUR];
 
 /** Spots that are levelled flat: causeway landings, towns and hamlets. [x, z, radius] */
 const FLAT: [number, number, number][] = [];
 for (const b of REG_BRIDGES) { const e = b.pts[b.pts.length - 1]!; FLAT.push([e[0], e[1], 170]); }
 for (const t of REG_TOWNS) FLAT.push([t.x, t.z, 330]);
+FLAT.push([STADIUM_SITE.x, STADIUM_SITE.z, 95]);
 export type Hamlet = { x: number; z: number; tx: number; tz: number };
 export const REG_HAMLETS: Hamlet[] = [];
 for (let i = 0; i < 12; i++) {
@@ -97,6 +104,14 @@ for (let i = 0; i < 12; i++) {
 // ---------------------------------------------------------------------------------------------------
 export const REG_CELL = 32;
 export const REG_GX0 = -3296, REG_GZ0 = -3968;
+/** Distance to the nearest causeway highway or stadium spur (the land is levelled along them so the flat roads never sink into hills). */
+function flatDist(x: number, z: number): number {
+  let best = 1e9;
+  const seg = (a: Pt, b: Pt) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); const d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (d < best) best = d; };
+  for (const b of REG_BRIDGES) for (let i = 0; i + 1 < b.pts.length; i++) seg(b.pts[i]!, b.pts[i + 1]!);
+  seg(STADIUM_JOIN, STADIUM_FRONT);
+  return best;
+}
 function rawH(x: number, z: number): number {
   const inl = -regionD(x, z);
   if (inl <= 0) return .04;
@@ -104,6 +119,7 @@ function rawH(x: number, z: number): number {
   const f1 = nz(x * .0021, z * .0027), f2 = nz(x * .0049 + 9, z * .0043), f3 = nz(x * .0105, z * .0098 + 3);
   const dc = Math.hypot(x - REG_CENTRE[0], z - REG_CENTRE[1]), m = smooth(1500, 3300, dc);
   let h = base * (4 + 7 * f1 + 4 * f2 + 1.5 * f3) + base * m * (18 + 60 * Math.pow(f1 * .5 + .5, 1.5) + 10 * f2);
+  { const ds = flatDist(x, z); if (ds < 90) h *= smooth(14, 90, ds); }
   for (const [px, pz, R] of FLAT) { const d = Math.hypot(x - px, z - pz); if (d < R * 1.8) h *= smooth(R, R * 1.8, d); }
   return Math.max(.04, h);
 }
@@ -223,7 +239,7 @@ export { farFromRoads };
 export type RegEdge = { a: number; b: number; pts: Pt[]; kind: "bridge" | "arterial" | "street" };
 export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
   const br = (n: string) => REG_BRIDGES.find(b => b.name.startsWith(n))!.pts;
-  const nodes: Pt[] = [[0, -1243], [0, -1730], [1730, -700], [378, 930], [-1030, 37], ...REG_TOWNS.map(t => [t.x, t.z] as Pt)];
+  const nodes: Pt[] = [[0, -1243], [0, -1730], [1730, -700], [378, 930], [-1030, 37], ...REG_TOWNS.map(t => [t.x, t.z] as Pt), STADIUM_JOIN, STADIUM_FRONT];
   // local node numbers: 0 north head, 1 N landing, 2 E landing, 3 S landing, 4 W landing, 5 Northgate, 6 Eastfield, 7 Southport, 8 Westbrook
   const nearest = (p: Pt) => { let bi = 0, bd = 1e18; REG_RING.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i; } }); return bi; };
   const ix = [8, 5, 6, 7].map(k => nearest(nodes[k]!)); ix[0] = 0; ix.push(REG_RING.length - 1);   // W (start of the ring), N, E, S, W (end of the ring)
@@ -231,7 +247,9 @@ export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
   const edges: RegEdge[] = [
     { a: -1, b: 0, pts: [[79, -1150], [0, -1243]], kind: "street" },
     { a: 0, b: 1, pts: br("North"), kind: "bridge" },
-    { a: -1, b: 2, pts: br("East"), kind: "bridge" },
+    { a: -1, b: 9, pts: [br("East")[0]!, STADIUM_JOIN], kind: "bridge" },
+    { a: 9, b: 2, pts: [STADIUM_JOIN, br("East")[1]!], kind: "bridge" },
+    { a: 9, b: 10, pts: STADIUM_SPUR, kind: "street" },
     { a: -1, b: 3, pts: br("South"), kind: "bridge" },
     { a: -1, b: 4, pts: br("West"), kind: "bridge" },
     { a: 1, b: 5, pts: REG_SPOKES[0]!, kind: "arterial" },
