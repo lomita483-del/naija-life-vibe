@@ -3,7 +3,7 @@
 import { box, gable, windows, strip, disc, cyl, chunkAt, hex, shade, COARSE, type RGB } from "./geo";
 import { offsetPts, type Vec } from "./geom";
 import {
-  REG, REG_CELL, REG_GX0, REG_GZ0, REG_BRIDGES, REG_ROADS, REG_TOWNS, REG_HAMLETS, REG_DECK_Y, regionTerrain, regionHeight, cornerHeight,
+  REG, REG_CELL, REG_GX0, REG_GZ0, REG_BRIDGES, REG_ROADS, REG_TOWNS, REG_HAMLETS, bridgeY, regionTerrain, regionHeight, cornerHeight,
   regionD, regionNoise as nz, regionPlan, farFromRoads,
 } from "./region";
 
@@ -58,19 +58,26 @@ export function* buildRegion(): Generator<number, void, void> {
       const ux = (c[0] - a[0]) / len, uz = (c[1] - a[1]) / len, yaw = Math.atan2(ux, uz) + Math.PI / 2;
       const P = (t: number): Vec => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
       const pts: Vec[] = Array.from({ length: n + 1 }, (_, i) => P(i / n));
-      const hw = br.w / 2, y = REG_DECK_Y;
-      strip(offsetPts(pts, -hw - .6), offsetPts(pts, hw + .6), y - .02, y - .02, CURB);
-      strip(offsetPts(pts, -hw), offsetPts(pts, hw), y + .02, y + .02, ASPH);
-      strip(offsetPts(pts, -hw + .6), offsetPts(pts, -hw + .85), y + .03, y + .03, LINE); strip(offsetPts(pts, hw - .85), offsetPts(pts, hw - .6), y + .03, y + .03, LINE);
-      for (let i = 0; i < n; i += 2) { const seg = [pts[i]!, pts[i + 1]!]; strip(offsetPts(seg, -.12), offsetPts(seg, .12), y + .035, y + .035, LINE); }
+      const yy = (o: number) => pts.map((_, i) => bridgeY(i / n * len, len) + o);
+      const hw = br.w / 2;
+      strip(offsetPts(pts, -hw - .6), offsetPts(pts, hw + .6), yy(-.03), yy(-.03), CURB);
+      strip(offsetPts(pts, -hw), offsetPts(pts, hw), yy(.02), yy(.02), ASPH);
+      strip(offsetPts(pts, -hw + .6), offsetPts(pts, -hw + .85), yy(.03), yy(.03), LINE); strip(offsetPts(pts, hw - .85), offsetPts(pts, hw - .6), yy(.03), yy(.03), LINE);
+      const y3 = yy(.035);
+      for (let i = 0; i < n; i += 2) { const seg = [pts[i]!, pts[i + 1]!]; strip(offsetPts(seg, -.12), offsetPts(seg, .12), [y3[i]!, y3[i + 1]!], [y3[i]!, y3[i + 1]!], LINE); }
+      // underside slab so the deck reads as a thick structure from below
       for (let i = 0; i < n; i++) {
-        const m = P((i + .5) / n);
-        for (const s of [-1, 1]) {
-          const ox = -uz * s * (hw + .3), oz = ux * s * (hw + .3);
-          box(m[0] + ox, y, m[1] + oz, 8.1, .9, .35, yaw, RAIL, shade(RAIL, 1.08));
+        const m = P((i + .5) / n), ym = bridgeY((i + .5) / n * len, len);
+        box(m[0], ym - 1.1, m[1], 8.1, 1.1, br.w + 1.2, yaw, hex("#9a968b"));
+        for (const s2 of [-1, 1]) {
+          const ox = -uz * s2 * (hw + .3), oz = ux * s2 * (hw + .3);
+          box(m[0] + ox, ym, m[1] + oz, 8.1, 1.0, .35, yaw, RAIL, shade(RAIL, 1.08));
+        }
+        if (i % 5 === 0) {                                       // pylon down to the sea bed, plus a street lamp on each side
+          box(m[0], -4, m[1], 2.4, ym - 1.1 + 4, br.w - 2, yaw, PYL);
+          for (const s2 of [-1, 1]) { const ox = -uz * s2 * (hw + .3), oz = ux * s2 * (hw + .3); cyl(m[0] + ox, ym, m[1] + oz, .09, .07, 6.2, 5, hex("#38403d"), false); box(m[0] + ox - ux * 0, ym + 6.1, m[1] + oz, .8, .14, .4, yaw, hex("#f3e7a8")); }
         }
       }
-      for (let i = 0; i <= n; i += 5) { const m = P(i / n); box(m[0], y - 6, m[1], 2.4, 6 - .05, br.w - 2, yaw, PYL); }
     }
     yield .5;
     // ---- highways and the ring road

@@ -10,6 +10,8 @@ import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMAR
 import { islandHeight } from "@/components/world/islands";
 import { buildMichaelCityGeo, michaelGeoReady } from "@/components/world/michaelCityGeo";
 import { createTopDown } from "@/components/world/michaelTopDown";
+import { REG } from "@/components/world/region";
+import { ensureMainlandMap, mainlandMap, drawRegionOverlay } from "@/components/world/regionMap";
 /** The map is painted from the real baked 3D geometry (roofs, roads, trees, beaches), a few chunks at a time so the game never stalls. Until it is ready the plain terrain map is shown. */
 let topDown:HTMLCanvasElement|null=null,topDownBusy=false;
 const topDownWaiters=new Set<()=>void>();
@@ -21,7 +23,7 @@ function ensureTopDown(onReady:()=>void){
  window.setTimeout(function wait(){
   if(!michaelGeoReady()){window.setTimeout(wait,400);return;}
   try{
-   const chunks=buildMichaelCityGeo(),T=createTopDown(MX0,MZ0,MX1,MZ1,1.2);let i=0;
+   const chunks=buildMichaelCityGeo().filter(c=>!c.key.startsWith("R")),T=createTopDown(MX0,MZ0,MX1,MZ1,1.2);let i=0;
    const step=()=>{
     const t0=performance.now();
     while(i<chunks.length&&performance.now()-t0<12){T.addChunk(chunks[i++]!);}
@@ -94,6 +96,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
   const michael=cityId==="michael_city";
   if(michael){
     const real=topDown;
+    const ml=mainlandMap();if(ml){g.imageSmoothingEnabled=true;g.drawImage(ml,X(REG.x0),Z(REG.z0),(REG.x1-REG.x0)*S,(REG.z1-REG.z0)*S);}
     const t=real??michaelTerrainImage();
     if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(MX0),Z(MZ0),(MX1-MX0)*S,(MZ1-MZ0)*S);}
     if(!real)for(const road of MICHAEL_ROADS){
@@ -119,6 +122,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
     g.font=`${Math.round(10*dpr)}px system-ui,sans-serif`;g.textAlign="center";
     for(const lm of LANDMARKS){g.fillStyle="rgba(40,60,55,.28)";g.beginPath();g.arc(X(lm.x),Z(lm.z),lm.r*S*.55,0,7);g.fill();if(v.scale>.9){g.fillStyle="#1d3935";if(heading){g.save();g.translate(X(lm.x),Z(lm.z));g.rotate(-rot);g.fillText(lm.name.replace("Oasis ",""),0,3*dpr);g.restore();}else g.fillText(lm.name.replace("Oasis ",""),X(lm.x),Z(lm.z)+3*dpr);}}
   }
+  if(michael)drawRegionOverlay(g,X,Z,S,dpr,rot,heading,v.scale);
   for(const{l,p}of pins){
     const id=String(l.id),sel=id===selectedId,cur=id===currentId;
     g.fillStyle=sel?"#e2574c":cur?"#2b7de9":"#1d3935";g.strokeStyle="#fff";g.lineWidth=2*dpr;
@@ -156,7 +160,7 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
   live.current={pins,currentId,selectedId};
   const cityId=cityOfLocation(locations.find(l=>String(l.id)===String(currentId)));
   const[,bump]=useState(0);
-  useEffect(()=>{if(cityId==='michael_city')ensureTopDown(()=>bump(n=>n+1));},[cityId]);
+  useEffect(()=>{if(cityId==='michael_city'){ensureTopDown(()=>bump(n=>n+1));ensureMainlandMap(()=>bump(n=>n+1));}},[cityId]);
   const[view,setView]=useState<View>({cx:0,cz:0,scale:1.6});
   const viewRef=useRef(view);viewRef.current=view;
 
@@ -192,7 +196,8 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
 
   const drag=useRef<{x:number;z:number;cx:number;cz:number;moved:boolean}|null>(null);
   const toWorld=(e:RPointerEvent)=>{const c=big.current!,r=c.getBoundingClientRect(),v=viewRef.current;return[(e.clientX-r.left-r.width/2)/v.scale+v.cx,(e.clientY-r.top-r.height/2)/v.scale+v.cz] as const;};
-  const zoomBy=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.25,v.scale*f))}));
+  const zoomBy=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.03,v.scale*f))}));
+  const fitTo=(whole:boolean)=>{const c=big.current;if(!c)return;if(whole)setView({cx:(REG.x0+REG.x1)/2,cz:(REG.z0+REG.z1)/2,scale:Math.max(.03,Math.min(c.clientWidth/(REG.x1-REG.x0+200),c.clientHeight/(REG.z1-REG.z0+200)))});else setView({cx:(MX0+MX1)/2,cz:(MZ0+MZ1)/2,scale:Math.max(.3,Math.min(c.clientWidth/(MX1-MX0+24),c.clientHeight/(MZ1-MZ0+24)))});};
 
   const selected=locations.find(l=>String(l.id)===selectedId)??null;
   const shown=useMemo(()=>{const q=query.trim().toLowerCase();return locations.filter(l=>!q||String(l.name).toLowerCase().includes(q)).slice(0,40);},[locations,query]);
@@ -225,6 +230,10 @@ export function MiniMap({locations,currentId,selectedId,busy,rideMode,onRideMode
           <button type="button" aria-label="Zoom in" onClick={()=>zoomBy(1.3)} className="h-9 w-9 text-lg font-black">+</button>
           <button type="button" aria-label="Zoom out" onClick={()=>zoomBy(1/1.3)} className="h-9 w-9 border-t border-black/10 text-lg font-black">−</button>
         </div>
+        {cityId==="michael_city"&&<div className="absolute bottom-4 left-3 flex gap-1.5">
+          <button type="button" onClick={()=>fitTo(false)} className="rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-black text-[#1d3935] shadow-xl">City</button>
+          <button type="button" onClick={()=>fitTo(true)} className="rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-black text-[#1d3935] shadow-xl">Whole map</button>
+        </div>}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-xl bg-black/50 px-3 py-2 text-[10px] font-bold">
           <span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#2b7de9]"/>You / current spot</span>
           <span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#e2574c]"/>Destination</span>
@@ -265,7 +274,7 @@ export function PhoneRealMap({locations,currentId,selectedId,onSelect,cityId,cla
   const ref=useRef<HTMLCanvasElement>(null);
   const pins=useMemo(()=>locations.map(l=>({l,p:locationPoint(l) as [number,number]})),[locations]);
   const[,bump]=useState(0);
-  useEffect(()=>{if(cityId==="michael_city")ensureTopDown(()=>bump(n=>n+1));},[cityId]);
+  useEffect(()=>{if(cityId==="michael_city"){ensureTopDown(()=>bump(n=>n+1));ensureMainlandMap(()=>bump(n=>n+1));}},[cityId]);
   const[view,setView]=useState<View>({cx:0,cz:0,scale:.5});
   const vr=useRef(view);vr.current=view;
   useEffect(()=>{
@@ -278,7 +287,7 @@ export function PhoneRealMap({locations,currentId,selectedId,onSelect,cityId,cla
   useEffect(()=>{const c=ref.current;if(c)draw(c,view,pins,currentId,selectedId,true,false,cityId);},[view,pins,currentId,selectedId,cityId]);
   useEffect(()=>{const id=window.setInterval(()=>{const c=ref.current;if(c)draw(c,vr.current,pins,currentId,selectedId,true,false,cityId);},500);return()=>window.clearInterval(id);},[pins,currentId,selectedId,cityId]);
   const drag=useRef<{x:number;z:number;cx:number;cz:number;moved:boolean}|null>(null);
-  const zoom=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.15,v.scale*f))}));
+  const zoom=(f:number)=>setView(v=>({...v,scale:Math.min(4,Math.max(.03,v.scale*f))}));
   return <div className={"relative touch-none overflow-hidden rounded-xl bg-[#9fcbe3] "+(className??"h-64")}>
     <canvas ref={ref} className="block h-full w-full"
       onPointerDown={e=>{(e.target as HTMLElement).setPointerCapture(e.pointerId);drag.current={x:e.clientX,z:e.clientY,cx:vr.current.cx,cz:vr.current.cz,moved:false};}}

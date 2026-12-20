@@ -20,7 +20,7 @@ import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
 import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
-import { regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk } from "./region";
+import { regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
@@ -304,6 +304,26 @@ export const MC_ROADS: McRoad[] = [...MC_ROADS_BASE, ...HH_ROADS, ...ISL_ROADS, 
   r = { ...r, pts };
   if (RB_ROADS.has(i)) r = { ...r, kind: "arterial", w: 9 };
   return [{ ...r, pts: SQ_IDS.has(r.id) ? r.pts : ringArc(r.pts) ?? smoothPts(r.pts) }];
+});
+// Oasis Mainland road network (causeways, highways, ring road): extra nodes joined to the city's graph so rides, GPS and routes can cross.
+const REG_N0 = MC_NODES.length;
+for (const p of REG_NET.nodes) MC_NODES.push([p[0], p[1]]);
+// only nodes of the biggest connected piece of the road network can host a causeway (leftover stubs would strand the route)
+const USED_NODES = (() => {
+  const adj = new Map<number, number[]>(); for (const r of MC_ROADS) { (adj.get(r.a) ?? adj.set(r.a, []).get(r.a)!).push(r.b); (adj.get(r.b) ?? adj.set(r.b, []).get(r.b)!).push(r.a); }
+  const seen = new Set<number>(); let best: number[] = [];
+  for (const n of adj.keys()) { if (seen.has(n)) continue; const comp = [n], st = [n]; seen.add(n); while (st.length) { const u = st.pop()!; for (const v of adj.get(u) ?? []) if (!seen.has(v)) { seen.add(v); comp.push(v); st.push(v); } } if (comp.length > best.length) best = comp; }
+  return new Set(best);
+})();
+const nearCityNode = (p: [number, number]) => { let b = 0, bd = 1e18; for (let i = 0; i < REG_N0; i++) { if (!USED_NODES.has(i)) continue; const q = MC_NODES[i]!, d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; b = i; } } return b; };
+const REG_ROAD_BASE = 100000;
+const REG_EDGES = REG_NET.edges.map(e => {
+  const a = e.a < 0 ? nearCityNode(e.pts[0]!) : REG_N0 + e.a, b = e.b < 0 ? nearCityNode(e.pts[e.pts.length - 1]!) : REG_N0 + e.b;
+  const pts = e.pts.map(q => [q[0], q[1]] as [number, number]);
+  const na = MC_NODES[a]!, nb = MC_NODES[b]!;   // make the drivable line start and end exactly on its graph nodes
+  if (Math.hypot(na[0] - pts[0]![0], na[1] - pts[0]![1]) > 1) pts.unshift([na[0], na[1]]);
+  if (Math.hypot(nb[0] - pts[pts.length - 1]![0], nb[1] - pts[pts.length - 1]![1]) > 1) pts.push([nb[0], nb[1]]);
+  return { a, b, pts };
 });
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
@@ -673,6 +693,7 @@ export function michaelSolids(): [number, number, number, number][] {
 let solidsCache: [number, number, number, number][] | null = null;
 /** True when the point is on a bridge or pier deck (these cross open water, so the terrain grid says "water"). */
 export function michaelDeckAt(x: number, z: number): boolean {
+  if (onRegionDeck(x, z, .6) || onVillagePier(x, z, .3)) return true;
   deckIndex = deckIndex ?? MC_ROADS.filter(r => r.kind === "bridge" || r.kind === "pier").map(r => ({ w: r.w, segs: r.pts.slice(1).map((p, i) => [r.pts[i]![0], r.pts[i]![1], p[0], p[1]] as [number, number, number, number]) }));
   for (const { w, segs } of deckIndex) for (const [ax, az, bx, bz] of segs) {
     const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
@@ -763,7 +784,7 @@ export function signalFor(ns: boolean, t: number): "g" | "y" | "r" {
 let graph: { adj: Map<number, { to: number; len: number; road: number; rev: boolean }[]>; nodes: [number, number][] } | null = null;
 /** Admin-built bridges that join two parts of the road network. They are routing edges only (the 3D deck comes from the editor layer). */
 const EXTRA_ROADS: { a: number; b: number; pts: [number, number][] }[] = [];
-const roadPts = (i: number): [number, number][] => (i >= MC_ROADS.length ? EXTRA_ROADS[i - MC_ROADS.length]!.pts : MC_ROADS[i]!.pts.map(q => [q[0], q[1]] as [number, number]));
+const roadPts = (i: number): [number, number][] => (i >= REG_ROAD_BASE ? REG_EDGES[i - REG_ROAD_BASE]!.pts : i >= MC_ROADS.length ? EXTRA_ROADS[i - MC_ROADS.length]!.pts : MC_ROADS[i]!.pts.map(q => [q[0], q[1]] as [number, number]));
 export const editorBridgePaths = (): [number, number][][] => EXTRA_ROADS.map(r => r.pts);
 export function setEditorBridgeRoutes(bridges: [number, number][][]) {
   EXTRA_ROADS.length = 0;
@@ -788,6 +809,11 @@ function roadGraph() {
   });
   EXTRA_ROADS.forEach((r, k) => {
     const len = routeLen(r.pts), id = MC_ROADS.length + k;
+    (adj.get(r.a) ?? adj.set(r.a, []).get(r.a)!).push({ to: r.b, len, road: id, rev: false });
+    (adj.get(r.b) ?? adj.set(r.b, []).get(r.b)!).push({ to: r.a, len, road: id, rev: true });
+  });
+  REG_EDGES.forEach((r, k) => {
+    const len = routeLen(r.pts), id = REG_ROAD_BASE + k;
     (adj.get(r.a) ?? adj.set(r.a, []).get(r.a)!).push({ to: r.b, len, road: id, rev: false });
     (adj.get(r.b) ?? adj.set(r.b, []).get(r.b)!).push({ to: r.a, len, road: id, rev: true });
   });
@@ -847,14 +873,16 @@ function nodePath(a: number, b: number): [number, number][] | null {
 function nearestRoadVertex(p: [number, number]) {
   let best = { r: 0, k: 0, d: 1e18 };
   MC_ROADS.forEach((r, ri) => { if (r.kind === "pier") return; r.pts.forEach((q, k) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best.d) best = { r: ri, k, d }; }); });
+  REG_EDGES.forEach((r, ri) => r.pts.forEach((q, k) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best.d) best = { r: REG_ROAD_BASE + ri, k, d }; }));
   return best;
 }
 const dedupe = (pts: [number, number][]) => pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]) > 0.01);
 /** A drivable polyline that stays on the roads from the road point nearest `from` to the road point nearest `to`. */
 export function roadOnlyRoute(from: [number, number], to: [number, number]): [number, number][] {
   const A = nearestRoadVertex(from), B = nearestRoadVertex(to);
-  const sub = (ri: number, k0: number, k1: number): [number, number][] => { const pts = MC_ROADS[ri]!.pts.map(q => [q[0], q[1]] as [number, number]); return k0 <= k1 ? pts.slice(k0, k1 + 1) : pts.slice(k1, k0 + 1).reverse(); };
-  const ra = MC_ROADS[A.r]!, rb = MC_ROADS[B.r]!;
+  const roadObj = (ri: number): { a: number; b: number; pts: [number, number][] } => (ri >= REG_ROAD_BASE ? REG_EDGES[ri - REG_ROAD_BASE]! : MC_ROADS[ri]! as unknown as { a: number; b: number; pts: [number, number][] });
+  const sub = (ri: number, k0: number, k1: number): [number, number][] => { const pts = roadObj(ri).pts.map(q => [q[0], q[1]] as [number, number]); return k0 <= k1 ? pts.slice(k0, k1 + 1) : pts.slice(k1, k0 + 1).reverse(); };
+  const ra = roadObj(A.r), rb = roadObj(B.r);
   let best: [number, number][] | null = A.r === B.r ? sub(A.r, A.k, B.k) : null, bl = best ? routeLen(best) : 1e18;
   const aOpts = [{ node: ra.a, pts: sub(A.r, A.k, 0) }, { node: ra.b, pts: sub(A.r, A.k, ra.pts.length - 1) }];
   const bOpts = [{ node: rb.a, pts: sub(B.r, 0, B.k) }, { node: rb.b, pts: sub(B.r, rb.pts.length - 1, B.k) }];
@@ -867,7 +895,7 @@ export function roadOnlyRoute(from: [number, number], to: [number, number]): [nu
   // so drive out to the nearest *other* road vertex near the destination instead
   if (!best || routeLen(best) < 24) {
     let alt: { r: number; k: number; d: number } = { r: -1, k: 0, d: 1e18 };
-    MC_ROADS.forEach((r, ri) => { if (r.kind === "pier") return; r.pts.forEach((q, k) => { if (ri === A.r && k === A.k) return; const d = Math.hypot(q[0] - to[0], q[1] - to[1]); if (d < alt.d && Math.hypot(q[0] - MC_ROADS[A.r]!.pts[A.k]![0], q[1] - MC_ROADS[A.r]!.pts[A.k]![1]) > 18) alt = { r: ri, k, d }; }); });
+    MC_ROADS.forEach((r, ri) => { if (r.kind === "pier") return; r.pts.forEach((q, k) => { if (ri === A.r && k === A.k) return; const d = Math.hypot(q[0] - to[0], q[1] - to[1]); if (d < alt.d && Math.hypot(q[0] - roadObj(A.r).pts[A.k]![0], q[1] - roadObj(A.r).pts[A.k]![1]) > 18) alt = { r: ri, k, d }; }); });
     if (alt.r >= 0) {
       const rc = MC_ROADS[alt.r]!, bo2 = [{ node: rc.a, pts: sub(alt.r, 0, alt.k) }, { node: rc.b, pts: sub(alt.r, rc.pts.length - 1, alt.k) }];
       let b2: [number, number][] | null = A.r === alt.r ? sub(A.r, A.k, alt.k) : null, l2 = b2 ? routeLen(b2) : 1e18;

@@ -9,7 +9,6 @@ export const REG = { x0: -3300, x1: 3950, z0: -3950, z1: 3300 };
 /** The sea around the city, village and islands. The mainland starts outside this box (with a wobbly shore). */
 export const REG_MOAT = { x0: -900, x1: 1600, z0: -1600, z1: 800 };
 export const REG_CENTRE: Pt = [325, -325];
-export const REG_DECK_Y = .5;
 
 function rr(x: number, z: number, x0: number, x1: number, z0: number, z1: number, r: number) {
   const qx = Math.abs(x - (x0 + x1) / 2) - ((x1 - x0) / 2 - r), qz = Math.abs(z - (z0 + z1) / 2 - 0) - ((z1 - z0) / 2 - r);
@@ -38,11 +37,13 @@ export function regionTerrain(x: number, z: number): number {
 // ---------------------------------------------------------------------------------------------------
 export type RegBridge = { pts: Pt[]; w: number; name: string };
 export const REG_BRIDGES: RegBridge[] = [
-  { name: "West Causeway", w: 16, pts: [[-491, 50], [-962, 50]] },
-  { name: "East Causeway", w: 16, pts: [[685, -50], [1662, -50]] },
-  { name: "North Causeway", w: 16, pts: [[0, -1243], [0, -1642]] },
-  { name: "South Causeway", w: 16, pts: [[375, 460], [375, 884]] },
+  { name: "West Causeway", w: 16, pts: [[-442, 37], [-1030, 37]] },
+  { name: "East Causeway", w: 16, pts: [[330, -700], [1730, -700]] },
+  { name: "North Causeway", w: 16, pts: [[0, -1243], [0, -1730]] },
+  { name: "South Causeway", w: 16, pts: [[334, 330], [378, 930]] },
 ];
+/** The causeways rise from the shore to a high deck so cars and walkers are well clear of the water, then come back down on the mainland. */
+export const BRIDGE_H = 3.6, BRIDGE_RAMP = 80;
 export type RegTown = { name: string; x: number; z: number; ax: "x" | "z" };
 export const REG_TOWNS: RegTown[] = [
   { name: "Northgate", x: 0, z: -2900, ax: "z" },
@@ -61,10 +62,10 @@ const dense = (pts: Pt[], step: number): Pt[] => {
 const spoke = (ctrl: Pt[]): Pt[] => dense(catmull(ctrl as Vec[], 12) as Pt[], 24);
 /** Highways from each causeway landing to its town, then the ring road that joins the four towns. */
 export const REG_SPOKES: Pt[][] = [
-  spoke([[0, -1642], [0, -1760], [-30, -2100], [30, -2450], [0, -2650], [0, -2900]]),
-  spoke([[1662, -50], [1800, -50], [2150, -85], [2450, -20], [2650, -50], [2900, -50]]),
-  spoke([[375, 884], [375, 1010], [345, 1400], [400, 1900], [375, 2350], [375, 2600]]),
-  spoke([[-962, 50], [-1090, 50], [-1450, 90], [-1900, 15], [-2250, 50], [-2500, 50]]),
+  spoke([[0, -1730], [0, -1850], [-30, -2150], [30, -2450], [0, -2650], [0, -2900]]),
+  spoke([[1730, -700], [1950, -650], [2250, -450], [2580, -250], [2780, -120], [2900, -50]]),
+  spoke([[378, 930], [378, 1050], [345, 1400], [400, 1900], [375, 2350], [375, 2600]]),
+  spoke([[-1030, 37], [-1150, 40], [-1450, 90], [-1900, 15], [-2250, 50], [-2500, 50]]),
 ];
 const RING_CTRL: Pt[] = [[-2050, 2300], [-2500, 50], [-2250, -2400], [0, -2900], [2600, -2500], [2900, -50], [2650, 2350], [375, 2600], [-2050, 2300], [-2500, 50]];
 export const REG_RING: Pt[] = (() => {
@@ -119,22 +120,24 @@ export function regionHeight(x: number, z: number): number {
 export function cornerHeight(i: number, j: number) { return cornerH(i, j); }
 
 const DECK_BB = REG_BRIDGES.map(b => { const xs = b.pts.map(p => p[0]), zs = b.pts.map(p => p[1]), m = b.w / 2 + 2; return [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Math.max(...zs) + m]; });
-/** True on a causeway deck (these cross open water, so the terrain says "water"). */
-export function onRegionDeck(x: number, z: number, pad = 0): boolean {
+/** Deck height along a causeway: rises over the first BRIDGE_RAMP m, level in the middle, comes down over the last BRIDGE_RAMP m. */
+export function bridgeY(s: number, len: number): number {
+  return .04 + BRIDGE_H * smooth(0, BRIDGE_RAMP, s) * smooth(0, BRIDGE_RAMP, len - s);
+}
+/** Deck height at a point when it lies on a causeway (within half the deck width plus `pad`), otherwise null. */
+export function regionDeckY(x: number, z: number, pad = 0): number | null {
   for (let k = 0; k < REG_BRIDGES.length; k++) {
     const bb = DECK_BB[k]!; if (x < bb[0]! - pad || x > bb[1]! + pad || z < bb[2]! - pad || z > bb[3]! + pad) continue;
-    const b = REG_BRIDGES[k]!;
-    for (let i = 1; i < b.pts.length; i++) {
-      const a = b.pts[i - 1]!, c = b.pts[i]!, dx = c[0] - a[0], dz = c[1] - a[1], l2 = dx * dx + dz * dz || 1e-9;
-      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
-      if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < b.w / 2 + pad) return true;
-    }
+    const b = REG_BRIDGES[k]!, a = b.pts[0]!, c = b.pts[b.pts.length - 1]!, dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz), l2 = L * L || 1e-9;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+    if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < b.w / 2 + pad) return bridgeY(t * L, L);
   }
-  return false;
+  return null;
 }
+export const onRegionDeck = (x: number, z: number, pad = 0) => regionDeckY(x, z, pad) !== null;
 /** Standing height on the mainland or a causeway; null when the point is not part of it. */
 export function regionGroundY(x: number, z: number): number | null {
-  if (onRegionDeck(x, z, .6)) return REG_DECK_Y;
+  const d = regionDeckY(x, z, .6); if (d !== null) return d;
   if (regionTerrain(x, z) > 0) return regionHeight(x, z);
   return null;
 }
@@ -210,3 +213,29 @@ export function regionBlocked(x: number, z: number, pad: number): boolean {
 /** Beach and shore margin: you cannot stand right at the waterline. */
 export function regionShoreOk(x: number, z: number): boolean { return regionD(x, z) < -2.5; }
 export { farFromRoads };
+
+// ---------------------------------------------------------------------------------------------------
+// road network: nodes and edges that join the city's road graph (a/b = -1 means "the city road node nearest to the first / last point")
+// ---------------------------------------------------------------------------------------------------
+export type RegEdge = { a: number; b: number; pts: Pt[]; kind: "bridge" | "arterial" | "street" };
+export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
+  const br = (n: string) => REG_BRIDGES.find(b => b.name.startsWith(n))!.pts;
+  const nodes: Pt[] = [[0, -1243], [0, -1730], [1730, -700], [378, 930], [-1030, 37], ...REG_TOWNS.map(t => [t.x, t.z] as Pt)];
+  // local node numbers: 0 north head, 1 N landing, 2 E landing, 3 S landing, 4 W landing, 5 Northgate, 6 Eastfield, 7 Southport, 8 Westbrook
+  const nearest = (p: Pt) => { let bi = 0, bd = 1e18; REG_RING.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const ix = [8, 5, 6, 7].map(k => nearest(nodes[k]!)); ix[0] = 0; ix.push(REG_RING.length - 1);   // W (start of the ring), N, E, S, W (end of the ring)
+  const ring: RegEdge[] = [[8, 5], [5, 6], [6, 7], [7, 8]].map(([a, b], i) => ({ a: a!, b: b!, pts: REG_RING.slice(ix[i]!, ix[i + 1]! + 1), kind: "arterial" as const }));
+  const edges: RegEdge[] = [
+    { a: -1, b: 0, pts: [[79, -1150], [0, -1243]], kind: "street" },
+    { a: 0, b: 1, pts: br("North"), kind: "bridge" },
+    { a: -1, b: 2, pts: br("East"), kind: "bridge" },
+    { a: -1, b: 3, pts: br("South"), kind: "bridge" },
+    { a: -1, b: 4, pts: br("West"), kind: "bridge" },
+    { a: 1, b: 5, pts: REG_SPOKES[0]!, kind: "arterial" },
+    { a: 2, b: 6, pts: REG_SPOKES[1]!, kind: "arterial" },
+    { a: 3, b: 7, pts: REG_SPOKES[2]!, kind: "arterial" },
+    { a: 4, b: 8, pts: REG_SPOKES[3]!, kind: "arterial" },
+    ...ring,
+  ];
+  return { nodes, edges };
+})();
