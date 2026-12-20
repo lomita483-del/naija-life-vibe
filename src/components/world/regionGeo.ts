@@ -20,7 +20,7 @@ function ground() {
   return { nx, nz: nz2, land };
 }
 
-export function* buildRegion(): Generator<number, void, void> {
+export function* buildRegion(claimed: (x: number, z: number) => boolean = () => false): Generator<number, void, void> {
   COARSE.on = true;
   try {
     // ---- ground
@@ -29,6 +29,11 @@ export function* buildRegion(): Generator<number, void, void> {
       if (b % 12 === 0) yield b / nzc * .45;
       for (let a = 0; a < nx; a++) {
         const v = land(a, b); if (!v) continue;
+        { // cells the city, islands, estates or the village already draw are left to them
+          const x0 = REG_GX0 + a * REG_CELL, z0 = REG_GZ0 + b * REG_CELL, q = REG_CELL / 2;
+          let n = 0; for (const [ox, oz] of [[q, q], [1, 1], [REG_CELL - 1, 1], [1, REG_CELL - 1], [REG_CELL - 1, REG_CELL - 1]] as const) if (claimed(x0 + ox, z0 + oz)) n++;
+          if (n >= 2 || claimed(x0 + q, z0 + q)) continue;
+        }
         const xa = REG_GX0 + a * REG_CELL, za = REG_GZ0 + b * REG_CELL, xb = xa + REG_CELL, zb = za + REG_CELL, cx = xa + REG_CELL / 2, cz = za + REG_CELL / 2;
         const h00 = cornerHeight(a, b), h10 = cornerHeight(a + 1, b), h11 = cornerHeight(a + 1, b + 1), h01 = cornerHeight(a, b + 1), hc = (h00 + h10 + h11 + h01) / 4;
         const inl = -regionD(cx, cz);
@@ -65,16 +70,11 @@ export function* buildRegion(): Generator<number, void, void> {
       strip(offsetPts(pts, -hw + .6), offsetPts(pts, -hw + .85), yy(.03), yy(.03), LINE); strip(offsetPts(pts, hw - .85), offsetPts(pts, hw - .6), yy(.03), yy(.03), LINE);
       const y3 = yy(.035);
       for (let i = 0; i < n; i += 2) { const seg = [pts[i]!, pts[i + 1]!]; strip(offsetPts(seg, -.12), offsetPts(seg, .12), [y3[i]!, y3[i + 1]!], [y3[i]!, y3[i + 1]!], LINE); }
-      // underside slab so the deck reads as a thick structure from below
+      // the causeways now cross land: plain highway with street lamps (no underside, rails or pylons)
       for (let i = 0; i < n; i++) {
         const m = P((i + .5) / n), ym = bridgeY((i + .5) / n * len, len);
-        box(m[0], ym - 1.1, m[1], 8.1, 1.1, br.w + 1.2, yaw, hex("#9a968b"));
-        for (const s2 of [-1, 1]) {
-          const ox = -uz * s2 * (hw + .3), oz = ux * s2 * (hw + .3);
-          box(m[0] + ox, ym, m[1] + oz, 8.1, 1.0, .35, yaw, RAIL, shade(RAIL, 1.08));
-        }
-        if (i % 5 === 0) {                                       // pylon down to the sea bed, plus a street lamp on each side
-          box(m[0], -4, m[1], 2.4, ym - 1.1 + 4, br.w - 2, yaw, PYL);
+        if (i % 5 === 0) {
+          void RAIL; void PYL; void yaw;
           for (const s2 of [-1, 1]) { const ox = -uz * s2 * (hw + .3), oz = ux * s2 * (hw + .3); cyl(m[0] + ox, ym, m[1] + oz, .09, .07, 6.2, 5, hex("#38403d"), false); box(m[0] + ox - ux * 0, ym + 6.1, m[1] + oz, .8, .14, .4, yaw, hex("#f3e7a8")); }
         }
       }

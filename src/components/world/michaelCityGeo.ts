@@ -23,7 +23,7 @@ import { marketCompound } from "./marketGeo";
 import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import { RBX } from "./roundaboutLayout";
 import { OT, OT_BAYS, OT_LAMPS, OT_PONDS, OT_ROWS, OT_VALET } from "./oasisTowerLayout";
-import {
+import { michaelClaimedLand,
   MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
   type MichaelLandmark,
   marketGrid,
@@ -1558,7 +1558,7 @@ function* buildSteps(): Generator<number, MichaelChunk[], void> {
   yield .82; buildOasisIsland();
   yield .84; for (const c of COMPOUNDS) walledCompound(c);
   yield .9; buildVillage();
-  for (const p of buildRegion()) yield .9 + p * .05;
+  for (const p of buildRegion(michaelClaimedLand)) yield .9 + p * .05;
   yield .95; fillers();
   TREE_RULES.rb = null; TREE_RULES.keep = 1; TREE_RULES.skip = null; PARK_CAPTURE.list = null; LOT_CARS = lotCars;
   cache = collectChunks();

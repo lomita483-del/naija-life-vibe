@@ -21,13 +21,16 @@ export { nz as regionNoise };
 export function regionD(x: number, z: number) {
   const wob = (Math.sin(x * .0047 + z * .0023 + 1.3) * .5 + Math.sin(x * .0021 - z * .0061 + 4.4) * .3 + Math.sin((x + z) * .0113 + 2.1) * .2) * 55 + Math.sin(x * .021 + z * .017) * 8;
   const outer = rr(x, z, REG.x0, REG.x1, REG.z0, REG.z1, 700) + wob;
-  const moat = -rr(x, z, REG_MOAT.x0, REG_MOAT.x1, REG_MOAT.z0, REG_MOAT.z1, 200) + wob * .6;
-  return Math.max(outer, moat);
+  return Math.max(outer, BAY_R - coreDist(x, z) + wob * .9);
 }
+/** Half size of the master-map land grid (the dense city core). The sea around it is now only a bay: everything beyond is land. */
+export const CORE_HX = 230.4, CORE_HZ = 261.1, BAY_R = 270;
+/** Distance from a point to the core rectangle (0 inside). */
+export function coreDist(x: number, z: number): number { return Math.hypot(Math.max(Math.abs(x) - CORE_HX, 0), Math.max(Math.abs(z) - CORE_HZ, 0)); }
 /** 0 water, 1 grass, 2 beach sand. */
 export function regionTerrain(x: number, z: number): number {
   if (x < REG.x0 - 80 || x > REG.x1 + 80 || z < REG.z0 - 80 || z > REG.z1 + 80) return 0;
-  if (x > REG_MOAT.x0 + 260 && x < REG_MOAT.x1 - 260 && z > REG_MOAT.z0 + 260 && z < REG_MOAT.z1 - 260) return 0;
+  if (Math.abs(x) < CORE_HX && Math.abs(z) < CORE_HZ) return 0;
   const d = regionD(x, z);
   return d < -3 ? 1 : d < 1.5 ? 2 : 0;
 }
@@ -43,7 +46,7 @@ export const REG_BRIDGES: RegBridge[] = [
   { name: "South Causeway", w: 16, pts: [[334, 330], [378, 930]] },
 ];
 /** The causeways rise from the shore to a high deck so cars and walkers are well clear of the water, then come back down on the mainland. */
-export const BRIDGE_H = 3.6, BRIDGE_RAMP = 80;
+export const BRIDGE_H = 0, BRIDGE_RAMP = 80;
 export type RegTown = { name: string; x: number; z: number; ax: "x" | "z" };
 export const REG_TOWNS: RegTown[] = [
   { name: "Northgate", x: 0, z: -2900, ax: "z" },
@@ -97,7 +100,7 @@ export const REG_GX0 = -3296, REG_GZ0 = -3968;
 function rawH(x: number, z: number): number {
   const inl = -regionD(x, z);
   if (inl <= 0) return .04;
-  const base = smooth(0, 320, inl);
+  const base = smooth(0, 320, inl) * smooth(120, 1400, coreDist(x, z));
   const f1 = nz(x * .0021, z * .0027), f2 = nz(x * .0049 + 9, z * .0043), f3 = nz(x * .0105, z * .0098 + 3);
   const dc = Math.hypot(x - REG_CENTRE[0], z - REG_CENTRE[1]), m = smooth(1500, 3300, dc);
   let h = base * (4 + 7 * f1 + 4 * f2 + 1.5 * f3) + base * m * (18 + 60 * Math.pow(f1 * .5 + .5, 1.5) + 10 * f2);
