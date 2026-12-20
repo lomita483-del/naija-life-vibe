@@ -20,7 +20,7 @@ import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
 import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
-import { STADIUM_SITE, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
+import { REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
@@ -93,7 +93,7 @@ const MC_SLOTS: Record<string, McSlot> = {
   "michael-market-food": { parcel: -1, cx: MARKET.CX + MARKET_BLDG.food[0], cz: MARKET.CZ + MARKET_BLDG.food[1], w: MARKET_BLDG.food[2], d: MARKET_BLDG.food[3], side: "S" },
   "michael-police": { parcel: 25, cx: 137, cz: -53, w: 15, d: 12, side: "S" },
   // Oasis City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
-  "michael-stadium": { parcel: -1, cx: STADIUM_SITE.x, cz: STADIUM_SITE.z, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "N" },
+  "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
   // Stadium car park: the pocket south of the stadium road, clear of the roundabout arc (about 6 m of grass on every side)
   "michael-central-carpark": { parcel: 19, cx: 38, cz: -91, w: 40, d: 18, side: "N" },
   // Hospital: moved off the roundabout onto the squared-off block on the old stadium lawn (north-east); its old parcel (22) now gets ordinary city buildings
@@ -372,6 +372,7 @@ export function michaelGrid(): Uint8Array {
   gridCache = out;
   return out;
 }
+REG_HOOK.borderWater = (x, z) => { const c = Math.max(0, Math.min(MC_GRID.cols - 1, Math.floor((x / MC.S + MC.CX) / MC_GRID.cell))), r = Math.max(0, Math.min(MC_GRID.rows - 1, Math.floor((z / (MC.S * MC.ZS) + MC.CY) / MC_GRID.cell))); return michaelGrid()[r * MC_GRID.cols + c] === 0; };
 /** Land that belongs to the master grid or to a hand-built satellite (islands, estates, compounds, village), i.e. anything except the open mainland. */
 export function michaelClaimedLand(x: number, z: number): boolean {
   const px = x / MC.S + MC.CX, py = z / (MC.S * MC.ZS) + MC.CY;
@@ -473,7 +474,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-market-square": [MARKET.CX + MARKET_DOORS.square[0], MARKET.CZ + MARKET_DOORS.square[1]], "michael-market-admin": [MARKET.CX + MARKET_DOORS["admin"][0], MARKET.CZ + MARKET_DOORS["admin"][1]], "michael-market-mall": [MARKET.CX + MARKET_DOORS.mall[0], MARKET.CZ + MARKET_DOORS.mall[1]], "michael-market-food": [MARKET.CX + MARKET_DOORS.food[0], MARKET.CZ + MARKET_DOORS.food[1]], "michael-polling-unit": [18 + POLLING_DOOR[0], -216 + POLLING_DOOR[1]], "michael-airport": [-42 + AIRPORT_DOOR[0], -370 + AIRPORT_DOOR[1]], "michael-casino": [281 + CASINO_DOOR[0], 92 + CASINO_DOOR[1]], "michael-police-station": [156.5 + POLICE_DOORS.hq[0], -37 + POLICE_DOORS.hq[1]], "michael-police": [156.5 + POLICE_DOORS.garage[0], -37 + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [STADIUM_SITE.x - STADIUM_DOOR[0], STADIUM_SITE.z - STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS["admin"]![1], 205 - UNI_DOORS["admin"]![0]], "michael-high-court": [260 - COURT_DOORS["main"]![1], -172 + COURT_DOORS["main"]![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-market-square": [MARKET.CX + MARKET_DOORS.square[0], MARKET.CZ + MARKET_DOORS.square[1]], "michael-market-admin": [MARKET.CX + MARKET_DOORS["admin"][0], MARKET.CZ + MARKET_DOORS["admin"][1]], "michael-market-mall": [MARKET.CX + MARKET_DOORS.mall[0], MARKET.CZ + MARKET_DOORS.mall[1]], "michael-market-food": [MARKET.CX + MARKET_DOORS.food[0], MARKET.CZ + MARKET_DOORS.food[1]], "michael-polling-unit": [18 + POLLING_DOOR[0], -216 + POLLING_DOOR[1]], "michael-airport": [-42 + AIRPORT_DOOR[0], -370 + AIRPORT_DOOR[1]], "michael-casino": [281 + CASINO_DOOR[0], 92 + CASINO_DOOR[1]], "michael-police-station": [156.5 + POLICE_DOORS.hq[0], -37 + POLICE_DOORS.hq[1]], "michael-police": [156.5 + POLICE_DOORS.garage[0], -37 + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS["admin"]![1], 205 - UNI_DOORS["admin"]![0]], "michael-high-court": [260 - COURT_DOORS["main"]![1], -172 + COURT_DOORS["main"]![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {

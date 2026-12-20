@@ -2,6 +2,8 @@
 // "moat"; around it lies a mainland about 7.25 km across, reached by four long causeway bridges (west, north, east, south), with a
 // ring road, four towns, hamlets, farmland, forest and mountains in the far corners. region.ts is the shared plan (terrain, heights,
 // roads, collision); regionGeo.ts draws it into the same chunks as the city.
+import { islandTerrain } from "./islands";
+import { oasisTerrain } from "./oasisIsland";
 import { smooth, rnd, catmull, type Vec } from "./geom";
 
 export type Pt = [number, number];
@@ -21,10 +23,37 @@ export { nz as regionNoise };
 export function regionD(x: number, z: number) {
   const wob = (Math.sin(x * .0047 + z * .0023 + 1.3) * .5 + Math.sin(x * .0021 - z * .0061 + 4.4) * .3 + Math.sin((x + z) * .0113 + 2.1) * .2) * 55 + Math.sin(x * .021 + z * .017) * 8;
   const outer = rr(x, z, REG.x0, REG.x1, REG.z0, REG.z1, 700) + wob;
-  return Math.max(outer, BAY_R - coreDist(x, z) + wob * .9);
+  return Math.max(outer, regionWater(x, z, wob));
+}
+/** Set by the city layout: is the master-map grid sea at this point of its border? (lets the sea at the grid edge run on as natural bays) */
+export const REG_HOOK: { borderWater: ((x: number, z: number) => boolean) | null } = { borderWater: null };
+/** Positive inside water that is not the open ocean: bays that continue the city's own coast, and a ring of sea around each standalone island. */
+function regionWater(x: number, z: number, wob: number): number {
+  let w = -1e9;
+  const cd = coreDist(x, z);
+  if (cd < BAY_R && REG_HOOK.borderWater) {
+    const qx = Math.max(-CORE_HX + 1, Math.min(CORE_HX - 1, x)), qz = Math.max(-CORE_HZ + 1, Math.min(CORE_HZ - 1, z));
+    let f = 0; for (const [dx, dz] of [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]] as const) if (REG_HOOK.borderWater(Math.max(-CORE_HX + 1, Math.min(CORE_HX - 1, qx + dx)), Math.max(-CORE_HZ + 1, Math.min(CORE_HZ - 1, qz + dz)))) f++;
+    if (f) w = BAY_R * (f / 5) - cd + wob * .9;
+  }
+  if (x > ISL_BOX.x0 && x < ISL_BOX.x1 && z > ISL_BOX.z0 && z < ISL_BOX.z1) w = Math.max(w, HALO_R - islandDist(x, z) + wob * .4);
+  return w;
+}
+// the standalone islands (Summit Island and Oasis Island) keep a ring of open sea around them
+const HALO_R = 110, ISL_BOX = { x0: 120, x1: 1380, z0: -330, z1: 600 }, ISL_C = 16;
+let islMask: Uint8Array | null = null; const ISL_NX = Math.ceil((ISL_BOX.x1 - ISL_BOX.x0) / ISL_C), ISL_NZ = Math.ceil((ISL_BOX.z1 - ISL_BOX.z0) / ISL_C);
+function islandDist(x: number, z: number): number {
+  if (!islMask) {
+    islMask = new Uint8Array(ISL_NX * ISL_NZ);
+    for (let j = 0; j < ISL_NZ; j++) for (let i = 0; i < ISL_NX; i++) { const px = ISL_BOX.x0 + (i + .5) * ISL_C, pz = ISL_BOX.z0 + (j + .5) * ISL_C; if (islandTerrain(px, pz) > 0 || oasisTerrain(px, pz) > 0) islMask[j * ISL_NX + i] = 1; }
+  }
+  const ci = Math.floor((x - ISL_BOX.x0) / ISL_C), cj = Math.floor((z - ISL_BOX.z0) / ISL_C), R = Math.ceil((HALO_R + 40) / ISL_C);
+  let best = 1e9;
+  for (let j = Math.max(0, cj - R); j <= Math.min(ISL_NZ - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(ISL_NX - 1, ci + R); i++) if (islMask[j * ISL_NX + i]) { const d = Math.hypot(ISL_BOX.x0 + (i + .5) * ISL_C - x, ISL_BOX.z0 + (j + .5) * ISL_C - z); if (d < best) best = d; }
+  return best;
 }
 /** Half size of the master-map land grid (the dense city core). The sea around it is now only a bay: everything beyond is land. */
-export const CORE_HX = 230.4, CORE_HZ = 261.1, BAY_R = 270;
+export const CORE_HX = 230.4, CORE_HZ = 261.1, BAY_R = 220;
 /** Distance from a point to the core rectangle (0 inside). */
 export function coreDist(x: number, z: number): number { return Math.hypot(Math.max(Math.abs(x) - CORE_HX, 0), Math.max(Math.abs(z) - CORE_HZ, 0)); }
 /** 0 water, 1 grass, 2 beach sand. */
@@ -75,19 +104,12 @@ export const REG_RING: Pt[] = (() => {
   const c = catmull(RING_CTRL as Vec[], 90) as Pt[];
   return dense(c.slice(90, 90 * 9 + 1), 28);
 })();
-/** Outskirts plots: whole compounds moved out of the packed core onto the open land. Stadium: east of the village causeway, door facing it. */
-export const STADIUM_SITE = { x: 820, z: -600 };
-export const STADIUM_JOIN: Pt = [820, -700];
-/** Where the stadium spur ends: the forecourt in front of the stadium door (set from the real door point in michaelCityLayout; kept in step by a test). */
-export const STADIUM_FRONT: Pt = [820, -627.2];
-export const STADIUM_SPUR: Pt[] = Array.from({ length: 12 }, (_, i) => [820, -700 + (STADIUM_FRONT[1] + 700) * i / 11] as Pt);
-export const REG_ROADS: Pt[][] = [...REG_SPOKES, REG_RING, STADIUM_SPUR];
+export const REG_ROADS: Pt[][] = [...REG_SPOKES, REG_RING];
 
 /** Spots that are levelled flat: causeway landings, towns and hamlets. [x, z, radius] */
 const FLAT: [number, number, number][] = [];
 for (const b of REG_BRIDGES) { const e = b.pts[b.pts.length - 1]!; FLAT.push([e[0], e[1], 170]); }
 for (const t of REG_TOWNS) FLAT.push([t.x, t.z, 330]);
-FLAT.push([STADIUM_SITE.x, STADIUM_SITE.z, 95]);
 export type Hamlet = { x: number; z: number; tx: number; tz: number };
 export const REG_HAMLETS: Hamlet[] = [];
 for (let i = 0; i < 12; i++) {
@@ -109,7 +131,6 @@ function flatDist(x: number, z: number): number {
   let best = 1e9;
   const seg = (a: Pt, b: Pt) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); const d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (d < best) best = d; };
   for (const b of REG_BRIDGES) for (let i = 0; i + 1 < b.pts.length; i++) seg(b.pts[i]!, b.pts[i + 1]!);
-  seg(STADIUM_JOIN, STADIUM_FRONT);
   return best;
 }
 function rawH(x: number, z: number): number {
@@ -239,7 +260,7 @@ export { farFromRoads };
 export type RegEdge = { a: number; b: number; pts: Pt[]; kind: "bridge" | "arterial" | "street" };
 export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
   const br = (n: string) => REG_BRIDGES.find(b => b.name.startsWith(n))!.pts;
-  const nodes: Pt[] = [[0, -1243], [0, -1730], [1730, -700], [378, 930], [-1030, 37], ...REG_TOWNS.map(t => [t.x, t.z] as Pt), STADIUM_JOIN, STADIUM_FRONT];
+  const nodes: Pt[] = [[0, -1243], [0, -1730], [1730, -700], [378, 930], [-1030, 37], ...REG_TOWNS.map(t => [t.x, t.z] as Pt)];
   // local node numbers: 0 north head, 1 N landing, 2 E landing, 3 S landing, 4 W landing, 5 Northgate, 6 Eastfield, 7 Southport, 8 Westbrook
   const nearest = (p: Pt) => { let bi = 0, bd = 1e18; REG_RING.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i; } }); return bi; };
   const ix = [8, 5, 6, 7].map(k => nearest(nodes[k]!)); ix[0] = 0; ix.push(REG_RING.length - 1);   // W (start of the ring), N, E, S, W (end of the ring)
@@ -247,9 +268,7 @@ export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
   const edges: RegEdge[] = [
     { a: -1, b: 0, pts: [[79, -1150], [0, -1243]], kind: "street" },
     { a: 0, b: 1, pts: br("North"), kind: "bridge" },
-    { a: -1, b: 9, pts: [br("East")[0]!, STADIUM_JOIN], kind: "bridge" },
-    { a: 9, b: 2, pts: [STADIUM_JOIN, br("East")[1]!], kind: "bridge" },
-    { a: 9, b: 10, pts: STADIUM_SPUR, kind: "street" },
+    { a: -1, b: 2, pts: br("East"), kind: "bridge" },
     { a: -1, b: 3, pts: br("South"), kind: "bridge" },
     { a: -1, b: 4, pts: br("West"), kind: "bridge" },
     { a: 1, b: 5, pts: REG_SPOKES[0]!, kind: "arterial" },
