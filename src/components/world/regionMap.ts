@@ -60,7 +60,7 @@ export function ensureMainlandMap(onReady: () => void) {
           [r, gg, b] = pal(hh, sh);
           if (rt && hh < 45) {
             const f = nz(x * .0034, z * .0041), inl = -regionD(x, z), farmN = nz(x * .0026 + 11, z * .0024 - 5) * .5 + .5;
-            if (farmN > .62 && hh < 8 && inl > 150) { const idx = Math.floor(x / 96) + Math.floor(z / 160) * 7, alt = Math.floor(z / 16) % 2; const F = [[196, 188, 112], [150, 180, 92], [176, 160, 100], [128, 170, 96]][((idx % 4) + 4) % 4]!; r = F[0]! * (alt ? .93 : 1.05); gg = F[1]! * (alt ? .93 : 1.05); b = F[2]! * (alt ? .93 : 1.05); }
+            if (farmN > .66 && hh < 8 && inl > 150) { const alt = (Math.floor(z / 40) + Math.floor(x / 70)) % 2 ? .97 : 1.03, k = nz(x * .01 + 3, z * .01) * .06 + 1; r = 168 * alt * k; gg = 176 * alt * k; b = 104 * alt * k; }
             else if (f > .2) { const m = Math.min(1, (f - .2) / .4); r = r + (52 - r) * m; gg = gg + (104 - gg) * m; b = b + (58 - b) * m; }
           }
         }
