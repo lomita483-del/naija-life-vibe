@@ -24,6 +24,7 @@ import { REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, re
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, EST_SX, shiftOf, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
+import { CIVIC_SOLIDS } from "./civicComplexGeo";
 import { MC_K as K, MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
@@ -41,7 +42,7 @@ export type MichaelDistrict =
 export type MichaelModel =
   | "airport" | "polling" | "market_square" | "market_part" | "stadium" | "seaport" | "beach" | "island" | "roundabout" | "estates" | "residential" | "park"
   | "campus" | "campus_part" | "high_court" | "club" | "lounge" | "bar" | "nightlife" | "casino" | "cinema"
-  | "government" | "city_hall" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
+  | "government" | "city_hall" | "lounge_bar" | "court" | "hospital" | "pharmacy" | "police_station" | "police_outpost" | "efcc"
   | "market" | "food_stalls" | "black_market" | "retail" | "boutique" | "dealership" | "grocery" | "convenience"
   | "carpark" | "transit" | "train" | "busstop" | "gas" | "office" | "employment" | "job_board" | "license" | "gym" | "auction" | "apartments";
 
@@ -77,6 +78,8 @@ const MC_SLOTS: Record<string, McSlot> = {
   [OASIS_TOWER_SLUG]: OASIS_TOWER_SLOT,
   // OASIS NIGHT CLUB estate: the old club plot (parcel 10), the street that cut it off on the east and the free lot (parcel 11, where the university used to be) are ONE land now; the tower stands in its middle.
   "michael-club-party": { ...MC_SLOTS_BASE["michael-club-party"]!, cx: -48 * K, w: 88, d: 44 },
+  // CIVIC CENTRE & PREMIUM LOUNGE COMPLEX: the Lounge Bar stands on the strip between City Hall's plot and the x=172 street (same depth as City Hall, shared plaza + rear car park)
+  "michael-lounge-bar": { parcel: MC_SLOTS_BASE["michael-city-hall"]!.parcel, cx: MC_SLOTS_BASE["michael-city-hall"]!.cx + 25.2, cz: MC_SLOTS_BASE["michael-city-hall"]!.cz, w: 16, d: MC_SLOTS_BASE["michael-city-hall"]!.d, side: "S" },
   "michael-club-annex": { parcel: 11, cx: -25 * K, cz: -137 * K, w: 50, d: 54, side: "S" },
   // POLICE STATION: the two old police plots (parcels 24 and 25) and the street between them are one walled compound; "michael-police" is its garage.
   "michael-police-station": { parcel: 24, cx: 156.5 * K, cz: -37 * K, w: POLICE.W, d: POLICE.D, side: "S" },
@@ -442,7 +445,8 @@ const META: Record<string, Meta> = {
   "michael-employment-center": M("Employment Center", "Civic District", "briefcase", "landmark", "employment", 12, 26, 24),
   "michael-job-board": M("Job Board", "Civic District", "jobs", "landmark", "job_board", 8, 26, 22),
   "michael-ccyaba-center-office": M("CCYABA Center Office", "Civic District", "office", "landmark", "office", 15, 20, 12),
-  "michael-city-hall": M("City Hall", "Civic District", "government", "landmark", "city_hall", 16, 30, 34),
+  "michael-city-hall": M("City Hall", "Civic District", "government", "landmark", "city_hall", 15, 30, 26),
+  "michael-lounge-bar": M("Lounge Bar", "Civic District", "lounge", "landmark", "lounge_bar", 9.5, 13, 24),
   "michael-license-center": M("License Center", "Civic District", "license", "landmark", "license", 8, 28, 28),
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
@@ -692,6 +696,11 @@ export function michaelSolids(): [number, number, number, number][] {
     if (l.slug === "michael-high-court") {
       const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
       for (const [lx, lz, hx, hz] of COURT_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
+      continue;
+    }
+    if (l.model === "city_hall" || l.model === "lounge_bar") {
+      out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
+      for (const [lx, lz, hx, hz] of CIVIC_SOLIDS[l.slug] ?? []) out.push([l.cx + lx, l.cz + lz, hx, hz]);   // yaw 0 (side S)
       continue;
     }
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);

@@ -17,6 +17,7 @@ import { buildRegion } from "./regionGeo";
 import { courtCompound } from "./courtGeo";
 import { policeCompound } from "./policeGeo";
 import { casinoCompound } from "./casinoGeo";
+import { cityHallCompound, loungeBarCompound } from "./civicComplexGeo";
 import { airportCompound } from "./airportGeo";
 import { pollingCompound } from "./pollingGeo";
 import { marketCompound } from "./marketGeo";
@@ -656,6 +657,7 @@ function building(l: MichaelLandmark) {
       lowWall(f, 7, "#3a2f55"); trees(f, 3); break;
     }
     case "casino": casinoCompound(f); break;
+    case "lounge_bar": loungeBarCompound(f); break;
     case "cinema": {
       lot(f, "#8b8993"); shell(f, { h: 10, wall: "#2d3550", roof: "#171c2e", sign: "#c92a35", canopy: "#c92a35", d: f.bd * .55, lz: f.zc + f.bd * .225 });
       f.box(0, f.zc - f.bd * .2, f.bw * .9, 12, f.bd * .55, "#40486a", 0, "#202640");             // auditorium block
@@ -665,6 +667,7 @@ function building(l: MichaelLandmark) {
     }
     case "government": case "city_hall": case "court": {
       if (l.slug === "michael-government") { governmentHouse(f); break; }
+      if (l.model === "city_hall") { cityHallCompound(f); break; }
       const hall = l.model === "city_hall", court = l.model === "court";
       lot(f, "#b9b5a8"); f.slab(0, f.zc + f.bd / 2 + 5, f.sw * .5, 8, "#d3cfc2", PAVE + .01);
       const w = f.bw, d = f.bd, h = l.height;
