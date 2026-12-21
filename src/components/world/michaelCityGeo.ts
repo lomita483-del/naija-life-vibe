@@ -339,7 +339,7 @@ function roads() {
     else if (deg === 2) disc(p[0], ROAD + .002, p[1], w / 2, 10, C.road);
     void end;
   }
-  const onLoopCorner = (x: number, z: number) => [[114.7, -207.3], [114.7, -137.7], [185.3, -137.7], [185.3, -207.3]].some(c => Math.hypot(c[0]! - x, c[1]! - z) < 2);
+  const onLoopCorner = (x: number, z: number) => [[169.7, -313.3], [169.7, -204.2], [280.3, -204.2], [280.3, -313.3]].some(c => Math.hypot(c[0]! - x, c[1]! - z) < 2);
   // zebra crossings on legs of larger junctions
   const legSeen = new Set<string>();
   for (const g of rg) {

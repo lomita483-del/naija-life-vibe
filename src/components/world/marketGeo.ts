@@ -1,3 +1,4 @@
+import { MC_K } from "./michaelCityMap";
 // OASIS CITY MARKET SQUARE: one walled L-shaped commercial compound (the old plot grew into free land between the northern highway and the east street).
 // Local frame (landmark "michael-market-square", side S, yaw 0): origin = bounding-box centre (-94.5, 40.5), world = (cx + lx, cz + lz), +lz is SOUTH.
 // Main block lx -27.5..27.5, lz -25.5..11.5 ; warehouse wing lx -3.5..27.5, lz 11.5..25.5 (the SW corner of the bounding box is road verge and stays empty).
@@ -6,7 +7,7 @@
 import type { GF } from "./governmentGeo";
 import type { UniSign } from "./universityGeo";
 
-export const MARKET = { W: 55, D: 51, CX: -94.5, CZ: 40.5 };
+export const MARKET = { W: 55, D: 51, CX: -94.5 * MC_K, CZ: 40.5 * MC_K };
 export type MarketStall = { id: string; lx: number; lz: number; dept: string; label: string; col: string };
 /** The stall whose counter the player is standing at (within r metres), for the outdoor "browse this stall" prompt. city: centre of the city compound (yaw 0); village: centre of the village compound (rotated 180). */
 export function nearestMarketStall(x: number, z: number, city: { cx: number; cz: number } | null, village: { cx: number; cz: number } | null, r = 3.4): { id: string; label: string; dept: string } | null {

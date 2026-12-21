@@ -1,3 +1,4 @@
+import { MC_K } from "./michaelCityMap";
 // OASIS MAINLAND: the wide land that surrounds the city's bay. The city, village and islands (about 1.9 km x 1.7 km) sit in a sea
 // "moat"; around it lies a mainland about 7.25 km across, reached by four long causeway bridges (west, north, east, south), with a
 // ring road, four towns, hamlets, farmland, forest and mountains in the far corners. region.ts is the shared plan (terrain, heights,
@@ -40,7 +41,7 @@ function regionWater(x: number, z: number, wob: number): number {
   return w;
 }
 // the standalone islands (Summit Island and Oasis Island) keep a ring of open sea around them
-const HALO_R = 110, ISL_BOX = { x0: 120, x1: 1380, z0: -330, z1: 600 }, ISL_C = 16;
+const HALO_R = 110, ISL_BOX = { x0: 300, x1: 1760, z0: -430, z1: 780 }, ISL_C = 16;
 let islMask: Uint8Array | null = null; const ISL_NX = Math.ceil((ISL_BOX.x1 - ISL_BOX.x0) / ISL_C), ISL_NZ = Math.ceil((ISL_BOX.z1 - ISL_BOX.z0) / ISL_C);
 function islandDist(x: number, z: number): number {
   if (!islMask) {
@@ -53,7 +54,7 @@ function islandDist(x: number, z: number): number {
   return best;
 }
 /** Half size of the master-map land grid (the dense city core). The sea around it is now only a bay: everything beyond is land. */
-export const CORE_HX = 230.4, CORE_HZ = 261.1, BAY_R = 220;
+export const CORE_HX = 230.4 * MC_K, CORE_HZ = 261.1 * MC_K, BAY_R = 380;
 /** Distance from a point to the core rectangle (0 inside). */
 export function coreDist(x: number, z: number): number { return Math.hypot(Math.max(Math.abs(x) - CORE_HX, 0), Math.max(Math.abs(z) - CORE_HZ, 0)); }
 /** 0 water, 1 grass, 2 beach sand. */
@@ -69,9 +70,9 @@ export function regionTerrain(x: number, z: number): number {
 // ---------------------------------------------------------------------------------------------------
 export type RegBridge = { pts: Pt[]; w: number; name: string };
 export const REG_BRIDGES: RegBridge[] = [
-  { name: "West Causeway", w: 16, pts: [[-442, 37], [-1030, 37]] },
+  { name: "West Causeway", w: 16, pts: [[-730, 37], [-1030, 37]] },
   { name: "East Causeway", w: 16, pts: [[330, -700], [1730, -700]] },
-  { name: "North Causeway", w: 16, pts: [[0, -1243], [0, -1730]] },
+  { name: "North Causeway", w: 16, pts: [[0, -1460], [0, -1730]] },
   { name: "South Causeway", w: 16, pts: [[334, 330], [378, 930]] },
 ];
 /** The causeways rise from the shore to a high deck so cars and walkers are well clear of the water, then come back down on the mainland. */
@@ -301,13 +302,13 @@ export { farFromRoads };
 export type RegEdge = { a: number; b: number; pts: Pt[]; kind: "bridge" | "arterial" | "street" };
 export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
   const br = (n: string) => REG_BRIDGES.find(b => b.name.startsWith(n))!.pts;
-  const nodes: Pt[] = [[0, -1243], [0, -1730], [1730, -700], [378, 930], [-1030, 37], ...REG_TOWNS.map(t => [t.x, t.z] as Pt)];
+  const nodes: Pt[] = [[0, -1460], [0, -1730], [1730, -700], [378, 930], [-1030, 37], ...REG_TOWNS.map(t => [t.x, t.z] as Pt)];
   // local node numbers: 0 north head, 1 N landing, 2 E landing, 3 S landing, 4 W landing, 5 Northgate, 6 Eastfield, 7 Southport, 8 Westbrook
   const nearest = (p: Pt) => { let bi = 0, bd = 1e18; REG_RING.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i; } }); return bi; };
   const ix = [8, 5, 6, 7].map(k => nearest(nodes[k]!)); ix[0] = 0; ix.push(REG_RING.length - 1);   // W (start of the ring), N, E, S, W (end of the ring)
   const ring: RegEdge[] = [[8, 5], [5, 6], [6, 7], [7, 8]].map(([a, b], i) => ({ a: a!, b: b!, pts: REG_RING.slice(ix[i]!, ix[i + 1]! + 1), kind: "arterial" as const }));
   const edges: RegEdge[] = [
-    { a: -1, b: 0, pts: [[79, -1150], [0, -1243]], kind: "street" },
+    { a: -1, b: 0, pts: [[118, -1365], [0, -1460]], kind: "street" },
     { a: 0, b: 1, pts: br("North"), kind: "bridge" },
     { a: -1, b: 2, pts: br("East"), kind: "bridge" },
     { a: -1, b: 3, pts: br("South"), kind: "bridge" },

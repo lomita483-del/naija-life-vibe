@@ -1,3 +1,5 @@
+import { shiftOf } from "@/components/world/islands";
+import { MC_K } from "@/components/world/michaelCityMap";
 import { cityOfLocation } from "@/lib/city";
 import { CityEditorLayer } from "@/components/world/CityEditorLayer";
 import { myAvatarUrl, npcAvatarUrl } from "@/lib/characters";
@@ -508,7 +510,7 @@ function vehOf(i:number,lite:boolean):TVeh&{name:string}{
  return{name,kind:"obj",...(file?{file}:{}),len:4.4,speed:1};
 }
 /** Scan gates: cars stop in front of the gate, are scanned for 6 s under the gantry light, then drive on. */
-export const SCAN_GATES=[{id:0,name:"Border",x:VIL_BRIDGE.x,z:VIL_BRIDGE.checkpointZ},{id:1,name:"University",x:-296,z:205},{id:2,name:"Government House",x:-134.7,z:326}];
+export const SCAN_GATES=[{id:0,name:"Border",x:VIL_BRIDGE.x,z:VIL_BRIDGE.checkpointZ},{id:1,name:"University",x:-296+shiftOf([-410,205])[0],z:205*MC_K},{id:2,name:"Government House",x:-134.7*MC_K,z:326+shiftOf([-134.7,405])[1]}];
 export const SCAN_SECONDS=6;
 /** gate id -> a car is being scanned right now (written by the traffic simulation, read by the gantry lights) */
 export const gateBusy:boolean[]=[false,false,false];

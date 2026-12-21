@@ -4,7 +4,7 @@ import { box, cyl, disc, strip, palm, tree, hex, shade, chunkAt, flag, parkedCar
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
 import { marketCompound, VMARKET } from "./marketGeo";
 import type { GF } from "./governmentGeo";
-import { VIL, VIL_BRIDGE, VIL_ROADS, VIL_COMPOUNDS, VIL_SHOPS, VIL_PLACES, VIL_PIER, VIL_STAGE, REFINERY_TANKS, villageD, villageTerrain, type Compound } from "./village";
+import { VIL, VIL_BRIDGE, VIL_ROADS, VIL_COMPOUNDS, VIL_SHOPS, VIL_PLACES, VIL_PIER, VIL_STAGE, REFINERY_TANKS, villageD, villageTerrain, VZ, type Compound } from "./village";
 
 /** Signs drawn as floating labels by the scene (text cannot be baked into vertex colours). */
 export type VillageSign = { x: number; y: number; z: number; text: string; tone: "green" | "dark" | "blue" | "red"; big?: boolean };
@@ -54,7 +54,7 @@ function dirtRoads() {
     strip(offsetPts(pts, -.4), offsetPts(pts, .4), y3, y3, shade(DUST_L, 1.03));       // crown of the road
   }
   // junction aprons
-  for (const [x, z, r] of [[VIL_BRIDGE.x, -700, 9], [VIL_BRIDGE.x, -780, 10], [VIL_BRIDGE.x, -900, 9], [VIL_BRIDGE.x, -1000, 9]] as [number, number, number][]) disc(x, .05, z, r, 18, DUST);
+  for (const [x, z, r] of [[VIL_BRIDGE.x, (-700 + VZ), 9], [VIL_BRIDGE.x, (-780 + VZ), 10], [VIL_BRIDGE.x, (-900 + VZ), 9], [VIL_BRIDGE.x, (-1000 + VZ), 9]] as [number, number, number][]) disc(x, .05, z, r, 18, DUST);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -309,7 +309,7 @@ function farms() {
   // a tractor working the first plot, and a small barn
   const f0 = VIL_PLACES.farms[0]!; const tx = f0.x0 + 40, tz = f0.z0 - 3;
   box(tx, .5, tz, 2.2, 1.2, 3.4, .3, hex("#b3261e")); box(tx, 1.7, tz - .6, 1.6, 1.3, 1.6, .3, hex("#8c1d17")); for (const sx of [-1, 1]) { cyl(tx + sx * 1.2, .55, tz + 1.1, .55, .55, .5, 10, hex("#1a1a1a"), true); cyl(tx + sx * 1.1, .8, tz - 1, .8, .8, .6, 10, hex("#1a1a1a"), true); }
-  VILLAGE_SIGNS.push({ x: 190, y: 6, z: -905, text: "FARMERS' COMMUNITY", tone: "green", big: true });
+  VILLAGE_SIGNS.push({ x: 190, y: 6, z: (-905 + VZ), text: "FARMERS' COMMUNITY", tone: "green", big: true });
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -392,8 +392,8 @@ function vegetation() {
   for (const [, , , w, pts] of VIL_ROADS) for (let i = 1; i < pts.length; i++) { const a = pts[i - 1]!, b = pts[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 4; s < l; s += 9) { k++; if (rnd("hv" + k) < .5) continue; const t = s / l, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, side = rnd("hs" + k) < .5 ? 1 : -1, off = w / 2 + 2.2 + rnd("ho" + k) * 2, x = a[0] + (b[0] - a[0]) * t + nx * off * side, z = a[1] + (b[1] - a[1]) * t + nz * off * side; if (villageD(x, z) > -6 || VIL_COMPOUNDS.some(c => Math.abs(x - c.x) < c.w / 2 + 3 && Math.abs(z - c.z) < c.d / 2 + 3)) continue; bush(x, z, .7 + rnd("hb" + k) * .5, "hb" + k); } }
   // water towers, a telecom mast and roadside utility poles
   const tower = (x: number, z: number) => { for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]] as const) cyl(x + dx, 0, z + dz, .12, .12, 8, 5, hex("#7b7f84"), false); cyl(x, 8, z, 2.6, 2.6, 3, 14, hex("#cfd3d6"), true, hex("#8f9499")); box(x, 4, z, 3.4, .1, .1, .78, hex("#7b7f84")); box(x, 4, z, 3.4, .1, .1, -.78, hex("#7b7f84")); };
-  tower(96, -748); tower(-120, -905); tower(300, -820);
-  const mx = 20, mz = -1180; for (let i = 0; i < 10; i++) cyl(mx, i * 5, mz, 1.2 - i * .09, 1.2 - i * .09 - .09, 5, 4, hex(i % 2 ? "#c0392b" : "#f4f4f0"), false); box(mx, 50, mz, 3, .4, .4, 0, hex("#c0392b")); cyl(mx, 50, mz, .06, .06, 4, 5, hex("#c0392b"), false);
+  tower(96, (-748 + VZ)); tower(-120, (-905 + VZ)); tower(300, (-820 + VZ));
+  const mx = 20, mz = (-1180 + VZ); for (let i = 0; i < 10; i++) cyl(mx, i * 5, mz, 1.2 - i * .09, 1.2 - i * .09 - .09, 5, 4, hex(i % 2 ? "#c0392b" : "#f4f4f0"), false); box(mx, 50, mz, 3, .4, .4, 0, hex("#c0392b")); cyl(mx, 50, mz, .06, .06, 4, 5, hex("#c0392b"), false);
   for (const [, , kind, , pts] of VIL_ROADS) { if (kind === "bridge") continue; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1]!, b = pts[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 14; s < l - 6; s += 40) { const t = s / l, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, x = a[0] + (b[0] - a[0]) * t + nx * 5.4, z = a[1] + (b[1] - a[1]) * t + nz * 5.4; if (villageD(x, z) > -8) continue; cyl(x, 0, z, .12, .09, 7.4, 6, hex("#6b5a46"), false); box(x, 6.7, z, 1.9, .1, .1, Math.atan2(b[0] - a[0], b[1] - a[1]), hex("#4d4034")); } } }
 }
 
@@ -404,6 +404,6 @@ export function buildVillage() {
   VILLAGE_SIGNS.length = 0;
   land(); dirtRoads(); checkpoint(); square(); culturalStage(); beachPier(); shops(); market(); mechanic(); farms(); refinery();
   VIL_COMPOUNDS.forEach(compound); reservedSigns(); vegetation();
-  VILLAGE_SIGNS.push({ x: 40, y: 7, z: -1050, text: "OUTSKIRTS · SMALL FARMS & BUSHLAND", tone: "green" }, { x: -120, y: 7, z: -745, text: "TRADITIONAL COMMUNITY", tone: "green" }, { x: 240, y: 7, z: -815, text: "RESIDENTIAL COMMUNITY", tone: "green" });
+  VILLAGE_SIGNS.push({ x: 40, y: 7, z: (-1050 + VZ), text: "OUTSKIRTS · SMALL FARMS & BUSHLAND", tone: "green" }, { x: -120, y: 7, z: (-745 + VZ), text: "TRADITIONAL COMMUNITY", tone: "green" }, { x: 240, y: 7, z: (-815 + VZ), text: "RESIDENTIAL COMMUNITY", tone: "green" });
   void Y_BR;
 }

@@ -22,9 +22,9 @@ import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
 import { REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
-import { ESTATE_DX, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
+import { ESTATE_DX, EST_SX, shiftOf, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
-import { MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
+import { MC_K as K, MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
 import { VILLAGE_LANDMARKS } from "@/components/world/villageLandmarks";
@@ -76,38 +76,38 @@ const MC_SLOTS: Record<string, McSlot> = {
   "michael-island": OASIS_SLOT,
   [OASIS_TOWER_SLUG]: OASIS_TOWER_SLOT,
   // OASIS NIGHT CLUB estate: the old club plot (parcel 10), the street that cut it off on the east and the free lot (parcel 11, where the university used to be) are ONE land now; the tower stands in its middle.
-  "michael-club-party": { ...MC_SLOTS_BASE["michael-club-party"]!, cx: -48, w: 88, d: 44 },
-  "michael-club-annex": { parcel: 11, cx: -25, cz: -137, w: 50, d: 54, side: "S" },
+  "michael-club-party": { ...MC_SLOTS_BASE["michael-club-party"]!, cx: -48 * K, w: 88, d: 44 },
+  "michael-club-annex": { parcel: 11, cx: -25 * K, cz: -137 * K, w: 50, d: 54, side: "S" },
   // POLICE STATION: the two old police plots (parcels 24 and 25) and the street between them are one walled compound; "michael-police" is its garage.
-  "michael-police-station": { parcel: 24, cx: 156.5, cz: -37, w: POLICE.W, d: POLICE.D, side: "S" },
+  "michael-police-station": { parcel: 24, cx: 156.5 * K, cz: -37 * K, w: POLICE.W, d: POLICE.D, side: "S" },
   // OASIS GRAND CASINO: moved onto the reclaimed NEW CASINO land (parcel 36 stays reserved so the old yellow box is gone and nothing is rebuilt there)
-  "michael-casino": { parcel: 36, cx: 281, cz: 92, w: CASINO.W, d: CASINO.D, side: "S" },
+  "michael-casino": { parcel: 36, cx: 281 * K, cz: 92 * K, w: CASINO.W, d: CASINO.D, side: "S" },
   // OASIS INTERNATIONAL AIRPORT: reclaimed land north of the city (parcel 4 stays reserved so the old strip of terminal is gone)
-  "michael-airport": { parcel: 4, cx: -42, cz: -370, w: AIRPORT.W, d: AIRPORT.D, side: "S" },
+  "michael-airport": { parcel: 4, cx: -42 * K, cz: -370 * K, w: AIRPORT.W, d: AIRPORT.D, side: "S" },
   // OASIS CITY POLLING UNIT: the Civic Green strip between the northern road and the arterial (no parcel is reused)
-  "michael-polling-unit": { parcel: -1, cx: 18, cz: -216, w: POLLING.W, d: POLLING.D, side: "S" },
+  "michael-polling-unit": { parcel: -1, cx: 18 * K, cz: -216 * K, w: POLLING.W, d: POLLING.D, side: "S" },
   // OASIS CITY MARKET SQUARE: the old plot (parcel 37 stays reserved) grew into the free block between the northern highway and the east street; the three buildings are enterable parts
   "michael-market-square": { parcel: 37, cx: MARKET.CX, cz: MARKET.CZ, w: MARKET.W, d: MARKET.D, side: "S" },
   "michael-market-admin": { parcel: -1, cx: MARKET.CX + MARKET_BLDG.admin[0], cz: MARKET.CZ + MARKET_BLDG.admin[1], w: MARKET_BLDG.admin[2], d: MARKET_BLDG.admin[3], side: "S" },
   "michael-market-mall": { parcel: -1, cx: MARKET.CX + MARKET_BLDG.mall[0], cz: MARKET.CZ + MARKET_BLDG.mall[1], w: MARKET_BLDG.mall[2], d: MARKET_BLDG.mall[3], side: "S" },
   "michael-market-food": { parcel: -1, cx: MARKET.CX + MARKET_BLDG.food[0], cz: MARKET.CZ + MARKET_BLDG.food[1], w: MARKET_BLDG.food[2], d: MARKET_BLDG.food[3], side: "S" },
-  "michael-police": { parcel: 25, cx: 137, cz: -53, w: 15, d: 12, side: "S" },
+  "michael-police": { parcel: 25, cx: 137 * K, cz: -53 * K, w: 15, d: 12, side: "S" },
   // Oasis City Stadium: moved onto the open lawn west of the old ring road (the old site is parkland now)
-  "michael-stadium": { parcel: -1, cx: 60, cz: -144, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
+  "michael-stadium": { parcel: -1, cx: 60 * K, cz: -144 * K, w: STAD.SLOT_W, d: STAD.SLOT_D, side: "S" },
   // Stadium car park: the pocket south of the stadium road, clear of the roundabout arc (about 6 m of grass on every side)
-  "michael-central-carpark": { parcel: 19, cx: 38, cz: -91, w: 40, d: 18, side: "N" },
+  "michael-central-carpark": { parcel: 19, cx: 38 * K, cz: -91 * K, w: 40, d: 18, side: "N" },
   // Hospital: moved off the roundabout onto the squared-off block on the old stadium lawn (north-east); its old parcel (22) now gets ordinary city buildings
-  "michael-hospital": { parcel: -1, cx: 150, cz: -172.5, w: 58, d: 60, side: "S" },
+  "michael-hospital": { parcel: -1, cx: 150 * K, cz: -172.5 * K, w: 58, d: 60, side: "S" },
   // Harbour Heights: reclaimed land south-west of the seaport
-  "michael-auction-house": { parcel: -1, cx: -174, cz: 184, w: 52, d: 28, side: "S" },
-  "michael-apartments": { parcel: -1, cx: -108, cz: 227, w: 38, d: 28, side: "N" },
+  "michael-auction-house": { parcel: -1, cx: -174 * K, cz: 184 * K, w: 52, d: 28, side: "S" },
+  "michael-apartments": { parcel: -1, cx: -108 * K, cz: 227 * K, w: 38, d: 28, side: "N" },
   // The Estates now own the whole west strip (old estate + old residential land): 4 columns x 5 rows of rental houses
   // The Estates: gated compound on its own land west of the city (fence x -480..-312, z -62..72)
-  "michael-estates": { parcel: -1, cx: -396, cz: 5, w: 168, d: 134, side: "S" },
-  "michael-estate-visitors-n": { parcel: -1, cx: -336, cz: -24, w: 40, d: 26, side: "S" },
-  "michael-estate-visitors-s": { parcel: -1, cx: -336, cz: 34, w: 40, d: 26, side: "N" },
+  "michael-estates": { parcel: -1, cx: -396 + EST_SX, cz: 5, w: 168, d: 134, side: "S" },
+  "michael-estate-visitors-n": { parcel: -1, cx: -336 + EST_SX, cz: -24, w: 40, d: 26, side: "S" },
+  "michael-estate-visitors-s": { parcel: -1, cx: -336 + EST_SX, cz: 34, w: 40, d: 26, side: "N" },
   // Residential Area (starter homes) moved to new land in Harbour Heights
-  "michael-residential-area": { parcel: -1, cx: -93, cz: 186, w: 74, d: 44, side: "S" },
+  "michael-residential-area": { parcel: -1, cx: -93 * K, cz: 186 * K, w: 74, d: 44, side: "S" },
 };
 
 /**
@@ -155,20 +155,26 @@ function ringArc(pts: [number, number][]): [number, number][] | null {
   out[0] = pts[0]!; out[n] = pts[pts.length - 1]!;
   return out;
 }
+type P2 = [number, number];
+const S = (x: number, z: number): P2 => [x * K, z * K];                                   // stretched city
+const U = (x: number, z: number): P2 => [x + shiftOf([-410, 205])[0], z + shiftOf([-410, 205])[1]];   // University block (rigid)
+const G = (x: number, z: number): P2 => [x + shiftOf([-134.7, 405])[0], z + shiftOf([-134.7, 405])[1]];   // Government House block
+const C = (x: number, z: number): P2 => [x + shiftOf([260, -172])[0], z + shiftOf([260, -172])[1]];   // High Court block
+const E = (x: number, z: number): P2 => [x + EST_SX, z];                                  // Estates block
 /** Harbour Heights road network: a spur from the seaport coast road (node 200) into the reclaimed land. */
 const HH_NODES: [number, number][] = [
-  [-134.7, 205], [-203, 205], [-90, 205], [-134.7, 239],
+  S(-134.7, 205), S(-203, 205), S(-90, 205), S(-134.7, 239),
   // Estates grid junctions (N0+4..), inside the gated compound
-  [-441.8, -37], [-399.4, -37], [-441.8, 37], [-399.4, 37], [-374, 37], [-374, 5],
+  E(-441.8, -37), E(-399.4, -37), E(-441.8, 37), E(-399.4, 37), E(-374, 37), E(-374, 5),
   // Residential Area street (N0+10..)
-  [-134.7, 186], [-60, 186], [-60, 205],
-  [-374, -37],
+  S(-134.7, 186), S(-60, 186), S(-60, 205),
+  E(-374, -37),
   // University gate + drive end, Government gate + drive end
-  [-296, 205], [-435, 205], [-134.7, 326], [-134.7, 347],
-  // University campus network (plot frame world = (-410 + lz, 205 - lx)): front road, middle avenue, fountain circle, academic avenue, west spine, rear road
-  [-320, 205], [-320, 109], [-398, 205], [-398, 109], [-398, 443], [-454, 224], [-473, 205], [-454, 186], [-454, 443], [-454, 111], [-516, 443], [-516, 205], [-516, 111], [-300, 443],
+  U(-296, 205), U(-435, 205), G(-134.7, 326), G(-134.7, 347),
+  // University campus network (rigid block): front road, middle avenue, fountain circle, academic avenue, west spine, rear road
+  U(-320, 205), U(-320, 109), U(-398, 205), U(-398, 109), U(-398, 443), U(-454, 224), U(-473, 205), U(-454, 186), U(-454, 443), U(-454, 111), U(-516, 443), U(-516, 205), U(-516, 111), U(-300, 443),
   // High Court gate (N0+32): the compound drive starts here
-  [214, -172],
+  C(214, -172),
 ];
 const ISL_NODES: [number, number][] = [ISLAND_BRIDGES.mountain.to, ISLAND_LAND_ROADS.mountain[2]!, ISLAND_BRIDGES.volcano.to, ISLAND_LAND_ROADS.volcano[2]!, ...OASIS_NODES];
 export const MC_NODES: [number, number][] = [...MC_NODES_REF, ...HH_NODES, ...ISL_NODES, ...VIL_NODES];
@@ -176,54 +182,54 @@ const N0 = MC_NODES_REF.length;
 const IN0 = N0 + HH_NODES.length;
 const [CUG, CUI, CGG, CGI] = [N0 + 14, N0 + 15, N0 + 16, N0 + 17];
 const [EN1, EN2, ES1, ES2, ESE, EE1, RN0, RSE, RSS, ENE] = [N0 + 4, N0 + 5, N0 + 6, N0 + 7, N0 + 8, N0 + 9, N0 + 10, N0 + 11, N0 + 12, N0 + 13];
-const ARC = (a0: number, a1: number): [number, number][] => { const n = 6, o: [number, number][] = []; for (let i = 0; i <= n; i++) { const t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([-454 + Math.cos(t) * 19, 205 + Math.sin(t) * 19]); } return o; };
+const ARC = (a0: number, a1: number): [number, number][] => { const n = 6, o: [number, number][] = []; for (let i = 0; i <= n; i++) { const t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push(U(-454 + Math.cos(t) * 19, 205 + Math.sin(t) * 19)); } return o; };
 type RawRoad = [number, number, McRoad["kind"], number, [number, number][]];
 const HH_ROADS: McRoad[] = ([
-  [200, RN0, "arterial", 8, [[-134.7, 166.8], [-134.7, 186]]],
-  [RN0, N0, "arterial", 8, [[-134.7, 186], [-134.7, 205]]],
-  [N0, N0 + 1, "arterial", 8, [[-134.7, 205], [-170, 205], [-203, 205]]],
-  [N0, N0 + 2, "arterial", 8, [[-134.7, 205], [-112, 205], [-90, 205]]],
-  [N0, N0 + 3, "street", 6.4, [[-134.7, 205], [-134.7, 239]]],
+  [200, RN0, "arterial", 8, [S(-134.7, 166.8), S(-134.7, 186)]],
+  [RN0, N0, "arterial", 8, [S(-134.7, 186), S(-134.7, 205)]],
+  [N0, N0 + 1, "arterial", 8, [S(-134.7, 205), S(-170, 205), S(-203, 205)]],
+  [N0, N0 + 2, "arterial", 8, [S(-134.7, 205), S(-112, 205), S(-90, 205)]],
+  [N0, N0 + 3, "street", 6.4, [S(-134.7, 205), S(-134.7, 239)]],
   // Residential street, dead straight, looping back to the harbour arterial
-  [RN0, RSE, "street", 6.4, [[-134.7, 186], [-60, 186]]],
-  [RSE, RSS, "street", 6.4, [[-60, 186], [-60, 205]]],
-  [RSS, N0 + 2, "street", 6.4, [[-60, 205], [-90, 205]]],
-  // Estates: the arterial runs west across the causeway, through the gate, 60 m of private drive, then the grid
-  [133, EE1, "arterial", 8, [[-106, 5], [-150, 5], [-207, 5], [-260, 5], [-312, 5], [-374, 5]]],
-  [EE1, ENE, "street", 6.4, [[-374, 5], [-374, -37]]],
-  [EE1, ESE, "street", 6.4, [[-374, 5], [-374, 37]]],
-  [ENE, EN2, "street", 6.4, [[-374, -37], [-399.4, -37]]],
-  [ESE, ES2, "street", 6.4, [[-374, 37], [-399.4, 37]]],
-  [EN1, EN2, "street", 6.4, [[-441.8, -37], [-399.4, -37]]],
-  [ES1, ES2, "street", 6.4, [[-441.8, 37], [-399.4, 37]]],
-  [EN1, ES1, "street", 6.4, [[-441.8, -37], [-441.8, 37]]],
-  [EN2, ES2, "street", 6.4, [[-399.4, -37], [-399.4, 37]]],
-  // University (west causeway, gate, 76 m drive) and Government House (south causeway, gate, drive)
-  [N0 + 1, CUG, "arterial", 8, [[-203, 205], [-250, 205], [-296, 205]]],
-  [CUG, N0 + 18, "arterial", 8, [[-296, 205], [-320, 205]]],
-  [N0 + 18, N0 + 20, "arterial", 8, [[-320, 205], [-398, 205]]],
-  [N0 + 20, CUI, "arterial", 8, [[-398, 205], [-435, 205]]],
-  [N0 + 18, N0 + 19, "street", 7, [[-320, 205], [-320, 109]]],
-  [N0 + 20, N0 + 21, "street", 8, [[-398, 205], [-398, 109]]],
-  [N0 + 20, N0 + 22, "street", 8, [[-398, 205], [-398, 443]]],
+  [RN0, RSE, "street", 6.4, [S(-134.7, 186), S(-60, 186)]],
+  [RSE, RSS, "street", 6.4, [S(-60, 186), S(-60, 205)]],
+  [RSS, N0 + 2, "street", 6.4, [S(-60, 205), S(-90, 205)]],
+  // Estates: the arterial runs west across the causeway, through the gate, then the private grid
+  [133, EE1, "arterial", 8, [S(-106, 5), [-210 * K, 5], [-312 + EST_SX, 5], E(-374, 5)]],
+  [EE1, ENE, "street", 6.4, [E(-374, 5), E(-374, -37)]],
+  [EE1, ESE, "street", 6.4, [E(-374, 5), E(-374, 37)]],
+  [ENE, EN2, "street", 6.4, [E(-374, -37), E(-399.4, -37)]],
+  [ESE, ES2, "street", 6.4, [E(-374, 37), E(-399.4, 37)]],
+  [EN1, EN2, "street", 6.4, [E(-441.8, -37), E(-399.4, -37)]],
+  [ES1, ES2, "street", 6.4, [E(-441.8, 37), E(-399.4, 37)]],
+  [EN1, ES1, "street", 6.4, [E(-441.8, -37), E(-441.8, 37)]],
+  [EN2, ES2, "street", 6.4, [E(-399.4, -37), E(-399.4, 37)]],
+  // University (west causeway, gate, drive) and Government House (south causeway, gate, drive)
+  [N0 + 1, CUG, "arterial", 8, [S(-203, 205), U(-296, 205)]],
+  [CUG, N0 + 18, "arterial", 8, [U(-296, 205), U(-320, 205)]],
+  [N0 + 18, N0 + 20, "arterial", 8, [U(-320, 205), U(-398, 205)]],
+  [N0 + 20, CUI, "arterial", 8, [U(-398, 205), U(-435, 205)]],
+  [N0 + 18, N0 + 19, "street", 7, [U(-320, 205), U(-320, 109)]],
+  [N0 + 20, N0 + 21, "street", 8, [U(-398, 205), U(-398, 109)]],
+  [N0 + 20, N0 + 22, "street", 8, [U(-398, 205), U(-398, 443)]],
   [CUI, N0 + 23, "street", 8, ARC(0, 90)], [N0 + 23, N0 + 24, "street", 8, ARC(90, 180)], [N0 + 24, N0 + 25, "street", 8, ARC(180, 270)], [N0 + 25, CUI, "street", 8, ARC(270, 360)],
-  [N0 + 23, N0 + 26, "street", 8, [[-454, 224], [-454, 443]]],
-  [N0 + 25, N0 + 27, "street", 8, [[-454, 186], [-454, 111]]],
-  [N0 + 22, N0 + 26, "street", 8, [[-398, 443], [-454, 443]]],
-  [N0 + 26, N0 + 28, "street", 8, [[-454, 443], [-516, 443]]],
-  [N0 + 22, N0 + 31, "street", 8, [[-398, 443], [-300, 443]]],
-  [N0 + 28, N0 + 29, "street", 8, [[-516, 443], [-516, 205]]],
-  [N0 + 29, N0 + 30, "street", 8, [[-516, 205], [-516, 111]]],
-  [28, N0 + 32, "street", 7, [[192, -166], [214, -172]]],
-  [N0 + 3, CGG, "arterial", 8, [[-134.7, 239], [-134.7, 285], [-134.7, 326]]],
-  [CGG, CGI, "street", 6.4, [[-134.7, 326], [-134.7, 347]]],
+  [N0 + 23, N0 + 26, "street", 8, [U(-454, 224), U(-454, 443)]],
+  [N0 + 25, N0 + 27, "street", 8, [U(-454, 186), U(-454, 111)]],
+  [N0 + 22, N0 + 26, "street", 8, [U(-398, 443), U(-454, 443)]],
+  [N0 + 26, N0 + 28, "street", 8, [U(-454, 443), U(-516, 443)]],
+  [N0 + 22, N0 + 31, "street", 8, [U(-398, 443), U(-300, 443)]],
+  [N0 + 28, N0 + 29, "street", 8, [U(-516, 443), U(-516, 205)]],
+  [N0 + 29, N0 + 30, "street", 8, [U(-516, 205), U(-516, 111)]],
+  [28, N0 + 32, "street", 7, [S(192, -166), C(214, -172)]],
+  [N0 + 3, CGG, "arterial", 8, [S(-134.7, 239), G(-134.7, 326)]],
+  [CGG, CGI, "street", 6.4, [G(-134.7, 326), G(-134.7, 347)]],
 ] as RawRoad[]).map((r, i) => ({ id: "hh-road-" + i, a: r[0], b: r[1], kind: r[2], w: r[3], pts: r[4] }));
 /** Old winding streets that crossed the Estates land are removed; the ones that led in from outside are re-attached to the new straight grid. */
 /* 37, 41, 49, 53: the small north-south street at x~66 that cut the lawn the new Stadium stands on; 16: the inner access loop of the old stadium site. */
 const OLD_REMOVED = new Set([16, 37, 41, 49, 53, 101, 176, 177, 136, 150, 114, 116, 117, 121, 124, 128, 132, 133, 135, 137, 139, 143, 158, 161, 169, 171, 173, 174, 236, 239, 88]);   // 88 = the short street between the two old police plots: it is the merged police compound's own yard now
 /** Hospital lawn loop: x 110..190, z -212..-133, corners rounded with radius SQ_R. */
-const NR_Z = -184;   // stadium road (north side of the stadium plot)
-const SQ_X0 = 110, SQ_X1 = 190, SQ_Z0 = -212, SQ_Z1 = -133, SQ_R = 16;
+const NR_Z = -276;   // stadium road (north side of the stadium plot)
+const SQ_X0 = 165, SQ_X1 = 285, SQ_Z0 = -318, SQ_Z1 = -199.5, SQ_R = 16;
 function sqArc(vx: number, vz: number, sx: number, sz: number) {
   // points on the rounded corner from t=a (end of the horizontal edge, t=0) to t=b (end of the vertical edge, t=1)
   return (a: number, b: number): [number, number][] => {
@@ -235,29 +241,29 @@ function sqArc(vx: number, vz: number, sx: number, sz: number) {
 const SQ_ARC = { nw: sqArc(SQ_X0, SQ_Z0, 1, 1), ne: sqArc(SQ_X1, SQ_Z0, -1, 1), se: sqArc(SQ_X1, SQ_Z1, -1, -1), sw: sqArc(SQ_X0, SQ_Z1, 1, -1) };
 const OLD_REWIRED: Record<number, Partial<McRoad>> = {
   // North-east lawn loop (hospital site): the old curving loop squared off with rounded corners (radius SQ_R). Corner junctions sit at the middle of each rounded corner.
-  11: { a: 10, b: 12, pts: [...SQ_ARC.nw(.5, 0), [150, SQ_Z0]] },
-  14: { a: 12, b: 15, pts: [[150, SQ_Z0], ...SQ_ARC.ne(0, .5)] },
-  17: { a: 19, b: 15, pts: [[SQ_X1, -176], ...SQ_ARC.ne(1, .5)] },
-  27: { a: 19, b: 28, pts: [[SQ_X1, -176], [SQ_X1, -166]] },
-  38: { a: 38, b: 28, pts: [[SQ_X1, -158], [SQ_X1, -166]] },
-  40: { a: 40, b: 38, pts: [...SQ_ARC.se(.5, 1), [SQ_X1, -158]] },
-  46: { a: 40, b: 46, pts: [SQ_ARC.se(.5, .5)[0]!, [196, -137], [202.5, -129.5], [204, -120]] },   // links the loop's south-east corner to the road network on the right
-  58: { a: 59, b: 34, pts: [[122, -105], [121, -116], [118, -127], SQ_ARC.sw(.5, .5)[0]!] },   // joins the south road to the loop's south-west corner
+  11: { a: 10, b: 12, pts: [...SQ_ARC.nw(.5, 0), [225, SQ_Z0]] },
+  14: { a: 12, b: 15, pts: [[225, SQ_Z0], ...SQ_ARC.ne(0, .5)] },
+  17: { a: 19, b: 15, pts: [[SQ_X1, -264], ...SQ_ARC.ne(1, .5)] },
+  27: { a: 19, b: 28, pts: [[SQ_X1, -264], [SQ_X1, -249]] },
+  38: { a: 38, b: 28, pts: [[SQ_X1, -237], [SQ_X1, -249]] },
+  40: { a: 40, b: 38, pts: [...SQ_ARC.se(.5, 1), [SQ_X1, -237]] },
+  46: { a: 40, b: 46, pts: [SQ_ARC.se(.5, .5)[0]!, [294, -205.5], [303.8, -194.2], [306, -180]] },   // links the loop's south-east corner to the road network on the right
+  58: { a: 59, b: 34, pts: [[183, -157.5], [181.5, -174], [177, -190.5], SQ_ARC.sw(.5, .5)[0]!] },   // joins the south road to the loop's south-west corner
   43: { a: 34, b: 40, pts: [...SQ_ARC.sw(.5, 0), ...SQ_ARC.se(0, .5)] },
   18: { a: 10, b: 20, pts: [...SQ_ARC.nw(.5, 1), [SQ_X0, NR_Z]] },
   33: { a: 20, b: 34, pts: [[SQ_X0, NR_Z], ...SQ_ARC.sw(1, .5)] },
   // Stadium road moved 14 m north so the Stadium has a real yard on every side (its ends stay on the same junctions)
-  26: { a: 32, b: 23, pts: [[65.1, NR_Z + 2], [64.5, -196.2]] },
-  29: { pts: [[3.2, NR_Z + 1.3], [10.8, NR_Z + 3.3]] },
-  30: { pts: [[3.2, NR_Z + 1.3], [-14, NR_Z + 2.5], [-30, -176], [-51.3, -169.9]] },
-  31: { pts: [[65.1, NR_Z + 2], [10.8, NR_Z + 3.3]] },
-  32: { pts: [[71.8, NR_Z + .7], [SQ_X0, NR_Z]] },
-  35: { pts: [[71.8, NR_Z + .7], [65.1, NR_Z + 2]] },
-  36: { pts: [[3.2, NR_Z + 1.3], [3.1, -139.7]] },
-  39: { pts: [[10.7, -139.7], [10.8, NR_Z + 3.3]] },
+  26: { a: 32, b: 23, pts: [[97.6, NR_Z + 2], [96.8, -294.3]] },
+  29: { pts: [[4.8, NR_Z + 1.3], [16.2, NR_Z + 3.3]] },
+  30: { pts: [[4.8, NR_Z + 1.3], [-21, NR_Z + 2.5], [-45, -264], [-76.9, -254.9]] },
+  31: { pts: [[97.6, NR_Z + 2], [16.2, NR_Z + 3.3]] },
+  32: { pts: [[107.7, NR_Z + .7], [SQ_X0, NR_Z]] },
+  35: { pts: [[107.7, NR_Z + .7], [97.6, NR_Z + 2]] },
+  36: { pts: [[4.8, NR_Z + 1.3], [4.7, -209.5]] },
+  39: { pts: [[16, -209.5], [16.2, NR_Z + 3.3]] },
 };
 /** Junctions of that loop moved onto the square (roads ending on them follow). */
-const SQ_MOVES: [number, [number, number]][] = [[12, [150, SQ_Z0]], [15, SQ_ARC.ne(.5, .5)[0]!], [19, [SQ_X1, -176]], [28, [SQ_X1, -166]], [38, [SQ_X1, -158]], [40, SQ_ARC.se(.5, .5)[0]!], [34, SQ_ARC.sw(.5, .5)[0]!], [10, SQ_ARC.nw(.5, .5)[0]!], [20, [SQ_X0, NR_Z]], [30, [3.2, NR_Z + 1.3]], [31, [10.8, NR_Z + 3.3]], [32, [65.1, NR_Z + 2]], [33, [71.8, NR_Z + .7]]];
+const SQ_MOVES: [number, [number, number]][] = [[12, [225, SQ_Z0]], [15, SQ_ARC.ne(.5, .5)[0]!], [19, [SQ_X1, -264]], [28, [SQ_X1, -249]], [38, [SQ_X1, -237]], [40, SQ_ARC.se(.5, .5)[0]!], [34, SQ_ARC.sw(.5, .5)[0]!], [10, SQ_ARC.nw(.5, .5)[0]!], [20, [SQ_X0, NR_Z]], [30, [4.8, NR_Z + 1.3]], [31, [16.2, NR_Z + 3.3]], [32, [97.6, NR_Z + 2]], [33, [107.7, NR_Z + .7]]];
 const SQ_IDS = new Set(["mc-road-11", "mc-road-14", "mc-road-17", "mc-road-40", "mc-road-43", "mc-road-18", "mc-road-33"]);
 /** Roundabout ring: junction nodes sit on the ring ellipse, and every ring piece is the same width. */
 const RB_NODES = [69, 76, 99, 104, 114, 121, 116, 101, 98, 92, 86, 74];
@@ -355,7 +361,7 @@ export function michaelGrid(): Uint8Array {
     out.fill(v, k, k + n); k += n;
   }
   // Harbour Heights: reclaimed land (rounded rectangle with a sand beach edge) south-west of the seaport
-  const R = { x0: -212, x1: -80, z0: 168, z1: 248, r: 16 };
+  const R = { x0: -212 * K, x1: -80 * K, z0: 168 * K, z1: 248 * K, r: 16 };
   for (let r = 0; r < MC_GRID.rows; r++) for (let c = 0; c < MC_GRID.cols; c++) {
     const wx = ((c + .5) * MC_GRID.cell - MC.CX) * MC.S, wz = ((r + .5) * MC_GRID.cell - MC.CY) * MC.S * MC.ZS;
     const qx = Math.abs(wx - (R.x0 + R.x1) / 2) - ((R.x1 - R.x0) / 2 - R.r), qz = Math.abs(wz - (R.z0 + R.z1) / 2) - ((R.z1 - R.z0) / 2 - R.r);
@@ -363,7 +369,7 @@ export function michaelGrid(): Uint8Array {
     const i = r * MC_GRID.cols + c;
     if (d < -4) { if (out[i] !== 3) out[i] = 1; } else if (d < 1.5 && out[i] === 0) out[i] = 2;
     // Estates (flat rectangle over the old winding west strip) and the new Residential Area patch
-    for (const P of [{ x0: -207, x1: -104, z0: -46, z1: 46, r: 8 }, { x0: -131, x1: -56, z0: 164, z1: 208, r: 6 }, ESTATE_CAUSEWAY, ...COMPOUND_STAMPS]) {
+    for (const P of [{ x0: -207 * K, x1: -104 * K, z0: -46 * K, z1: 46 * K, r: 8 }, { x0: -131 * K, x1: -56 * K, z0: 164 * K, z1: 208 * K, r: 6 }, ESTATE_CAUSEWAY, ...COMPOUND_STAMPS]) {
       const px = Math.abs(wx - (P.x0 + P.x1) / 2) - ((P.x1 - P.x0) / 2 - P.r), pz = Math.abs(wz - (P.z0 + P.z1) / 2) - ((P.z1 - P.z0) / 2 - P.r);
       const dd = Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - P.r;
       if (dd < -2) { if (out[i] !== 3) out[i] = 1; } else if (dd < 1.5 && out[i] === 0) out[i] = 2;
@@ -475,7 +481,7 @@ function frame(slug: string, slot: McSlot, meta: Meta): MichaelLandmark {
 }
 
 /** The Estates are entered at the guarded gate, not on the compound\'s south side. */
-const DOOR_AT: Record<string, [number, number]> = { "michael-market-square": [MARKET.CX + MARKET_DOORS.square[0], MARKET.CZ + MARKET_DOORS.square[1]], "michael-market-admin": [MARKET.CX + MARKET_DOORS["admin"][0], MARKET.CZ + MARKET_DOORS["admin"][1]], "michael-market-mall": [MARKET.CX + MARKET_DOORS.mall[0], MARKET.CZ + MARKET_DOORS.mall[1]], "michael-market-food": [MARKET.CX + MARKET_DOORS.food[0], MARKET.CZ + MARKET_DOORS.food[1]], "michael-polling-unit": [18 + POLLING_DOOR[0], -216 + POLLING_DOOR[1]], "michael-airport": [-42 + AIRPORT_DOOR[0], -370 + AIRPORT_DOOR[1]], "michael-casino": [281 + CASINO_DOOR[0], 92 + CASINO_DOOR[1]], "michael-police-station": [156.5 + POLICE_DOORS.hq[0], -37 + POLICE_DOORS.hq[1]], "michael-police": [156.5 + POLICE_DOORS.garage[0], -37 + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 + STADIUM_DOOR[0], -144 + STADIUM_DOOR[1]], "michael-estates": [-306, 5], "michael-government": [-134.7, 397], "michael-university": [-410 + UNI_DOORS["admin"]![1], 205 - UNI_DOORS["admin"]![0]], "michael-high-court": [260 - COURT_DOORS["main"]![1], -172 + COURT_DOORS["main"]![0]] };
+const DOOR_AT: Record<string, [number, number]> = { "michael-market-square": [MARKET.CX + MARKET_DOORS.square[0], MARKET.CZ + MARKET_DOORS.square[1]], "michael-market-admin": [MARKET.CX + MARKET_DOORS["admin"][0], MARKET.CZ + MARKET_DOORS["admin"][1]], "michael-market-mall": [MARKET.CX + MARKET_DOORS.mall[0], MARKET.CZ + MARKET_DOORS.mall[1]], "michael-market-food": [MARKET.CX + MARKET_DOORS.food[0], MARKET.CZ + MARKET_DOORS.food[1]], "michael-polling-unit": [18 * K + POLLING_DOOR[0], -216 * K + POLLING_DOOR[1]], "michael-airport": [-42 * K + AIRPORT_DOOR[0], -370 * K + AIRPORT_DOOR[1]], "michael-casino": [281 * K + CASINO_DOOR[0], 92 * K + CASINO_DOOR[1]], "michael-police-station": [156.5 * K + POLICE_DOORS.hq[0], -37 * K + POLICE_DOORS.hq[1]], "michael-police": [156.5 * K + POLICE_DOORS.garage[0], -37 * K + POLICE_DOORS.garage[1]], "michael-island": OASIS_DOOR, [OASIS_TOWER_SLUG]: OASIS_TOWER_DOOR, "michael-stadium": [60 * K + STADIUM_DOOR[0], -144 * K + STADIUM_DOOR[1]], "michael-estates": [-306 + EST_SX, 5], "michael-government": [-134.7 * K, 397 * K], "michael-university": [-410 * K + UNI_DOORS["admin"]![1], 205 * K - UNI_DOORS["admin"]![0]], "michael-high-court": [260 * K - COURT_DOORS["main"]![1], -172 * K + COURT_DOORS["main"]![0]] };
 export const MICHAEL_LANDMARKS: MichaelLandmark[] = Object.keys(META).filter(k => MC_SLOTS[k]).map(k => { const l = frame(k, MC_SLOTS[k]!, META[k]!); return DOOR_AT[k] ? { ...l, door: DOOR_AT[k]! } : l; });
 /** Enterable campus buildings: separate landmarks (own slug, own door) inside the University plot. Not drawn by the city (the campus draws them). */
 export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DOORS[p.id]).map(p => {
@@ -621,7 +627,7 @@ export function michaelEstateHomes(): MichaelEstateLot[] {
 }
 let starterCache: MichaelStarterHome[] | null = null;
 /** Residential Area: starter homes in the same "face me, face you" format along one straight street with no fences. */
-export const RES_STREET = { z: 186, x0: -128, lot: 11, per: 6, w: 6.4 };
+export const RES_STREET = { z: 186 * K, x0: -128 * K, lot: 11, per: 6, w: 6.4 };
 export function michaelStarterHomes(): MichaelStarterHome[] {
   if (starterCache) return starterCache;
   const out: MichaelStarterHome[] = [], R = RES_STREET;

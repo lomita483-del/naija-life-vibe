@@ -3,6 +3,7 @@
  * of Oasis City, joined to the city by bridges. Pure maths only (no imports), so the layout, the
  * geometry builder, the minimap and the player collision can all share one description of the land.
  */
+import { MC_K as K } from "./michaelCityMap";
 export type Pt = [number, number];
 export type Island = {
   id: "mountain" | "volcano"; name: string;
@@ -10,28 +11,30 @@ export type Island = {
   px: number; pz: number; peak: number; R: number;  // summit position, height and foot radius
   rim: number;                                      // volcano crater rim radius (0 for the mountain)
 };
+/** The islands moved out with the stretched city (rigid translations: the islands themselves keep their size). */
+export const SUM_DX = 340, SUM_DZ = -30, EMB_DX = 192, EMB_DZ = 175;
 export const ISLANDS: Island[] = [
-  { id: "mountain", name: "Summit Island", cx: 540, cz: -60, rx: 150, rz: 115, px: 558, pz: -72, peak: 62, R: 78, rim: 0 },
-  { id: "volcano", name: "Ember Island", cx: 385, cz: 350, rx: 140, rz: 108, px: 402, pz: 338, peak: 50, R: 92, rim: 14 },
+  { id: "mountain", name: "Summit Island", cx: 540 + SUM_DX, cz: -60 + SUM_DZ, rx: 150, rz: 115, px: 558 + SUM_DX, pz: -72 + SUM_DZ, peak: 62, R: 78, rim: 0 },
+  { id: "volcano", name: "Ember Island", cx: 385 + EMB_DX, cz: 350 + EMB_DZ, rx: 140, rz: 108, px: 402 + EMB_DX, pz: 338 + EMB_DZ, peak: 50, R: 92, rim: 14 },
 ];
 export const LAVA_R = 8.5;
 
 /** Landmark plots on the islands (same shape as the master-map slots). */
 export const ISLAND_SLOTS = {
-  "michael-central-carpark": { parcel: 19, cx: 39, cz: -82, w: 42, d: 26, side: "S" as const },
-  "michael-mountain-carpark": { parcel: -1, cx: 436, cz: -64, w: 44, d: 28, side: "S" as const },
-  "michael-gym": { parcel: -1, cx: 445, cz: -106, w: 42, d: 26, side: "S" as const },
-  "michael-volcano-carpark": { parcel: -1, cx: 296, cz: 308, w: 44, d: 28, side: "S" as const },
+  "michael-central-carpark": { parcel: 19, cx: 39 * K, cz: -82 * K, w: 42, d: 26, side: "S" as const },
+  "michael-mountain-carpark": { parcel: -1, cx: 436 + SUM_DX, cz: -64 + SUM_DZ, w: 44, d: 28, side: "S" as const },
+  "michael-gym": { parcel: -1, cx: 445 + SUM_DX, cz: -106 + SUM_DZ, w: 42, d: 26, side: "S" as const },
+  "michael-volcano-carpark": { parcel: -1, cx: 296 + EMB_DX, cz: 308 + EMB_DZ, w: 44, d: 28, side: "S" as const },
 };
 
 /** Flat building / parking pads: [cx, cz, half width, half depth]. */
 export const ISLAND_PADS: [number, number, number, number][] = [
-  [436, -62, 25, 17], [445, -104, 24, 16], [296, 308, 25, 18], [452, -46, 7, 7], [332, 330, 7, 7],
+  [436 + SUM_DX, -62 + SUM_DZ, 25, 17], [445 + SUM_DX, -104 + SUM_DZ, 24, 16], [296 + EMB_DX, 308 + EMB_DZ, 25, 18], [452 + SUM_DX, -46 + SUM_DZ, 7, 7], [332 + EMB_DX, 330 + EMB_DZ, 7, 7],
 ];
 /** Land road centre-lines (flattened corridor around them). */
 export const ISLAND_ROAD_LINES: Pt[][] = [
-  [[396, -46], [436, -47], [454, -46]],
-  [[255, 322], [296, 326], [334, 330]],
+  [[396 + SUM_DX, -46 + SUM_DZ], [436 + SUM_DX, -47 + SUM_DZ], [454 + SUM_DX, -46 + SUM_DZ]],
+  [[255 + EMB_DX, 322 + EMB_DZ], [296 + EMB_DX, 326 + EMB_DZ], [334 + EMB_DX, 330 + EMB_DZ]],
 ];
 
 const smooth = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
@@ -121,8 +124,8 @@ export function trailPoints(i: Island, from: Pt, turns: number, endR: number, st
   return out;
 }
 export const ISLAND_TRAILS: { island: Island; pts: Pt[] }[] = [
-  { island: ISLANDS[0]!, pts: trailPoints(ISLANDS[0]!, [480, -52], -2.0, 4) },
-  { island: ISLANDS[1]!, pts: trailPoints(ISLANDS[1]!, [340, 332], 1.6, 17) },
+  { island: ISLANDS[0]!, pts: trailPoints(ISLANDS[0]!, [480 + SUM_DX, -52 + SUM_DZ], -2.0, 4) },
+  { island: ISLANDS[1]!, pts: trailPoints(ISLANDS[1]!, [340 + EMB_DX, 332 + EMB_DZ], 1.6, 17) },
 ];
 /** Shoreline promenade loops (bike path) around each island at 80 % of the coast radius. */
 export function shoreLoop(i: Island, k = .8, n = 72): Pt[] {
@@ -137,33 +140,35 @@ export function distToTrails(x: number, z: number) {
 }
 
 /** Nodes and roads that join the islands to the city. Node ids are filled in by the layout. */
+const mkBridge = (from: Pt, to: Pt, mid: number): Pt[] => { const out: Pt[] = []; const n = 4; for (let k = 0; k <= n; k++) { const t = k / n; out.push([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + Math.sin(t * Math.PI) * mid]); } return out; };
 export const ISLAND_BRIDGES = {
-  mountain: { from: [219, -41] as Pt, to: [396, -46] as Pt, pts: [[219, -41], [270, -42], [330, -44], [396, -46]] as Pt[] },
-  volcano: { from: [184, 175] as Pt, to: [255, 322] as Pt, pts: [[184, 175], [200, 215], [224, 258], [242, 296], [255, 322]] as Pt[] },
+  mountain: { from: [219 * K, -41 * K] as Pt, to: [396 + SUM_DX, -46 + SUM_DZ] as Pt, pts: mkBridge([219 * K, -41 * K], [396 + SUM_DX, -46 + SUM_DZ], 0) },
+  volcano: { from: [184 * K, 175 * K] as Pt, to: [255 + EMB_DX, 322 + EMB_DZ] as Pt, pts: mkBridge([184 * K, 175 * K], [255 + EMB_DX, 322 + EMB_DZ], 0) },
 };
 export const ISLAND_LAND_ROADS = {
-  mountain: [[396, -46], [436, -47], [454, -46]] as Pt[],
-  volcano: [[255, 322], [296, 326], [334, 330]] as Pt[],
+  mountain: [[396 + SUM_DX, -46 + SUM_DZ], [436 + SUM_DX, -47 + SUM_DZ], [454 + SUM_DX, -46 + SUM_DZ]] as Pt[],
+  volcano: [[255 + EMB_DX, 322 + EMB_DZ], [296 + EMB_DX, 326 + EMB_DZ], [334 + EMB_DX, 330 + EMB_DZ]] as Pt[],
 };
 
 // -------------------------------------------------------------------------------------------------
 // The Estates: gated compound on its own reclaimed land far west of the city, reached by a causeway
 // -------------------------------------------------------------------------------------------------
-export const ESTATE_DX = -262;
+export const EST_SX = -198;
+export const ESTATE_DX = -262 + EST_SX;
 /** Perimeter wall of the gated compound; the gate gap is centred on gateZ on the east side. */
-export const ESTATE_FENCE = { x0: -480, x1: -312, z0: -62, z1: 72, gateZ: 5, gateW: 16 };
+export const ESTATE_FENCE = { x0: -480 + EST_SX, x1: -312 + EST_SX, z0: -62, z1: 72, gateZ: 5, gateW: 16 };
 function rrSdf(x: number, z: number, x0: number, x1: number, z0: number, z1: number, r: number) {
   const qx = Math.abs(x - (x0 + x1) / 2) - ((x1 - x0) / 2 - r), qz = Math.abs(z - (z0 + z1) / 2) - ((z1 - z0) / 2 - r);
   return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
 }
 /** The causeway rectangle (also stamped into the city grid where it crosses the old coast). */
-export const ESTATE_CAUSEWAY = { x0: -304, x1: -198, z0: -24, z1: 34, r: 6 };
+export const ESTATE_CAUSEWAY = { x0: -304 + EST_SX, x1: -198 * K, z0: -24, z1: 34, r: 6 };
 export function estateD(x: number, z: number) {
   const C = ESTATE_CAUSEWAY;
-  return Math.min(rrSdf(x, z, -492, -296, -80, 90, 14), rrSdf(x, z, C.x0, C.x1, C.z0, C.z1, C.r));
+  return Math.min(rrSdf(x, z, -492 + EST_SX, -296 + EST_SX, -80, 90, 14), rrSdf(x, z, C.x0, C.x1, C.z0, C.z1, C.r));
 }
 export function estateTerrain(x: number, z: number): number {
-  if (x > -190 || x < -505 || z < -95 || z > 105) return 0;
+  if (x > -190 * K || x < -505 + EST_SX || z < -95 || z > 105) return 0;
   const d = estateD(x, z);
   return d < -2 ? 1 : d < 1.5 ? 2 : 0;
 }
@@ -192,15 +197,19 @@ export type Compound = {
   land: { x0: number; x1: number; z0: number; z1: number; r: number };
   causeway: { x0: number; x1: number; z0: number; z1: number; r: number };
 };
+/** Rigid shift of a compound with the stretched city: its centre moves to K x its old centre, its causeway reaches the new coast. */
+const mv = (r: { x0: number; x1: number; z0: number; z1: number }, sx: number, sz: number) => ({ x0: r.x0 + sx, x1: r.x1 + sx, z0: r.z0 + sz, z1: r.z1 + sz });
+const UNI_C: Pt = [-410, 205], GOV_C: Pt = [-134.7, 405], COURT_C: Pt = [260, -172], CAS_C: Pt = [281, 92], AIR_C: Pt = [-42, -370];
+export const shiftOf = (c: Pt): Pt => [c[0] * (K - 1), c[1] * (K - 1)];
 export const COMPOUNDS: Compound[] = [
-  { id: "uni", fence: { x0: -548, x1: -296, z0: 105, z1: 455 }, gate: { side: "E", at: 205, w: 28 }, land: { x0: -560, x1: -284, z0: 94, z1: 467, r: 14 }, causeway: { x0: -300, x1: -198, z0: 190, z1: 220, r: 6 } },
-  { id: "gov", fence: { x0: -226, x1: -44, z0: 326, z1: 446 }, gate: { side: "N", at: -134.7, w: 16 }, land: { x0: -238, x1: -32, z0: 314, z1: 458, r: 14 }, causeway: { x0: -150, x1: -119, z0: 232, z1: 330, r: 6 } },
+  { id: "uni", fence: mv({ x0: -548, x1: -296, z0: 105, z1: 455 }, ...shiftOf(UNI_C)), gate: { side: "E", at: 205 * K, w: 28 }, land: { ...mv({ x0: -560, x1: -284, z0: 94, z1: 467 }, ...shiftOf(UNI_C)), r: 14 }, causeway: { x0: -300 + shiftOf(UNI_C)[0], x1: -198 * K, z0: 205 * K - 15, z1: 205 * K + 15, r: 6 } },
+  { id: "gov", fence: mv({ x0: -226, x1: -44, z0: 326, z1: 446 }, ...shiftOf(GOV_C)), gate: { side: "N", at: -134.7 * K, w: 16 }, land: { ...mv({ x0: -238, x1: -32, z0: 314, z1: 458 }, ...shiftOf(GOV_C)), r: 14 }, causeway: { x0: -134.7 * K - 15.5, x1: -134.7 * K + 15.5, z0: 232 * K, z1: 330 + shiftOf(GOV_C)[1], r: 6 } },
   // High Court of Justice: walled court compound on reclaimed land in the bay east of the Stadium (gate on the west side)
-  { id: "court", fence: { x0: 214, x1: 306, z0: -214, z1: -130 }, gate: { side: "W", at: -172, w: 20 }, land: { x0: 204, x1: 458, z0: -272, z1: -100, r: 16 }, causeway: { x0: 200, x1: 214, z0: -178, z1: -166, r: 3 } },
-  // OASIS GRAND CASINO: reclaimed land east of the city shore (the former admin "NEW CASINO" land, enlarged). Draws its own fence, gate and yard (casinoGeo.ts).
-  { id: "casino", fence: { x0: 232, x1: 330, z0: 44, z1: 140 }, gate: { side: "W", at: 92, w: 14 }, land: { x0: 222, x1: 340, z0: 34, z1: 150, r: 22 }, causeway: { x0: 224, x1: 234, z0: 88, z1: 96, r: 2 } },
-  // OASIS INTERNATIONAL AIRPORT: reclaimed land north of the city shore, west of the northern bridge (x = 79). Draws its own fence, gate and yard (airportGeo.ts).
-  { id: "airport", fence: { x0: -142, x1: 58, z0: -492, z1: -258 }, gate: { side: "N", at: -42, w: 14 }, land: { x0: -150, x1: 66, z0: -500, z1: -238, r: 22 }, causeway: { x0: -50, x1: -34, z0: -248, z1: -236, r: 2 } },
+  { id: "court", fence: mv({ x0: 214, x1: 306, z0: -214, z1: -130 }, ...shiftOf(COURT_C)), gate: { side: "W", at: -172 * K, w: 20 }, land: { ...mv({ x0: 204, x1: 458, z0: -272, z1: -100 }, ...shiftOf(COURT_C)), r: 16 }, causeway: { x0: 200 * K, x1: 214 + shiftOf(COURT_C)[0], z0: -172 * K - 6, z1: -172 * K + 6, r: 3 } },
+  // OASIS GRAND CASINO: reclaimed land east of the city shore. Draws its own fence, gate and yard (casinoGeo.ts).
+  { id: "casino", fence: mv({ x0: 232, x1: 330, z0: 44, z1: 140 }, ...shiftOf(CAS_C)), gate: { side: "W", at: 92 * K, w: 14 }, land: { ...mv({ x0: 222, x1: 340, z0: 34, z1: 150 }, ...shiftOf(CAS_C)), r: 22 }, causeway: { x0: 224 * K, x1: 234 + shiftOf(CAS_C)[0], z0: 92 * K - 4, z1: 92 * K + 4, r: 2 } },
+  // OASIS INTERNATIONAL AIRPORT: reclaimed land north of the city shore. Draws its own fence, gate and yard (airportGeo.ts).
+  { id: "airport", fence: mv({ x0: -142, x1: 58, z0: -492, z1: -258 }, ...shiftOf(AIR_C)), gate: { side: "N", at: -42 * K, w: 14 }, land: { ...mv({ x0: -150, x1: 66, z0: -500, z1: -238 }, ...shiftOf(AIR_C)), r: 22 }, causeway: { x0: -42 * K - 8, x1: -42 * K + 8, z0: -238 + shiftOf(AIR_C)[1], z1: -236 * K, r: 2 } },
 ];
 /** Rounded rectangles that must be stamped into the city grid where they overlap it. */
 export const COMPOUND_STAMPS = COMPOUNDS.flatMap(c => [c.land, c.causeway]);
@@ -209,9 +218,10 @@ export function compoundD(x: number, z: number) {
   for (const c of COMPOUNDS) m = Math.min(m, rrSdf(x, z, c.land.x0, c.land.x1, c.land.z0, c.land.z1, c.land.r), rrSdf(x, z, c.causeway.x0, c.causeway.x1, c.causeway.z0, c.causeway.z1, c.causeway.r));
   return m;
 }
+const CBOX = COMPOUNDS.map(c => ({ x0: Math.min(c.land.x0, c.causeway.x0) - 30, x1: Math.max(c.land.x1, c.causeway.x1) + 30, z0: Math.min(c.land.z0, c.causeway.z0) - 30, z1: Math.max(c.land.z1, c.causeway.z1) + 30 }));
+const inCompoundBox = (x: number, z: number) => CBOX.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
 export function compoundTerrain(x: number, z: number): number {
-  const inCourt = (x > 196 && x < 470 && z > -290 && z < -90) || (x > 214 && x < 352 && z > 24 && z < 160) || (x > -165 && x < 82 && z > -515 && z < -228);
-  if (!inCourt && (x < -585 || x > -20 || z < 90 || z > 485)) return 0;
+  if (!inCompoundBox(x, z)) return 0;
   const d = compoundD(x, z);
   return d < -2 ? 1 : d < 1.5 ? 2 : 0;
 }
@@ -234,7 +244,7 @@ export function compoundWalls(): [number, number, number, number][] {
   return out;
 }
 export const COMPOUND_SLOTS = {
-  "michael-university": { parcel: -1, cx: -410, cz: 205, w: 70, d: 80, side: "E" as const },
-  "michael-government": { parcel: -1, cx: -134.7, cz: 405, w: 90, d: 63, side: "N" as const },
-  "michael-high-court": { parcel: -1, cx: 260, cz: -172, w: 92, d: 84, side: "W" as const },
+  "michael-university": { parcel: -1, cx: -410 * K, cz: 205 * K, w: 70, d: 80, side: "E" as const },
+  "michael-government": { parcel: -1, cx: -134.7 * K, cz: 405 * K, w: 90, d: 63, side: "N" as const },
+  "michael-high-court": { parcel: -1, cx: 260 * K, cz: -172 * K, w: 92, d: 84, side: "W" as const },
 };

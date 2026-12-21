@@ -4,10 +4,13 @@ import { rnd } from "./geom";
 import { villageMarketSolids } from "./marketGeo";
 
 export type Pt = [number, number];
+import { MC_K } from "./michaelCityMap";
+/** The village moved north with the stretched city (rigid), and its bridge now starts on the stretched northern coast road. */
+export const VZ = -215;
 /** Village land: a big rounded rectangle with a wobbly coast. z grows southwards, so the city side is z1 (south) and the refinery is far north. */
-export const VIL = { x0: -230, x1: 390, z0: -1240, z1: -585, r: 80 };
+export const VIL = { x0: -230, x1: 390, z0: (-1240 + VZ), z1: (-585 + VZ), r: 80 };
 /** The bridge leaves the city's northern coast road at map node 1 and runs straight north across the water. */
-export const VIL_BRIDGE = { x: 78.7, fromZ: -242.1, toZ: -592, checkpointZ: -418, w: 16 };
+export const VIL_BRIDGE = { x: 78.7 * MC_K, fromZ: -242.1 * MC_K, toZ: (-592 + VZ), checkpointZ: -560, w: 16 };
 
 const sm = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
 const n1 = (x: number, z: number) => Math.sin(x * .031 + z * .017 + 1.3) * .5 + Math.sin(x * .013 - z * .041 + 4.4) * .3 + Math.sin((x + z) * .07 + 2.1) * .2;
@@ -34,22 +37,22 @@ export function villageTerrain(x: number, z: number): number {
 export type VilRoad = [number, number, "arterial" | "street" | "bridge", number, Pt[]];
 const X = VIL_BRIDGE.x;
 export const VIL_ROADS: VilRoad[] = [
-  [-1, 0, "bridge", VIL_BRIDGE.w, [[X, VIL_BRIDGE.fromZ], [X, -262], [X, VIL_BRIDGE.checkpointZ], [X, VIL_BRIDGE.toZ]]],
-  [0, 1, "arterial", 8, [[X, VIL_BRIDGE.toZ], [X, -650], [X + 1, -700]]],
-  [1, 2, "arterial", 8, [[X + 1, -700], [X - 1, -740], [X, -780]]],
-  [2, 3, "arterial", 8, [[X, -780], [X + 2, -840], [X, -900]]],
-  [3, 4, "arterial", 8, [[X, -900], [X - 1, -950], [X, -1000]]],
-  [4, 5, "arterial", 8, [[X, -1000], [X + 1, -1080], [X, -1150]]],
-  [2, 6, "street", 6.4, [[X, -780], [20, -783], [-60, -777], [-170, -780]]],
-  [2, 7, "street", 6.4, [[X, -780], [140, -775], [230, -783], [330, -780]]],
-  [1, 8, "street", 6.4, [[X + 1, -700], [10, -704], [-80, -696], [-170, -700]]],
-  [1, 9, "street", 6.4, [[X + 1, -700], [150, -705], [240, -697], [330, -700]]],
-  [6, 8, "street", 6.4, [[-170, -780], [-175, -740], [-170, -700]]],
-  [7, 9, "street", 6.4, [[330, -780], [335, -740], [330, -700]]],
-  [3, 10, "street", 6.4, [[X, -900], [150, -906], [250, -897], [340, -900]]],
-  [3, 11, "street", 6.4, [[X, -900], [0, -903], [-90, -896], [-180, -900]]],
-  [4, 12, "street", 6.4, [[X, -1000], [150, -1004], [230, -997], [300, -1000]]],
-  [6, 11, "street", 6.4, [[-170, -780], [-176, -840], [-180, -900]]],
+  [-1, 0, "bridge", VIL_BRIDGE.w, [[X, VIL_BRIDGE.fromZ], [X, -430], [X, VIL_BRIDGE.checkpointZ], [X, VIL_BRIDGE.toZ]]],
+  [0, 1, "arterial", 8, [[X, VIL_BRIDGE.toZ], [X, (-650 + VZ)], [X + 1, (-700 + VZ)]]],
+  [1, 2, "arterial", 8, [[X + 1, (-700 + VZ)], [X - 1, (-740 + VZ)], [X, (-780 + VZ)]]],
+  [2, 3, "arterial", 8, [[X, (-780 + VZ)], [X + 2, (-840 + VZ)], [X, (-900 + VZ)]]],
+  [3, 4, "arterial", 8, [[X, (-900 + VZ)], [X - 1, (-950 + VZ)], [X, (-1000 + VZ)]]],
+  [4, 5, "arterial", 8, [[X, (-1000 + VZ)], [X + 1, (-1080 + VZ)], [X, (-1150 + VZ)]]],
+  [2, 6, "street", 6.4, [[X, (-780 + VZ)], [20, (-783 + VZ)], [-60, (-777 + VZ)], [-170, (-780 + VZ)]]],
+  [2, 7, "street", 6.4, [[X, (-780 + VZ)], [140, (-775 + VZ)], [230, (-783 + VZ)], [330, (-780 + VZ)]]],
+  [1, 8, "street", 6.4, [[X + 1, (-700 + VZ)], [10, (-704 + VZ)], [-80, (-696 + VZ)], [-170, (-700 + VZ)]]],
+  [1, 9, "street", 6.4, [[X + 1, (-700 + VZ)], [150, (-705 + VZ)], [240, (-697 + VZ)], [330, (-700 + VZ)]]],
+  [6, 8, "street", 6.4, [[-170, (-780 + VZ)], [-175, (-740 + VZ)], [-170, (-700 + VZ)]]],
+  [7, 9, "street", 6.4, [[330, (-780 + VZ)], [335, (-740 + VZ)], [330, (-700 + VZ)]]],
+  [3, 10, "street", 6.4, [[X, (-900 + VZ)], [150, (-906 + VZ)], [250, (-897 + VZ)], [340, (-900 + VZ)]]],
+  [3, 11, "street", 6.4, [[X, (-900 + VZ)], [0, (-903 + VZ)], [-90, (-896 + VZ)], [-180, (-900 + VZ)]]],
+  [4, 12, "street", 6.4, [[X, (-1000 + VZ)], [150, (-1004 + VZ)], [230, (-997 + VZ)], [300, (-1000 + VZ)]]],
+  [6, 11, "street", 6.4, [[-170, (-780 + VZ)], [-176, (-840 + VZ)], [-180, (-900 + VZ)]]],
 ];
 export const VIL_NODE_COUNT = 13;
 /** World position of each village node (derived from the road end points). */
@@ -66,18 +69,18 @@ export type Compound = { x: number; z: number; w: number; d: number; kind: "bung
 export type Shop = { x: number; z: number; w: number; d: number; yaw: number; sign: string; roof: string; wall: string };
 export const VIL_PLACES = {
   gate: { x: X, z: VIL_BRIDGE.checkpointZ },
-  square: { x: X - 48, z: -740, r: 30 },
-  market: { x0: -158, x1: -88, z0: -772, z1: -709 },
-  mechanic: { x0: -200, x1: -70, z0: -680, z1: -615 },
-  refinery: { x0: 150, x1: 345, z0: -1215, z1: -1030 },
+  square: { x: X - 48, z: (-740 + VZ), r: 30 },
+  market: { x0: -158, x1: -88, z0: (-772 + VZ), z1: (-709 + VZ) },
+  mechanic: { x0: -200, x1: -70, z0: (-680 + VZ), z1: (-615 + VZ) },
+  refinery: { x0: 150, x1: 345, z0: (-1215 + VZ), z1: (-1030 + VZ) },
   farms: [
-    { x0: 125, x1: 255, z0: -960, z1: -915, crop: "cassava" }, { x0: 125, x1: 255, z0: -1010, z1: -970, crop: "yam" },
-    { x0: 270, x1: 372, z0: -960, z1: -915, crop: "maize" }, { x0: 270, x1: 372, z0: -1010, z1: -970, crop: "veg" },
-    { x0: -215, x1: -105, z0: -990, z1: -925, crop: "cassava" }, { x0: -215, x1: -105, z0: -1060, z1: -1000, crop: "maize" },
-    { x0: -95, x1: 40, z0: -1030, z1: -985, crop: "yam" }, { x0: -95, x1: 40, z0: -1095, z1: -1045, crop: "veg" },
+    { x0: 125, x1: 255, z0: (-960 + VZ), z1: (-915 + VZ), crop: "cassava" }, { x0: 125, x1: 255, z0: (-1010 + VZ), z1: (-970 + VZ), crop: "yam" },
+    { x0: 270, x1: 372, z0: (-960 + VZ), z1: (-915 + VZ), crop: "maize" }, { x0: 270, x1: 372, z0: (-1010 + VZ), z1: (-970 + VZ), crop: "veg" },
+    { x0: -215, x1: -105, z0: (-990 + VZ), z1: (-925 + VZ), crop: "cassava" }, { x0: -215, x1: -105, z0: (-1060 + VZ), z1: (-1000 + VZ), crop: "maize" },
+    { x0: -95, x1: 40, z0: (-1030 + VZ), z1: (-985 + VZ), crop: "yam" }, { x0: -95, x1: 40, z0: (-1095 + VZ), z1: (-1045 + VZ), crop: "veg" },
   ] as { x0: number; x1: number; z0: number; z1: number; crop: "cassava" | "yam" | "maize" | "veg" }[],
-  reserved: [{ x0: 130, x1: 365, z0: -690, z1: -600, name: "Reserved land (future development)" }, { x0: -215, x1: -60, z0: -1200, z1: -1110, name: "Reserved land (future development)" }],
-  commercial: { x0: 110, x1: 260, z0: -750, z1: -712 },
+  reserved: [{ x0: 130, x1: 365, z0: (-690 + VZ), z1: (-600 + VZ), name: "Reserved land (future development)" }, { x0: -215, x1: -60, z0: (-1200 + VZ), z1: (-1110 + VZ), name: "Reserved land (future development)" }],
+  commercial: { x0: 150, x1: 300, z0: (-750 + VZ), z1: (-712 + VZ) },
 };
 
 const shopSigns = ["GENERAL STORE", "PROVISIONS", "BUILDING MATERIALS", "BUKKA", "BARBER", "TAILOR", "PHONES & ELECTRONICS", "DRINKING SPOT", "SUPERMARKET", "FOODSTUFF"];
@@ -98,19 +101,19 @@ export const VIL_SHOPS: Shop[] = (() => {
 export const VIL_COMPOUNDS: Compound[] = (() => {
   const out: Compound[] = [], kinds: Compound["kind"][] = ["bungalow", "family", "mud", "storey", "mud", "bungalow", "farmhouse"];
   const rows: { z: number; x0: number; x1: number; step: number; yaw: number }[] = [
-    { z: -745, x0: -205, x1: -52, step: 30, yaw: 0 },          // between the two west cross streets
-    { z: -815, x0: -205, x1: -52, step: 30, yaw: Math.PI },
-    { z: -815, x0: 110, x1: 375, step: 32, yaw: Math.PI },
-    { z: -745, x0: 275, x1: 375, step: 32, yaw: 0 },
-    { z: -660, x0: -215, x1: 70, step: 34, yaw: 0 },            // between the gate plaza and the first cross street (west)
-    { z: -655, x0: 120, x1: 375, step: 36, yaw: 0 },
-    { z: -865, x0: -205, x1: 40, step: 32, yaw: 0 },
-    { z: -865, x0: 105, x1: 375, step: 34, yaw: 0 },
-    { z: -945, x0: -205, x1: 50, step: 34, yaw: Math.PI },
-    { z: -1045, x0: 105, x1: 375, step: 40, yaw: Math.PI },
-    { z: -1100, x0: -60, x1: 130, step: 44, yaw: 0 },           // outskirts
-    { z: -1180, x0: 100, x1: 375, step: 52, yaw: 0 },
-    { z: -1170, x0: -215, x1: 10, step: 52, yaw: Math.PI },
+    { z: (-745 + VZ), x0: -205, x1: -52, step: 30, yaw: 0 },          // between the two west cross streets
+    { z: (-815 + VZ), x0: -205, x1: -52, step: 30, yaw: Math.PI },
+    { z: (-815 + VZ), x0: 110, x1: 375, step: 32, yaw: Math.PI },
+    { z: (-745 + VZ), x0: 275, x1: 375, step: 32, yaw: 0 },
+    { z: (-660 + VZ), x0: -215, x1: 70, step: 34, yaw: 0 },            // between the gate plaza and the first cross street (west)
+    { z: (-655 + VZ), x0: 120, x1: 375, step: 36, yaw: 0 },
+    { z: (-865 + VZ), x0: -205, x1: 40, step: 32, yaw: 0 },
+    { z: (-865 + VZ), x0: 105, x1: 375, step: 34, yaw: 0 },
+    { z: (-945 + VZ), x0: -205, x1: 50, step: 34, yaw: Math.PI },
+    { z: (-1045 + VZ), x0: 105, x1: 375, step: 40, yaw: Math.PI },
+    { z: (-1100 + VZ), x0: -60, x1: 130, step: 44, yaw: 0 },           // outskirts
+    { z: (-1180 + VZ), x0: 100, x1: 375, step: 52, yaw: 0 },
+    { z: (-1170 + VZ), x0: -215, x1: 10, step: 52, yaw: Math.PI },
   ];
   rows.forEach((r, ri) => { for (let x = r.x0, k = 0; x < r.x1; x += r.step + rnd("cs" + ri + k) * 10, k++) {
     if (rnd("cg" + ri + k) < .12) continue;                                              // gaps: bush, trees, open ground
@@ -155,10 +158,10 @@ export function villageSolids(): [number, number, number, number][] {
   out.push([X - 1.2, gz, .9, 6], [X + 1.2, gz, .9, 6], [X, gz, 1.2, 4.5]);
   return out;
 }
-export const REFINERY_TANKS: [number, number, number][] = [[205, -1100, 14], [245, -1100, 14], [285, -1100, 14], [215, -1150, 11], [255, -1150, 11], [295, -1150, 11], [320, -1070, 10]];
+export const REFINERY_TANKS: [number, number, number][] = [[205, (-1100 + VZ), 14], [245, (-1100 + VZ), 14], [285, (-1100 + VZ), 14], [215, (-1150 + VZ), 11], [255, (-1150 + VZ), 11], [295, (-1150 + VZ), 11], [320, (-1070 + VZ), 10]];
 
 /** Beach pier on the village's east coast: a straight deck with a T-head. Segments are [ax, az, bx, bz, width]. Deck surface is 0.5 high (same as the bridge). */
-export const VIL_PIER = { y: .5, segs: [[372, -850, 458, -850, 6], [461, -862, 461, -838, 10]] as [number, number, number, number, number][] };
+export const VIL_PIER = { y: .5, segs: [[372, (-850 + VZ), 458, (-850 + VZ), 6], [461, (-862 + VZ), 461, (-838 + VZ), 10]] as [number, number, number, number, number][] };
 export function onVillagePier(x: number, z: number, pad = .6) {
   for (const [ax, az, bx, bz, w] of VIL_PIER.segs) {
     const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
@@ -167,6 +170,6 @@ export function onVillagePier(x: number, z: number, pad = .6) {
   return false;
 }
 /** Cultural stage west of the central square (centre, half width, half depth). */
-export const VIL_STAGE = { x: -10, z: -740, hw: 4.5, hd: 7.5 };
+export const VIL_STAGE = { x: -10, z: (-740 + VZ), hw: 4.5, hd: 7.5 };
 
 export const inVillage = (x: number, z: number) => x > VIL.x0 - 40 && x < VIL.x1 + 40 && z > VIL.z0 - 40 && z < VIL.z1 + 10;

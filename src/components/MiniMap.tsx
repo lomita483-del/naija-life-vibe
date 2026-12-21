@@ -23,7 +23,7 @@ function ensureTopDown(onReady:()=>void){
  window.setTimeout(function wait(){
   if(!michaelGeoReady()){window.setTimeout(wait,400);return;}
   try{
-   const chunks=buildMichaelCityGeo().filter(c=>!c.key.startsWith("R")),T=createTopDown(MX0,MZ0,MX1,MZ1,1.2);let i=0;
+   const chunks=buildMichaelCityGeo().filter(c=>!c.key.startsWith("R")),T=createTopDown(MX0,MZ0,MX1,MZ1,1);let i=0;
    const step=()=>{
     const t0=performance.now();
     while(i<chunks.length&&performance.now()-t0<12){T.addChunk(chunks[i++]!);}
@@ -38,11 +38,11 @@ function ensureTopDown(onReady:()=>void){
 }
 let michaelTerrainCanvas:HTMLCanvasElement|null=null;
 /** Whole Oasis City map incl. the two islands: x -240..620, z -270..480. */
-const MX0=-585,MX1=1290,MZ0=-1260,MZ1=480;
+const MX0=-820,MX1=1800,MZ0=-1520,MZ1=820;
 function michaelTerrainImage(){
  if(michaelTerrainCanvas)return michaelTerrainCanvas;
  if(typeof document==="undefined")return null;
- const k=1.2,c=document.createElement("canvas");c.width=(MX1-MX0)*k;c.height=(MZ1-MZ0)*k;const g=c.getContext("2d");if(!g)return null;
+ const k=1,c=document.createElement("canvas");c.width=(MX1-MX0)*k;c.height=(MZ1-MZ0)*k;const g=c.getContext("2d");if(!g)return null;
  g.fillStyle="#9fcbe3";g.fillRect(0,0,c.width,c.height);
  const col=["","#83b96f","#ead6a1","#9d9b92"];
  // city: sample the terrain classes (the grid itself is smaller than the map now)

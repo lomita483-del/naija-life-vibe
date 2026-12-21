@@ -9,7 +9,7 @@
  * stand on pads cut INTO the terrain, never a model dropped on a flat plate.
  */
 export type Pt = [number, number];
-export const OASIS = { cx: 1050, cz: 235, rx: 205, rz: 185 };
+export const OASIS = { cx: 1380, cz: 295, rx: 205, rz: 185 };   // moved east with the stretched city (rigid)
 export const OASIS_SLUG = "michael-island";
 export const OASIS_NAME = "OASIS ISLAND";
 export const W = (a: number, b: number): Pt => [OASIS.cx + a, OASIS.cz + b];
@@ -298,7 +298,7 @@ export const OASIS_LINKS: { a: number; b: number; kind: "street"; w: number; pts
 ];
 
 /** The long bridge from Oasis City (node 197, the south-east coast) to the gate plaza. Flat deck at +0.5 m. */
-export const OASIS_BRIDGE: Pt[] = [[184, 175], [300, 169], [450, 165], [600, 176], [750, 206], [866, 246], W(-176, 12)];
+export const OASIS_BRIDGE: Pt[] = [[276, 262.5], [420, 266], [600, 272], [800, 280], [1000, 290], [1130, 300], W(-176, 12)];
 
 /** Landmark plot used by the layout (the "island" model is drawn by oasisIslandGeo.ts). */
 export const OASIS_TOWER_SLOT = { parcel: -1, cx: W(TOWER.a, TOWER.b)[0], cz: W(TOWER.a, TOWER.b)[1], w: 14, d: 14, side: "S" as const };

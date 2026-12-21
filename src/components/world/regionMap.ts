@@ -29,7 +29,7 @@ export function ensureMainlandMap(onReady: () => void) {
   };
   // coarse land mask (40 m cells) so the sea can be shaded shallow near every coast
   const MCELL = 40, mnx = Math.ceil((REG.x1 - REG.x0) / MCELL), mnz = Math.ceil((REG.z1 - REG.z0) / MCELL), mask = new Uint8Array(mnx * mnz);
-  const CB = { x0: -640, x1: 1340, z0: -1300, z1: 560 };
+  const CB = { x0: -900, x1: 1900, z0: -1560, z1: 900 };
   const terr = (x: number, z: number) => (x > CB.x0 && x < CB.x1 && z > CB.z0 && z < CB.z1) ? michaelTerrain(x, z) : regionTerrain(x, z);
   for (let j = 0; j < mnz; j++) for (let i = 0; i < mnx; i++) mask[j * mnx + i] = terr(REG.x0 + (i + .5) * MCELL, REG.z0 + (j + .5) * MCELL) > 0 ? 1 : 0;
   const coast = (x: number, z: number) => {
