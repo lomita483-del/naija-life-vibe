@@ -32,7 +32,7 @@ function signTexture(s: CivicSign) {
 
 /** Lettered signs and warm lamp glow of the Civic Centre (City Hall) and Premium Lounge Bar compounds. */
 export function CivicComplexExtras({ night }: { night: number; lite?: boolean }) {
-  const slugs = ["michael-city-hall", "michael-lounge-bar"] as const;
+  const slugs = ["michael-city-hall"] as const;
   const signs = useMemo(() => CIVIC_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);
   useEffect(() => () => signs.forEach(x => x.tex.dispose()), [signs]);
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), lampsRef = useRef<THREE.InstancedMesh>(null);

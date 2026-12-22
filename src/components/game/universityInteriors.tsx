@@ -20,7 +20,6 @@ import { UNI_SLUG_PREFIX } from "@/components/world/universityParts";
  */
 import { POLICE_HQ_SLUG, policeHqPlan } from "@/components/game/policeHqInterior";
 import { CITY_HALL_SLUG, cityHallPlan } from "@/components/game/cityHallInterior";
-import { LOUNGE_BAR_SLUG, loungeBarPlan } from "@/components/game/loungeBarInterior";
 import { CASINO_SLUG, casinoPlan } from "@/components/game/casinoInterior";
 import { COURT_SLUG, courtPlan } from "@/components/game/courtInteriors";
 import { HOSP_SLUG, hospitalPlan } from "@/components/game/hospitalInteriors";
@@ -265,7 +264,7 @@ const BUILD: Record<string, () => Pl> = {
 };
 
 const cache = new Map<string, UniPlan>();
-export const isUniPartSlug = (slug: string) => slug === OASIS_INTERIOR_SLUG || slug === OASIS_TOWER_SLUG || slug === COURT_SLUG || slug === POLICE_HQ_SLUG || slug === CITY_HALL_SLUG || slug === LOUNGE_BAR_SLUG || slug === CASINO_SLUG || slug === AIRPORT_SLUG || slug === POLLING_SLUG || slug === HOSP_SLUG || (slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)]) || marketKind(slug) !== null;
+export const isUniPartSlug = (slug: string) => slug === OASIS_INTERIOR_SLUG || slug === OASIS_TOWER_SLUG || slug === COURT_SLUG || slug === POLICE_HQ_SLUG || slug === CITY_HALL_SLUG || slug === CASINO_SLUG || slug === AIRPORT_SLUG || slug === POLLING_SLUG || slug === HOSP_SLUG || (slug.startsWith(UNI_SLUG_PREFIX) && !!BUILD[slug.slice(UNI_SLUG_PREFIX.length)]) || marketKind(slug) !== null;
 export function uniStart(plan: UniPlan): [number, number] {
   for (let z = plan.d / 2 - 1.2; z > -plan.d / 2; z -= .5) for (const x of [0, 1, -1, 2, -2, 3, -3, 4, -4]) if (!plan.blocks.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + .6 && Math.abs(z - cz) < hd + .6)) return [x, z];
   return [0, plan.d / 2 - 1.5];
@@ -275,7 +274,6 @@ export function uniPlan(slug: string): UniPlan | null {
   if (slug === OASIS_TOWER_SLUG) return oasisTowerPlan();
   if (slug === POLICE_HQ_SLUG) return policeHqPlan();
   if (slug === CITY_HALL_SLUG) return cityHallPlan();
-  if (slug === LOUNGE_BAR_SLUG) return loungeBarPlan();
   if (slug === CASINO_SLUG) return casinoPlan();
   if (slug === AIRPORT_SLUG) return airportPlan();
   if (slug === POLLING_SLUG) return pollingPlan();
