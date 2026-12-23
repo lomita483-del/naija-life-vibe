@@ -8,7 +8,10 @@ import { oasisTerrain } from "./oasisIsland";
 import { smooth, rnd, catmull, type Vec } from "./geom";
 
 export type Pt = [number, number];
-export const REG = { x0: -3300, x1: 3950, z0: -3950, z1: 3300 };
+/** x0 reaches 700 m further west (room for the Westbrook village clone) and x1 2000 m further east (room for the Eastfield city clone). */
+export const REG = { x0: -4000, x1: 5950, z0: -3950, z1: 3300 };
+/** The two clone sites: levelled ground so a whole cloned settlement can stand on it. [centre x, centre z, flat radius] */
+export const REG_CLONE_SITES = { westbrook: [-2400, 50, 1750] as [number, number, number], eastfield: [4550, -50, 1900] as [number, number, number] };
 /** The sea around the city, village and islands. The mainland starts outside this box (with a wobbly shore). */
 export const REG_MOAT = { x0: -900, x1: 1600, z0: -1600, z1: 800 };
 export const REG_CENTRE: Pt = [325, -325];
@@ -111,6 +114,7 @@ export const REG_ROADS: Pt[][] = [...REG_SPOKES, REG_RING];
 const FLAT: [number, number, number][] = [];
 for (const b of REG_BRIDGES) { const e = b.pts[b.pts.length - 1]!; FLAT.push([e[0], e[1], 170]); }
 for (const t of REG_TOWNS) FLAT.push([t.x, t.z, 330]);
+for (const c of Object.values(REG_CLONE_SITES)) FLAT.push(c);
 export type Hamlet = { x: number; z: number; tx: number; tz: number };
 export const REG_HAMLETS: Hamlet[] = [];
 for (let i = 0; i < 12; i++) {
@@ -126,7 +130,7 @@ for (let i = 0; i < 12; i++) {
 // ground you walk on is exactly the ground that is drawn.
 // ---------------------------------------------------------------------------------------------------
 export const REG_CELL = 32;
-export const REG_GX0 = -3296, REG_GZ0 = -3968;
+export const REG_GX0 = -4032, REG_GZ0 = -3968;
 /** Distance to the nearest causeway highway or stadium spur (the land is levelled along them so the flat roads never sink into hills). */
 function flatDist(x: number, z: number): number {
   let best = 1e9;
