@@ -10,7 +10,7 @@ type Overview = {
   citizen: { citizen_no: string; issued_at: string; name: string } | null; sim: string | null; licenses: string[]; company: { name: string; reg_no: string } | null;
   services: Svc[]; requests: Req[]; notices: { title: string; body: string; author_title: string | null; created_at: string }[]; staff: boolean; pending_review: number;
 };
-const TABS: [string, string][] = [["home", "🏛️ My City ID"], ["services", "📝 Apply"], ["requests", "📂 My requests"], ["docs", "📄 Documents"], ["licences", "🪪 Licences"], ["jobs", "💼 Public jobs"], ["notices", "📢 Notices"], ["review", "🗂️ Review desk"]];
+const TABS: [string, string][] = [["home", "🏛️ My City ID"], ["services", "📝 Apply"], ["requests", "📂 My requests"], ["docs", "📄 Documents"], ["licences", "🪪 Licences"], ["fines", "⚖️ Fines"], ["jobs", "💼 Public jobs"], ["notices", "📢 Notices & events"], ["review", "🗂️ Review desk"]];
 const LICENCES: [string, string, string, number][] = [["driver", "Driver's licence", "Required to drive on the city roads.", 25000], ["business", "Business licence", "Lets you run a registered trade.", 75000], ["hawker", "Hawker's permit", "Sell small goods on the street.", 5000], ["voter_card", "Voter card", "Free. Needed to vote at the polling unit.", 0]];
 const field = "w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40";
 const gold = "rounded-xl bg-[#d4a93c] px-3 py-2 text-xs font-black text-[#1c1a10] disabled:opacity-40";
@@ -19,7 +19,8 @@ const when = (s: string) => new Date(s).toLocaleDateString("en-NG", { day: "nume
 const STATUS: Record<string, string> = { pending: "bg-amber-400/20 text-amber-200", approved: "bg-emerald-400/20 text-emerald-200", rejected: "bg-red-400/20 text-red-200", cancelled: "bg-white/10 text-white/60" };
 
 export function CityHallPanel({ tab: start, onClose }: { tab: string; onClose: () => void }) {
-  const [tab, setTab] = useState(TABS.some(t => t[0] === start) ? start : "home");
+  const counter = start.startsWith("counter:"), first = counter ? start.slice(8) : start;
+  const [tab, setTab] = useState(TABS.some(t => t[0] === first) ? first : "home"), [routed, setRouted] = useState(false);
   const [d, setD] = useState<Overview | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const load = useCallback(async () => { try { setD(await rp<Overview>("hall_overview")); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : "Could not load City Hall."); } }, []);
   useEffect(() => { void load(); const t = window.setInterval(() => void load(), 10000); return () => window.clearInterval(t); }, [load]);
@@ -28,6 +29,7 @@ export function CityHallPanel({ tab: start, onClose }: { tab: string; onClose: (
     try { const r = await rp<{ message?: string; ok?: boolean }>(fn, args); if (r && r.ok === false) toast.error(r.message ?? "Not done"); else toast.success(ok ?? r?.message ?? "Done"); await load(); refreshPlayer(); return !(r && r.ok === false); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Something went wrong."); return false; } finally { setBusy(false); }
   };
+  useEffect(() => { if (counter && d && !routed) { setRouted(true); if (d.staff) setTab("review"); } }, [counter, d, routed]);   // staff serving a counter land on the review desk
   const tabs = TABS.filter(([k]) => k !== "review" || d?.staff);
   return (<div className="absolute inset-0 z-[90] flex items-end justify-center bg-black/65 p-2 sm:items-center" onClick={onClose}>
     <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0d1218]/95 text-white shadow-2xl backdrop-blur" onClick={e => e.stopPropagation()}>
@@ -44,8 +46,9 @@ export function CityHallPanel({ tab: start, onClose }: { tab: string; onClose: (
         {d && tab === "requests" && <Requests d={d} act={act} busy={busy} />}
         {tab === "docs" && <Docs />}
         {d && tab === "licences" && <Licences d={d} act={act} busy={busy} />}
+        {tab === "fines" && <Fines act={act} busy={busy} />}
         {tab === "jobs" && <Jobs act={act} busy={busy} />}
-        {d && tab === "notices" && <Notices d={d} />}
+        {d && tab === "notices" && <Notices d={d} act={act} busy={busy} />}
         {d && tab === "review" && d.staff && <Review act={act} busy={busy} onDone={load} />}
       </div>
     </div></div>);
@@ -124,9 +127,30 @@ function Jobs({ act, busy }: Ctx) {
       : <button className={gold + " mt-2"} onClick={() => { setOpen(k); setLetter(""); }}>Apply</button>}</div>; })}</>);
 }
 
-function Notices({ d }: { d: Overview }) {
-  if (!d.notices.length) return <p className="p-6 text-center text-xs text-white/60">No city notices have been posted.</p>;
-  return (<>{d.notices.map((n, i) => <div key={i} className={card}><b className="text-sm">{n.title}</b><div className="text-[10px] text-white/50">{n.author_title ?? "City Hall"} · {when(n.created_at)}</div><p className="mt-1 text-[11px] text-white/75">{n.body}</p></div>)}</>);
+function Fines({ act, busy }: Ctx) {
+  const [list, setList] = useState<{ id: string; fine: number; created_at: string }[] | null>(null);
+  const reload = useCallback(() => rp<{ id: string; fine: number; created_at: string }[]>("hall_fines").then(setList).catch(() => setList([])), []);
+  useEffect(() => { void reload(); }, [reload]);
+  if (!list) return <p className="p-6 text-center text-xs text-white/60">Loading…</p>;
+  if (!list.length) return <p className="p-6 text-center text-xs text-white/60">You have no unpaid fines. ✔</p>;
+  return (<>{list.map(f => <div key={f.id} className={card}><div className="flex items-center justify-between"><b className="text-sm">Court / police fine</b><span className="text-sm font-black text-red-300">{naira(f.fine)}</span></div>
+    <div className="text-[10px] text-white/50">Issued {when(f.created_at)}</div>
+    <button className={gold + " mt-2"} disabled={busy} onClick={() => void act("hall_pay_fine", { _id: f.id }).then(ok => { if (ok) void reload(); })}>Pay {naira(f.fine)}</button></div>)}</>);
+}
+
+function Notices({ d, act, busy }: { d: Overview } & Ctx) {
+  const [evs, setEvs] = useState<any[]>([]);
+  const reload = useCallback(() => rp<any[]>("gov_events_list").then(setEvs).catch(() => setEvs([])), []);
+  useEffect(() => { void reload(); }, [reload]);
+  return (<>
+    {evs.length > 0 && <div><div className="mb-1 text-[10px] font-black tracking-widest text-[#f0d37a]">CITY EVENTS</div>{evs.map(e => <div key={e.id} className={card + " mb-2"}>
+      <div className="flex items-center justify-between"><b className="text-sm">{e.title}</b><span className={"rounded-full px-2 py-0.5 text-[10px] font-black " + (e.status === "live" ? "bg-emerald-400/20 text-emerald-200" : "bg-white/10 text-white/60")}>{String(e.status).toUpperCase()}</span></div>
+      <div className="text-[10px] text-white/50">{e.kind} · {when(e.at)} · host {e.host} · {e.attendees} attending</div>{e.note && <p className="mt-1 text-[11px] text-white/70">{e.note}</p>}
+      {e.status === "live" && !e.attending && <button className={gold + " mt-2"} disabled={busy} onClick={() => void act("gov_event_attend", { _id: e.id }, "You are attending").then(() => reload())}>Attend</button>}
+      {e.attending && <span className="mt-2 inline-block text-[11px] font-black text-emerald-300">✔ You are attending</span>}</div>)}</div>}
+    <div className="mb-1 text-[10px] font-black tracking-widest text-[#f0d37a]">NOTICES</div>
+    {!d.notices.length && <p className="p-4 text-center text-xs text-white/60">No city notices have been posted.</p>}
+    {d.notices.map((n, i) => <div key={i} className={card}><b className="text-sm">{n.title}</b><div className="text-[10px] text-white/50">{n.author_title ?? "City Hall"} · {when(n.created_at)}</div><p className="mt-1 text-[11px] text-white/75">{n.body}</p></div>)}</>);
 }
 
 function Review({ act, busy, onDone }: Ctx & { onDone: () => Promise<void> }) {

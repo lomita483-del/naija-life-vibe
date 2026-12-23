@@ -25,6 +25,8 @@ function build(): UniPlan {
   const chair = (x: number, z: number, c = LEATH) => { p.deco(x, z, .6, .6, .5, c); p.deco(x, z + .25, .6, .12, .5, c, .5); };
   const spot = (x: number, z: number, icon: string, label: string, line: string, extra: object = {}) => p.spot(x, z, icon, label, line, extra as never);
   const hall = (x: number, z: number, icon: string, label: string, line: string, tab: string) => spot(x, z, icon, label, line, { hall: tab });
+  // seats: a free tile in front of a sofa/chair; `yaw` is the facing direction (0 = south/+z, PI = north/-z, PI/2 = east, -PI/2 = west)
+  const seat = (x: number, z: number, yaw: number, name = "Sit down") => spot(x, z, "🪑", name, "Take a seat. Walk away to stand up.", { sit: yaw });
   const tp = (x: number, z: number, icon: string, label: string, line: string, to: readonly [number, number]) => spot(x, z, icon, label, line, { tp: [to[0], to[1]] });
   const L = CITY_HALL_LANDING;
 
@@ -48,7 +50,7 @@ function build(): UniPlan {
   for (const z of [47, 54, 61]) { p.deco(-14.8, z, .1, 1.6, 1.2, "#4a3524", 1.6); p.deco(14.8, z, .1, 1.6, 1.2, "#4a3524", 1.6); }
   p.label(-14, 47.8, "Portraits"); p.label(14, 47.8, "Portraits");
   // two waiting areas (black leather) + security checkpoint at the door
-  for (const s of [-1, 1]) { p.sofa(s * 10, 64, 3.6, LEATH); p.sofa(s * 10, 58.6, 3.6, LEATH); p.box(s * 10, 61.3, 2.2, 1.2, .45, MARB); p.label(s * 10, 66.6, "WAITING AREA"); p.plant(s * 13.6, 66); }
+  for (const s of [-1, 1]) { p.sofa(s * 10, 64, 3.6, LEATH); p.sofa(s * 10, 58.6, 3.6, LEATH); p.box(s * 10, 61.3, 2.2, 1.2, .45, MARB); p.label(s * 10, 66.6, "WAITING AREA"); seat(s * 10, 62.9, Math.PI, "Sit (waiting area)"); seat(s * 10, 57.5, Math.PI, "Sit (waiting area)"); p.plant(s * 13.6, 66); }
   p.deco(-1.6, 66, .2, .2, 2.2, GOLD); p.deco(1.6, 66, .2, .2, 2.2, GOLD); p.deco(0, 66, 3.4, .2, .2, GOLD, 2.2, GLD2); p.label(0, 67.4, "SECURITY CHECKPOINT");
   p.npc("Security Officer Bello", -3.6, 66, "male", "#1c2a3a"); p.npc("Security Officer Yusuf", 3.6, 66, "male", "#1c2a3a");
   // grand staircase (west) with balcony gallery above + lifts (east)
@@ -73,13 +75,13 @@ function build(): UniPlan {
     [25.5, "DOCUMENTS", "📄", "Documents", "Request copies of civic documents and certificates. Documents are issued through the city's official services."],
     [31, "APPLICATIONS", "📝", "Applications", "Submit applications for permits and licences. Business permits and licences use the existing licence systems."],
     [36.5, "INFORMATION", "ℹ️", "Information counter", "Queue numbers, fees, forms and office hours."]];
-  const tabOf: Record<string, string> = { "CITIZEN SERVICES": "home", DOCUMENTS: "docs", APPLICATIONS: "services", INFORMATION: "notices" };
+  const tabOf: Record<string, string> = { "CITIZEN SERVICES": "counter:home", DOCUMENTS: "counter:docs", APPLICATIONS: "counter:services", INFORMATION: "counter:notices" };
   for (const [x, lab, ic, name, line] of counters) { p.counter(x, 49.6, 4.2, "#3a3d44"); p.pc(x - 1, 48.9); p.deco(x, 48.4, 1.6, .1, .6, "#102640", 2.2, "#2d6f8a"); p.label(x, 51.6, lab); p.npc(name + " clerk", x, 48.0, "female", "#1f3a5c"); hall(x, 52.3, ic, name, line, tabOf[lab]!); }
   for (let z = 55; z <= 59; z += 2) for (const x of [20, 22, 24, 26]) p.deco(x, z, .1, .1, 1, GOLD);            // retractable queue barriers (posts)
   p.deco(23, 55, 6, .05, .06, RED, .95); p.deco(23, 59, 6, .05, .06, RED, .95); p.label(23, 56.8, "QUEUE");
   p.deco(28, 45.5, 6, .2, .9, "#0b1a14", 3.0, "#e8c870"); p.label(28, 46.4, "NOW SERVING 042");
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) chair(30 + c * 2, 62 + r * 2, "#2d4770");                // waiting chairs
-  p.label(33, 66.8, "WAITING AREA");
+  p.label(33, 66.8, "WAITING AREA"); seat(31, 60.6, Math.PI, "Sit (waiting chairs)"); seat(35, 60.6, Math.PI, "Sit (waiting chairs)");
   p.box(19, 66.5, 1.6, 1.0, 1.4, "#2b3340"); p.deco(19, 65.9, 1.2, .1, .7, "#102640", .6, "#2d6f8a"); p.label(19, 68, "KIOSK");
   hall(19, 64.8, "🖥️", "Information kiosk", "Touch screen: your City ID, fees and every service on offer.", "home");
   p.desk(38.2, 56, WAL, 2.6); p.pc(38.2, 55); p.label(38.2, 58.2, "APPLICATION STATION");
@@ -107,6 +109,7 @@ function build(): UniPlan {
   for (let i = -5; i <= 5; i++) { chair(i * 1.15, -.5); p.deco(i * 1.15, -2.2, .12, .12, .3, GLD2, .8); }
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { chair(s * 8.6, -3.8 - k * 1.6, LEATH); p.deco(s * 7.4, -3.8 - k * 1.6, .12, .12, .3, GLD2, .8); }
   for (let r = 0; r < 3; r++) for (const s of [-1, 1]) p.bench(s * 6, 2.3 + r * 1.3, 8, "#3a2a20");
+  seat(-4.5, 1.3, Math.PI, "Sit (public gallery)"); seat(4.5, 1.3, Math.PI, "Sit (public gallery)");
   p.npc("Councillor Okafor", -8.6, -4, "male", "#101114"); p.npc("Councillor Bakare", 8.6, -4, "female", "#101114"); p.npc("Council Clerk Hauwa", 4, -17.6, "female", "#46657a");
   hall(0, -3.6, "🏛️", "Council table", "The City Council debates ordinances and budgets here. Public sessions are announced on the notice board.", "notices");
   spot(0, -15, "🔨", "Presiding platform", "The Speaker opens the session from this raised platform.");
@@ -133,7 +136,7 @@ function build(): UniPlan {
     if (name.startsWith("EXEC")) { p.table(m, -44, 5.5, WAL); for (const dx of [-1.8, 0, 1.8]) { chair(m + dx, -46.4); chair(m + dx, -41.6); } p.screen(m, -49.4, 3.5); }
     else if (name === "ARCHIVE") { p.shelf(m, -49, 11, WAL); p.shelf(m, -44, 11, WAL); p.shelf(m, -40, 11, WAL); }
     else { p.desk(m - 2, -45, WAL, 3); p.pc(m + 2, -45); chair(m - 2, -43.6, "#2d4770"); p.npc(name.startsWith("DEP") ? "Deputy Mayor Hon. Ibe" : "Senior Officer Sade", m, -47.6, "male", "#1c2a3a"); } }
-  p.room(-8, -50, 8, -38, "s", 0, 2.2); p.floorTint(0, -44, 15.4, 11.4, "#d8d0bc"); p.label(0, -39, "PRIVATE RECEPTION"); p.counter(0, -43, 5, "#3a2a20"); p.npc("Private Secretary Zainab", 0, -44.5, "female", "#1f3a5c"); p.sofa(-5, -48.4, 2.6, LEATH); p.sofa(5, -48.4, 2.6, LEATH);
+  p.room(-8, -50, 8, -38, "s", 0, 2.2); p.floorTint(0, -44, 15.4, 11.4, "#d8d0bc"); p.label(0, -39, "PRIVATE RECEPTION"); p.counter(0, -43, 5, "#3a2a20"); p.npc("Private Secretary Zainab", 0, -44.5, "female", "#1f3a5c"); p.sofa(-5, -48.4, 2.6, LEATH); p.sofa(5, -48.4, 2.6, LEATH); seat(-5, -47.3, 0, "Sit (private reception)"); seat(5, -47.3, 0, "Sit (private reception)");
   spot(0, -41.4, "📞", "Private reception", "The Mayor's private secretary screens visitors. Appointments are by arrangement with the office.");
   // Mayor's executive office (x -8..8, z -70..-52)
   p.room(-8, -70, 8, -52, "s", 0, 2.2); p.floorTint(0, -61, 15.4, 17.4, "#d8d0bc"); p.floorTint(0, -57, 8, 5, "#7a1f2b"); p.floorTint(0, -62.5, 9, 9, "#3a2a20");
@@ -142,7 +145,7 @@ function build(): UniPlan {
   for (const x of [-1.4, 1.4]) chair(x, -63.3, LEATH);
   p.npc("Mayor of Michael City", 0, -68.2, "male", "#101114");
   spot(0, -63.8, "🎩", "Mayor's desk", "The Mayor receives delegations here. Policy, public works and city budgets are decided from this office.");
-  p.sofa(-5.2, -56, 2.8, LEATH); p.sofa(5.2, -56, 2.8, LEATH); p.box(0, -55, 2.4, 1.2, .45, MARB); p.deco(-3.4, -57.4, 1.0, 1.0, .5, "#3a2a20"); p.deco(3.4, -57.4, 1.0, 1.0, .5, "#3a2a20"); p.label(0, -53.2, "VISITOR LOUNGE");
+  p.sofa(-5.2, -56, 2.8, LEATH); p.sofa(5.2, -56, 2.8, LEATH); seat(-5.2, -54.8, 0, "Sit (visitor lounge)"); seat(5.2, -54.8, 0, "Sit (visitor lounge)"); p.lock(0, -52, 1.3, .6, "mayor", "Mayor's office"); p.label(0, -51.1, "MAYOR'S OFFICE · BY APPOINTMENT"); p.box(0, -55, 2.4, 1.2, .45, MARB); p.deco(-3.4, -57.4, 1.0, 1.0, .5, "#3a2a20"); p.deco(3.4, -57.4, 1.0, 1.0, .5, "#3a2a20"); p.label(0, -53.2, "VISITOR LOUNGE");
   p.shelf(-7.5, -60, 6, WAL, true); p.shelf(7.5, -60, 6, WAL, true); p.deco(-7.9, -66, .1, 4, 2.6, BLUE, .5, BLUE); p.deco(7.9, -66, .1, 4, 2.6, BLUE, .5, BLUE); p.deco(-7.9, -56, .1, 3, 2.6, BLUE, .5, BLUE);
   flagPole(-3, -69); flagPole(3, -69); p.deco(0, -59, 3, 3, .1, GOLD, 5.3, GLD2);
   tp(-22.5, -31, "🪜", "Stairs ▼ First floor", "Down to the First Floor: Council Chamber.", L.stairs[1]);
