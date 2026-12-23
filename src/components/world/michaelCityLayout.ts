@@ -24,7 +24,7 @@ import { REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, re
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, EST_SX, shiftOf, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
-import { CIVIC_SOLIDS } from "./civicComplexGeo";
+import { civicPlan } from "./civicComplexGeo";
 import { MC_K as K, MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
@@ -78,8 +78,8 @@ const MC_SLOTS: Record<string, McSlot> = {
   [OASIS_TOWER_SLUG]: OASIS_TOWER_SLOT,
   // OASIS NIGHT CLUB estate: the old club plot (parcel 10), the street that cut it off on the east and the free lot (parcel 11, where the university used to be) are ONE land now; the tower stands in its middle.
   "michael-club-party": { ...MC_SLOTS_BASE["michael-club-party"]!, cx: -48 * K, w: 88, d: 44 },
-  // CITY HALL (Civic Centre): plot widened east (the old strip beside it is now part of the compound) so the building, plaza, fence and rear car park fit
-  "michael-city-hall": { parcel: MC_SLOTS_BASE["michael-city-hall"]!.parcel, cx: MC_SLOTS_BASE["michael-city-hall"]!.cx + 8.1, cz: MC_SLOTS_BASE["michael-city-hall"]!.cz, w: MC_SLOTS_BASE["michael-city-hall"]!.w + 16, d: MC_SLOTS_BASE["michael-city-hall"]!.d, side: "S" },
+  // CITY HALL (Civic Centre): the plot now fills the whole parcel (x 105.5..167, z 173.85..249.5; the rear car park runs on to z 150) so the building, frontage plaza, fence and car park cover the old empty lots
+  "michael-city-hall": { parcel: MC_SLOTS_BASE["michael-city-hall"]!.parcel, cx: 136.25, cz: 211.68, w: 61.5, d: 75.65, side: "S" },
   "michael-club-annex": { parcel: 11, cx: -25 * K, cz: -137 * K, w: 50, d: 54, side: "S" },
   // POLICE STATION: the two old police plots (parcels 24 and 25) and the street between them are one walled compound; "michael-police" is its garage.
   "michael-police-station": { parcel: 24, cx: 156.5 * K, cz: -37 * K, w: POLICE.W, d: POLICE.D, side: "S" },
@@ -445,7 +445,7 @@ const META: Record<string, Meta> = {
   "michael-employment-center": M("Employment Center", "Civic District", "briefcase", "landmark", "employment", 12, 26, 24),
   "michael-job-board": M("Job Board", "Civic District", "jobs", "landmark", "job_board", 8, 26, 22),
   "michael-ccyaba-center-office": M("CCYABA Center Office", "Civic District", "office", "landmark", "office", 15, 20, 12),
-  "michael-city-hall": M("City Hall", "Civic District", "government", "landmark", "city_hall", 15, 46, 26),
+  "michael-city-hall": M("City Hall", "Civic District", "government", "landmark", "city_hall", 15, 56, 36),
   "michael-license-center": M("License Center", "Civic District", "license", "landmark", "license", 8, 28, 28),
   "michael-gas-station": M("Gas Station", "Commercial District", "fuel", "landmark", "gas", 5, 24, 24),
   "michael-busstop": M("Busstop", "Transport District", "busstop", "terminal", "busstop", 3, 9, 4.5),
@@ -699,7 +699,7 @@ export function michaelSolids(): [number, number, number, number][] {
     }
     if (l.model === "city_hall") {
       out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
-      for (const [lx, lz, hx, hz] of CIVIC_SOLIDS[l.slug] ?? []) out.push([l.cx + lx, l.cz + lz, hx, hz]);   // yaw 0 (side S)
+      for (const [lx, lz, hx, hz] of civicPlan(l.slotW, l.slotD, l.bd, l.bz - l.cz).solids) out.push([l.cx + lx, l.cz + lz, hx, hz]);   // yaw 0 (side S): wall runs (gaps = gates), gatehouses, fountain island, monument wall, service block
       continue;
     }
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
