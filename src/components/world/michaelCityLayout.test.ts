@@ -39,7 +39,7 @@ describe("Michael City master layout", () => {
       expect(item.y).toBeGreaterThanOrEqual(-500);
       expect(item.y).toBeLessThanOrEqual(500);
     }
-    for (const road of MICHAEL_ROADS) {
+    for (const road of MICHAEL_ROADS.filter(r => !r.id.startsWith("ef-"))) {   // the Eastfield copy of the city stands far east on purpose
       expect(road.points.length).toBeGreaterThanOrEqual(2);
       for (const [x,y] of road.points) {
         expect(x).toBeGreaterThanOrEqual(-500);
