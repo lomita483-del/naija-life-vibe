@@ -4,7 +4,7 @@
 import { VIL, VIL_BRIDGE, VIL_ROADS, VIL_NODES, VIL_PLACES, VIL_STAGE, VIL_COMPOUNDS, VIL_SHOPS, villageSolids, type Pt, type VilShifts, type Compound } from "./village";
 
 /** S = spread factor. The gate (village bridge head) of the copy stands at (tx, tz) on the west highway, the village runs north from there. */
-export const WB = { S: 4, tx: -2500, tz: 50, slug: "westbrook-", name: "Westbrook" };
+export const WB = { S: 2, tx: -2500, tz: 50, slug: "westbrook-", name: "Westbrook" };
 export const wbX = (x: number) => WB.tx + WB.S * (x - VIL_BRIDGE.x);
 export const wbZ = (z: number) => WB.tz + WB.S * (z - VIL_BRIDGE.toZ);
 export const wbPt = (p: Pt): Pt => [wbX(p[0]), wbZ(p[1])];

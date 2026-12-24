@@ -12,7 +12,7 @@ export type Pt = [number, number];
 /** x0 reaches 700 m further west (room for the Westbrook village clone) and x1 2000 m further east (room for the Eastfield city clone). */
 export const REG = { x0: -4300, x1: 5950, z0: -3950, z1: 3300 };
 /** The two clone sites: levelled ground so a whole cloned settlement can stand on it. [centre x, centre z, flat radius] */
-export const REG_CLONE_SITES = { westbrook: [-2652, -1232, 1850] as [number, number, number], eastfield: [4550, -50, 1900] as [number, number, number] };
+export const REG_CLONE_SITES = { westbrook: [-2576, -590, 1000] as [number, number, number], eastfield: [4550, -50, 1900] as [number, number, number] };
 /** The sea around the city, village and islands. The mainland starts outside this box (with a wobbly shore). */
 export const REG_MOAT = { x0: -900, x1: 1600, z0: -1600, z1: 800 };
 export const REG_CENTRE: Pt = [325, -325];
