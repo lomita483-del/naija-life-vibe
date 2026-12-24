@@ -7,12 +7,13 @@ import { islandTerrain } from "./islands";
 import { oasisTerrain } from "./oasisIsland";
 import { smooth, rnd, catmull, type Vec } from "./geom";
 import { WB_NODES, WB_STREETS, WB_SOLIDS, inWestbrook } from "./villageClone";
+import { inEfCity } from "./cityClone";
 
 export type Pt = [number, number];
 /** x0 reaches 700 m further west (room for the Westbrook village clone) and x1 2000 m further east (room for the Eastfield city clone). */
 export const REG = { x0: -4300, x1: 5950, z0: -3950, z1: 3300 };
 /** The two clone sites: levelled ground so a whole cloned settlement can stand on it. [centre x, centre z, flat radius] */
-export const REG_CLONE_SITES = { westbrook: [-2576, -590, 1000] as [number, number, number], eastfield: [4550, -50, 1900] as [number, number, number] };
+export const REG_CLONE_SITES = { westbrook: [-2576, -590, 1000] as [number, number, number], eastfield: [4600, -45, 1050] as [number, number, number] };
 /** The sea around the city, village and islands. The mainland starts outside this box (with a wobbly shore). */
 export const REG_MOAT = { x0: -900, x1: 1600, z0: -1600, z1: 800 };
 export const REG_CENTRE: Pt = [325, -325];
@@ -122,7 +123,7 @@ export const REG_HAMLETS: Hamlet[] = [];
 for (let i = 0; i < 12; i++) {
   const k = Math.floor((.04 + i / 12 + (i % 2) * .02) * REG_RING.length), p = REG_RING[k]!, q = REG_RING[Math.min(REG_RING.length - 1, k + 1)]!;
   const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1;
-  if (REG_TOWNS.some(t => Math.hypot(t.x - p[0], t.z - p[1]) < 480) || inWestbrook(p[0], p[1], 120)) continue;
+  if (REG_TOWNS.some(t => Math.hypot(t.x - p[0], t.z - p[1]) < 480) || inWestbrook(p[0], p[1], 120) || inEfCity(p[0], p[1], 120)) continue;
   REG_HAMLETS.push({ x: p[0], z: p[1], tx: dx / l, tz: dz / l });
   FLAT.push([p[0], p[1], 90]);
 }
@@ -212,7 +213,7 @@ export function regionSuburbs() {
     let ok = true;
     for (const [ox, oz] of [[-52, -52], [0, -52], [52, -52], [-52, 0], [0, 0], [52, 0], [-52, 52], [0, 52], [52, 52]] as const) {
       const px = cx + ox, pz = cz + oz;
-      if (regionTerrain(px, pz) !== 1 || inWestbrook(px, pz, 60) || claimed(px, pz) || regionD(px, pz) > -40 || regionHeight(px, pz) > 4 || !farFromRoads(px, pz, 22) || flatDist(px, pz) < 30) { ok = false; break; }
+      if (regionTerrain(px, pz) !== 1 || inWestbrook(px, pz, 60) || inEfCity(px, pz, 60) || claimed(px, pz) || regionD(px, pz) > -40 || regionHeight(px, pz) > 4 || !farFromRoads(px, pz, 22) || flatDist(px, pz) < 30) { ok = false; break; }
       for (const t of REG_TOWNS) if (Math.hypot(px - t.x, pz - t.z) < 280) { ok = false; break; }
       if (!ok) break;
     }
@@ -232,7 +233,7 @@ export function regionPlan() {
   if (plan) return plan;
   const blds: RegBld[] = [];
   const add = (b: RegBld) => {
-    if (regionTerrain(b.x, b.z) !== 1 || regionHeight(b.x, b.z) > 3 || inWestbrook(b.x, b.z)) return;
+    if (regionTerrain(b.x, b.z) !== 1 || regionHeight(b.x, b.z) > 3 || inWestbrook(b.x, b.z) || inEfCity(b.x, b.z)) return;
     blds.push(b);
   };
   for (const t of REG_TOWNS) {

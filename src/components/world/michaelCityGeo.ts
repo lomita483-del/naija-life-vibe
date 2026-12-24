@@ -6,7 +6,7 @@ import { oasisBridgeDecor } from "./oasisBridgeGeo";
 import { STAD, STADIUM_FLOODS, STADIUM_LAMPS } from "./stadiumGeo";
 import { ESTATE_FENCE, ESTATE_DX, COMPOUNDS, type Compound } from "./islands";
 import {
-  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE,
+  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE, GSHIFT,
   type Chunk,
 } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
@@ -185,6 +185,8 @@ function clearOfRoadsAround(x: number, z: number, legs: { dx: number; dz: number
   for (const l of legs) { const ax = (x - n[0]) * l.dx + (z - n[1]) * l.dz, pr = Math.abs((x - n[0]) * -l.dz + (z - n[1]) * l.dx); if (ax > -1 && pr < l.w / 2 + extra) return false; }
   return clearOfRoads(x, z, extra);
 }
+/** The Eastfield copy stands on mainland ground that is a few cm higher than the city's, so its roads are lifted to match. */
+const efLift = (r: McRoad) => { GSHIFT.y = r.id.startsWith("ef-") ? .05 : 0; };
 function roads() {
   const rg = prep();
   const degree = new Map<string, number>(), nodeW = new Map<string, number>();
@@ -199,7 +201,7 @@ function roads() {
   }
   const trimOf = (p: Vec) => (degree.get(key(p)) ?? 0) >= 3 ? (nodeW.get(key(p)) ?? 6) / 2 + 3 : 0;
   rg.forEach((g, gi) => {
-    const { r, pts, len, cum } = g;
+    const { r, pts, len, cum } = g; efLift(r);
     if (r.id.startsWith("vil-road") || r.id.startsWith("oasis-road")) return;   // Oasis City Village roads are dusty red-earth tracks drawn by villageGeo
     const half = r.w / 2, elev = r.kind === "bridge" ? .5 : r.kind === "pier" ? .3 : ROAD;
     const y = flat(pts.length, elev);
@@ -335,6 +337,7 @@ function roads() {
     const k = key(p);
     if (done.has(k)) continue; done.add(k);
     const deg = degree.get(k) ?? 0, w = nodeW.get(k) ?? 6;
+    efLift(g.r);
     if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road")) continue;
     if (deg >= 3) disc(p[0], ROAD + .003, p[1], w / 2 + .15, 16, C.road);
     else if (deg === 2) disc(p[0], ROAD + .002, p[1], w / 2, 10, C.road);
@@ -344,6 +347,7 @@ function roads() {
   // zebra crossings on legs of larger junctions
   const legSeen = new Set<string>();
   for (const g of rg) {
+    efLift(g.r);
     if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road") || g.len < 26) continue;
     for (const end of [0, 1]) {
       const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
@@ -363,6 +367,7 @@ function roads() {
   // stop lines on every approach to a larger junction, and rounded kerb returns (corner pavements) around the pad
   { const seen = new Set<string>();
     for (const g of rg) {
+      efLift(g.r);
       if (g.r.kind === "bridge" || g.r.kind === "pier" || g.r.id.startsWith("vil-road") || g.len < 26 || g.r.w < 6.4) continue;
       for (const end of [0, 1]) {
         const p = end ? g.pts[g.pts.length - 1]! : g.pts[0]!, k = key(p);
@@ -379,6 +384,7 @@ function roads() {
     for (const [k, legs] of legsAt) {
       if (legs.length < 3 || donek.has(k)) continue; donek.add(k);
       const first = rg.find(g => [g.pts[0]!, g.pts[g.pts.length - 1]!].some(p => key(p) === k));
+      if (first) efLift(first.r);
       if (!first || first.r.kind === "bridge" || first.r.kind === "pier" || first.r.id.startsWith("vil-road")) continue;
       const P0 = [first.pts[0]!, first.pts[first.pts.length - 1]!].find(p => key(p) === k)!;
       if (onLoopCorner(P0[0], P0[1])) continue;
@@ -397,7 +403,7 @@ function roads() {
   // lamps, signals, street signs, trees
   const sc = chunkAt;
   rg.forEach((g, gi) => {
-    const { r, pts, len, cum } = g;
+    const { r, pts, len, cum } = g; efLift(r);
     if (r.kind === "pier") return;
     // street lamps and signal heads are drawn live (WorldMap3DScene) so they can light up at night and follow the signal cycle
     if (r.kind === "street" && len > 24) for (let s = 12; s < len - 10; s += 18) {
@@ -407,7 +413,7 @@ function roads() {
       if (rnd("pm" + gi + s) < .3) palm(x, z, .9 + rnd("ps" + s) * .3, "mp" + gi + s); else tree(x, z, .85 + rnd("ts" + s) * .35, "mt" + gi + s);
     }
   });
-  void sc;
+  void sc; GSHIFT.y = 0;
 }
 
 // ---------------------------------------------------------------------------------------------------

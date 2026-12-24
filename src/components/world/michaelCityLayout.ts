@@ -20,6 +20,7 @@ import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
 import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
+import { EF_ROAD_IDS, efPt } from "./cityClone";
 import { REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, EST_SX, shiftOf, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
@@ -325,6 +326,18 @@ const USED_NODES = (() => {
   return new Set(best);
 })();
 const nearCityNode = (p: [number, number]) => { let b = 0, bd = 1e18; for (let i = 0; i < REG_N0; i++) { if (!USED_NODES.has(i)) continue; const q = MC_NODES[i]!, d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; b = i; } } return b; };
+// EASTFIELD OASIS CITY: the connected road network of the city, copied at EF.S times the spacing on the east mainland (same widths and kinds, drawn by the same code),
+// plus a link road from Eastfield town. Buildings follow in later steps.
+const EF_NODE = new Map<number, number>();
+const efNode = (i: number) => { let n = EF_NODE.get(i); if (n === undefined) { n = MC_NODES.length; EF_NODE.set(i, n); MC_NODES.push(efPt(MC_NODES[i]!)); } return n; };
+{
+  const copies: McRoad[] = MC_ROADS.filter(r => EF_ROAD_IDS.has(r.id)).map(r => ({ id: "ef-" + r.id, a: efNode(r.a), b: efNode(r.b), kind: r.kind, w: r.w, pts: r.pts.map(p => efPt(p as [number, number]) as [number, number]) }));
+  const town = MC_NODES[REG_N0 + 6]!; let west = [...EF_NODE.values()][0]!;
+  for (const n of EF_NODE.values()) if (MC_NODES[n]![0] < MC_NODES[west]![0] || (MC_NODES[n]![0] === MC_NODES[west]![0] && Math.abs(MC_NODES[n]![1] - town[1]) < Math.abs(MC_NODES[west]![1] - town[1]))) west = n;
+  const wp = MC_NODES[west]!;
+  copies.push({ id: "ef-link", a: REG_N0 + 6, b: west, kind: "arterial", w: 8.4, pts: [[town[0], town[1]], [(town[0] + wp[0]) / 2, (town[1] + wp[1]) / 2], [wp[0], wp[1]]] });
+  MC_ROADS.push(...copies);
+}
 const REG_ROAD_BASE = 100000;
 const REG_EDGES = REG_NET.edges.map(e => {
   const a = e.a < 0 ? nearCityNode(e.pts[0]!) : REG_N0 + e.a, b = e.b < 0 ? nearCityNode(e.pts[e.pts.length - 1]!) : REG_N0 + e.b;
