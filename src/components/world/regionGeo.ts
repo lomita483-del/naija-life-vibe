@@ -1,5 +1,6 @@
 // Draws the Oasis Mainland (see region.ts): ground, causeway bridges, highways, towns, hamlets and trees. Uses the coarse 256 m chunk
 // grid (COARSE) so the 7 km of land stays a few hundred meshes that are culled by distance like the rest of the city.
+import { inWestbrook } from "./villageClone";
 import { box, gable, windows, strip, disc, cyl, chunkAt, hex, shade, COARSE, type RGB } from "./geo";
 import { offsetPts, type Vec } from "./geom";
 import {
@@ -151,7 +152,7 @@ export function* buildRegion(claimed: (x: number, z: number) => boolean = () => 
           const x = cx + (ih(a + k, b * 3) - .5) * REG_CELL * 1.9, z = cz + (ih(a * 5, b + k) - .5) * REG_CELL * 1.9;
           if (regionTerrain(x, z) !== 1) continue;
           const y = regionHeight(x, z); if (y > 70) continue;
-          if (!farFromRoads(x, z, 14) || regionD(x, z) > -25 || regionBlocked(x, z, 6) || suburbNear(x, z)) continue;
+          if (inWestbrook(x, z) || !farFromRoads(x, z, 14) || regionD(x, z) > -25 || regionBlocked(x, z, 6) || suburbNear(x, z)) continue;
           tree(x, y, z, .9 + ih(a * 3 + k, b) * .9, a + b * 31 + k);
         }
       }

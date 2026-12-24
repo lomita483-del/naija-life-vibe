@@ -9,6 +9,7 @@ import { playerPos } from "./playerPos";
 import { michaelCanStand } from "./michaelCityLayout";
 import { makePoly, polyAt, hash, type Vec } from "./geom";
 import { VIL_BRIDGE, VIL_COMPOUNDS, VIL_PLACES, VIL_ROADS, VIL_SHOPS } from "./village";
+import { WB_SHIFTS, wbPt, isAxisRoad, inWestbrook } from "./villageClone";
 import { MARKET_STALLS } from "./marketGeo";
 
 /**
@@ -82,13 +83,15 @@ type Zone = { key: string; x: number; z: number; r: number; cost: number; node: 
 const ok = (x: number, z: number) => michaelCanStand(x, z, .35);
 const roadPts = (i: number): Vec[] => VIL_ROADS[i]![4].map(p => [p[0], p[1]] as Vec);
 
-function buildZones(): Zone[] {
+/** wb = the Westbrook copy: village roads are stretched (walkers follow the stretched road), everything else is the same crowd moved rigidly with its building. */
+function buildZones(wb = false): Zone[] {
   const Z: Zone[] = []; let n = 0;
   const who = (name: string, extra: Partial<Who> = {}): Who => ({ i: n++, name, ...extra });
 
   // 1. villagers walking every village road (the bridge is left to the border post)
   for (let r = 1; r < VIL_ROADS.length; r++) {
-    const pts = roadPts(r), poly = makePoly(pts), arterial = VIL_ROADS[r]![2] === "arterial", off = arterial ? 5 : 4.2, count = arterial ? 3 : 2, mid = polyAt(poly, poly.len / 2);
+    if (wb && isAxisRoad(VIL_ROADS[r]!)) continue;   // the main street is the ring road: no dirt-road walkers
+    const pts = wb ? roadPts(r).map(p => wbPt([p[0], p[1]]) as Vec) : roadPts(r), poly = makePoly(pts), arterial = VIL_ROADS[r]![2] === "arterial", off = arterial ? 5 : 4.2, count = arterial ? 3 : 2, mid = polyAt(poly, poly.len / 2);
     const nodes: ReactNode[] = [];
     for (let k = 0; k < count; k++) {
       const hawker = (r + k) % 4 === 0, w = who(hawker ? "Hawker" : (k % 2 ? "Villager" : "Passer-by"), k === 1 && !arterial ? { role: "kid" as Role } : {});
@@ -171,18 +174,29 @@ function buildZones(): Zone[] {
     [[-5.5, -4, "foldArms", Math.PI / 2], [5.5, 4, "idle", -Math.PI / 2], [-5.5, 6, "talk", Math.PI / 2]].forEach(([dx, dz, a, rot], k) => nodes.push(<Still key={k} x={bx + (dx as number)} z={gz + (dz as number)} rot={rot as number} w={who("Border Officer", { role: "cop" })} anim={a as string} />));
     Z.push({ key: "border", x: bx, z: gz, r: 150, cost: 3, node: <>{nodes}</> });
   }
-  return Z;
+  if (!wb) return Z;
+  const shiftOf = (z: Zone): [number, number] | null => {
+    if (z.key.startsWith("road")) return [0, 0];
+    if (z.key === "border") return null;
+    if (z.key === "square") return WB_SHIFTS.square; if (z.key === "market") return WB_SHIFTS.market; if (z.key === "shops") return WB_SHIFTS.shops; if (z.key === "mech") return WB_SHIFTS.mech; if (z.key === "refinery") return WB_SHIFTS.refinery;
+    if (z.key.startsWith("home")) return WB_SHIFTS.compound(VIL_COMPOUNDS[Number(z.key.slice(4))]!);
+    if (z.key.startsWith("farm")) return WB_SHIFTS.field(VIL_PLACES.farms[Number(z.key.slice(4))]!);
+    return null;
+  };
+  const out: Zone[] = [];
+  for (const z of Z) { const sh = shiftOf(z); if (!sh) continue; out.push({ ...z, key: "wb-" + z.key, x: z.x + sh[0], z: z.z + sh[1], node: sh[0] || sh[1] ? <group position={[sh[0], 0, sh[1]]}>{z.node}</group> : z.node }); }
+  return out;
 }
 
 export function VillageCrowd({ lite }: { lite: boolean }) {
-  const zones = useMemo(buildZones, []);
+  const zones = useMemo(() => [...buildZones(), ...buildZones(true)], []);
   const [active, setActive] = useState("");
   const budget = lite ? 16 : 46;
   useEffect(() => {
     const tick = () => {
       const px = playerPos.x, pz = playerPos.z;
       // the village is ~1.2 km north of the city: skip all the maths while the player is far away
-      if (pz > -250 || pz < -1400) { setActive(a => (a ? "" : a)); return; }
+      if ((pz > -250 || pz < -1400) && !inWestbrook(px, pz, 300)) { setActive(a => (a ? "" : a)); return; }
       const near = zones.map(z => ({ z, d: Math.hypot(px - z.x, pz - z.z) })).filter(o => o.d < o.z.r).sort((a, b) => a.d - b.d);
       let used = 0; const keys: string[] = [];
       for (const o of near) { if (used + o.z.cost > budget) continue; used += o.z.cost; keys.push(o.z.key); }

@@ -22,10 +22,10 @@ function signTexture(s: UniSign) {
 }
 
 /** Dynamic parts of the Market Square compound: lettered signs, street-lamp glow and blue-white security glow at night. */
-export function MarketExtras({ night, village }: { night: number; lite?: boolean; village?: boolean }) {
+export function MarketExtras({ night, village, shift }: { night: number; lite?: boolean; village?: boolean; shift?: [number, number] }) {
   const l = village ? null : getMichaelLandmark("michael-market-square");
   const vm = village ? villageMarketData() : null, SIGNS = vm ? vm.signs : MARKET_SIGNS, LAMPS = vm ? vm.lamps : MARKET_LAMPS;
-  const org = village ? { cx: (VIL_PLACES.market.x0 + VIL_PLACES.market.x1) / 2, cz: (VIL_PLACES.market.z0 + VIL_PLACES.market.z1) / 2, yaw: VMARKET_YAW } : l ? { cx: l.cx, cz: l.cz, yaw: l.yaw } : null;
+  const org = village ? { cx: (VIL_PLACES.market.x0 + VIL_PLACES.market.x1) / 2 + (shift?.[0] ?? 0), cz: (VIL_PLACES.market.z0 + VIL_PLACES.market.z1) / 2 + (shift?.[1] ?? 0), yaw: VMARKET_YAW } : l ? { cx: l.cx, cz: l.cz, yaw: l.yaw } : null;
   const signs = useMemo(() => { const cache = new Map<string, THREE.CanvasTexture>(); return SIGNS.map(s => { const k = [s.text, s.sub, s.bg, s.fg, s.w, s.h].join("|"); let tex = cache.get(k); if (!tex) { tex = signTexture(s); cache.set(k, tex); } return { s, tex }; }); }, []);
   useEffect(() => () => { new Set(signs.map(x => x.tex)).forEach(t => t.dispose()); }, [signs]);
   const plates = useMemo(() => {   // stall number plates share one atlas canvas

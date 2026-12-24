@@ -13,13 +13,16 @@ export const hex=(h:string):[number,number,number]=>{const n=parseInt(h.slice(1)
 export type RGB=[number,number,number];
 export const shade=(c:RGB,k:number):RGB=>[clamp(c[0]*k,0,1),clamp(c[1]*k,0,1),clamp(c[2]*k,0,1)];
 
+/** While a clone is being drawn every vertex (and the chunk it lands in) is moved by this offset: the same builder code draws the original and its copy. */
+export const GSHIFT={x:0,y:0,z:0};
+export function withShift<T>(x:number,z:number,fn:()=>T,y=0):T{const o={...GSHIFT};GSHIFT.x=x;GSHIFT.y=y;GSHIFT.z=z;try{return fn();}finally{GSHIFT.x=o.x;GSHIFT.y=o.y;GSHIFT.z=o.z;}}
 export class Geo{
  pos:number[]=[];nor:number[]=[];col:number[]=[];
  get tris(){return this.pos.length/9;}
  tri(a:number[],b:number[],c:number[],col:RGB){
   const ux=b[0]!-a[0]!,uy=b[1]!-a[1]!,uz=b[2]!-a[2]!,vx=c[0]!-a[0]!,vy=c[1]!-a[1]!,vz=c[2]!-a[2]!;
   let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
-  this.pos.push(...a,...b,...c);this.nor.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);this.col.push(...col,...col,...col);
+  const sx=GSHIFT.x,sy=GSHIFT.y,sz=GSHIFT.z;this.pos.push(a[0]!+sx,a[1]!+sy,a[2]!+sz,b[0]!+sx,b[1]!+sy,b[2]!+sz,c[0]!+sx,c[1]!+sy,c[2]!+sz);this.nor.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);this.col.push(...col,...col,...col);
  }
  /** Quad a,b,c,d in anticlockwise order seen from the side the normal points to. */
  quad(a:number[],b:number[],c:number[],d:number[],col:RGB){this.tri(a,b,c,col);this.tri(a,c,d,col);}
@@ -29,6 +32,7 @@ const chunks=new Map<string,Geo>();
 export const COARSE={on:false};
 export const COARSE_SIZE=256;
 export function chunkAt(x:number,z:number){
+ x+=GSHIFT.x;z+=GSHIFT.z;
  const k=COARSE.on?"R,"+Math.floor(x/COARSE_SIZE)+","+Math.floor(z/COARSE_SIZE):Math.floor(x/CHUNK)+","+Math.floor(z/CHUNK);let g=chunks.get(k);if(!g){g=new Geo();chunks.set(k,g);}return g;
 }
 export const rot=(yaw:number)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return(lx:number,lz:number):[number,number]=>[lx*c+lz*s,-lx*s+lz*c];};
@@ -666,7 +670,7 @@ export function flag(x:number,z:number,h=9){cyl(x,0,z,.09,.07,h,5,hex("#c9ccce")
 /** When set, parked cars are recorded here (and rendered as imported 3D car models) instead of baked as boxes. */
 export const PARK_CAPTURE:{list:{x:number;z:number;yaw:number;body:string}[]|null}={list:null};
 export function parkedCar(x:number,z:number,yaw:number,body:string,stripe?:string){
- if(PARK_CAPTURE.list){PARK_CAPTURE.list.push({x,z,yaw,body});return;}
+ if(PARK_CAPTURE.list){PARK_CAPTURE.list.push({x:x+GSHIFT.x,z:z+GSHIFT.z,yaw,body});return;}
  box(x,.1,z,1.9,.75,4.2,yaw,hex(body));box(x,.85,z,1.7,.6,2.2,yaw,hex("#2b3438"));
  if(stripe){const R=rot(yaw);box(x,.55,z,1.95,.18,4.25,yaw,hex(stripe));void R;}
 }

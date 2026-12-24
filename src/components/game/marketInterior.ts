@@ -11,7 +11,7 @@ import { Pl, type UniPlan } from "@/components/game/planKit";
 export const MARKET_SLUGS = { square: "market-square", admin: "market-admin", mall: "market-mall", food: "market-food" } as const;
 /** Slug -> plan key for both the city (michael-market-*) and the village (village-market*) copies. */
 export function marketKind(slug: string): "square" | "admin" | "mall" | "food" | null {
-  const s = slug.replace(/^(michael|village)-/, "");
+  const s = slug.replace(/^(michael|village|westbrook)-/, "");
   if (s === "market" || s === "market-square") return "square";
   if (s === "market-admin") return "admin";
   if (s === "market-mall") return "mall";

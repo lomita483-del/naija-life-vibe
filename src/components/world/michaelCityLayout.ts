@@ -28,8 +28,8 @@ import { civicPlan } from "./civicComplexGeo";
 import { MC_K as K, MC, MC_GRID, MC_ROADS as MC_ROADS_RAW, MC_PARCELS, MC_SLOTS as MC_SLOTS_BASE, MC_NODES as MC_NODES_REF, type McRoad, type McSlot } from "./michaelCityMap";
 import { rnd } from "./geom";
 
-import { VILLAGE_LANDMARKS } from "@/components/world/villageLandmarks";
-export { VILLAGE_LANDMARKS };
+import { VILLAGE_LANDMARKS, WESTBROOK_LANDMARKS } from "@/components/world/villageLandmarks";
+export { VILLAGE_LANDMARKS, WESTBROOK_LANDMARKS };
 import { editorSurfaceAt } from "@/lib/editGeo";
 export type MichaelDistrict =
   | "Airport District" | "Stadium District" | "University District"
@@ -492,7 +492,7 @@ export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DO
   return { slug: uniSlug(p.id), name: p.name, district: "University District", x: 50 + wx / MX, y: 50 + wz / MZ, icon: p.icon, kind: "landmark", model: "campus_part", footprint: [10 / MX, 10 / MZ], height: 10,
     cx: wx, cz: wz, slotW: 10, slotD: 10, side: "E", yaw: Math.PI / 2, bx: wx, bz: wz, bw: 10, bd: 10, door: [wx, wz] } as MichaelLandmark;
 });
-export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug) ?? MICHAEL_UNI_PARTS.find(l => l.slug === slug) ?? VILLAGE_LANDMARKS.find(l => l.slug === slug); }
+export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug) ?? MICHAEL_UNI_PARTS.find(l => l.slug === slug) ?? VILLAGE_LANDMARKS.find(l => l.slug === slug) ?? WESTBROOK_LANDMARKS.find(l => l.slug === slug); }
 /** Local->world helper for a landmark frame: local +z is the door direction. */
 export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {
   const s = Math.sin(l.yaw), c = Math.cos(l.yaw);

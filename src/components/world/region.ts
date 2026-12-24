@@ -6,12 +6,13 @@ import { MC_K } from "./michaelCityMap";
 import { islandTerrain } from "./islands";
 import { oasisTerrain } from "./oasisIsland";
 import { smooth, rnd, catmull, type Vec } from "./geom";
+import { WB_NODES, WB_STREETS, WB_SOLIDS, inWestbrook } from "./villageClone";
 
 export type Pt = [number, number];
 /** x0 reaches 700 m further west (room for the Westbrook village clone) and x1 2000 m further east (room for the Eastfield city clone). */
-export const REG = { x0: -4000, x1: 5950, z0: -3950, z1: 3300 };
+export const REG = { x0: -4300, x1: 5950, z0: -3950, z1: 3300 };
 /** The two clone sites: levelled ground so a whole cloned settlement can stand on it. [centre x, centre z, flat radius] */
-export const REG_CLONE_SITES = { westbrook: [-2400, 50, 1750] as [number, number, number], eastfield: [4550, -50, 1900] as [number, number, number] };
+export const REG_CLONE_SITES = { westbrook: [-2652, -1232, 1850] as [number, number, number], eastfield: [4550, -50, 1900] as [number, number, number] };
 /** The sea around the city, village and islands. The mainland starts outside this box (with a wobbly shore). */
 export const REG_MOAT = { x0: -900, x1: 1600, z0: -1600, z1: 800 };
 export const REG_CENTRE: Pt = [325, -325];
@@ -103,10 +104,11 @@ export const REG_SPOKES: Pt[][] = [
   spoke([[378, 930], [378, 1050], [345, 1400], [400, 1900], [375, 2350], [375, 2600]]),
   spoke([[-1030, 37], [-1150, 40], [-1450, 90], [-1900, 15], [-2250, 50], [-2500, 50]]),
 ];
-const RING_CTRL: Pt[] = [[-2050, 2300], [-2500, 50], [-2250, -2400], [0, -2900], [2600, -2500], [2900, -50], [2650, 2350], [375, 2600], [-2050, 2300], [-2500, 50]];
+/** West arc: the ring road IS the main street of the Westbrook village copy (x = WB.tx from the gate at z = 50 north to the village edge), then bends round to Northgate. */
+const RING_CTRL: Pt[] = [[-2050, 2300], [-2500, 50], [-2500, -1100], [-2500, -2100], [-2400, -2560], [-2000, -2780], [0, -2900], [2600, -2500], [2900, -50], [2650, 2350], [375, 2600], [-2050, 2300], [-2500, 50]];
 export const REG_RING: Pt[] = (() => {
   const c = catmull(RING_CTRL as Vec[], 90) as Pt[];
-  return dense(c.slice(90, 90 * 9 + 1), 28);
+  return dense(c.slice(90, 90 * (RING_CTRL.length - 1) + 1), 28);
 })();
 export const REG_ROADS: Pt[][] = [...REG_SPOKES, REG_RING];
 
@@ -120,7 +122,7 @@ export const REG_HAMLETS: Hamlet[] = [];
 for (let i = 0; i < 12; i++) {
   const k = Math.floor((.04 + i / 12 + (i % 2) * .02) * REG_RING.length), p = REG_RING[k]!, q = REG_RING[Math.min(REG_RING.length - 1, k + 1)]!;
   const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1;
-  if (REG_TOWNS.some(t => Math.hypot(t.x - p[0], t.z - p[1]) < 480)) continue;
+  if (REG_TOWNS.some(t => Math.hypot(t.x - p[0], t.z - p[1]) < 480) || inWestbrook(p[0], p[1], 120)) continue;
   REG_HAMLETS.push({ x: p[0], z: p[1], tx: dx / l, tz: dz / l });
   FLAT.push([p[0], p[1], 90]);
 }
@@ -130,7 +132,7 @@ for (let i = 0; i < 12; i++) {
 // ground you walk on is exactly the ground that is drawn.
 // ---------------------------------------------------------------------------------------------------
 export const REG_CELL = 32;
-export const REG_GX0 = -4032, REG_GZ0 = -3968;
+export const REG_GX0 = -4320, REG_GZ0 = -3968;
 /** Distance to the nearest causeway highway or stadium spur (the land is levelled along them so the flat roads never sink into hills). */
 function flatDist(x: number, z: number): number {
   let best = 1e9;
@@ -210,7 +212,7 @@ export function regionSuburbs() {
     let ok = true;
     for (const [ox, oz] of [[-52, -52], [0, -52], [52, -52], [-52, 0], [0, 0], [52, 0], [-52, 52], [0, 52], [52, 52]] as const) {
       const px = cx + ox, pz = cz + oz;
-      if (regionTerrain(px, pz) !== 1 || claimed(px, pz) || regionD(px, pz) > -40 || regionHeight(px, pz) > 4 || !farFromRoads(px, pz, 22) || flatDist(px, pz) < 30) { ok = false; break; }
+      if (regionTerrain(px, pz) !== 1 || inWestbrook(px, pz, 60) || claimed(px, pz) || regionD(px, pz) > -40 || regionHeight(px, pz) > 4 || !farFromRoads(px, pz, 22) || flatDist(px, pz) < 30) { ok = false; break; }
       for (const t of REG_TOWNS) if (Math.hypot(px - t.x, pz - t.z) < 280) { ok = false; break; }
       if (!ok) break;
     }
@@ -230,10 +232,11 @@ export function regionPlan() {
   if (plan) return plan;
   const blds: RegBld[] = [];
   const add = (b: RegBld) => {
-    if (regionTerrain(b.x, b.z) !== 1 || regionHeight(b.x, b.z) > 3) return;
+    if (regionTerrain(b.x, b.z) !== 1 || regionHeight(b.x, b.z) > 3 || inWestbrook(b.x, b.z)) return;
     blds.push(b);
   };
   for (const t of REG_TOWNS) {
+    if (t.name === "Westbrook") continue;   // replaced by the village copy (villageClone.ts)
     for (const line of ["x", "z"] as const) for (const side of [-1, 1]) {
       let s = 0;
       for (let u = -210; u <= 210; u += 22) {
@@ -285,7 +288,7 @@ let grid: Map<string, [number, number, number, number][]> | null = null;
 export function regionBlocked(x: number, z: number, pad: number): boolean {
   if (!grid) {
     grid = new Map();
-    for (const s of regionPlan().solids) {
+    for (const s of [...regionPlan().solids, ...WB_SOLIDS]) {
       for (let a = Math.floor((s[0] - s[2] - 3) / 64); a <= Math.floor((s[0] + s[2] + 3) / 64); a++) for (let b = Math.floor((s[1] - s[3] - 3) / 64); b <= Math.floor((s[1] + s[3] + 3) / 64); b++) {
         const k = a + "," + b; const l = grid.get(k); if (l) l.push(s); else grid.set(k, [s]);
       }
@@ -311,6 +314,21 @@ export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
   const nearest = (p: Pt) => { let bi = 0, bd = 1e18; REG_RING.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i; } }); return bi; };
   const ix = [8, 5, 6, 7].map(k => nearest(nodes[k]!)); ix[0] = 0; ix.push(REG_RING.length - 1);   // W (start of the ring), N, E, S, W (end of the ring)
   const ring: RegEdge[] = [[8, 5], [5, 6], [6, 7], [7, 8]].map(([a, b], i) => ({ a: a!, b: b!, pts: REG_RING.slice(ix[i]!, ix[i + 1]! + 1), kind: "arterial" as const }));
+  // Westbrook village copy: its main street is the ring road, so its side streets meet the ring at junction nodes (the ring edge Westbrook -> Northgate is cut there)
+  const wbId: number[] = [8], wbRing: Record<number, number> = {};
+  for (let k = 1; k <= 5; k++) {   // main-street nodes 1..5 snap to the nearest ring point between Westbrook and Northgate
+    let bi = ix[0]!, bd = 1e18; for (let i = ix[0]!; i <= ix[1]!; i++) { const d = Math.hypot(REG_RING[i]![0] - WB_NODES[k]![0], REG_RING[i]![1] - WB_NODES[k]![1]); if (d < bd) { bd = d; bi = i; } }
+    wbRing[k] = bi; wbId[k] = nodes.length; nodes.push([REG_RING[bi]![0], REG_RING[bi]![1]]);
+  }
+  for (let k = 6; k < WB_NODES.length; k++) { wbId[k] = nodes.length; nodes.push([WB_NODES[k]![0], WB_NODES[k]![1]]); }
+  const wbCuts = [ix[0]!, wbRing[1]!, wbRing[2]!, wbRing[3]!, wbRing[4]!, wbRing[5]!, ix[1]!], wbMain: RegEdge[] = [];
+  for (let k = 0; k < 6; k++) wbMain.push({ a: wbId[k]!, b: k === 5 ? 5 : wbId[k + 1]!, pts: REG_RING.slice(wbCuts[k]!, wbCuts[k + 1]! + 1), kind: "arterial" });
+  ring.splice(0, 1, ...wbMain);
+  const wbStreets: RegEdge[] = WB_STREETS.map(([a, b, , , pts]) => {
+    const q = pts.map(p => [p[0], p[1]] as Pt);
+    if (wbRing[a]) q[0] = [REG_RING[wbRing[a]!]![0], REG_RING[wbRing[a]!]![1]]; if (wbRing[b]) q[q.length - 1] = [REG_RING[wbRing[b]!]![0], REG_RING[wbRing[b]!]![1]];
+    return { a: wbId[a]!, b: wbId[b]!, pts: q, kind: "street" as const };
+  });
   const edges: RegEdge[] = [
     { a: -1, b: 0, pts: [[118, -1365], [0, -1460]], kind: "street" },
     { a: 0, b: 1, pts: br("North"), kind: "bridge" },
@@ -322,6 +340,7 @@ export const REG_NET: { nodes: Pt[]; edges: RegEdge[] } = (() => {
     { a: 3, b: 7, pts: REG_SPOKES[2]!, kind: "arterial" },
     { a: 4, b: 8, pts: REG_SPOKES[3]!, kind: "arterial" },
     ...ring,
+    ...wbStreets,
   ];
   return { nodes, edges };
 })();

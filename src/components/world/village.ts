@@ -138,24 +138,28 @@ function distToVilRoad(x: number, z: number) {
   return m;
 }
 /** Collision footprints [cx, cz, halfW, halfD] for everything solid in the village. */
-export function villageSolids(): [number, number, number, number][] {
+/** Where each rigid group of the village stands in a copy of it (the Westbrook clone): an offset per group, [0,0] = the original. */
+export type VilShifts = { compound: (c: Compound) => Pt; shops: Pt; mech: Pt; refinery: Pt; square: Pt; stage: Pt; market: Pt; checkpoint: Pt | null };
+const Z0: Pt = [0, 0];
+export const VIL_NO_SHIFT: VilShifts = { compound: () => Z0, shops: Z0, mech: Z0, refinery: Z0, square: Z0, stage: Z0, market: Z0, checkpoint: Z0 };
+export function villageSolids(S: VilShifts = VIL_NO_SHIFT): [number, number, number, number][] {
   const out: [number, number, number, number][] = [];
-  for (const s of VIL_SHOPS) out.push([s.x, s.z, s.w / 2, s.d / 2]);
+  const put = (sh: Pt, cx: number, cz: number, hw: number, hd: number) => out.push([cx + sh[0], cz + sh[1], hw, hd]);
+  for (const s of VIL_SHOPS) put(S.shops, s.x, s.z, s.w / 2, s.d / 2);
   for (const c of VIL_COMPOUNDS) {
-    const hw = c.kind === "mud" ? 2.6 : c.kind === "storey" ? 6 : 5.5, hd = c.kind === "mud" ? 2.6 : 4.5;
-    out.push([c.x, c.z, hw, hd]);
-    if (c.kind === "mud") { out.push([c.x + 7, c.z + 2, 2.2, 2.2]); }
+    const hw = c.kind === "mud" ? 2.6 : c.kind === "storey" ? 6 : 5.5, hd = c.kind === "mud" ? 2.6 : 4.5, sh = S.compound(c);
+    put(sh, c.x, c.z, hw, hd);
+    if (c.kind === "mud") put(sh, c.x + 7, c.z + 2, 2.2, 2.2);
   }
-  const m = VIL_PLACES.mechanic; out.push([(m.x0 + m.x1) / 2 - 15, m.z0 + 18, 17, 8]);
+  const m = VIL_PLACES.mechanic; put(S.mech, (m.x0 + m.x1) / 2 - 15, m.z0 + 18, 17, 8);
   const r = VIL_PLACES.refinery;
-  for (const [tx, tz, tr] of REFINERY_TANKS) out.push([tx, tz, tr, tr]);
-  out.push([(r.x0 + r.x1) / 2 - 30, r.z1 - 24, 13, 9], [r.x0 + 40, r.z0 + 30, 9, 9]);
-  out.push([VIL_PLACES.square.x, VIL_PLACES.square.z, 5.5, 5.5]);   // meeting pavilion
-  out.push([VIL_STAGE.x, VIL_STAGE.z, VIL_STAGE.hw, VIL_STAGE.hd]);   // cultural stage
-  { const mk = VIL_PLACES.market; for (const v of villageMarketSolids((mk.x0 + mk.x1) / 2, (mk.z0 + mk.z1) / 2)) out.push(v); }   // village market square stalls, buildings and kiosks
-  // checkpoint booths in the median / either side of the bridge lanes
-  const gz = VIL_BRIDGE.checkpointZ;
-  out.push([X - 1.2, gz, .9, 6], [X + 1.2, gz, .9, 6], [X, gz, 1.2, 4.5]);
+  for (const [tx, tz, tr] of REFINERY_TANKS) put(S.refinery, tx, tz, tr, tr);
+  put(S.refinery, (r.x0 + r.x1) / 2 - 30, r.z1 - 24, 13, 9); put(S.refinery, r.x0 + 40, r.z0 + 30, 9, 9);
+  put(S.square, VIL_PLACES.square.x, VIL_PLACES.square.z, 5.5, 5.5);   // meeting pavilion
+  put(S.stage, VIL_STAGE.x, VIL_STAGE.z, VIL_STAGE.hw, VIL_STAGE.hd);   // cultural stage
+  { const mk = VIL_PLACES.market; for (const v of villageMarketSolids((mk.x0 + mk.x1) / 2, (mk.z0 + mk.z1) / 2)) put(S.market, v[0], v[1], v[2], v[3]); }   // village market square stalls, buildings and kiosks
+  // checkpoint booths in the median / either side of the bridge lanes (the copy has none: it has a plain gate)
+  if (S.checkpoint) { const gz = VIL_BRIDGE.checkpointZ; put(S.checkpoint, X - 1.2, gz, .9, 6); put(S.checkpoint, X + 1.2, gz, .9, 6); put(S.checkpoint, X, gz, 1.2, 4.5); }
   return out;
 }
 export const REFINERY_TANKS: [number, number, number][] = [[205, (-1100 + VZ), 14], [245, (-1100 + VZ), 14], [285, (-1100 + VZ), 14], [215, (-1150 + VZ), 11], [255, (-1150 + VZ), 11], [295, (-1150 + VZ), 11], [320, (-1070 + VZ), 10]];

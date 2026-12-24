@@ -1,6 +1,7 @@
 import type { MichaelLandmark, MichaelModel } from "@/components/world/michaelCityLayout";
 import { MC } from "@/components/world/michaelCityMap";
 import { VIL_BRIDGE, VIL_COMPOUNDS, VIL_PLACES, VIL_SHOPS } from "@/components/world/village";
+import { WB, WB_SHIFTS } from "@/components/world/villageClone";
 import { MARKET, MARKET_BLDG, MARKET_DOORS } from "@/components/world/marketGeo";
 
 /**
@@ -9,7 +10,7 @@ import { MARKET, MARKET_BLDG, MARKET_DOORS } from "@/components/world/marketGeo"
  * The interior floor plan comes from the building `model`, exactly like every other Oasis City building.
  */
 const MX = MC.W * MC.S / 100, MZ = MC.H * MC.S * MC.ZS / 100;
-type Def = { slug: string; name: string; icon: string; model: MichaelModel; x: number; z: number; w: number; d: number; height: number; door: [number, number]; yaw?: number; kind?: MichaelLandmark["kind"]; desc: string };
+type Def = { slug: string; name: string; icon: string; model: MichaelModel; x: number; z: number; w: number; d: number; height: number; door: [number, number]; yaw?: number; kind?: MichaelLandmark["kind"]; desc: string; cmp?: number };
 
 const SHOP_DEF: { model: MichaelModel; icon: string; desc: string }[] = [
   { model: "grocery", icon: "shop", desc: "The village general store: rice, beans, garri, oil, soap and cold drinks." },
@@ -52,7 +53,7 @@ for (const c of VIL_COMPOUNDS) {
   if ((hn + VIL_COMPOUNDS.indexOf(c)) % 2) continue;
   const hw = c.kind === "storey" ? 12 : 11, hd = 9, f = c.yaw === 0 ? 1 : -1;   // houses face their street: yaw 0 faces +z, yaw PI faces -z
   hn++;
-  defs.push({ slug: "village-house-" + hn, name: "Village House " + hn, icon: "house", model: "apartments", x: c.x, z: c.z, w: hw, d: hd, height: c.kind === "storey" ? 8 : 4.2, door: [c.x, c.z + f * (hd / 2 + 3.2)], yaw: c.yaw, kind: "residential", desc: "A family home in the village." });
+  defs.push({ cmp: VIL_COMPOUNDS.indexOf(c), slug: "village-house-" + hn, name: "Village House " + hn, icon: "house", model: "apartments", x: c.x, z: c.z, w: hw, d: hd, height: c.kind === "storey" ? 8 : 4.2, door: [c.x, c.z + f * (hd / 2 + 3.2)], yaw: c.yaw, kind: "residential", desc: "A family home in the village." });
 }
 
 const hullYaw = (y: number | undefined) => y ?? 0;
@@ -66,3 +67,19 @@ function toLm(d: Def): MichaelLandmark {
 }
 export const VILLAGE_LANDMARKS: MichaelLandmark[] = defs.map(toLm);
 export const VILLAGE_DESC: Record<string, string> = Object.fromEntries(defs.map(d => [d.slug, d.desc]));
+
+// ---- Westbrook Village: the same buildings, same sizes, same doors, at the stretched positions of the copy (see villageClone.ts) ----
+const wbShiftOf = (d: Def): [number, number] => {
+  if (d.cmp !== undefined) return WB_SHIFTS.compound(VIL_COMPOUNDS[d.cmp]!);
+  if (d.slug.startsWith("village-market")) return WB_SHIFTS.market;
+  if (d.slug === "village-community-hall") return WB_SHIFTS.square;
+  if (d.slug === "village-refinery-office") return WB_SHIFTS.refinery;
+  if (["village-mechanic-workshop", "village-spare-parts", "village-welding-works"].includes(d.slug)) return WB_SHIFTS.mech;
+  return WB_SHIFTS.shops;
+};
+const wbDefs: Def[] = defs.filter(d => d.slug !== "village-border-post").map(d => {
+  const [dx, dz] = wbShiftOf(d);
+  return { ...d, slug: WB.slug + d.slug.slice("village-".length), name: d.name.replace(/^(Oasis City )?Village/, WB.name), x: d.x + dx, z: d.z + dz, door: [d.door[0] + dx, d.door[1] + dz] as [number, number] };
+});
+export const WESTBROOK_LANDMARKS: MichaelLandmark[] = wbDefs.map(d => ({ ...toLm(d), district: WB.name + " Village" }));
+for (const d of wbDefs) VILLAGE_DESC[d.slug] = d.desc;

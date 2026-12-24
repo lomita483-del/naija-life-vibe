@@ -5,6 +5,7 @@ import { PlayerAvatar3D, avatarUrlFor } from "@/components/game/PlayerAvatar3D";
 import { npcAvatarUrl } from "@/lib/characters";
 import { playerPos } from "./playerPos";
 import { VIL_COMPOUNDS } from "./village";
+import { WB_SHIFTS } from "./villageClone";
 import { GlbModel, GLB_BUILDINGS } from "./GlbModel";
 import { ISLANDS, LAVA_R, islandHeight, islandD, islandWalkable, islandSlope, flatness } from "./islands";
 import { MARKET_STALLS, MARKET_ANNEX_STALLS } from "./marketGeo";
@@ -184,19 +185,20 @@ export function MichaelGlbBuildings() {
 
 /** The village family homes: the same imported house models as the city, mounted while the player is within ~300 m. */
 export function VillageHouses({ lite }: { lite: boolean }) {
-  const homes = useMemo(() => VIL_COMPOUNDS.map((c, i) => ({ c, i })).filter(o => o.c.kind !== "mud"), []);
+  // key = index in VIL_COMPOUNDS (+1000 for the Westbrook copy, which has the same houses at stretched positions)
+  const homes = useMemo(() => [...VIL_COMPOUNDS.map((c, i) => ({ c, i, key: i, x: c.x, z: c.z })), ...VIL_COMPOUNDS.map((c, i) => { const [dx, dz] = WB_SHIFTS.compound(c); return { c, i, key: i + 1000, x: c.x + dx, z: c.z + dz }; })].filter(o => o.c.kind !== "mud"), []);
   const [on, setOn] = useState<number[]>([]);
   useEffect(() => {
     const tick = () => {
-      const d = homes.map(o => ({ i: o.i, d: Math.hypot(playerPos.x - o.c.x, playerPos.z - o.c.z) })).filter(o => o.d < (lite ? 200 : 300)).sort((a, b) => a.d - b.d).slice(0, lite ? 8 : 16).map(o => o.i).sort((a, b) => a - b);
+      const d = homes.map(o => ({ i: o.key, d: Math.hypot(playerPos.x - o.x, playerPos.z - o.z) })).filter(o => o.d < (lite ? 200 : 300)).sort((a, b) => a.d - b.d).slice(0, lite ? 8 : 16).map(o => o.i).sort((a, b) => a - b);
       setOn(p => (p.join() === d.join() ? p : d));
     };
     tick(); const id = window.setInterval(tick, 900); return () => window.clearInterval(id);
   }, [homes, lite]);
-  return <group>{on.map(i => {
-    const c = VIL_COMPOUNDS[i]!, url = c.kind === "storey" ? GLB_BUILDINGS.two : c.kind === "bungalow" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB;
+  return <group>{on.map(key => {
+    const o = homes.find(h => h.key === key)!, i = o.i, c = o.c, url = c.kind === "storey" ? GLB_BUILDINGS.two : c.kind === "bungalow" ? GLB_BUILDINGS.houseA : GLB_BUILDINGS.houseB;
     const s = Math.sin(c.yaw), co = Math.cos(c.yaw), lz = -2, w = c.kind === "storey" ? 12 : c.kind === "family" ? 13 : 11;
-    return <Placed key={i} url={url} x={c.x + lz * s} z={c.z + lz * co} yaw={c.yaw} fit={{ x: w }} label="village house" {...(c.kind === "storey" ? { paint: ESTATE_PAINT[(i * 5 + (i >> 1)) % ESTATE_PAINT.length]! } : {})} fallback={<PlaceholderHouse w={w} h={c.kind === "storey" ? 6.6 : 3.7} roof="#a5523a" wall="#e8d7b4" />} />;
+    return <Placed key={key} url={url} x={o.x + lz * s} z={o.z + lz * co} yaw={c.yaw} fit={{ x: w }} label="village house" {...(c.kind === "storey" ? { paint: ESTATE_PAINT[(i * 5 + (i >> 1)) % ESTATE_PAINT.length]! } : {})} fallback={<PlaceholderHouse w={w} h={c.kind === "storey" ? 6.6 : 3.7} roof="#a5523a" wall="#e8d7b4" />} />;
   })}</group>;
 }
 
