@@ -6,7 +6,7 @@ import { oasisBridgeDecor } from "./oasisBridgeGeo";
 import { STAD, STADIUM_FLOODS, STADIUM_LAMPS } from "./stadiumGeo";
 import { ESTATE_FENCE, ESTATE_DX, COMPOUNDS, type Compound } from "./islands";
 import {
-  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE, GSHIFT,
+  beginChunks, collectChunks, box, gable, cyl, disc, strip, wall, windows, palm, tree, hex, shade, C, chunkAt, flag, parkedCar, TREE_RULES, PARK_CAPTURE, GSHIFT, withShift,
   type Chunk,
 } from "./geo";
 import { offsetPts, rnd, catmull, type Vec } from "./geom";
@@ -25,7 +25,7 @@ import { MC, MC_GRID, MC_PARCELS, type McRoad } from "./michaelCityMap";
 import { RBX } from "./roundaboutLayout";
 import { OT, OT_BAYS, OT_LAMPS, OT_PONDS, OT_ROWS, OT_VALET } from "./oasisTowerLayout";
 import { michaelClaimedLand,
-  MICHAEL_LANDMARKS, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
+  MICHAEL_LANDMARKS, EF_SOURCE, efShiftOf, MC_ROADS, ESTATE_GRID, RES_STREET, michaelEstateHomes, michaelStarterHomes, michaelGrid, michaelHouses, michaelBlockBuildings, michaelParcelFrame, MC_SLOT_PARCELS, michaelInParcel, michaelSolids, michaelWorldPoint, michaelTerrain,
   type MichaelLandmark,
   marketGrid,
 } from "./michaelCityLayout";
@@ -1562,6 +1562,7 @@ function* buildSteps(): Generator<number, MichaelChunk[], void> {
   yield .5; greenBelts();
   let n = 0;
   for (const l of MICHAEL_LANDMARKS) { yield .55 + .25 * (n++ / MICHAEL_LANDMARKS.length); building(l); }
+  for (const l of EF_SOURCE) { const [dx, dz] = efShiftOf(l); withShift(dx, dz, () => building(l), .05); }
   yield .8; buildIslands();
   yield .82; buildOasisIsland();
   yield .84; for (const c of COMPOUNDS) walledCompound(c);

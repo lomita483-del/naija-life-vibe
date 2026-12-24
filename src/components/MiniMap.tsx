@@ -6,7 +6,7 @@ import { EDGES, LANDMARKS, WORLD, terrainHeight, WATER_Y } from "@/components/wo
 import { playerPos } from "@/components/world/playerPos";
 import { getNav } from "@/lib/nav";
 import { locationPoint, tripSeconds } from "@/components/WorldMap3DScene";
-import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, VILLAGE_LANDMARKS, WESTBROOK_LANDMARKS, michaelWorldPoint, michaelTerrain, editorBridgePaths } from "@/components/world/michaelCityLayout";
+import { michaelEstateHomes, michaelStarterHomes, MICHAEL_ROADS, MICHAEL_LANDMARKS, VILLAGE_LANDMARKS, WESTBROOK_LANDMARKS, EF_LANDMARKS, michaelWorldPoint, michaelTerrain, editorBridgePaths } from "@/components/world/michaelCityLayout";
 import { islandHeight } from "@/components/world/islands";
 import { buildMichaelCityGeo, michaelGeoReady } from "@/components/world/michaelCityGeo";
 import { createTopDown } from "@/components/world/michaelTopDown";
@@ -112,7 +112,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
     if(!real){for(const h of michaelEstateHomes()){g.fillStyle="rgba(190,140,110,.55)";g.fillRect(X(h.x0),Z(h.z0),(h.x1-h.x0)*S,(h.z1-h.z0)*S);g.fillStyle="#b5694f";g.fillRect(X(h.x-4),Z(h.z-4),8*S,8*S);}
     for(const h of michaelStarterHomes()){g.fillStyle="#4f9d86";g.fillRect(X(h.x-h.w/2),Z(h.z-h.w/2),h.w*S,h.w*S);}}
     g.font=`${Math.round(9*dpr)}px system-ui,sans-serif`;g.textAlign="center";
-    for(const lm of [...MICHAEL_LANDMARKS,...VILLAGE_LANDMARKS,...WESTBROOK_LANDMARKS]){
+    for(const lm of [...MICHAEL_LANDMARKS,...VILLAGE_LANDMARKS,...WESTBROOK_LANDMARKS,...EF_LANDMARKS]){
       if(!real){g.fillStyle="rgba(40,60,55,.24)";g.beginPath();g.arc(X(lm.cx),Z(lm.cz),Math.max(5*dpr,Math.min(lm.slotW,lm.slotD)*.45*S),0,Math.PI*2);g.fill();}
       if(v.scale>.75){g.lineWidth=3*dpr;g.strokeStyle="rgba(255,255,255,.85)";g.fillStyle="#12302a";const lab=(x:number,y:number)=>{g.strokeText(lm.name,x,y);g.fillText(lm.name,x,y);};if(heading){g.save();g.translate(X(lm.cx),Z(lm.cz));g.rotate(-rot);lab(0,3*dpr);g.restore();}else lab(X(lm.cx),Z(lm.cz)+3*dpr);}
     }

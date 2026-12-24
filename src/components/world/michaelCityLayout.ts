@@ -21,7 +21,7 @@ import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
 import { EF_ROAD_IDS, efPt } from "./cityClone";
-import { REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
+import { REG_EXTRA_SOLIDS, REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, EST_SX, shiftOf, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
 import { reliefY } from "./cityRelief";
@@ -505,7 +505,19 @@ export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DO
   return { slug: uniSlug(p.id), name: p.name, district: "University District", x: 50 + wx / MX, y: 50 + wz / MZ, icon: p.icon, kind: "landmark", model: "campus_part", footprint: [10 / MX, 10 / MZ], height: 10,
     cx: wx, cz: wz, slotW: 10, slotD: 10, side: "E", yaw: Math.PI / 2, bx: wx, bz: wz, bw: 10, bd: 10, door: [wx, wz] } as MichaelLandmark;
 });
-export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug) ?? MICHAEL_UNI_PARTS.find(l => l.slug === slug) ?? VILLAGE_LANDMARKS.find(l => l.slug === slug) ?? WESTBROOK_LANDMARKS.find(l => l.slug === slug); }
+export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug) ?? MICHAEL_UNI_PARTS.find(l => l.slug === slug) ?? EF_LANDMARKS.find(l => l.slug === slug) ?? VILLAGE_LANDMARKS.find(l => l.slug === slug) ?? WESTBROOK_LANDMARKS.find(l => l.slug === slug); }
+// EASTFIELD OASIS CITY, step 2: each landmark of the city that stands on land inside the copied road network is copied whole to its stretched position (same size, same shape).
+const EF_BOX = { x0: -340, x1: 400, z0: -430, z1: 340 };
+export const EF_SOURCE: MichaelLandmark[] = MICHAEL_LANDMARKS.filter(l => l.cx > EF_BOX.x0 && l.cx < EF_BOX.x1 && l.cz > EF_BOX.z0 && l.cz < EF_BOX.z1 && michaelTerrain(l.cx, l.cz) === 1 && l.model !== "seaport");
+export const efShiftOf = (l: { cx: number; cz: number }): [number, number] => { const p = efPt([l.cx, l.cz]); return [p[0] - l.cx, p[1] - l.cz]; };
+const efSlug = (slug: string) => "eastfield-" + slug.replace(/^michael-/, "");
+const EF_UNI = EF_SOURCE.find(l => l.slug === "michael-university");
+const efCopy = (l: MichaelLandmark, sh: [number, number]): MichaelLandmark => ({ ...l, slug: efSlug(l.slug), name: "Eastfield " + l.name, x: 50 + (l.cx + sh[0]) / MX, y: 50 + (l.cz + sh[1]) / MZ, cx: l.cx + sh[0], cz: l.cz + sh[1], bx: l.bx + sh[0], bz: l.bz + sh[1], door: [l.door[0] + sh[0], l.door[1] + sh[1]] });
+export const EF_LANDMARKS: MichaelLandmark[] = [
+  ...EF_SOURCE.map(l => efCopy(l, efShiftOf(l))),
+  ...(EF_UNI ? MICHAEL_UNI_PARTS.map(l => efCopy(l, efShiftOf(EF_UNI))) : []),
+];
+
 /** Local->world helper for a landmark frame: local +z is the door direction. */
 export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {
   const s = Math.sin(l.yaw), c = Math.cos(l.yaw);
@@ -655,9 +667,8 @@ export function michaelStarterHomes(): MichaelStarterHome[] {
   return (starterCache = out);
 }
 /** Solid building rectangles (centre, half sizes), axis aligned in world space. */
-export function michaelSolids(): [number, number, number, number][] {
-  const out: [number, number, number, number][] = [];
-  for (const l of MICHAEL_LANDMARKS) {
+/** Collision boxes of one landmark (its building and compound). */
+function landmarkSolids(l: MichaelLandmark, out: [number, number, number, number][]) {
     if (l.model === "roundabout") {
       // tower basin (octagon from three overlapping boxes), entrance sign wall + pillars, long pool and the two secondary fountains
       const R = RBX.basinR + 1.2, k = R * .41;
@@ -665,26 +676,26 @@ export function michaelSolids(): [number, number, number, number][] {
       out.push([l.cx, l.cz + RBX.signZ, RBX.signHalf, 1.0]);
       out.push([l.cx + RBX.frontPool[0], l.cz + RBX.frontPool[1], 7.8, 1.3]);
       for (const [dx, dz] of RBX.fountains) out.push([l.cx + dx, l.cz + dz, RBX.fountainR + .5, RBX.fountainR + .5]);
-      continue;
+      return;
     }
-    if (l.kind === "recreation" || l.model === "estates" || l.model === "residential" || l.model === "busstop") continue;
-    if (l.model === "stadium") { for (const [lx, lz, hx, hz] of STADIUM_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
-    if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") continue;
-    if (l.model === "market_part") continue;
-    if (l.model === "market_square") { for (const [lx, lz, hx, hz] of MARKET_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
-    if (l.model === "polling") { for (const [lx, lz, hx, hz] of POLLING_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
-    if (l.model === "airport") { for (const [lx, lz, hx, hz] of AIRPORT_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
+    if (l.kind === "recreation" || l.model === "estates" || l.model === "residential" || l.model === "busstop") return;
+    if (l.model === "stadium") { for (const [lx, lz, hx, hz] of STADIUM_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); return; }
+    if (l.model === "market" || l.model === "food_stalls" || l.model === "black_market" || l.model === "seaport") return;
+    if (l.model === "market_part") return;
+    if (l.model === "market_square") { for (const [lx, lz, hx, hz] of MARKET_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); return; }
+    if (l.model === "polling") { for (const [lx, lz, hx, hz] of POLLING_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); return; }
+    if (l.model === "airport") { for (const [lx, lz, hx, hz] of AIRPORT_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); return; }
     if (l.slug === "michael-government") {
       // compound solids (building, gate pillars, walls, fountain...) from the plot-local plan
       const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
       for (const [lx, lz, hx, hz] of GOV_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
-      continue;
+      return;
     }
     if (l.slug === "michael-university") {
       // campus solids (buildings, gate, walls, fountain, stands...) from the plot-local plan
       const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
       for (const [lx, lz, hx, hz] of UNI_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
-      continue;
+      return;
     }
     if (l.slug === "michael-club-party") {
       // OASIS tower: the building box, the podium wings, the two fountains, flower beds, valet booth and the photo wall block walking; the forecourt, lane and parking lot stay open
@@ -700,23 +711,26 @@ export function michaelSolids(): [number, number, number, number][] {
       ];
 
       for (const [lx, lz, hx, hz] of loc) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
-      continue;
+      return;
     }
-    if (l.slug === "michael-casino") { for (const [lx, lz, hx, hz] of CASINO_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
-    if (l.model === "police_outpost") continue;   // the garage is part of the police compound solids
-    if (l.slug === "michael-police-station") { for (const [lx, lz, hx, hz] of POLICE_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); continue; }
+    if (l.slug === "michael-casino") { for (const [lx, lz, hx, hz] of CASINO_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); return; }
+    if (l.model === "police_outpost") return;   // the garage is part of the police compound solids
+    if (l.slug === "michael-police-station") { for (const [lx, lz, hx, hz] of POLICE_SOLIDS) out.push([l.cx + lx, l.cz + lz, hx, hz]); return; }
     if (l.slug === "michael-high-court") {
       const sn = Math.sin(l.yaw), cs = Math.cos(l.yaw), swap = l.side === "E" || l.side === "W";
       for (const [lx, lz, hx, hz] of COURT_SOLIDS) out.push([l.cx + lx * cs + lz * sn, l.cz - lx * sn + lz * cs, swap ? hz : hx, swap ? hx : hz]);
-      continue;
+      return;
     }
     if (l.model === "city_hall") {
       out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
       for (const [lx, lz, hx, hz] of civicPlan(l.slotW, l.slotD, l.bd, l.bz - l.cz).solids) out.push([l.cx + lx, l.cz + lz, hx, hz]);   // yaw 0 (side S): wall runs (gaps = gates), gatehouses, fountain island, monument wall, service block
-      continue;
+      return;
     }
     out.push([l.bx, l.bz, l.bw / 2, l.bd / 2]);
   }
+export function michaelSolids(): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  for (const l of MICHAEL_LANDMARKS) landmarkSolids(l, out);
   for (const h of michaelHouses()) out.push([h.x, h.z, h.w / 2, h.d / 2]);
   for (const h of michaelStarterHomes()) out.push([h.x, h.z, 3.9, 3.9]);
   for (const h of michaelEstateHomes()) out.push([h.x, h.z, 4.3, 4.3]);
@@ -1176,3 +1190,6 @@ export function nearestBuiltinRoad(x: number, z: number): { i: number; w: number
   });
   return best;
 }
+
+// collision boxes of the Eastfield landmarks (rigidly moved with their landmark), merged into the mainland collision grid
+for (const l of EF_SOURCE) { const [dx, dz] = efShiftOf(l), out: [number, number, number, number][] = []; landmarkSolids(l, out); for (const [x, z, hx, hz] of out) REG_EXTRA_SOLIDS.push([x + dx, z + dz, hx, hz]); }

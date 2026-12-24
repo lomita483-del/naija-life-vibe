@@ -32,6 +32,8 @@ export function regionD(x: number, z: number) {
   return Math.max(outer, regionWater(x, z, wob));
 }
 /** Set by the city layout: is the master-map grid sea at this point of its border? (lets the sea at the grid edge run on as natural bays) */
+/** Collision boxes added by other modules (the Eastfield city copy). */
+export const REG_EXTRA_SOLIDS: [number, number, number, number][] = [];
 export const REG_HOOK: { borderWater: ((x: number, z: number) => boolean) | null; claimed: ((x: number, z: number) => boolean) | null } = { borderWater: null, claimed: null };
 /** Positive inside water that is not the open ocean: bays that continue the city's own coast, and a ring of sea around each standalone island. */
 function regionWater(x: number, z: number, wob: number): number {
@@ -289,7 +291,7 @@ let grid: Map<string, [number, number, number, number][]> | null = null;
 export function regionBlocked(x: number, z: number, pad: number): boolean {
   if (!grid) {
     grid = new Map();
-    for (const s of [...regionPlan().solids, ...WB_SOLIDS]) {
+    for (const s of [...regionPlan().solids, ...WB_SOLIDS, ...REG_EXTRA_SOLIDS]) {
       for (let a = Math.floor((s[0] - s[2] - 3) / 64); a <= Math.floor((s[0] + s[2] + 3) / 64); a++) for (let b = Math.floor((s[1] - s[3] - 3) / 64); b <= Math.floor((s[1] + s[3] + 3) / 64); b++) {
         const k = a + "," + b; const l = grid.get(k); if (l) l.push(s); else grid.set(k, [s]);
       }
