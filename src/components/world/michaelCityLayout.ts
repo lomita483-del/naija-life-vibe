@@ -20,7 +20,7 @@ import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
 import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
-import { EF_ROAD_IDS, efPt } from "./cityClone";
+import { EF_ROAD_IDS, EF_ANNEX, efPt } from "./cityClone";
 import { REG_EXTRA_SOLIDS, REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, EST_SX, shiftOf, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
@@ -508,8 +508,8 @@ export const MICHAEL_UNI_PARTS: MichaelLandmark[] = UNI_PARTS.filter(p => UNI_DO
 export function getMichaelLandmark(slug: string) { return MICHAEL_LANDMARKS.find(l => l.slug === slug) ?? MICHAEL_UNI_PARTS.find(l => l.slug === slug) ?? EF_LANDMARKS.find(l => l.slug === slug) ?? VILLAGE_LANDMARKS.find(l => l.slug === slug) ?? WESTBROOK_LANDMARKS.find(l => l.slug === slug); }
 // EASTFIELD OASIS CITY, step 2: each landmark of the city that stands on land inside the copied road network is copied whole to its stretched position (same size, same shape).
 const EF_BOX = { x0: -340, x1: 400, z0: -430, z1: 340 };
-export const EF_SOURCE: MichaelLandmark[] = MICHAEL_LANDMARKS.filter(l => l.cx > EF_BOX.x0 && l.cx < EF_BOX.x1 && l.cz > EF_BOX.z0 && l.cz < EF_BOX.z1 && michaelTerrain(l.cx, l.cz) === 1 && l.model !== "seaport");
-export const efShiftOf = (l: { cx: number; cz: number }): [number, number] => { const p = efPt([l.cx, l.cz]); return [p[0] - l.cx, p[1] - l.cz]; };
+export const EF_SOURCE: MichaelLandmark[] = MICHAEL_LANDMARKS.filter(l => EF_ANNEX[l.slug] || (l.cx > EF_BOX.x0 && l.cx < EF_BOX.x1 && l.cz > EF_BOX.z0 && l.cz < EF_BOX.z1 && michaelTerrain(l.cx, l.cz) === 1 && l.model !== "seaport"));
+export const efShiftOf = (l: { cx: number; cz: number; slug?: string }): [number, number] => { const a = l.slug ? EF_ANNEX[l.slug] : undefined; const p = a ?? efPt([l.cx, l.cz]); return [p[0] - l.cx, p[1] - l.cz]; };
 const efSlug = (slug: string) => "eastfield-" + slug.replace(/^michael-/, "");
 const EF_UNI = EF_SOURCE.find(l => l.slug === "michael-university");
 const efCopy = (l: MichaelLandmark, sh: [number, number]): MichaelLandmark => ({ ...l, slug: efSlug(l.slug), name: "Eastfield " + l.name, x: 50 + (l.cx + sh[0]) / MX, y: 50 + (l.cz + sh[1]) / MZ, cx: l.cx + sh[0], cz: l.cz + sh[1], bx: l.bx + sh[0], bz: l.bz + sh[1], door: [l.door[0] + sh[0], l.door[1] + sh[1]] });
@@ -517,6 +517,15 @@ export const EF_LANDMARKS: MichaelLandmark[] = [
   ...EF_SOURCE.map(l => efCopy(l, efShiftOf(l))),
   ...(EF_UNI ? MICHAEL_UNI_PARTS.map(l => efCopy(l, efShiftOf(EF_UNI))) : []),
 ];
+// short streets from the door of each annex plot to the nearest corner of the copied network
+for (const l of EF_LANDMARKS) {
+  const src = MICHAEL_LANDMARKS.find(m => efSlug(m.slug) === l.slug);
+  if (!src || !EF_ANNEX[src.slug]) continue;
+  let near = -1, bd = 1e18;
+  for (const n of EF_NODE.values()) { const q = MC_NODES[n]!, d = Math.hypot(q[0] - l.door[0], q[1] - l.door[1]); if (d < bd) { bd = d; near = n; } }
+  const q = MC_NODES[near]!, dn = MC_NODES.length; MC_NODES.push([l.door[0], l.door[1]]);
+  MC_ROADS.push({ id: "ef-spur-" + l.slug, a: dn, b: near, kind: "street", w: 6.4, pts: [[l.door[0], l.door[1]], [(l.door[0] + q[0]) / 2, (l.door[1] + q[1]) / 2], [q[0], q[1]]] });
+}
 
 /** Local->world helper for a landmark frame: local +z is the door direction. */
 export function landmarkAt(l: MichaelLandmark, lx: number, lz: number): [number, number] {
