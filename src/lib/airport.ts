@@ -23,7 +23,13 @@ export const airBook = (flight: string, cls: string, seat: string) => rp<Msg>("a
 export const airCancel = (b: string) => rp<Msg>("air_cancel", { _booking: b });
 export const airReschedule = (b: string, f: string) => rp<Msg>("air_reschedule", { _booking: b, _new_flight: f });
 export const airCheckIn = (b: string, bags: number) => rp<Msg>("air_check_in", { _booking: b, _bags: bags });
-export const airBoard = (b: string) => rp<Msg>("air_board_flight", { _booking: b });
+/** Boarding a flight to one of the two Oasis cities lands you there: tell the world so the player is moved. */
+export const airBoard = async (b: string) => {
+  const res = await rp<Msg>("air_board_flight", { _booking: b });
+  const id = (res as { location_id?: string } | null)?.location_id;
+  if (id && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("lagos-bus-arrived", { detail: { locationId: id } }));
+  return res;
+};
 export const airShiftStart = () => rp<Msg>("air_shift_start");
 export const airShiftEnd = () => rp<Msg>("air_shift_end");
 export const airMission = (code: string) => rp<Msg>("air_mission_claim", { _code: code });
