@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { STADIUM_SIGNS, STADIUM_LAMPS, STADIUM_FLOODS } from "@/components/world/stadiumGeo";
 import type { UniSign } from "@/components/world/universityGeo";
 
@@ -22,7 +22,8 @@ function signTexture(s: UniSign) {
 
 /** Dynamic parts of Oasis City Stadium: lettered signs, plaza lamp glow and floodlights that blaze at night. */
 export function StadiumExtras({ night }: { night: number; lite?: boolean }) {
-  const l = getMichaelLandmark("michael-stadium");
+  const lm = useLm();
+  const l = lm("michael-stadium");
   const signs = useMemo(() => STADIUM_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);
   useEffect(() => () => signs.forEach(x => x.tex.dispose()), [signs]);
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), lampsRef = useRef<THREE.InstancedMesh>(null);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { POLICE_SIGNS, POLICE_LAMPS } from "@/components/world/policeGeo";
 import type { UniSign } from "@/components/world/universityGeo";
 
@@ -22,7 +22,8 @@ function signTexture(s: UniSign) {
 
 /** Dynamic parts of the Police Station compound: lettered signs, street-lamp glow and blue-white security glow at night. */
 export function PoliceExtras({ night }: { night: number; lite?: boolean }) {
-  const l = getMichaelLandmark("michael-police-station");
+  const lm = useLm();
+  const l = lm("michael-police-station");
   const signs = useMemo(() => POLICE_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);
   useEffect(() => () => signs.forEach(x => x.tex.dispose()), [signs]);
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), lampsRef = useRef<THREE.InstancedMesh>(null);

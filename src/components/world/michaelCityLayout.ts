@@ -20,7 +20,7 @@ import { POLLING_SOLIDS, POLLING, POLLING_DOOR } from "./pollingGeo";
 import { MARKET, MARKET_SOLIDS, MARKET_DOORS, MARKET_BLDG } from "./marketGeo";
 import { STAD, STADIUM_SOLIDS, STADIUM_DOOR } from "./stadiumGeo";
 import { UNI_PARTS, uniSlug } from "./universityParts";
-import { EF_ROAD_IDS, EF_ANNEX, efPt } from "./cityClone";
+import { EF_ROAD_IDS, EF_ANNEX, efPt, efShiftXZ, efSrcIn } from "./cityClone";
 import { REG_EXTRA_SOLIDS, REG_HOOK, regionTerrain, regionGroundY, onRegionDeck, regionBlocked, regionShoreOk, REG_NET } from "./region";
 import { VIL_ROADS, VIL_NODES, villageTerrain, villageSolids, onVillagePier, VIL_PIER } from "./village";
 import { ESTATE_DX, EST_SX, shiftOf, ESTATE_CAUSEWAY, estateTerrain, estateWalls, COMPOUND_STAMPS, COMPOUND_SLOTS, compoundTerrain, compoundWalls, ISLAND_SLOTS, ISLAND_BRIDGES, ISLAND_LAND_ROADS, islandTerrain, islandHeight, islandWalkable, islandOf } from "./islands";
@@ -1202,3 +1202,6 @@ export function nearestBuiltinRoad(x: number, z: number): { i: number; w: number
 
 // collision boxes of the Eastfield landmarks (rigidly moved with their landmark), merged into the mainland collision grid
 for (const l of EF_SOURCE) { const [dx, dz] = efShiftOf(l), out: [number, number, number, number][] = []; landmarkSolids(l, out); for (const [x, z, hx, hz] of out) REG_EXTRA_SOLIDS.push([x + dx, z + dz, hx, hz]); }
+// and of the copied houses and block buildings
+for (const h of michaelHouses()) if (efSrcIn(h.x, h.z)) { const [dx, dz] = efShiftXZ(h.x, h.z); REG_EXTRA_SOLIDS.push([h.x + dx, h.z + dz, h.w / 2, h.d / 2]); }
+for (const b of michaelBlockBuildings()) if (efSrcIn(b.x, b.z)) { const [dx, dz] = efShiftXZ(b.x, b.z), sn = Math.abs(Math.sin(b.yaw)), cs = Math.abs(Math.cos(b.yaw)); REG_EXTRA_SOLIDS.push([b.x + dx, b.z + dz, (b.w * cs + b.d * sn) / 2, (b.w * sn + b.d * cs) / 2]); }

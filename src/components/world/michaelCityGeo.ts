@@ -1,6 +1,8 @@
 // OASIS CITY static scenery: terrain, roads, sidewalks, markings, signals, lamps, bridge, and one purpose-built
 // model per landmark. Everything comes from the traced master map (michaelCityMap.ts) through michaelCityLayout.ts.
 import { buildIslands } from "./islandsGeo";
+import { efShiftXZ, efSrcIn, efPt } from "./cityClone";
+import { regionBlocked } from "./region";
 import { buildOasisIsland } from "./oasisIslandGeo";
 import { oasisBridgeDecor } from "./oasisBridgeGeo";
 import { STAD, STADIUM_FLOODS, STADIUM_LAMPS } from "./stadiumGeo";
@@ -1160,9 +1162,10 @@ function greenBelts() {
   }
 }
 /** Infill blocks: shop-house rows with awnings and signs on free parcels, corrugated warehouses on the inland port yard. */
-function blockBuildings() {
+function blockBuildings(ef = false) {
   const walls = ["#e8d9b8", "#d9a05e", "#b8cfc0", "#e2b5a0", "#c7d0dc", "#e9e0cf"], awn = ["#c0453a", "#2f6fb5", "#3f9a5b", "#d9a82f", "#8b4aa8", "#e07a2f"];
   for (const b of michaelBlockBuildings()) {
+    if (ef) { if (!efSrcIn(b.x, b.z)) continue; efSet(b.x, b.z); }
     const s = Math.sin(b.yaw), c = Math.cos(b.yaw), key = "bb" + b.x + b.z;
     const W = (lx: number, lz: number): Vec => [b.x + lx * c + lz * s, b.z - lx * s + lz * c];
     const floors = Math.max(1, Math.round(b.h / 2.7));
@@ -1191,6 +1194,45 @@ function blockBuildings() {
     if (rnd("bt" + key) < .6) { const q = W(b.w / 2 + 1.4, b.d / 2 + 1.8); tree(q[0], q[1], .8, key); }
     if (rnd("bc" + key) < .35) { const q = W(-b.w / 2 + 1.6, b.d / 2 + 3.6); parkedCar(q[0], q[1], b.yaw + Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#e0a82f"][b.style % 4]!); }
   }
+  if (ef) efClear();
+}
+/** Eastfield copy of the city's tree planting (green belts and park fillers): every original tree becomes four trees around its stretched place, so the copy is as green as the original. */
+function efGreenery() {
+  GSHIFT.y = .05;
+  const taken = new Set<number>([...MC_SLOT_PARCELS, ...michaelBlockBuildings().map(b => b.parcel)]);
+  const parkIds = new Set([7, 3, 1, 19, 21, 46, 33, 32, 9, 0, 6, 8, 41, 45]);
+  const solids = michaelSolids();
+  const plant = (px: number, pz: number, key: string, kind: number) => {
+    const [ex, ez] = efPt([px, pz]);
+    for (let k = 0; k < 4; k++) {
+      const x = ex + (rnd(key + "jx" + k) - .5) * 17, z = ez + (rnd(key + "jz" + k) - .5) * 17;
+      if (!clearOfRoads(x, z, 3.5) || regionBlocked(x, z)) continue;
+      if (kind === 0) tree(x, z, .85 + rnd(key + "s" + k) * .5, key + k); else palm(x, z, .9 + rnd(key + "p" + k) * .35, key + k);
+    }
+  };
+  for (const p of MC_PARCELS) {
+    if (p.id === 53) continue;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (const [x, z] of p.poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    if (!efSrcIn((x0 + x1) / 2, (z0 + z1) / 2)) continue;
+    if (!taken.has(p.id)) {                                                                 // green belts
+      for (let z = z0; z < z1; z += 8) for (let x = x0; x < x1; x += 8) {
+        const px = x + rnd("gx" + p.id + x + z) * 8, pz = z + rnd("gz" + p.id + x + z) * 8;
+        if (!michaelInParcel(p.id, px, pz) || !onLand(px, pz) || solids.some(([cx, cz, hw, hd]) => Math.abs(px - cx) < hw + 2 && Math.abs(pz - cz) < hd + 2)) continue;
+        const r = rnd("gr" + p.id + x + z);
+        if (r < .62) plant(px, pz, "eg" + p.id + x + z, 0); else if (r < .84) plant(px, pz, "ep" + p.id + x + z, 1);
+      }
+    }
+    if (parkIds.has(p.id)) {                                                                // park fillers
+      const step = p.id === 0 || p.id === 8 ? 11 : 8;
+      for (let z = z0 + 3; z < z1 - 2; z += step) for (let x = x0 + 3; x < x1 - 2; x += step) {
+        const jx = x + (rnd("fx" + p.id + x + z) - .5) * 5, jz = z + (rnd("fz" + p.id + x + z) - .5) * 5;
+        if (!inPoly([jx, jz], p.poly) || !onLand(jx, jz) || !freeOfBuildings(jx, jz, 3) || rnd("fr" + p.id + x + z) < .55) continue;
+        plant(jx, jz, "ef" + p.id + x + z, rnd("pf" + jx + jz) < .3 ? 1 : 0);
+      }
+    }
+  }
+  efClear();
 }
 function beach(f: Fr) {
   const w = f.sw, d = f.sd, [bx, bz] = f.at(0, 0);
@@ -1344,10 +1386,14 @@ function estates(f: Fr) {
 }
 let HOUSES_DONE = false;
 /** Houses: bungalow (gable + porch), villa (2 storey, balcony), duplex (two doors), flat block (flat roof, balconies, water tank). Each has a fenced yard and gate. */
-function houses() {
-  if (HOUSES_DONE) return; HOUSES_DONE = true;
+/** Eastfield copy: move the drawing of the next item rigidly to its stretched place (and a few cm up, onto the mainland ground). */
+const efSet = (x: number, z: number) => { const [dx, dz] = efShiftXZ(x, z); GSHIFT.x = dx; GSHIFT.z = dz; GSHIFT.y = .05; };
+const efClear = () => { GSHIFT.x = 0; GSHIFT.z = 0; GSHIFT.y = 0; };
+function houses(ef = false) {
+  if (!ef) { if (HOUSES_DONE) return; HOUSES_DONE = true; }
   const walls = ["#e9dfc4", "#e3c7b0", "#cfd9c9", "#dbd2bd", "#e8c9bd", "#c9d6dc"], roofs = ["#9b4a35", "#7c6a58", "#a7552f", "#566370"], doors = ["#6b3a22", "#2f5d86", "#3f7a4f", "#8a2f2f"];
   for (const h of michaelHouses()) {
+    if (ef) { if (!efSrcIn(h.x, h.z)) continue; efSet(h.x, h.z); }
     const wc = walls[h.tint]!, H = h.floors * 2.7, rc = roofs[h.roof]!, k = h.kind, key = "h" + h.x + h.z;
     box(h.x, 0, h.z, h.w, H, h.d, 0, hex(wc), hex(shadeHex(wc, .85)));
     windows(h.x, h.z, 0, h.w, h.d, h.floors, 0, key, true, false);
@@ -1372,6 +1418,7 @@ function houses() {
     if (rnd("hc" + key) < (k === "flat" ? .8 : .4)) parkedCar(h.x + h.w / 2 - .9, fz + 1.8, Math.PI / 2, ["#d9d9d4", "#2f4f7a", "#c0392b", "#555"][Math.floor(rnd("hcc" + key) * 4)]!);
     if (rnd("ht" + key) < .55) tree(h.x - h.w / 2 - 1.1, fz + 1.4, .8, "ht" + key);
   }
+  if (ef) efClear();
 }
 function park(f: Fr) {
   const w = f.sw, d = f.sd;
@@ -1563,6 +1610,7 @@ function* buildSteps(): Generator<number, MichaelChunk[], void> {
   let n = 0;
   for (const l of MICHAEL_LANDMARKS) { yield .55 + .25 * (n++ / MICHAEL_LANDMARKS.length); building(l); }
   for (const l of EF_SOURCE) { const [dx, dz] = efShiftOf(l); withShift(dx, dz, () => building(l), .05); }
+  houses(true); blockBuildings(true); efGreenery();
   yield .8; buildIslands();
   yield .82; buildOasisIsland();
   yield .84; for (const c of COMPOUNDS) walledCompound(c);

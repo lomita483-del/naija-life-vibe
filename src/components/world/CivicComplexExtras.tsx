@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { CIVIC_SIGNS, CIVIC_LAMPS, civicPlan, type CivicSign } from "@/components/world/civicComplexGeo";
 import { playerPos } from "@/components/world/playerPos";
 
@@ -47,7 +47,8 @@ function leafTexture(lw: number) {
 
 /** Automatic sliding gates of the City Hall wall: the two leaves part when the player walks up (or drives up fast) and close behind. Collision gaps are always open, so a leaf never blocks anyone. */
 function CivicGates() {
-  const l = getMichaelLandmark("michael-city-hall");
+  const lm = useLm();
+  const l = lm("michael-city-hall");
   const plan = useMemo(() => l ? civicPlan(l.slotW, l.slotD, l.bd, l.bz - l.cz) : null, [l]);
   const gates = useMemo(() => plan?.gates ?? [], [plan]);
   const lampMats = useMemo(() => gates.map(() => new THREE.MeshBasicMaterial({ color: "#ff4a3a", toneMapped: false })), [gates]);
@@ -86,6 +87,7 @@ function CivicGates() {
 
 /** Lettered signs and warm lamp glow of the Civic Centre (City Hall) and Premium Lounge Bar compounds. */
 export function CivicComplexExtras({ night }: { night: number; lite?: boolean }) {
+  const lm = useLm();
   const slugs = ["michael-city-hall"] as const;
   const signs = useMemo(() => CIVIC_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);
   useEffect(() => () => signs.forEach(x => x.tex.dispose()), [signs]);
@@ -93,13 +95,13 @@ export function CivicComplexExtras({ night }: { night: number; lite?: boolean })
   const lamps = useMemo(() => CIVIC_LAMPS.map(([slug, x, z]) => ({ slug, x, z })), []);
   useEffect(() => {
     const d = new THREE.Object3D();
-    lamps.forEach((q, i) => { const l = getMichaelLandmark(q.slug); if (!l) return; d.position.set(l.cx + q.x, 5.0, l.cz + q.z); d.updateMatrix(); lampsRef.current?.setMatrixAt(i, d.matrix); });
+    lamps.forEach((q, i) => { const l = lm(q.slug); if (!l) return; d.position.set(l.cx + q.x, 5.0, l.cz + q.z); d.updateMatrix(); lampsRef.current?.setMatrixAt(i, d.matrix); });
     if (lampsRef.current) lampsRef.current.instanceMatrix.needsUpdate = true;
   }, [lamps]);
   useFrame(() => { if (lampMat.current) lampMat.current.emissiveIntensity = night * 3.2; });
   return <>
     <CivicGates />
-    {slugs.map(slug => { const l = getMichaelLandmark(slug); if (!l) return null;
+    {slugs.map(slug => { const l = lm(slug); if (!l) return null;
       return <group key={slug} position={[l.cx, 0, l.cz]} rotation={[0, l.yaw, 0]}>
         {signs.filter(x => x.s.slug === slug).map(({ s, tex }, i) => <mesh key={i} position={[s.x, s.y, s.z]} rotation={[0, s.ry, 0]}><planeGeometry args={[s.w, s.h]} /><meshBasicMaterial map={tex} toneMapped={false} side={THREE.DoubleSide} /></mesh>)}
       </group>; })}

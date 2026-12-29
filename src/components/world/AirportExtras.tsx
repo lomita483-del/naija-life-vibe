@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { AIRPORT_SIGNS, AIRPORT_LAMPS, AIRPORT_RUNWAY } from "@/components/world/airportGeo";
 import type { UniSign } from "@/components/world/universityGeo";
 
@@ -51,7 +51,8 @@ function Plane({ phase }: { phase: number }) {
 
 /** Lettered signs, apron floodlights and airside beacons for the Oasis International Airport. */
 export function AirportExtras({ night, lite }: { night: number; lite?: boolean }) {
-  const l = getMichaelLandmark("michael-airport");
+  const lm = useLm();
+  const l = lm("michael-airport");
   const signs = useMemo(() => AIRPORT_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);
   useEffect(() => () => signs.forEach(x => x.tex.dispose()), [signs]);
   const lampMat = useRef<THREE.MeshStandardMaterial>(null), lampsRef = useRef<THREE.InstancedMesh>(null), beacon = useRef<THREE.MeshBasicMaterial>(null);

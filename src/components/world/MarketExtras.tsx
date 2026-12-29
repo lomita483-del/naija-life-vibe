@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { MARKET_SIGNS, MARKET_LAMPS, MARKET_STALLS, MARKET_ANNEX_STALLS, VMARKET_YAW, villageMarketData } from "@/components/world/marketGeo";
 import { VIL_PLACES } from "@/components/world/village";
 import type { UniSign } from "@/components/world/universityGeo";
@@ -23,7 +23,8 @@ function signTexture(s: UniSign) {
 
 /** Dynamic parts of the Market Square compound: lettered signs, street-lamp glow and blue-white security glow at night. */
 export function MarketExtras({ night, village, shift }: { night: number; lite?: boolean; village?: boolean; shift?: [number, number] }) {
-  const l = village ? null : getMichaelLandmark("michael-market-square");
+  const lm = useLm();
+  const l = village ? null : lm("michael-market-square");
   const vm = village ? villageMarketData() : null, SIGNS = vm ? vm.signs : MARKET_SIGNS, LAMPS = vm ? vm.lamps : MARKET_LAMPS;
   const org = village ? { cx: (VIL_PLACES.market.x0 + VIL_PLACES.market.x1) / 2 + (shift?.[0] ?? 0), cz: (VIL_PLACES.market.z0 + VIL_PLACES.market.z1) / 2 + (shift?.[1] ?? 0), yaw: VMARKET_YAW } : l ? { cx: l.cx, cz: l.cz, yaw: l.yaw } : null;
   const signs = useMemo(() => { const cache = new Map<string, THREE.CanvasTexture>(); return SIGNS.map(s => { const k = [s.text, s.sub, s.bg, s.fg, s.w, s.h].join("|"); let tex = cache.get(k); if (!tex) { tex = signTexture(s); cache.set(k, tex); } return { s, tex }; }); }, []);

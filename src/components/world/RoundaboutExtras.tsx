@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { RBX, RB_JETS } from "@/components/world/roundaboutLayout";
 
 /** Live parts of the grand roundabout: animated fountain jets + falling spray, shimmering water, glowing MICHAEL CITY band, rotating golden globe,
@@ -34,7 +34,8 @@ function glowTex() {
 type Jet = { x: number; z: number; h: number; ph: number };
 
 export function RoundaboutExtras({ night = 0, lite = false }: { night?: number; lite?: boolean }) {
-  const l = getMichaelLandmark("michael-city-roundabout");
+  const lm = useLm();
+  const l = lm("michael-city-roundabout");
   const band = useMemo(() => bandTexture(), []), sign = useMemo(() => signTexture(), []), glow = useMemo(() => glowTex(), []);
   useEffect(() => () => { band.dispose(); sign.dispose(); glow.dispose(); }, [band, sign, glow]);
   const cx = l?.cx ?? 12, cz = l?.cz ?? -41.3;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { GOV_SIGNS, GOV_LAMPS, GOV_FOUNTAIN, type GovSign } from "@/components/world/governmentGeo";
 
 function signTexture(s: GovSign) {
@@ -21,7 +21,8 @@ function signTexture(s: GovSign) {
 
 /** Dynamic parts of the Government House compound: lettered signs, animated fountain jets and the night-time lighting. */
 export function GovernmentExtras({ night, lite }: { night: number; lite: boolean }) {
-  const l = getMichaelLandmark("michael-government");
+  const lm = useLm();
+  const l = lm("michael-government");
   const signs = useMemo(() => GOV_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);
   useEffect(() => () => signs.forEach(x => x.tex.dispose()), [signs]);
   const jets = useRef<(THREE.Mesh | null)[]>([]);

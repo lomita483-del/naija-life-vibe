@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { getMichaelLandmark } from "@/components/world/michaelCityLayout";
+import { useLm } from "@/components/world/efContext";
 import { UNI_SIGNS, UNI_LAMPS, UNI_FOUNTAIN, type UniSign } from "@/components/world/universityGeo";
 
 function signTexture(s: UniSign) {
@@ -21,7 +21,8 @@ function signTexture(s: UniSign) {
 
 /** Dynamic parts of the University campus: lettered signs, the fountain jets and night-time lamp glow. */
 export function UniversityExtras({ night, lite }: { night: number; lite: boolean }) {
-  const l = getMichaelLandmark("michael-university");
+  const lm = useLm();
+  const l = lm("michael-university");
   const signs = useMemo(() => UNI_SIGNS.map(s => ({ s, tex: signTexture(s) })), []);
   useEffect(() => () => signs.forEach(x => x.tex.dispose()), [signs]);
   const jets = useRef<(THREE.Mesh | null)[]>([]);
