@@ -14,6 +14,9 @@ import { REG } from "@/components/world/region";
 import { ensureMainlandMap, mainlandMap, drawRegionOverlay } from "@/components/world/regionMap";
 /** The map is painted from the real baked 3D geometry (roofs, roads, trees, beaches), a few chunks at a time so the game never stalls. Until it is ready the plain terrain map is shown. */
 let topDown:HTMLCanvasElement|null=null,topDownBusy=false;
+/** The Westbrook village copy and the Eastfield city copy are painted the same way, each on its own (half-resolution) image. */
+const CLONE_BOXES=[{x0:-3330,z0:-1330,x1:-1830,z1:130},{x0:3540,z0:-820,x1:5780,z1:1200}];
+let cloneImgs:{c:HTMLCanvasElement;x0:number;z0:number;x1:number;z1:number}[]=[];
 const topDownWaiters=new Set<()=>void>();
 function ensureTopDown(onReady:()=>void){
  if(topDown){return;}
@@ -23,13 +26,14 @@ function ensureTopDown(onReady:()=>void){
  window.setTimeout(function wait(){
   if(!michaelGeoReady()){window.setTimeout(wait,400);return;}
   try{
-   const chunks=buildMichaelCityGeo().filter(c=>!c.key.startsWith("R")),T=createTopDown(MX0,MZ0,MX1,MZ1,1);let i=0;
+   const chunks=buildMichaelCityGeo().filter(c=>!c.key.startsWith("R")),T=createTopDown(MX0,MZ0,MX1,MZ1,1),CT=CLONE_BOXES.map(b=>createTopDown(b.x0,b.z0,b.x1,b.z1,.5));let i=0;
    const step=()=>{
     const t0=performance.now();
-    while(i<chunks.length&&performance.now()-t0<12){T.addChunk(chunks[i++]!);}
+    while(i<chunks.length&&performance.now()-t0<12){const ch=chunks[i++]!;T.addChunk(ch);for(const q of CT)q.addChunk(ch);}
     if(i<chunks.length){window.setTimeout(step,0);return;}
     const img=T.finish(),c=document.createElement("canvas");c.width=img.w;c.height=img.h;
     const g=c.getContext("2d");if(g){const id=g.createImageData(img.w,img.h);id.data.set(img.data);g.putImageData(id,0,0);topDown=c;}
+    cloneImgs=CT.map((q,n)=>{const im=q.finish(),cc=document.createElement("canvas");cc.width=im.w;cc.height=im.h;const gg=cc.getContext("2d");if(gg){const id=gg.createImageData(im.w,im.h);id.data.set(im.data);gg.putImageData(id,0,0);}return {c:cc,...CLONE_BOXES[n]!};});
     topDownBusy=false;topDownWaiters.forEach(f=>f());topDownWaiters.clear();
    };
    step();
@@ -99,6 +103,7 @@ function draw(c:HTMLCanvasElement,v:View,pins:{l:Location;p:[number,number]}[],c
     const ml=mainlandMap();if(ml){g.imageSmoothingEnabled=true;g.drawImage(ml,X(REG.x0),Z(REG.z0),(REG.x1-REG.x0)*S,(REG.z1-REG.z0)*S);}
     const t=real??michaelTerrainImage();
     if(t){g.imageSmoothingEnabled=true;g.drawImage(t,X(MX0),Z(MZ0),(MX1-MX0)*S,(MZ1-MZ0)*S);}
+    if(real)for(const q of cloneImgs){g.imageSmoothingEnabled=true;g.drawImage(q.c,X(q.x0),Z(q.z0),(q.x1-q.x0)*S,(q.z1-q.z0)*S);}
     if(!real)for(const road of MICHAEL_ROADS){
       const pts=road.points.map(([mx,my])=>michaelWorldPoint(mx,my));
       for(const pass of [0,1]){
